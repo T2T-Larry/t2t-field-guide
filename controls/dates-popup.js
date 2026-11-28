@@ -23,26 +23,27 @@
     if(document.getElementById('fg-dates-popup-style')) return;
     var st=document.createElement('style'); st.id='fg-dates-popup-style';
     st.textContent=''
-      +'.fg-opt-popup.fg-opt-dates{padding-bottom:4px}'
+      +'.fg-opt-popup.fg-opt-dates{padding-bottom:3px}'
       +'.fg-opt-dates .bb-field{margin:0;max-width:none}'
       // One date per line: its check and name, then the date, time and calendar picker.
-      +'.fg-opt-dates .fg-opt-pop-body .bb-addition-body{display:flex;align-items:center;gap:6px;margin:0 0 1px}'
+      +'.fg-opt-dates .fg-opt-pop-body .bb-addition-body{display:flex;align-items:center;gap:6px;margin:0}'
       +'.fg-opt-dates .fg-back-opt-title{display:none}'   // the check carries the date's name here
       +'.fg-opt-dates .bb-addition-body>.fg-pop-check{flex:0 0 84px;white-space:nowrap}'
-      +'.fg-opt-dates .fg-pop-check{margin:0;min-height:19px;gap:4px;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700}'
+      +'.fg-opt-dates .fg-pop-check{margin:0;min-height:17px;gap:4px;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700}'
       +'.fg-opt-dates .bb-date-row{flex:1 1 auto;min-width:0;gap:4px;margin:0}'
-      +'.fg-opt-dates .bb-date-row input[type=text]{box-sizing:border-box;height:20px;min-width:0;padding-top:0;padding-bottom:0}'
-      +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:20px;min-height:0}'
+      +'.fg-opt-dates .bb-date-row input[type=text]{box-sizing:border-box;height:19px;min-width:0;padding-top:0;padding-bottom:0}'
+      +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:19px;min-height:0}'
       +'.fg-opt-dates.fg-dates-notimes .bb-date-time{display:none}'
-      +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.35;text-align:center}'
-      +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.35;font-weight:700;text-align:center;color:#c2255c}'
+      +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;text-align:center}'
+      +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
-      +'.fg-dates-view{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 12px;border-top:1px solid var(--bb-accent,#8a7a4a);margin-top:1px;padding-top:1px}'
+      +'.fg-dates-view{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 12px;border-top:1px solid var(--bb-accent,#8a7a4a);padding-top:1px}'
+      +'.fg-opt-dates button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
       +'.fg-dates-picks{display:flex;align-items:center;gap:3px}'
       +'.fg-dates-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
       +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 16px}'
       +'.fg-dates-cal{display:flex;align-items:center;gap:6px}'
-      +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:18px;padding-top:0;padding-bottom:0;margin:0}';
+      +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:17px;padding-top:0;padding-bottom:0;margin:0}';
     document.head.appendChild(st);
   }
 
