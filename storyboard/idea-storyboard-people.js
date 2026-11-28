@@ -601,12 +601,14 @@
       var h=item && item.front_hidden; if(!h) return false;
       return String(h).split(',').map(function(x){ return x.trim(); }).indexOf(k)>=0;
     };
-    if(include.lock) parts += _sboardLockBadgeHTML(item);
-    if(include.flags && !_bo('flags')) parts += _sboardKeyDotsHTML(item);
-    if(include.notes && !_bo('notes')) parts += _sboardNotesBadgeHTML(item);
+    // A feature switched off is seen nowhere (controls/feature-view.js).
+    var _off=function(k){ return !!(window.FGFeatureBreakers && FGFeatureBreakers.hasWord(item,'off-'+k)); };
+    if(include.lock && !_bo('lock')) parts += _sboardLockBadgeHTML(item);
+    if(include.flags && !_bo('flags') && !_off('flags')) parts += _sboardKeyDotsHTML(item);
+    if(include.notes && !_bo('notes') && !_off('notes')) parts += _sboardNotesBadgeHTML(item);
     if(include.link) parts += _sboardLinkBadgeHTML(item);
     // Oct 25 2026 (Larry: the NOTES card): a gem wears its mark on the face unless its eye is set to back only.
-    if(item && item.is_gem && !_bo('gem') && !_bo('flags') && typeof _sboardGemBadgeHTML==='function') parts += _sboardGemBadgeHTML(item);
+    if(item && item.is_gem && !_bo('gem') && !_bo('flags') && !_off('flags') && typeof _sboardGemBadgeHTML==='function') parts += _sboardGemBadgeHTML(item);
     if(item && item.is_note && typeof _sboardNoteParentBadgeHTML==='function') parts += _sboardNoteParentBadgeHTML(item);   // Oct 25 2026: the card this note is about
     if(!parts) return '';
     return '<div class="sb-signal-row">'+parts+'</div>';

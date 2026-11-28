@@ -18,11 +18,11 @@
    - Moving a card inside an alphabetized group is choosing your own order: what is on screen becomes the order, and A-Z goes off
      for that group on that board.
 
-   Nov 27 2026: "Any green checks mean the feature is active. No checks = inactive. Checking any item activates the feature. That means
-   even View as Card Option." So the popup stays usable while the feature is off; a check switches it on; clearing the last check
-   (headers, subbers, View as Card Option) switches it off on that card. A card may be active with nothing alphabetized.
+   Nov 28 2026 (the rule every feature follows, controls/feature-view.js): any choice made in the popup switches the feature on, seen in the Gear;
+   it is off when nothing under VIEW is lit. A card may be active with nothing alphabetized. (A drag that undoes an order still switches an unused,
+   Gear-only A-Z off: settle().)
    Nov 27 2026: "not sure the headers reset when I undid A-Z." The boxes always show what the board really does: an alphabetical order
-   followed from above shows green checked even where the feature is off, so it can be seen and unchecked. Unchecking never switches on.
+   followed from above shows green checked even where the feature is off, so it can be seen and unchecked.
 
    Nov 27 2026: "Make on-off a checklist. check = on. no check = off." A choice followed from above shows green checked, like the parent's.
 
@@ -183,7 +183,7 @@
   function active(cardId){ var c = options(); return !c || c.isOn(cardId, 'az'); }
   // What the Gear's A-Z box shows: switched on here, or an order followed from above is in force.
   function inUse(cardId){ return active(cardId) || WHICH.some(function(w){ return effective(cardId, w).on; }); }
-  // "No checks = inactive": with headers, subbers and View as Card Option all clear, the feature is switched off on this card.
+  // After a drag undoes an order: with nothing alphabetized and the feature not listed on the card back, it is switched off on this card.
   async function settle(cardId){
     var c = options(); if(!c || !c.isOn(cardId, 'az') || c.placeOf(cardId, 'az') === 'option') return;
     if(WHICH.some(function(w){ return effective(cardId, w).on; })) return;
@@ -250,29 +250,28 @@
       var c = FGPopupParts.check(d[1]);
       c.box.addEventListener('change', function(){
         var want = c.box.checked;
-        pick(function(){ set(cardId, d[0], want); }, !want);
+        pick(function(){ set(cardId, d[0], want); });
       });
       boxes[d[0]] = c.box; wrap.appendChild(c.row);
     });
-    // RESET checked = follow the card above. Unchecked = what is showing becomes this card's own choice (nothing showing: it goes inactive).
-    var back = FGPopupParts.reset(function(){ pick(function(){ reset(cardId); }, false); }, function(){
+    // RESET checked = follow the card above. Unchecked = what is showing becomes this card's own choice.
+    var back = FGPopupParts.reset(function(){ pick(function(){ reset(cardId); }); }, function(){
       var shown = WHICH.map(function(w){ return effective(cardId, w).on; });
-      pick(function(){ WHICH.forEach(function(w, i){ set(cardId, w, shown[i]); }); }, !shown[0] && !shown[1]);
+      pick(function(){ WHICH.forEach(function(w, i){ set(cardId, w, shown[i]); }); });
     });
     wrap.appendChild(back.row);
     function paint(){
       WHICH.forEach(function(w){ boxes[w].checked = effective(cardId, w).on; });
       back.paint(inUse(cardId) && own(cardId, 'headers') === null && own(cardId, 'subbers') === null);
     }
-    // One click: save the choice, then switch the feature on (a check) or off (the last check cleared).
-    async function pick(change, cleared){
+    // One click: save the choice. Any choice switches the feature on, seen in the Gear (controls/feature-view.js turns it off).
+    async function pick(change){
       if(busy) return paint();
       busy = true;
       var wasOn = active(cardId);
       try{
         change();
-        if(cleared) await settle(cardId);
-        else if(!wasOn) await options().activate(cardId, 'az');
+        if(!wasOn) await options().activate(cardId, 'az');
       }catch(err){ alert('Could not save it: ' + err.message); }
       busy = false; paint();
       if(typeof opts.onChange === 'function') opts.onChange();

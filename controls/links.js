@@ -605,15 +605,10 @@
     // What the Link popup needs from this row (controls/feature-place.js).
     row.__api={
       isOpen:function(){ return isOpen; },
-      backOnly:backOnly,
-      setFront:function(front){ setFront(front); paintState(); },
-      setOn:async function(on){
-        touched=true; isOpen=!!on; body.style.display=isOpen?'':'none'; setFront(false); paintState();
-        if(isOpen){ var id=cfg.cardId && cfg.cardId(); drawBody(id ? await get(id) : none()); }
-      },
-      draw:async function(){ body.style.display=isOpen?'':'none'; var id=cfg.cardId && cfg.cardId(); if(isOpen && id) drawBody(await get(id)); },
-      // Look-only, while the Link feature is off: show the three links without opening the row.
-      preview:async function(){ body.style.display=''; var id=cfg.cardId && cfg.cardId(); drawBody(id ? await get(id) : none()); }
+      // In or out of use (the popup's VIEW, or a choice made in it): only the row's check changes, so nothing being typed is redrawn.
+      mark:function(on){ touched=true; isOpen=!!on; body.style.display=isOpen?'':'none'; paintState(); },
+      // The three links, drawn for the popup, in use or not.
+      show:async function(){ body.style.display=''; var id=cfg.cardId && cfg.cardId(); drawBody(id ? await get(id) : none()); }
     };
     cb.addEventListener('click', async function(e){
       e.preventDefault(); e.stopPropagation();
@@ -638,6 +633,14 @@
   }
   // ---- the active arrows on a card's front ----
   // root = the board element after it draws; isHidden(cardId) = true when the card's LINK is back-only. Cards are found by data-id.
+  // A card whose Links feature is off shows no arrows; a story tile also follows its own 'link' front_hidden word (controls/feature-view.js).
+  function offFace(id, isTile){
+    var row=null, words=null;
+    try{ row=window._sboardAllRowsById && window._sboardAllRowsById[id]; }catch(e){}
+    try{ words=(typeof _bbWordsById!=='undefined') ? _bbWordsById[id] : null; }catch(e){}
+    if(window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:id, features:words}, 'off-links')) return true;
+    return !!(isTile && row && String(row.front_hidden||'').split(',').indexOf('link')>=0);
+  }
   async function paintFaces(root, isHidden){
     root=root||document;
     var cards=Array.prototype.slice.call(root.querySelectorAll('.bb-card[data-id], .sc-tile[data-idea-id]'));
@@ -651,7 +654,7 @@
       if(!isTile && isHidden && isHidden(id)) return;
       var active=[1,2,3].filter(function(sl){ return l[sl]; });
       if(isTile) el.setAttribute('data-lnk', active.map(function(sl){ return sl+':'+(l[sl].url||(l[sl].topic+l[sl].kind)); }).join('|')||'0');
-      if(!active.length) return;
+      if(!active.length || offFace(id, isTile)) return;
       injectStyle(); injectRowStyle();
       var wrap=document.createElement('span'); wrap.className='fg-link-face';
       active.forEach(function(sl){

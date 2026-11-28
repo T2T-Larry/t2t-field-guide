@@ -688,7 +688,7 @@
             noPopup: ['notes'],
             universal: ['flags','start','due','org','review'],
             ownLabel: 'Briefing card',
-            frontKeys: ['start','due','flags','notes','routine'],
+            frontKeys: [],   // where a feature is seen is chosen in its popup (controls/feature-view.js)
             actionRow: bbw.querySelector('.bb-action-row'),
             getHidden: function(){ var c=_bbFindCardAnywhere(_bbOpenCardId); return c ? FGCardBackOptions.parseHidden(c.frontHidden) : []; },
             setHidden: function(arr){

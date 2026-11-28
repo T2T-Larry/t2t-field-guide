@@ -20,7 +20,8 @@
    PRIORITY (Nov 27 2026, Larry: "Priority should work like all features on any card"): an OPTIONS row like the rest, on every card. The box is checked
    when the card has a priority; the card's own H M L buttons (same wiring) wait in the row and ride in the Priority popup:
    cfg.priority = {node (the .bb-priorities element), getValue()}.
-   Nov 26 2026 (Larry): the OPTIONS popup is the popup of every feature (controls/feature-place.js), with the OPTION / UTILITY toggle under a divider at its foot.
+   Nov 26 2026 (Larry): the OPTIONS popup is the popup of every feature (controls/feature-place.js), with VIEW: FRONT · BACK · GEAR under a divider at its foot
+     (controls/feature-view.js, Nov 28 2026).
      cfg.popup = the checklist is only a store the popups draw from (the old Gear rows); cfg.getItem = the card's row, for the Color and Text popups.
    Public surface: window.FGCardBackFixedRows  .build(bbw, cfg)   cfg = {getHidden, setHidden, rows?, mount?, key?, className?, popup?, getItem?, priority?}   .sync()
      .instances()  .openSpec(key,row,level)  .openId()  .closePopup()
@@ -107,18 +108,9 @@
       +'.fg-opt-mode .fg-fixed-row label{cursor:pointer}'
       +'.fg-opt-parked{display:none!important}'
       +'.fg-opt-popup{position:fixed;z-index:100001;box-sizing:border-box;min-width:240px;min-height:calc(142px * var(--fg-text-scale,1));max-height:min(70vh,460px);overflow-y:auto;background:#fff;border:2px solid var(--bb-ink,#444);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.28);padding:0 12px 6px;color:var(--bb-ink,#333);font-family:var(--bb-body-font,Georgia,serif)}'
-      +'.fg-opt-pop-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-bottom:3px}'
-      +'.fg-opt-pop-head.has-bar{padding-bottom:2px;border-bottom:1px dotted var(--bb-accent,#999)}'
-      +'.fg-opt-pop-bar{display:flex;align-items:center;gap:8px}'
-      +'.fg-opt-pop-on{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase}'
-      +'.fg-opt-pop-on input{margin:0;width:15px;height:15px;cursor:pointer;accent-color:#1e9e4a}'
-      +'.fg-opt-pop-eye{display:flex;align-items:center;gap:5px;padding:2px 4px;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:4px;font-size:calc(10px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;font-family:inherit}'
-      +'.fg-opt-pop-eye:hover{background:rgba(128,128,128,.18)}'
-      +'.fg-opt-pop-eye[hidden]{display:none}'
       +'.fg-opt-popup .bb-addition-body{margin:0;padding:0;border:0}'
-      // Band and bar stay put, the controls scroll if they must, the divider and toggle stay at the foot.
+      // The band stays put, the controls scroll if they must, the divider and VIEW stay at the foot.
       +'.fg-opt-popup{display:flex;flex-direction:column;overflow:hidden}'
-      +'.fg-opt-popup>.fg-opt-pop-head{flex:0 0 auto}'
       +'.fg-opt-popup .fg-opt-dup,.fg-opt-popup .fg-lib-eyebrow{display:none!important}'   // the popup's own title already says it
       +'.fg-opt-none{font-size:calc(11px * var(--fg-text-scale,1));opacity:.75;padding:4px 0}'
       +'.fg-opt-pop-body{flex:1 1 auto;min-height:0;overflow-y:auto}'
@@ -267,8 +259,9 @@
   }
 
   // ---- the OPTION popup (Nov 22 2026, Larry) ---------------------------------------------------------------------------
-  // The OPTIONS checklist row (box and name are one button) opens and closes this popup. All the action lives here: the ON switch (the green check on
-  // the checklist follows it), the eye that shows the option on the card front, and the option's own control (its opened body, carried in while open).
+  // The OPTIONS checklist row (box and name are one button) opens and closes this popup. All the action lives here: the option's own control (its opened
+  // body, carried in while open) and, at the foot, where it is viewed (Nov 28 2026: VIEW: FRONT · BACK · GEAR, controls/feature-view.js).
+  var ROW_BODIES=['order','flags','routine','org','library'];
   var openPop=null;   // {key,row,el,restore,onDown,onKey}
   function closePopup(){
     var p=openPop; if(!p) return; openPop=null;
@@ -276,7 +269,6 @@
     if(document.activeElement && p.el.contains(document.activeElement)) document.activeElement.blur();
     document.removeEventListener('mousedown', p.onDown, true);
     document.removeEventListener('keydown', p.onKey, true);
-    if(p.tuck) p.tuck();
     p.restore.slice().reverse().forEach(function(r){
       if(r.parent) r.parent.insertBefore(r.node, (r.next && r.next.parentNode===r.parent) ? r.next : null);
       else if(r.node.parentNode) r.node.parentNode.removeChild(r.node);
@@ -292,21 +284,11 @@
     if(openPop && openPop.key===key && openPop.row.id===row.id){ closePopup(); return; }   // the same button again closes it
     closePopup();
     if(level===1 && window.FGGearHub) FGGearHub.closeLevel(1);
-    var st=row.state||null, hasFront=st ? !!row.hasFront : frontKeys(row).length>0, icons=(window.FGCardBackOptions && FGCardBackOptions.eyeIcons) || {};
-    var el=document.createElement('div'); el.className='fg-opt-popup'+(row.id==='dates'?' fg-opt-dates':''); el.setAttribute('role','dialog'); el.setAttribute('aria-label', row.label);
+    var el=document.createElement('div'); el.className='fg-opt-popup'+(row.id==='dates'?' fg-opt-dates':'')+(ROW_BODIES.indexOf(row.id)>=0?' fg-opt-rowpop':''); el.setAttribute('role','dialog'); el.setAttribute('aria-label', row.label);
     el.setAttribute('data-level', String(level));
     // The ID BAND, the same one the Color popup wears (controls/popup-parts.js, Nov 27 2026, Larry).
     var head=FGPopupParts.head('Feature', row.label, function(){ closePopup(); });
     el.appendChild(head);
-    var bar=document.createElement('div'); bar.className='fg-opt-pop-bar';
-    var onLab=document.createElement('label'); onLab.className='fg-opt-pop-on'; onLab.title='Turn this option on or off for the card';
-    var onCb=document.createElement('input'); onCb.type='checkbox'; var onTx=document.createElement('span'); onTx.textContent='On';
-    onLab.appendChild(onCb); onLab.appendChild(onTx); bar.appendChild(onLab);
-    var eyeBtn=null;
-    if(hasFront){ eyeBtn=document.createElement('button'); eyeBtn.type='button'; eyeBtn.className='fg-opt-pop-eye'; bar.appendChild(eyeBtn); }
-    // row.preview: the feature is off (controls/feature-place.js). The popup shows what is in it, look-only, with no ON box or eye.
-    var preview=!!row.preview;
-    if(!row.noBar && !preview){ var barRow=document.createElement('div'); barRow.className='fg-opt-pop-head has-bar'; barRow.appendChild(bar); el.appendChild(barRow); }
     var body=document.createElement('div'); body.className='fg-opt-pop-body'; el.appendChild(body);
     var restore=[];
     // Borrow a node from the card; closing the popup puts it back where it was.
@@ -317,7 +299,7 @@
     if(row.nodes){
       row.nodes.forEach(function(n){ if(n) carry(n, body); });
     } else {
-      bodiesOf(row).forEach(function(b){ carry(b, body); restore[restore.length-1].park=true; if(!preview) restore[restore.length-1].display=undefined; });
+      bodiesOf(row).forEach(function(b){ carry(b, body); restore[restore.length-1].park=true; restore[restore.length-1].display=undefined; });
     }
     (row.after||[]).forEach(function(n){ if(n) carry(n, body); });
     (row.inside||[]).forEach(function(x){ carry(x.node, x.into); x.into.insertBefore(x.node, x.into.firstChild); });
@@ -327,41 +309,14 @@
       t.classList.toggle('fg-opt-dup', String(words).trim().toLowerCase()===String(row.label).trim().toLowerCase());
     });
     if(row.onInput) el.addEventListener('input', row.onInput);
-    // A look-only body takes no pointer, so the wheel is passed on to it: long contents can still be read.
-    el.addEventListener('wheel', function(e){ if(lookOnly) body.scrollTop+=e.deltaY; }, {passive:true});
-    // Controls a card keeps tucked away until an option is in use are brought out while the popup is look-only, and tucked back when it closes.
-    var lookOnly=false, brought=[];
-    function tuck(){ if(lookOnly) brought.forEach(function(n){ n.style.display='none'; }); brought=[]; }
-    // "View as Card Option", under a divider at the foot of every feature's popup (controls/feature-place.js).
-    var foot=(window.FGFeaturePlace && FGFeaturePlace.footer) ? FGFeaturePlace.footer(row.id, { level:level }) : null;
+    // Any choice made here lights the feature's GEAR view (controls/feature-view.js).
+    if(window.FGFeatureView) FGFeatureView.watch(body, row.id);
+    // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup.
+    var foot=(window.FGFeaturePlace && FGFeaturePlace.footer) ? FGFeaturePlace.footer(row.id) : null;
     if(foot) el.appendChild(foot);
-    function isOnNow(){ return st ? !!st.on() : isOn(row); }
-    function paint(){
-      var on=isOnNow(); onCb.checked=on;
-      if(eyeBtn){
-        var front=st ? !!st.front() : !isBackOnly(inst,row);
-        eyeBtn.hidden=!on;
-        eyeBtn.innerHTML=(front?(icons.open||''):(icons.slash||''))+'<span>'+(front?'On the front':'Back only')+'</span>';
-        eyeBtn.title=front?'Shows on the front of the card. Click to show on the back only':'Back only. Click to show on the front of the card too';
-      }
-      // Feature off, or its ON box not yet checked: never a blank popup -- the contents show faded until switched on.
-      lookOnly=preview || (!row.noBar && !on);
-      body.inert=lookOnly; body.classList.toggle('fg-opt-preview', lookOnly);
-      if(lookOnly) Array.prototype.forEach.call(body.children, function(n){ if(n.style.display==='none'){ n.style.display=''; brought.push(n); } });
-    }
-    onCb.addEventListener('change', function(){
-      if(st){ st.setOn(onCb.checked); }
-      else if(onCb.checked){ patchHidden(inst,row,hasFront?false:null); setReal(row,true); }
-      else { patchHidden(inst,row,null); setReal(row,false); }
-      setTimeout(function(){ sync(); paint(); },0);
-    });
-    if(eyeBtn) eyeBtn.addEventListener('click', function(e){ e.stopPropagation(); if(st) st.setFront(!st.front()); else patchHidden(inst,row,isBackOnly(inst,row)); setTimeout(function(){ sync(); paint(); },0); });
     document.body.appendChild(el);
     if(window.FGWindowDrag) FGWindowDrag.attach(el, head, 'gear-hub-'+level);   // drag it by the band, like the Gear's popups
-    var idle=preview || (!row.noBar && !isOnNow());
-    var onShow=(idle && row.onPreview) ? row.onPreview : (preview ? null : row.onOpen);
-    if(onShow) onShow();
-    paint();
+    if(row.onOpen) row.onOpen();
     // Over the display area: the right-hand column of the card back (where opened options used to appear); beside the row when there is none.
     var cardEl=inst.block.closest('.sb-details-card, .bb-details-card, .fg-back-3x5') || inst.block.parentNode;
     var right=inst.block.parentNode && inst.block.parentNode.querySelector('.fg-back-right');
@@ -392,7 +347,7 @@
     };
     var onKey=function(e){ if(e.key==='Escape'){ e.stopPropagation(); closePopup(); } };
     document.addEventListener('mousedown', onDown, true); document.addEventListener('keydown', onKey, true);
-    openPop={key:key, row:row, el:el, restore:restore, onDown:onDown, onKey:onKey, tuck:tuck};
+    openPop={key:key, row:row, el:el, restore:restore, onDown:onDown, onKey:onKey};
     sync();
   }
 

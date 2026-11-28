@@ -26,16 +26,17 @@
    WHAT IS NOT ON THE LIST (Nov 25 2026, Larry): only FEATURES (things a person can choose to have, with an on-off) are listed. Attachments is a
    FUNCTION (always there, how a card works), so it is not an option and is never hidden; Link arrows is part of the one LINK option.
 
-   VIEW AS CARD OPTION (Nov 27 2026, Larry): every checked feature is changed from this list (its title opens its popup). The "View as Card Option" box at
-   the foot of the popup (controls/feature-place.js) also puts it on the back of the card. Saved as opt-<key> (on the card) / util-<key> (not); neither
-   word = the starting place (place:'utility' below = not on the card, else on the card).
+   VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
+   as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
+   A box on this list is checked while the feature is seen anywhere.
    DATES, DUPLICATE (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date, Times and Add to Calendar (the 'part' lines below, each
-   saved under its own word and checked one by one in its popup, controls/dates-popup.js). Dates is on while either date is. Duplicate is a feature that starts unchecked. Account is no longer a feature: My Info and Sign Out open from your name
+   saved under its own word and checked one by one in its popup, controls/dates-popup.js). Dates is on while either date is, unless Dates itself is
+   switched off (off-dates), which keeps the checks. Duplicate is a feature that starts unchecked. Account is no longer a feature: My Info and Sign Out open from your name
    (people-team/name-hub.js).
 
    ADDING AN OPTION LATER: one line in OPTIONS. If it is a checklist row, add its row id to ROW_KEYS; if it is a plain button row, give the action an optKey.
-   Public surface: window.FGCardOptions  .OPTIONS  .isOn(id,key)  .isOff(id,key)  .isOnWords(features,key,kind)  .set(id,key,on)  .setView(id,key,onCard)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)
-   .applyTo(instance)  .panel(item,box)  .actions(getItem) */
+   Public surface: window.FGCardOptions  .OPTIONS  .isOn(id,key)  .isOff(id,key)  .isOffFeature(id,key)  .chosen(id,key)  .isOnWords(features,key,kind)
+   .set(id,key,on)  .setLevel(id,key,n,here)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)  .applyTo(instance)  .panel(item,box)  .actions(getItem) */
 (function(){
   var OPTIONS=[
     { key:'az',       label:'A-Z',  place:'utility' },   // Nov 27 2026 (Larry: "A-Z is a feature, Remove from PREFERENCES")
@@ -98,10 +99,18 @@
   }
   // What the saved words alone say about one key.
   function saidOn(features,key,kind){
+    var o=optOf(key);
+    // A feature made of parts (Dates) is switched off as a whole by its own word, so the choice of parts is kept for later.
+    if(o && o.part && (','+String(features||'')+',').indexOf(',off-'+o.part+',')>=0) return false;
+    return saidChosen(features,key,kind);
+  }
+  function saidChosen(features,key,kind){
     var w=','+String(features||'')+',';
     if(w.indexOf(',off-'+key+',')>=0) return false;
     return w.indexOf(',on-'+key+',')>=0 || inCombo(key,kind);
   }
+  // A part's own check (Start Date, Due Date, Times, Add to Calendar), whether or not the whole feature is on.
+  function chosen(id,key){ return saidChosen(words(id), key, kindOf(id)); }
   function isOn(id,key){
     var o=optOf(key); if(!o) return true;
     if(o.breaker) return !!(FB() && FB().isOn(id,key));
@@ -109,18 +118,33 @@
   }
   // Unchecked on purpose (an off- word is saved), as against never chosen.
   function isOff(id,key){ return words(id).indexOf(',off-'+key+',')>=0; }
+  // Switched off on purpose, as a whole feature.
+  function isOffFeature(id,key){
+    var o=optOf(key); if(!o) return false;
+    if(o.parts) return isOff(id,key) || o.parts.every(function(k){ return isOff(id,k); });
+    return isOff(id,key);
+  }
   // Set an option on or off for the card and every card beneath it. Returns the number of cards changed.
   async function set(id,key,on){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
     if(o.breaker) return fb.flip(id, key, on);
-    return fb.writeMany(id, wordsFor(o,on));
+    return fb.writeMany(id, on ? onWords(id,o) : wordsFor(o,false));
+  }
+  // Switching on: a feature made of parts comes back with the parts last chosen, or all its main parts when none is.
+  function onWords(id,o){
+    if(!o.parts) return wordsFor(o,true);
+    var none=!o.parts.some(function(k){ return chosen(id,k); });
+    return [{key:'off-'+o.key, on:false}].concat(none ? o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),true)); }, []) : []);
   }
   // The saved words that make an option on or off. A breaker is saved under its own key; every other option writes its on- or off- word and removes the
   // other, so a choice made above holds the same on every type of card beneath.
   function wordsFor(o,on){
     if(o.breaker) return [{key:o.key, on:on}];
-    // Dates on or off as a whole sets both dates; Times and Add to Calendar are chosen in its popup.
-    if(o.parts) return o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),on)); }, []);
+    // A feature made of parts has one word of its own for off; switching it on as a whole sets its main parts.
+    if(o.parts){
+      var own=[{key:'off-'+o.key, on:!on}];
+      return on ? o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),true)); }, own) : own;
+    }
     return [{key:'on-'+o.key, on:on}, {key:'off-'+o.key, on:!on}];
   }
   // Where a checked feature shows: 'option' (on the card) or 'utility' (only opened from the Gear's list).
@@ -133,23 +157,24 @@
     if(w.indexOf(',opt-'+key+',')>=0) return 'option';
     return (o && o.place) || 'option';
   }
-  // VIEW AS CARD OPTION (Nov 27 2026): the box at the foot of a feature's popup. Checked shows the feature on the card, and switches it on if it was off;
-  // unchecked leaves it on and takes it off the card. Saved in one pass, with the same words as before ('option' = on the card, 'utility' = not).
-  async function setView(id,key,onCard){
+  // VIEW: FRONT · BACK · GEAR (Nov 28 2026, controls/feature-view.js). n: 0 = off; 1 = on, opened from the Gear only; 2 or 3 = also listed on the card
+  // back (the front itself is each card's own switch). here = a choice made on one card: its place is written to that card only.
+  async function setLevel(id,key,n,here){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
-    var changes=[], parts=o.parts || [key];
-    if(onCard && !isOn(id,key)) changes=wordsFor(o,true);
-    parts.forEach(function(k){ changes=changes.concat([{key:'util-'+k, on:!onCard}, {key:'opt-'+k, on:onCard}]); });
-    return fb.writeMany(id, changes);
+    if(n===0) return fb.writeMany(id, wordsFor(o,false));
+    var onBack=n>=2, switching=isOn(id,key) ? [] : onWords(id,o);
+    var place=(o.parts || [key]).reduce(function(all,k){ return all.concat([{key:'util-'+k, on:!onBack}, {key:'opt-'+k, on:onBack}]); }, []);
+    if(!here) return fb.writeMany(id, switching.concat(place));
+    await fb.writeOne(id, place);
+    if(switching.length) await fb.writeMany(id, switching);
   }
-  // A CHECK IN THE POPUP SWITCHES THE FEATURE ON (Nov 27 2026, Larry: "Checking any item activates the feature."). Only the box that was checked gets
-  // checked, so this card does not also gain "View as Card Option"; the on- words go down the tree as with any switch.
+  // A CHOICE IN A FEATURE'S OWN POPUP SWITCHES IT ON, SEEN IN THE GEAR (A-Z, controls/card-order.js): the place is this card's, "on" holds beneath too.
   async function activate(id,key){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
     await fb.writeOne(id, [{key:'util-'+key, on:true}, {key:'opt-'+key, on:false}]);
     return fb.writeMany(id, wordsFor(o,true));
   }
-  // The last green check cleared ("No checks = inactive"): off on this card only, nothing beneath it is touched.
+  // Nothing left checked: off on this card only, nothing beneath it is touched.
   async function rest(id,key){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
     return fb.writeOne(id, wordsFor(o,false));
@@ -184,8 +209,6 @@
     return null;
   }
   function show(el,on){ if(el) el.classList.toggle('fg-opt-off', !on); }
-  // Look-only (faded, not clickable) while a popup holds a control whose own feature is off.
-  function hold(el,live){ el.inert=!live; el.classList.toggle('fg-opt-preview', !live); }
   function applyTo(inst){
     var id=cardIdOf(inst); if(!id) return;
     // The saved list is read fresh whenever this back is showing a different card than the last time.
@@ -196,16 +219,21 @@
     var P=window.FGFeaturePlace || null, back=inst.block ? inst.block.closest('.fg-back-3x5') : null;
     // on = checked for this card; here = checked AND placed on the card (a UTILITY waits in the Gear).
     function on_(k){ return P ? P.isOn(id,k,back) : isOn(id,k); }
-    function here(k){ return on_(k) && placeOf(id,k)==='option'; }
+    // Seen on the front of a card means listed on its back too (controls/feature-view.js).
+    function here(k){
+      var V=window.FGFeatureView;
+      if(V && P && back && V.level(P.parts.popIdOf(k), back)>=2) return true;
+      return on_(k) && placeOf(id,k)==='option';
+    }
     (inst.rows||[]).forEach(function(x){
       var keys=ROW_KEYS[x.row.id]; if(!keys) return;
       var on=keys.some(on_);
       if(x.row.d) show(x.row.d, keys.some(here));
       (x.row.bodies||[]).forEach(function(bid){
         var b=document.getElementById(bid); if(!b) return;
-        // A popup shows everything it holds, look-only while the feature is off. The Dates popup stays usable: its own checks switch dates on.
+        // A popup shows everything it holds, on or off: its choices always work.
         var held=!!b.closest('.fg-opt-popup'), own=x.row.id==='dates';
-        show(b, held || (own ? on_(bid.indexOf('-start-')>=0 ? 'start' : 'due') : on)); hold(b, !held || own || on);
+        show(b, held || (own ? on_(bid.indexOf('-start-')>=0 ? 'start' : 'due') : on));
       });
     });
     if(inst.block){
@@ -221,7 +249,7 @@
     if(inst.link){ show(inst.link, here('links')); if(inst.link.__body) show(inst.link.__body, on_('links') || !!inst.link.__body.closest('.fg-opt-popup')); }   // Nov 25 2026 (Larry): LINK is one feature; its arrows are part of it, not a separate option
     Object.keys(FIELD_SELECTORS).forEach(function(k){
       Array.prototype.forEach.call(document.querySelectorAll(FIELD_SELECTORS[k]), function(el){
-        // A control a popup is holding always shows, wherever the feature is placed; while the feature is off the popup itself is look-only.
+        // A control a popup is holding always shows, wherever the feature is seen.
         if(el.closest('.fg-opt-popup')){ show(el, true); return; }
         // Each card answers only for its own back: a field sitting on a different card back follows that card's list, not this one's.
         var home=el.closest('.fg-back-3x5');
@@ -246,7 +274,13 @@
 
   // ---- the checklist in Gear > Features ----------------------------------------------------------------------
   // A-Z also counts as checked while an order followed from above is in force, matching the green checks in its popup.
-  function listChecked(id,key){ var o=window.T2TCardOrder; return (key==='az' && o && o.inUse) ? o.inUse(id) : isOn(id,key); }
+  // Checked = seen somewhere: FRONT, BACK or GEAR (controls/feature-view.js).
+  function listChecked(id,key){
+    var o=window.T2TCardOrder; if(key==='az' && o && o.inUse) return o.inUse(id);
+    if(isOn(id,key)) return true;
+    var P=window.FGFeaturePlace, V=window.FGFeatureView;
+    return !!(P && V && P.parts.openCardId()===id && V.level(key)>0);
+  }
   function panel(item, box){
     injectStyle();
     var list=document.createElement('div'); list.className='fg-co-list'; box.appendChild(list);
@@ -341,5 +375,6 @@
   // A change anywhere repaints every open back.
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
-  window.FGCardOptions={ OPTIONS:OPTIONS, isOn:isOn, isOff:isOff, isOnWords:isOnWords, set:set, setView:setView, activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions };
+  window.FGCardOptions={ OPTIONS:OPTIONS, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
+    activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions };
 })();

@@ -4,19 +4,16 @@
 
    WHAT YOU SEE
    - Gear > FEATURES: the box turns a feature on or off; the title opens its popup. An OPTIONS row on the card opens the very same popup.
-   - Every popup ends in a divider line with one box under it: "View as Card Option". Checked = the feature also shows on the back of the card (checking it
-     switches an unchecked feature on). Unchecked = it stays on and is opened from the Gear's list. What the DATES popup holds: controls/dates-popup.js.
-   - A feature that is off appears nowhere on the card. Its title on the FEATURES list still opens its popup, showing what is in it, faded and look-only,
-     until it is switched on (Nov 27 2026, Larry: "Click the title to open the popup whether or not it has been activated!").
-   - Each feature's own popup holds its front-of-card choice (the eye); there is no board-wide Card display list.
+   - Every popup holds the feature's choices, never faded, and ends in a divider line with VIEW: FRONT · BACK · GEAR under it (controls/feature-view.js).
+     Nothing lit = off; any choice lights GEAR. What the DATES popup holds: controls/dates-popup.js.
+   - A feature that is off appears nowhere on the card. Its title on the FEATURES list still opens its popup (Nov 27 2026, Larry: "Click the title to
+     open the popup whether or not it has been activated!").
 
-   HOW IT IS SAVED: controls/card-options-list.js (the util-/opt- words in ideas.features; a change sets the card and every card beneath it).
+   HOW IT IS SAVED: controls/card-options-list.js (the words in ideas.features; a change sets the card and every card beneath it).
    HOW IT IS BUILT (one tree, one code): the popup shell is the OPTIONS popup (briefing-board/card-back-fixed-rows.js), except Color and Text, which are the
    Gear's own popup (controls/gear-hub.js). This file only finds each feature's existing controls on the open card back and hands them over.
-   Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId, {level})  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back) */
+   Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId)  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back)  .parts */
 (function(){
-  // One popup can hold two features (Dates = Start Date + Due Date).
-  var KEYS={ dates:['start','due'] };
   var LABEL={ dates:'Dates', links:'Link' };
   var GEAR_BODY={ color:'color-selector', text:'text' };                     // popups the Gear's own code fills
   var NODE={ lock:'#bb-d-lock, #sb-lock', calendar:'#bb-d-calendar, #idc-calendar', people:'#bb-d-people, #sb-people-btn',
@@ -29,7 +26,6 @@
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }
   function popIdOf(key){ return (key==='start' || key==='due') ? 'dates' : key; }
-  function keysOf(popId){ return KEYS[popId] || [popId]; }
   function optionOf(key){ var c=CO(); return c ? c.OPTIONS.filter(function(o){ return o.key===key; })[0] : null; }
   function labelOf(popId){ var o=optionOf(popId); return LABEL[popId] || (o ? o.label : popId); }
 
@@ -97,7 +93,7 @@
   function used(key, back){
     back=back||currentBack();
     if(key==='lock') return locked(back);
-    if(key==='az'){ var o=window.T2TCardOrder; return !!(o && o.inUse(cardIdOf(back))); }   // any green check in its popup, View as Card Option included, means active
+    if(key==='az'){ var o=window.T2TCardOrder; return !!(o && o.inUse(cardIdOf(back))); }   // seen anywhere, or an order followed from above
     // Plan: the step has a time, or is checked done.
     if(key==='plan'){ var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
     var r=rowOn(back, popIdOf(key));
@@ -105,87 +101,37 @@
     return false;
   }
 
-  // ---- the divider and "View as Card Option" ---------------------------------------------------------------------------------
+  // ---- what the popups carry ------------------------------------------------------------------------------------------------
   function injectStyle(){
     if(document.getElementById('fg-feature-place-style')) return;
     var st=document.createElement('style'); st.id='fg-feature-place-style';
-    st.textContent='.fg-place-foot{flex:0 0 auto;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 10px;border-top:1.5px solid var(--bb-accent,#8a7a4a);margin:3px 8px 0;padding:3px 0}'
-      +'.fg-place-check{display:flex!important;align-items:center;gap:4px;margin:0!important;cursor:pointer;white-space:nowrap;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700;line-height:1.35;letter-spacing:0;text-transform:none}'
+    st.textContent=
+      // A plain check on a line of its own (Plan: Step done).
+      '.fg-place-check{display:flex!important;align-items:center;gap:4px;margin:0!important;cursor:pointer;white-space:nowrap;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700;line-height:1.35;letter-spacing:0;text-transform:none}'
       +'.fg-place-check input{flex:0 0 auto;margin:0;width:13px;height:13px;cursor:pointer;accent-color:#1e9e4a}'
-      // A feature that is off: its popup can be looked at, not used, until it is switched on.
-      +'.fg-opt-preview{opacity:.5;pointer-events:none}'
-      +'.fg-opt-preview .fg-opt-preview{opacity:1}'
-      +'.fg-opt-preview>.fg-lib-body{display:block!important}'   // the Library hides its shelves itself while off
-      +'.fg-place-check input[disabled]{opacity:.55;cursor:wait}'
-      +'.fg-opt-popup .fg-place-foot{margin:2px 0 -3px;padding:2px 0 0}'
+      // A row's own body shows in its popup whether or not the card is using it yet: the choices are always there to make.
+      +'.fg-opt-popup.fg-opt-rowpop .fg-opt-pop-body>.bb-addition-body,.fg-opt-popup .fg-opt-pop-body>.fg-lib-body{display:block!important}'
       // A plain control carried into a popup: its button with a few words beside it.
       +'.fg-place-line{display:flex;align-items:center;gap:8px;min-height:30px;font-size:calc(12px * var(--fg-text-scale,1))}'
       +'.fg-place-line .bb-icon-btn{flex:0 0 auto;min-width:30px;height:28px}'
       +'.fg-place-line>:not(span){flex:0 0 auto;width:auto!important;margin:0!important}'
       +'.fg-place-stack{display:flex;flex-direction:column;align-items:flex-start;gap:5px}'
       +'.fg-place-stack>.fg-gh-hubbtn{margin:0}'
-      // Plan: Time (with its front-of-card eye) on one line, Step done under it.
+      // Plan: Time on one line, Step done under it. Its front, like Order's, is the popup's VIEW.
       +'#sb-plan-step{display:flex;flex-direction:column;align-items:flex-start;gap:6px}'
       +'#sb-plan-step .bb-field{margin:0;width:110px}'
       +'#sb-plan-step input[type=text]{width:100%;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:6px;background:#fff;color:inherit;padding:2px 6px;font-family:inherit;font-size:calc(12px * var(--fg-text-scale,1))}'
       +'#sb-plan-step .fg-back-labelrow{display:flex;align-items:center;gap:6px;margin-bottom:2px}'
       +'#sb-plan-step .fg-back-labelrow>label{margin:0}'
+      +'#sb-steptime-front-row,.fg-opt-popup .sb-order-top .bb-front-check{display:none!important}'
       +'.fg-place-stack>span{font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35}'
       +'.fg-opt-popup .fg-place-line{min-height:20px}'
       +'.fg-opt-popup .fg-place-line .bb-icon-btn{height:20px;padding-top:0;padding-bottom:0}'
       +'.fg-opt-popup .fg-lib-body{margin:0;padding:0;border:0}';
     document.head.appendChild(st);
   }
-  // opts: level = which popup layer this foot sits on (so it can be redrawn in place).
-  function footer(popId, opts){
-    opts=opts||{};
-    var back=currentBack(), id=cardIdOf(back), c=CO(), o=optionOf(popId);
-    if(!id || !c || !o || o.idea) return null;
-    injectStyle();
-    var keys=o.parts || [popId];
-    var foot=document.createElement('div'); foot.className='fg-place-foot';
-    var busy=false, boxes=[];
-    function onNow(){ return keys.map(function(k){ return c.isOn(id,k) ? '1' : '0'; }).join(''); }
-    var drawn=onNow();   // what the popup above was drawn for
-    function viewing(){ return c.isOn(id,popId) && c.placeOf(id,popId)==='option'; }
-    function check(text, cls, title, isChecked, change){
-      var lab=document.createElement('label'); lab.className='fg-place-check'+(cls ? ' '+cls : ''); lab.title=title;
-      var cb=document.createElement('input'); cb.type='checkbox';
-      if(window.FGPopupParts) FGPopupParts.box(cb);   // the same green check box as the popup's own checklist
-      var tx=document.createElement('span'); tx.textContent=text;
-      lab.appendChild(cb); lab.appendChild(tx); foot.appendChild(lab);
-      boxes.push({ cb:cb, isChecked:isChecked });
-      lab.addEventListener('click', function(e){ e.stopPropagation(); });
-      cb.addEventListener('change', async function(){
-        if(busy) return;
-        var want=cb.checked; busy=true; boxes.forEach(function(x){ x.cb.disabled=true; });
-        try{ await change(want); }
-        catch(err){ alert('Could not save it: '+err.message); }
-        busy=false; boxes.forEach(function(x){ x.cb.disabled=false; }); paint(); redraw();
-      });
-    }
-    check('View as Card Option', '', 'Show '+labelOf(popId)+' on the back of the card', viewing, async function(want){
-      await c.setView(id,popId,want);
-      if(!want && popId==='az' && window.T2TCardOrder) await T2TCardOrder.settle(id);   // nothing left checked: inactive
-    });
-    function paint(){ boxes.forEach(function(x){ x.cb.checked=!!x.isChecked(); }); }
-    // Switched on or off (here or on the list): the popup is drawn again, live or faded to match.
-    function redraw(){
-      if(popId==='dates' || busy || !foot.isConnected || onNow()===drawn) return;   // the Dates popup repaints itself, quietly
-      drawn=onNow();
-      setTimeout(function(){
-        if(!foot.isConnected || !FR()) return;
-        if(gearOpen && gearOpen.el.contains(foot)){ gearOpen=null; FGGearHub.closeLevel(opts.level||1); } else FR().closePopup();
-        open(popId, opts.level);
-      }, 0);
-    }
-    document.addEventListener('fg-features-changed', function onChange(){
-      if(!foot.isConnected){ document.removeEventListener('fg-features-changed', onChange); return; }
-      paint(); redraw();
-    });
-    paint();
-    return foot;
-  }
+  // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup (controls/feature-view.js).
+  function footer(popId){ return window.FGFeatureView ? FGFeatureView.control(popId) : null; }
 
   // ---- opening a feature's popup -------------------------------------------------------------------------------------------
   function line(node, words){
@@ -194,13 +140,13 @@
     d.appendChild(s); return { box:d, node:node };
   }
   var gearOpen=null;   // {popId, el}: a Color or Text popup this file opened (the same button again closes it)
-  async function openGearBody(popId, level, m, preview){
+  async function openGearBody(popId, level, m){
     var f=window.FGGearHub && FGGearHub.FEATURES.filter(function(x){ return x.key===GEAR_BODY[popId]; })[0];
     if(!f || !m.inst.cfg.getItem) return;
     var item=await m.inst.cfg.getItem(); if(!item) return;
     var card=FGGearHub.showPopup(level, 'Feature', labelOf(popId), function(body){ f.body(item, body); }, null);
-    if(preview){ var inner=card.querySelector('.fg-gh-pb'); inner.inert=true; inner.classList.add('fg-opt-preview'); }
-    var foot=footer(popId, { level:level }); if(foot) card.appendChild(foot);
+    if(window.FGFeatureView) FGFeatureView.watch(card.querySelector('.fg-gh-pb'), popId);
+    var foot=footer(popId); if(foot) card.appendChild(foot);
     gearOpen={ popId:popId, el:card };
   }
   // level: 1 = from the card; higher = on top of that many Gear popups.
@@ -214,41 +160,22 @@
     if(again) return;
     if(openId===popId){ FR().closePopup(); return; }
     FR().closePopup();
-    var id=cardIdOf(back);
-    var on=keysOf(popId).some(function(k){ return isOn(id,k,back); });
     injectStyle();
     var has=available(popId,back);
-    // A feature that is off still opens: its contents are shown to look at, with the switch under them.
-    if(has && GEAR_BODY[popId]){ openGearBody(popId, level, m, !on); return; }
+    // A feature that is off opens like any other: making a choice, or lighting a VIEW, switches it on.
+    if(has && GEAR_BODY[popId]){ openGearBody(popId, level, m); return; }
     var label=labelOf(popId);
     var spec=has ? specFor(popId, back, m) : null;
     if(!spec){   // nothing for it on this kind of card: one line saying so, over the switches
       var why=document.createElement('div'); why.className='fg-opt-none';
       why.textContent=NOT_HERE[popId] || 'Not used on this kind of card.';
-      spec={ key:m.key, row:{ id:popId, label:label, noBar:true, nodes:[why], boxes:[], eyeKeys:[], bodies:[] } };
-    } else if(!on && popId!=='az' && popId!=='dates') spec={ key:spec.key, row:Object.assign({}, spec.row, { preview:true }) };   // A-Z and Dates stay usable: a check switches them on
-    FR().openSpec(spec.key, spec.row, level);
-  }
-  // The front-of-card eye for a mark that has no row of its own (the Notes pencil, the video / PDF mark): the same eye, the same saved list.
-  function frontEye(inst, key, words){
-    var b=document.createElement('button'); b.type='button'; b.className='fg-opt-pop-eye';
-    function hidden(){ return (inst.cfg.getHidden()||[]).indexOf(key)>=0; }
-    function paint(){
-      var off=hidden(), ic=(window.FGCardBackOptions && FGCardBackOptions.eyeIcons) || {};
-      b.innerHTML=((off ? ic.slash : ic.open)||'')+'<span>'+words+': '+(off ? 'back only' : 'on the front')+'</span>';
-      b.title=off ? 'Back only. Click to show '+words.toLowerCase()+' on the front of the card' : 'Shows on the front of the card. Click to keep it on the back only';
+      spec={ key:m.key, row:{ id:popId, label:label, nodes:[why], boxes:[], eyeKeys:[], bodies:[] } };
     }
-    b.addEventListener('click', function(e){
-      e.stopPropagation();
-      var cur=(inst.cfg.getHidden()||[]).slice(), i=cur.indexOf(key);
-      if(i>=0) cur.splice(i,1); else cur.push(key);
-      inst.cfg.setHidden(cur); paint(); setTimeout(paint,0);
-    });
-    paint(); return b;
+    FR().openSpec(spec.key, spec.row, level);
   }
   function stack(nodes){ var d=document.createElement('div'); d.className='fg-place-stack'; nodes.forEach(function(n){ d.appendChild(n); }); return d; }
   function specFor(popId, back, m){
-    var label=labelOf(popId), base={ id:popId, label:label, noBar:true, nodes:[], boxes:[], eyeKeys:[], bodies:[] };
+    var label=labelOf(popId), base={ id:popId, label:label, nodes:[], boxes:[], eyeKeys:[], bodies:[] };
     // A-Z: ALL headers / ALL subbers and RESET (controls/card-order.js), the same on every card; they order the board shown when this card is the TOPIC.
     if(popId==='az'){
       var cid=cardIdOf(back); if(!cid || !window.T2TCardOrder) return null;
@@ -258,12 +185,12 @@
       } })];
       return { key:m.key, row:base };
     }
-    // PRIORITY: the card's own H M L buttons ride in the popup (and go back to their OPTIONS row on close), with the eye for the badge on the front.
+    // PRIORITY: the card's own H M L buttons ride in the popup (and go back to their OPTIONS row on close).
     if(popId==='priority'){
       if(!m.inst.pri) return null;
-      base.nodes=[m.inst.pri.cfg.node, frontEye(m.inst, 'priority', 'Priority')]; return { key:m.key, row:base };
+      base.nodes=[m.inst.pri.cfg.node]; return { key:m.key, row:base };
     }
-    // TIPS & TRIVIA: opened by the flower on the TV frame; the popup only says so (the switch under it is the same as every feature's).
+    // TIPS & TRIVIA: opened by the flower on the TV frame; the popup only says so (the VIEW under it is the same as every feature's).
     if(popId==='trivia'){
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
@@ -292,20 +219,11 @@
       // The older video / PDF line shows only on a card that already has one saved; its attach button sits beside the paste box.
       var saved=!!video && (video.row.boxes.some(function(b){ var cb=document.getElementById(b); return !!(cb && cb.checked); })
         || vb.some(function(b){ return Array.prototype.some.call(b.querySelectorAll('input[type=text]'), function(i){ return !!i.value.trim(); }); }));
-      var mark=video ? frontEye(video.inst, 'links', 'Video / PDF mark') : null;
-      var showOld=function(){ vb.concat(mark ? [mark] : []).forEach(function(b){ b.style.display=(saved && api.isOpen())?'':'none'; }); };
+      var showOld=function(){ vb.forEach(function(b){ b.style.display=saved?'':'none'; }); };
       var file=vb.length ? vb[0].querySelector('input[type=file]') : null;
       link.__body.__attach=file ? function(){ saved=true; showOld(); file.click(); } : null;
-      base.noBar=false; base.nodes=[link.__body].concat(vb, mark ? [mark] : []);
-      base.hasFront=true;
-      base.state={
-        on:function(){ return api.isOpen(); },
-        setOn:function(v){ Promise.resolve(api.setOn(v)); showOld(); },
-        front:function(){ return !api.backOnly(); },
-        setFront:function(v){ api.setFront(v); }
-      };
-      base.onOpen=function(){ api.draw(); showOld(); };
-      base.onPreview=function(){ api.preview(); showOld(); };
+      base.nodes=[link.__body].concat(vb);
+      base.onOpen=function(){ api.show(); showOld(); };
       // A web address typed into the video / PDF box counts as using that row.
       base.onInput=function(e){ if(video && vb.some(function(b){ return b.contains(e.target); })) video.row.boxes.forEach(function(bid){ var cb=document.getElementById(bid); if(cb && !cb.checked){ cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true})); } }); };
       return { key:m.key, row:base };
@@ -314,7 +232,7 @@
       var act=notesAct(back); if(!act) return null;
       var btn=document.createElement('button'); btn.type='button'; btn.className='fg-gh-btn'; btn.textContent='Write a note on this card';
       btn.addEventListener('click', function(e){ e.stopPropagation(); FR().closePopup(); if(window.FGGearHub) FGGearHub.close(); act.a.run(); });
-      base.nodes=[stack([btn, frontEye(m.inst, 'notes', 'Notes pencil')])]; return { key:m.key, row:base };
+      base.nodes=[stack([btn])]; return { key:m.key, row:base };
     }
     if(popId==='review'){
       var pg=rowOn(back,'pg'); if(!pg) return null;
@@ -333,5 +251,8 @@
     return null;
   }
 
-  window.FGFeaturePlace={ open:open, footer:footer, popIdOf:popIdOf, available:available, isOn:isOn, used:used };
+  // The pieces of the card back that controls/feature-view.js reads.
+  var parts={ currentBack:currentBack, cardIdOf:cardIdOf, mainOf:mainOf, rowOn:rowOn, findOn:findOn, popIdOf:popIdOf, locked:locked, isTaskBack:isTaskBack,
+    notesAct:notesAct, openCardId:function(){ var b=currentBack(); return b ? cardIdOf(b) : null; } };
+  window.FGFeaturePlace={ open:open, footer:footer, popIdOf:popIdOf, available:available, isOn:isOn, used:used, parts:parts };
 })();

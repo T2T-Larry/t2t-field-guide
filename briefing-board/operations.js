@@ -1009,6 +1009,8 @@
         // down from above, through the one shared rule in controls/color-selector.js (when the tree is loaded here).
         var _bbColorOff=!!(window.FGFeatureBreakers && FGFeatureBreakers.isOffRow({id:c.id, features:_bbWordsById[c.id]}, 'color'));   // off = the parent's color
         var _bbPaint=_bbColorOff ? '' : c.color;
+        // A feature switched off is seen nowhere (controls/feature-view.js). Initials follow their own front switch (People > VIEW sets it).
+        var _bbOffW=function(k){ return !!(window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:c.id, features:_bbWordsById[c.id]}, 'off-'+k)); };
         if(!_bbPaint){ try{ var _bbRows=window._sboardAllRowsById; if(_bbRows && _bbRows[c.id] && window.T2TColorLook) _bbPaint=T2TColorLook.effective(_bbRows[c.id]); }catch(e){} }
         if(_bbPaint) el.style.background=_bbPaint;
         // Corner badge, Session 234 (Aug 21) -- 👥's Cast is the one and
@@ -1118,15 +1120,15 @@
         // 2026 (Larry: "is the LOCK not just another FLAG?") -- was up
         // top with priority/routine/date; now reads as one more signal
         // alongside Signal Flags/Notes/Link, same corner every time.
-        var lockBadge = c.locked ? '<span class="bb-lock-badge" title="Locked — parked here, paused before its turn. Was in progress; worth asking why.">🔒</span>' : '';
+        var lockBadge = (c.locked && !_bbBO('lock')) ? '<span class="bb-lock-badge" title="Locked — parked here, paused before its turn. Was in progress; worth asking why.">🔒</span>' : '';
         // Notes badge moved into the bottom-left corner alongside the
         // Signal Flags, Aug 11 2026 (Larry: move it down "with other
         // signal flags") -- was up top with the other card badges;
         // now renders inside .bb-key-badges below instead, so every
         // per-card "signal" lives in the same corner.
-        var notesBadge = (c.addNotes && !_bbBO('notes')) ? '<span class="bb-notes-badge fg-flag-front-tap" data-fg-hide="notes" title="Has notes">✏️</span>' : '';   // Nov 11 2026 (Larry): the front shows only the pencil, and only when the card's Notes check is on
+        var notesBadge = (c.addNotes && !_bbBO('notes') && !_bbOffW('notes')) ? '<span class="bb-notes-badge fg-flag-front-tap" data-fg-hide="notes" title="Has notes">✏️</span>' : '';   // Nov 11 2026 (Larry): the front shows only the pencil, and only when the card's Notes check is on
         var _linkIsPdf = c.linkUrl && /\.pdf(\?.*)?$/i.test(c.linkUrl.trim());
-        var linkBadge = (c.linkUrl && c.linkUrl.trim() && !(window.FGCardBackOptions && FGCardBackOptions.isBackOnly(c.frontHidden,'links'))) ? '<a class="bb-link-badge" href="'+_esc(c.linkUrl)+'" target="_blank" rel="noopener" draggable="false" title="'+(_linkIsPdf?'Open PDF':'Open link')+'">'+(_linkIsPdf?'📄':'🎬')+'</a>' : '';
+        var linkBadge = (c.linkUrl && c.linkUrl.trim() && !(window.FGCardBackOptions && FGCardBackOptions.isBackOnly(c.frontHidden,'links')) && !_bbOffW('links')) ? '<a class="bb-link-badge" href="'+_esc(c.linkUrl)+'" target="_blank" rel="noopener" draggable="false" title="'+(_linkIsPdf?'Open PDF':'Open link')+'">'+(_linkIsPdf?'📄':'🎬')+'</a>' : '';
         // Larry, July 20, 2026: no date shown at all until a START DATE
         // exists (manually set in advance, or auto-stamped the moment
         // this card first moves into Doing) -- the quieter "date added
@@ -1152,7 +1154,7 @@
         // card's actual Signal Flags read together as one cluster.
         // Every flag on the face -- custom flags, heart, gem and the Green/Yellow/Red lights -- is worked out and drawn by controls/flag-face.js,
         // the one piece shared with every other board. The "show on front" check for flags is the 'flags' eye (card back).
-        var keyBadgesHTML = _bbBO('flags') ? '' : T2TFlagFace.html(c, {
+        var keyBadgesHTML = (_bbBO('flags') || _bbOffW('flags')) ? '' : T2TFlagFace.html(c, {
           keyIds: c.keys,
           keyById: function(id){ return _keyLib.filter(function(x){ return x.id===id; })[0]; },
           linkCount: function(kid){ return (_bbKeyLinkCountCache[c.id] && _bbKeyLinkCountCache[c.id][kid]) || 0; },
@@ -1227,7 +1229,7 @@
         var subjectHTML = _bbSubject ? ('<div class="bb-card-subject"'+_bbSubjLook+'>'+_esc(_bbSubject)+'</div>') : '';
         var taskHTML = _bbShowTask ? ('<div class="bb-task">'+_esc(c.task)+'</div>') : '';
         // Nov 21 2026 (Larry: Contents fields take pictures too): a task card's picture rides above its words wherever the contents show.
-        if(_bbShowTask && _bbPicById[c.id]) taskHTML = '<img class="bb-card-pic" src="'+_esc(_bbPicById[c.id])+'" alt="" style="display:block;max-width:100%;max-height:70px;object-fit:contain;margin:0 auto 4px;border-radius:4px">' + taskHTML;
+        if(_bbShowTask && _bbPicById[c.id] && !_bbBO('image') && !_bbOffW('image')) taskHTML = '<img class="bb-card-pic" src="'+_esc(_bbPicById[c.id])+'" alt="" style="display:block;max-width:100%;max-height:70px;object-fit:contain;margin:0 auto 4px;border-radius:4px">' + taskHTML;
         if(!_bbFeatureOn(c,'people')){ dotHTML=''; unhookDotHTML=''; }   // Nov 26 2026: People off = no initials on the card
         el.innerHTML='<div class="bb-top"><span class="bb-top-left">'+priBadge+cycleBadgeHTML+visionBadge+needsPlanBadge+planBadge+'</span>'+dotHTML+unhookDotHTML+'</div>'
           +(foreignBadge ? ('<div class="bb-foreign-row">'+foreignBadge+'</div>') : '')

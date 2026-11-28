@@ -484,12 +484,17 @@
       + '</div>';
     // 5x3 back layout, Sept 30 2026 -- same recipe as the Briefing Card back (briefing-board-screens.js): one full-width column,
     // only the checkbox region is two columns, Notes is the pencil in the bottom row, Links sit under the gear.
+    // What this card keeps off its front. An image card never touched keeps its source mark on the back only.
+    function _ideaHidden(){
+      var h=FGCardBackOptions.parseHidden(item.front_hidden);
+      if(item.content_type==='image' && item.front_hidden==null) h.push('links');
+      return h;
+    }
     (function(){
       var card=ov.querySelector('.sb-details-card'); if(!card || !window.FGCardBack) return;
       var bbw=card.querySelector('.bbw'); if(!bbw) return;
       // Oct 3 2026 -- same OPTIONS (+) popup + "selected items" field as the Briefing Card back (card-back-options.js).
-      // Oct 8 2026 -- the slashed eye is on now for Signal Flags and Notes: the Blue Sky face honors back-only for both
-      // (_sboardSignalRowHTML in idea-storyboard-people.js). Source/Links keep their own eye (image Source popup below).
+      // The Blue Sky face honors back-only (_sboardSignalRowHTML in idea-storyboard-people.js). The image Source popup below keeps its own eye.
       if(window.FGCardBackOptions){
         FGCardBackOptions.optionsRegion(bbw, {
           skip: ['sb-add-links-wrap','idc-add-routine-wrap'],   // Nov 11 2026 (Larry: "Delete SOURCE OPTION"): a NOTES back no longer lists Source either; Routine lives in the Gear
@@ -497,9 +502,8 @@
           noPopup: ['notes'],
           universal: ['flags','org','start','due','review'],   // Nov 7 2026: Image is on every idea, header and subber card
           ownLabel: 'Vision card',
-          // Oct 7 2026 (Larry): an image's Source sits on the back with an eye -- open eye = badge also shows on the front, slashed = back only.
-          frontKeys: notesBack ? ['start','due'] : ['flags','notes','start','due'],
-          getHidden: function(){ return FGCardBackOptions.parseHidden(item.front_hidden); },
+          frontKeys: [],   // where a feature is seen is chosen in its popup (controls/feature-view.js)
+          getHidden: _ideaHidden,
           setHidden: function(arr){
             var prev=item.front_hidden==null?null:item.front_hidden, v=arr.join(','), patch={front_hidden:v};
             item.front_hidden=v;
@@ -574,14 +578,14 @@
           link: { cardId:function(){ return item.id; }, cardSubject:function(){ var i=document.getElementById('sb-subject-input'); return String((i?i.value:item.subject)||''); }, cardTopic:function(){ return item.cluster_id||null; }, fromKind:'SB', theme:'idea' },
           priority: _priNode ? { node:_priNode, getValue:function(){ return item.priority||''; } } : null,
           getItem: function(){ return item; },
-          getHidden: function(){ return FGCardBackOptions.parseHidden(item.front_hidden); },
+          getHidden: _ideaHidden,
           setHidden: _ideaSetHidden
         });
         _optBlock=bbw.querySelector('.fg-back-fixed.fg-idea-options');
         FGPictureRow.dock(bbw, bbw.querySelector('#sb-add-image-wrap'));   // IMAGE option: same place as on the task card
         // P&G: the same bottom-band box as the task card back (no VERIFIED here: that is how a finished task reaches the Archive).
         FGCardSchedule.reviewBand(bbw, 'idc', { key:'idc-review', centre:'.fg-back-viewslot', cardId:function(){ return item.id; },
-          getHidden:function(){ return FGCardBackOptions.parseHidden(item.front_hidden); }, setHidden:_ideaSetHidden });
+          getHidden:_ideaHidden, setHidden:_ideaSetHidden });
       }
       FGCardSchedule.dateRow('idc');   // Start Date + Due Date on one line
       var ux=card.querySelector('#sb-util-extra'), lw=card.querySelector('#sb-add-links-wrap');
@@ -601,7 +605,7 @@
         FGCardBackFixedRows.build(bbw, {
           key:'idea-gear', rows:_gRows, className:'fg-gear-rows', cardId:function(){ return item.id; },
           popup:true, mount:function(block){ _gSet.insertBefore(block, _gSet.firstChild); },   // out of sight: the feature popups draw from it
-          getHidden: function(){ return FGCardBackOptions.parseHidden(item.front_hidden); },
+          getHidden: _ideaHidden,
           setHidden: _gearSetHidden
         });
         function _gearSetHidden(arr){
@@ -621,7 +625,7 @@
         FGCardBackFixedRows.build(bbw, {
           key:'idc-routine', rows:[FGIdeaSchedule.rows().routine], className:'fg-gear-rows', popup:true, cardId:function(){ return item.id; },
           mount:function(block){ _rtSet.insertBefore(block, _rtSet.firstChild); },
-          getHidden:function(){ return FGCardBackOptions.parseHidden(item.front_hidden); }, setHidden:_gearSetHidden
+          getHidden:_ideaHidden, setHidden:_gearSetHidden
         });
         FGCardSchedule.reviewerToGear('idc', ux);
       }
@@ -2005,35 +2009,11 @@
     }
     await paint();
 
-    // Eye in the TEAM list the head button opens (Larry, Oct 6 2026): show this card's PRIMARY initials on the front,
-    // or keep them back-only. Same switch as the Call Sheet's initials ON/OFF (ideas.show_primary_badge: a member's opt-in; the default is no initials on the front).
-    function boardInitialsOff(){
-      var pr=(typeof _sboardCurrentProjectRow==='function') ? _sboardCurrentProjectRow() : null;
-      return !!(pr && pr.hide_all_initials);
-    }
-    async function toggleFront(){
-      var wantShow=!(item.show_primary_badge && !boardInitialsOff());
-      if(!sb) return;
-      try{
-        if(wantShow && boardInitialsOff()) await _sboardSetHideAllInitials(false);
-        var upd=await sb.from('ideas').update({show_primary_badge:wantShow}).eq('id', item.id);
-        if(upd.error){ _sboardShowToast('Could not change that.'); return; }
-        item.show_primary_badge=wantShow;
-        _sboardPatchRow(item.id, {show_primary_badge:wantShow});
-        renderSeaBoard(true);
-      }catch(err){ console.error('Idea card: could not change initials visibility', err); }
-    }
-
     function openMenu(){
       var projectRow=(typeof _sboardCurrentProjectRow==='function') ? _sboardCurrentProjectRow() : null;
       window.T2TBriefingBoard.openCastPickMenu(menu, trigger, {
         level: projectRow ? projectRow.id : null,   // project-level Cast, same ambient lookup the New Card popup uses
         selectedUid: currentUid,
-        frontEye: {
-          isOn: function(){ return !!item.show_primary_badge && !boardInitialsOff(); },
-          tip: function(on){ return boardInitialsOff() ? 'Initials are off for this whole board — click to show them on this card' : (on ? 'PRIMARY initials: shown on the front — click for back only' : 'PRIMARY initials: back only — click to show on the front'); },
-          onToggle: toggleFront
-        },
         onPick: async function(person){
           if(_sboardActiveId!==item.id) return;
           if(!window.T2TStoryboard || typeof window.T2TStoryboard.assignPrimaryDirect!=='function') return;
