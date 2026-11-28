@@ -24,8 +24,8 @@
   ['controls/links.js','20261127a'],
   ['controls/library-ribbons.js','20261127g'],
   ['controls/feature-breakers.js','20261127zk'],
-  ['controls/card-options-list.js','20261127zr'],
-  ['controls/card-schedule.js','20261127zr'],
+  ['controls/card-options-list.js','20261128a'],
+  ['controls/card-schedule.js','20261128a'],
   ['controls/order-control.js','20261126n'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261126k'],
@@ -33,8 +33,8 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261127zf'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/dates-popup.js','20261127zt'],   // what the Dates popup holds
-  ['controls/feature-place.js','20261127zr'],   // OPTION / UTILITY: where each feature shows, and its popup
+  ['controls/dates-popup.js','20261128a'],   // what the Dates popup holds
+  ['controls/feature-place.js','20261128a'],   // OPTION / UTILITY: where each feature shows, and its popup
   ['controls/popup-parts.js','20261127zm'],
   ['controls/text-selector.js','20261127zm'],
   ['controls/board-color-selector.js','20261127a'],
@@ -74,7 +74,7 @@
   ['briefing-board/master-navigation.js','20261120n'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261024z'],
-  ['briefing-board/operations.js','20261127o'],
+  ['briefing-board/operations.js','20261128a'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261127b'],
   ['briefing-board/public-api.js','20261102a'],

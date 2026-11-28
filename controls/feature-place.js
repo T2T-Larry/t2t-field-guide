@@ -171,7 +171,7 @@
     function paint(){ boxes.forEach(function(x){ x.cb.checked=!!x.isChecked(); }); }
     // Switched on or off (here or on the list): the popup is drawn again, live or faded to match.
     function redraw(){
-      if(busy || !foot.isConnected || onNow()===drawn) return;
+      if(popId==='dates' || busy || !foot.isConnected || onNow()===drawn) return;   // the Dates popup repaints itself, quietly
       drawn=onNow();
       setTimeout(function(){
         if(!foot.isConnected || !FR()) return;
@@ -226,7 +226,7 @@
       var why=document.createElement('div'); why.className='fg-opt-none';
       why.textContent=NOT_HERE[popId] || 'Not used on this kind of card.';
       spec={ key:m.key, row:{ id:popId, label:label, noBar:true, nodes:[why], boxes:[], eyeKeys:[], bodies:[] } };
-    } else if(!on && popId!=='az') spec={ key:spec.key, row:Object.assign({}, spec.row, { preview:true }) };   // A-Z stays usable: a check switches it on
+    } else if(!on && popId!=='az' && popId!=='dates') spec={ key:spec.key, row:Object.assign({}, spec.row, { preview:true }) };   // A-Z and Dates stay usable: a check switches them on
     FR().openSpec(spec.key, spec.row, level);
   }
   // The front-of-card eye for a mark that has no row of its own (the Notes pencil, the video / PDF mark): the same eye, the same saved list.
@@ -279,7 +279,7 @@
       var only=document.createElement('span'); only.textContent='Copies this card only, not the cards beneath it.';
       base.nodes=[stack([go,only])]; return { key:m.key, row:base };
     }
-    // DATES: Start, Due, the recorded dates, the Visible check and Add to Calendar (controls/dates-popup.js).
+    // DATES: Start, Due, the recorded dates and their checks, Add to Calendar included (controls/dates-popup.js).
     if(popId==='dates'){
       var dates=rowOn(back,'dates'); if(!dates || !window.FGDatesPopup) return null;
       return { key:dates.key, row:FGDatesPopup.row(dates.inst, dates.row, findOn(back, NODE.calendar), cardIdOf(back)) };

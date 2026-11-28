@@ -41,13 +41,13 @@
       +'<input id="'+p+'-routine-custom" type="text" class="bb-routine-custom" placeholder="e.g. Last Friday, EOB" style="display:none;margin-top:4px">'
       +'<div class="bb-mt" id="'+p+'-routine-next" style="display:none;margin-top:4px"></div>');
   }
-  function dateHTML(p, key, label, word){
+  function dateHTML(p, key, label){
     return addition(p,key,label,
-      '<div class="bb-date-row"><input id="'+p+'-'+key+'" type="text" placeholder="'+word+' MM/DD/YYYY"><input id="'+p+'-'+key+'-time" type="text" class="bb-date-time" placeholder="Time">'
+      '<div class="bb-date-row"><input id="'+p+'-'+key+'" type="text" placeholder="MM/DD/YYYY" aria-label="'+label+'"><input id="'+p+'-'+key+'-time" type="text" class="bb-date-time" placeholder="Time">'
       +'<button class="bb-icon-btn" id="'+p+'-'+key+'-cal" type="button" title="Pick a date">\uD83D\uDCC5</button></div>');
   }
-  function startHTML(p){ return dateHTML(p,'start','Start Date','Start'); }
-  function dueHTML(p){ return dateHTML(p,'due','Due Date','Due'); }
+  function startHTML(p){ return dateHTML(p,'start','Start Date'); }
+  function dueHTML(p){ return dateHTML(p,'due','Due Date'); }
   // P&G review: REVIEWED BY and the two comments. The PRO / GROW boxes are made by the shared checklist builder (reviewBand); these hidden ones carry the flags.
   // extra = more hidden controls the caller needs (the task card's COMPLETE and VERIFIED buttons).
   function reviewHTML(p, extra){
@@ -333,7 +333,7 @@
     wireReview(p, host);
   }
 
-  // ---- Add to Calendar (Sept 14 2026): a one-way .ics download, one event for the card's Start Date and one for its Due Date -------
+  // ---- Add to Calendar (Sept 14 2026): a one-way .ics download, one event for each date the card uses -------
   function icsEscape(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r\n|\r|\n/g,'\\n'); }
   function pad(n){ return n<10 ? ('0'+n) : String(n); }
   function utcStamp(d){ return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+'Z'; }
@@ -366,10 +366,15 @@
   function calendar(p, c, info){
     if(!c) return;
     function now(name, saved){ var e=el(p,name); return String(e ? e.value : (saved||'')).trim(); }
-    var dueVal=now('due', c.due), startVal=c.routine ? '' : now('start', c.startDate);   // Start Date does not apply to a routine card
+    // Only the dates this card uses go to the calendar, and times only while Times is wanted (Dates popup checks).
+    var o=window.FGCardOptions, id=info && info.id;
+    function uses(k){ return !(o && id) || o.isOn(id,k); }
+    var timed=!(o && id && o.isOff(id,'times'));
+    var dueVal=uses('due') ? now('due', c.due) : '';
+    var startVal=(c.routine || !uses('start')) ? '' : now('start', c.startDate);   // Start Date does not apply to a routine card
     var picks=[];
-    if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:now('start-time', c.startTime)});
-    if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:now('due-time', c.dueTime)});
+    if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:timed ? now('start-time', c.startTime) : ''});
+    if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:timed ? now('due-time', c.dueTime) : ''});
     if(!picks.length){ alert('Add a Due Date or Start Date to this card first \u2014 Add to Calendar builds its events from them.'); return; }
     if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date (expected MM/DD or MM/DD/YYYY) \u2014 fix it and try again.'); return; }
     var title=String((info&&info.title)||'').trim()||'(untitled)';

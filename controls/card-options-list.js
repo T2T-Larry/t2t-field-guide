@@ -29,19 +29,19 @@
    VIEW AS CARD OPTION (Nov 27 2026, Larry): every checked feature is changed from this list (its title opens its popup). The "View as Card Option" box at
    the foot of the popup (controls/feature-place.js) also puts it on the back of the card. Saved as opt-<key> (on the card) / util-<key> (not); neither
    word = the starting place (place:'utility' below = not on the card, else on the card).
-   DATES, DUPLICATE (Nov 27 2026): Dates is one feature made of Start Date, Due Date and Add to Calendar (the 'part' lines below, saved under their
-   own words, switched together; its popup is controls/dates-popup.js). Duplicate is a feature that starts unchecked. Account is no longer a feature: My Info and Sign Out open from your name
+   DATES, DUPLICATE (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date, Times and Add to Calendar (the 'part' lines below, each
+   saved under its own word and checked one by one in its popup, controls/dates-popup.js). Dates is on while either date is. Duplicate is a feature that starts unchecked. Account is no longer a feature: My Info and Sign Out open from your name
    (people-team/name-hub.js).
 
    ADDING AN OPTION LATER: one line in OPTIONS. If it is a checklist row, add its row id to ROW_KEYS; if it is a plain button row, give the action an optKey.
-   Public surface: window.FGCardOptions  .OPTIONS  .isOn(id,key)  .isOnWords(features,key,kind)  .set(id,key,on)  .setView(id,key,onCard)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)
+   Public surface: window.FGCardOptions  .OPTIONS  .isOn(id,key)  .isOff(id,key)  .isOnWords(features,key,kind)  .set(id,key,on)  .setView(id,key,onCard)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)
    .applyTo(instance)  .panel(item,box)  .actions(getItem) */
 (function(){
   var OPTIONS=[
     { key:'az',       label:'A-Z',  place:'utility' },   // Nov 27 2026 (Larry: "A-Z is a feature, Remove from PREFERENCES")
     { key:'calendar', label:'Calendar', place:'utility', part:'dates' },
     { key:'color',    label:'Color',  place:'utility' },
-    // DATES is one feature with one switch (Nov 27 2026); Add to Calendar lives in its popup.
+    // DATES is one feature on this list; its popup checks Start Date, Due Date, Times and Add to Calendar one by one (Nov 28 2026).
     { key:'dates',    label:'Dates', parts:['start','due'] },
     { key:'due',      label:'Due Date', part:'dates' },
     // DUPLICATE copies only the card it is on (controls/card-duplicate.js).
@@ -62,6 +62,7 @@
     { key:'routine',  label:'Routine', place:'utility' },
     { key:'start',    label:'Start Date', part:'dates' },
     { key:'text',     label:'Text',  place:'utility' },
+    { key:'times',    label:'Times', place:'utility', part:'dates' },
     // TIPS & TRIVIA (Nov 27 2026, Larry: "add as feature"): unchecked at the top card removes the flower on the TV frame and the other Trivia buttons.
     { key:'trivia',   label:'Tips & Trivia', place:'utility' }
   ];
@@ -70,7 +71,7 @@
   OPTIONS.sort(function(a,b){ return a.label.localeCompare(b.label); });
   // CUSTOM COMBOS: kind of card -> the features that start checked on it. 'task' = a Briefing Board card (the set those cards had on Nov 27 2026).
   var COMBOS={
-    task:['az','calendar','color','due','image','links','lock','notes','people','priority','review','org','plan','flags','routine','start','text','trivia']
+    task:['az','color','due','image','links','lock','notes','people','priority','review','org','plan','flags','routine','start','text','trivia']
   };
   // Which checklist row (card-back-fixed-rows.js row id) belongs to which option. Dates is one row that opens both date fields, so each field follows its own option.
   var ROW_KEYS={ dates:['start','due'], flags:['flags'], routine:['routine'], budget:['budget'], links:['links'], org:['org'], order:['order'], image:['image'], attach:['attach'] };
@@ -91,9 +92,7 @@
   // The answer from a card's saved words (a card front has them on its row already).
   function isOnWords(features,key,kind){
     var o=optOf(key); if(!o) return true;
-    // Dates is one switch: Start, Due and Add to Calendar are on while either date's word is on (Nov 27 2026).
-    var dates=optOf('dates');
-    if(o.parts || o.part==='dates') return dates.parts.some(function(k){ return saidOn(features,k,kind); });
+    if(o.parts) return o.parts.some(function(k){ return saidOn(features,k,kind); });   // Dates is on while either date is
     if(o.breaker) return (','+String(features||'')+',').indexOf(','+key+',')>=0;
     return saidOn(features,key,kind);
   }
@@ -108,6 +107,8 @@
     if(o.breaker) return !!(FB() && FB().isOn(id,key));
     return isOnWords(words(id), key, kindOf(id));
   }
+  // Unchecked on purpose (an off- word is saved), as against never chosen.
+  function isOff(id,key){ return words(id).indexOf(',off-'+key+',')>=0; }
   // Set an option on or off for the card and every card beneath it. Returns the number of cards changed.
   async function set(id,key,on){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
@@ -118,8 +119,8 @@
   // other, so a choice made above holds the same on every type of card beneath.
   function wordsFor(o,on){
     if(o.breaker) return [{key:o.key, on:on}];
-    // Dates on or off as a whole sets both dates and Add to Calendar.
-    if(o.parts) return o.parts.concat(['calendar']).reduce(function(all,k){ return all.concat(wordsFor(optOf(k),on)); }, []);
+    // Dates on or off as a whole sets both dates; Times and Add to Calendar are chosen in its popup.
+    if(o.parts) return o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),on)); }, []);
     return [{key:'on-'+o.key, on:on}, {key:'off-'+o.key, on:!on}];
   }
   // Where a checked feature shows: 'option' (on the card) or 'utility' (only opened from the Gear's list).
@@ -202,9 +203,9 @@
       if(x.row.d) show(x.row.d, keys.some(here));
       (x.row.bodies||[]).forEach(function(bid){
         var b=document.getElementById(bid); if(!b) return;
-        // A popup shows everything it holds, look-only while the feature is off.
-        var held=!!b.closest('.fg-opt-popup');
-        show(b, held || on); hold(b, !held || on);
+        // A popup shows everything it holds, look-only while the feature is off. The Dates popup stays usable: its own checks switch dates on.
+        var held=!!b.closest('.fg-opt-popup'), own=x.row.id==='dates';
+        show(b, held || (own ? on_(bid.indexOf('-start-')>=0 ? 'start' : 'due') : on)); hold(b, !held || own || on);
       });
     });
     if(inst.block){
@@ -340,5 +341,5 @@
   // A change anywhere repaints every open back.
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
-  window.FGCardOptions={ OPTIONS:OPTIONS, isOn:isOn, isOnWords:isOnWords, set:set, setView:setView, activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions };
+  window.FGCardOptions={ OPTIONS:OPTIONS, isOn:isOn, isOff:isOff, isOnWords:isOnWords, set:set, setView:setView, activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions };
 })();

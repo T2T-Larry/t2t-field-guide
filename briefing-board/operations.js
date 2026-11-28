@@ -363,6 +363,9 @@
     return null;
   }
 
+  // A date unchecked in the card's Dates popup is not used: no pink face and no priority bump (Nov 28 2026). Dates merely kept backstage still warn.
+  function _bbUsesDate(c, key){ return typeof _bbFeatureOn!=='function' || _bbFeatureOn(c, key); }
+
   // Overdue pink-face signal, Aug 15 2026, Larry: "pink faced card" for
   // anything whose due date has passed. Deliberately independent of
   // priority (see the HH bump in _bbAutoEscalateDates below) -- Larry
@@ -376,6 +379,7 @@
   function _bbIsOverdue(c){
     if(!c || c.archived || c.trashedAt) return false;
     if(c.col==='done' || c.col==='hangups') return false;
+    if(!_bbUsesDate(c,'due')) return false;
     var d=_bbParseDue(c.due);
     if(!d) return false;
     return _bbDaysUntil(d) < 0;
@@ -403,7 +407,7 @@
   // here, or the card-face display below.
   function _bbIsStartOverdue(c){
     if(!c || c.archived || c.trashedAt || c.routine) return false;
-    if(!_bbIsDoCol(c.col)) return false;
+    if(!_bbIsDoCol(c.col) || !_bbUsesDate(c,'start')) return false;
     var d=_bbParseDue(c.startDate);
     if(!d) return false;
     return _bbDaysUntil(d) < 0;
@@ -536,7 +540,7 @@
       // Start Date doesn't apply to a routine card, so it must not push
       // one to H either (this is what put the Weekly Code Review card
       // in H with a stale 9/24 Start Date instead of sitting in L).
-      if(!c.routine && _bbIsDoCol(c.col) && c.startDate && c.startEscalatedFor!==c.startDate){
+      if(!c.routine && _bbIsDoCol(c.col) && c.startDate && c.startEscalatedFor!==c.startDate && _bbUsesDate(c,'start')){
         var sd=_bbParseDue(c.startDate);
         if(sd && _bbDaysUntil(sd)<=startWarn){
           var curRank=PRI_ORDER.hasOwnProperty(c.priority) ? PRI_ORDER[c.priority] : 7;
@@ -544,7 +548,7 @@
           c.startEscalatedFor=c.startDate;
         }
       }
-      if((_bbIsDoCol(c.col) || c.col==='doing') && c.due && c.dueEscalatedFor!==c.due){
+      if((_bbIsDoCol(c.col) || c.col==='doing') && c.due && c.dueEscalatedFor!==c.due && _bbUsesDate(c,'due')){
         var dd=_bbParseDue(c.due);
         if(dd && _bbDaysUntil(dd)<=dueWarn){
           var curRank2=PRI_ORDER.hasOwnProperty(c.priority) ? PRI_ORDER[c.priority] : 7;
