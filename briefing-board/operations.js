@@ -1716,7 +1716,7 @@
     if(!c) return;
     _bbDetailBeforeCardId=id;
     _bbDetailBeforeSnapshot=_bbSnapshotCardDetail(c);
-    document.getElementById('bb-d-added').textContent=FGDates.show(c.assigned)||'—';
+    FGDates.write(document.getElementById('bb-d-added'), c.assigned);
     _bbRenderCardProjectField(c);
     _bbRenderCardPrimaryField(c);
     if(window.__bbPaintCardPic) window.__bbPaintCardPic();   // IMAGE option (screens.js): this card's picture row
@@ -1731,7 +1731,7 @@
     _bbPaintHangupEyes(c);
     _bbPaintSituationNeed(c);
     _bbPaintHangupSteps(c);
-    document.getElementById('bb-d-hangup-since').textContent=FGDates.show(c.hangupSince)||'—';
+    FGDates.write(document.getElementById('bb-d-hangup-since'), c.hangupSince);
     // Oct 20 2026 (Larry): a card that bounced back wearing a VISION/PLAN badge keeps the reasons checklist on its back, so the PRIMARY can mark the need complete.
     // Oct 20 2026 (Larry: "TASK card still contains Hang Up contents"): the Hang Up section belongs only to cards sitting in HANG-UPS.
     document.getElementById('bb-d-hangup-wrap').style.display = (c.col==='hangups') ? '' : 'none';

@@ -11,7 +11,7 @@
    HOW IT IS SAVED: the database keeps the whole date, the same for everyone. Inside the page a date is the text "M/D/YYYY" (always month first);
    only what is on screen changes with the choice. The choice itself is profiles.date_style: {"order":"md"|"dm","year":"none"|"4"|"2"}.
 
-   Public surface: window.FGDates  .show(date) .typed(text) .put(field,date) .get(field) .parts(date) .style() .setStyle(change) .ownOrder()
+   Public surface: window.FGDates  .show(date) .write(element,date) .typed(text) .put(field,date) .get(field) .parts(date) .style() .setStyle(change) .ownOrder()
      .daySample(order) .placeholder() .monthTitle(year,month) .weekdays()
    The page hears 'fg-date-style-changed' when the choice changes. */
 (function(){
@@ -44,7 +44,14 @@
   function readCache(){ try{ return clean(JSON.parse(localStorage.getItem(CACHE)||'{}')); }catch(e){ return {}; } }
   function writeCache(){ try{ localStorage.setItem(CACHE, JSON.stringify(chosen)); }catch(e){} }
   function style(){ load(); return { order:chosen.order||NATIVE.order, year:chosen.year||'none' }; }
-  function announce(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); repaintBoards(); }
+  function announce(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); repaintBoards(); repaintWritten(); }
+  // A date written on the page (not in a field) is redrawn in the new format.
+  function write(el, value){
+    if(!el) return;
+    el.dataset.fgDay=value==null ? '' : String(value);
+    el.textContent=show(el.dataset.fgDay)||'—';
+  }
+  function repaintWritten(){ Array.prototype.forEach.call(document.querySelectorAll('[data-fg-day]'), function(el){ write(el, el.dataset.fgDay); }); }
   function repaintBoards(){
     // Only a board that is already loaded: drawing an unloaded Briefing Board would fill it with a sample card.
     try{ if(typeof renderBoard==='function' && typeof _bbCards!=='undefined' && _bbCards && document.getElementById('bb-cols')) renderBoard(); }catch(e){ console.error(e); }
@@ -206,7 +213,7 @@
   }
 
   window.FGDates={
-    show:show, typed:typed, put:put, get:get, style:style, setStyle:setStyle,
+    show:show, write:write, typed:typed, put:put, get:get, style:style, setStyle:setStyle,
     parts:fromCanon,
     ownOrder:function(){ return NATIVE.yearFirst; },
     daySample:function(order){ return render(new Date(), order, 'none'); },

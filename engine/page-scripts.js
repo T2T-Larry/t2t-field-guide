@@ -25,7 +25,7 @@
   ['controls/library-ribbons.js','20261127g'],
   ['controls/feature-breakers.js','20261127zk'],
   ['controls/card-options-list.js','20261128b'],
-  ['controls/date-format.js','20261128c'],   // how dates look and how typed ones are read
+  ['controls/date-format.js','20261128g'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261128e'],
   ['controls/order-control.js','20261126n'],
   ['controls/picture-row.js','20261126i'],
@@ -76,7 +76,7 @@
   ['briefing-board/master-navigation.js','20261120n'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261024z'],
-  ['briefing-board/operations.js','20261128c'],
+  ['briefing-board/operations.js','20261128g'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261127b'],
   ['briefing-board/public-api.js','20261102a'],
