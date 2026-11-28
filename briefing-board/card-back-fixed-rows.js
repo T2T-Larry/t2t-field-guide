@@ -114,6 +114,11 @@
       +'.fg-opt-popup .fg-opt-dup,.fg-opt-popup .fg-lib-eyebrow{display:none!important}'   // the popup's own title already says it
       +'.fg-opt-none{font-size:calc(11px * var(--fg-text-scale,1));opacity:.75;padding:4px 0}'
       +'.fg-opt-pop-body{flex:1 1 auto;min-height:0;overflow-y:auto}'
+      // A step inside a popup (Dates > Times): the same size, laid over it, with its own ID BAND.
+      +'.fg-opt-sub{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;box-sizing:border-box;padding:0 12px 6px;background:#fff;border-radius:8px;--gh-tint:#dce8f5}'
+      +'.fg-opt-sub[hidden]{display:none}'
+      +'.fg-opt-sub>.fg-gh-ph{flex:0 0 auto;margin:0 -12px 3px;padding-top:2px;padding-bottom:1px;border-radius:8px 8px 0 0}'
+      +'.fg-opt-sub-body{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}'
       +'.fg-back-menu{z-index:100010!important}';   // a LINK's TOPIC and BOARD lists open above the popup
     document.head.appendChild(st);
   }
@@ -337,7 +342,7 @@
       if(el.contains(t) || inst.block.contains(t) || (t && t.closest && t.closest('.fg-opt-mode'))) return;
       if(t && t.closest && t.closest('.fg-gh-pw')) return;   // a Gear popup closes itself (controls/gear-hub.js)
       if(t && t.closest && t.closest('.bb-datepicker-pop, .fg-back-menu')) return;   // picking a date or from a list belongs to the field that opened it
-      closePopup();
+      if(el.__fgStepClose) el.__fgStepClose(); else closePopup();
       // The card's own backdrop also closes the whole card on click; this click only dismissed a popup, so it is swallowed there (same as the Gear popups).
       if(t && (t.id==='sb-detail-overlay' || t.id==='bb-detail-overlay')){
         var swallow=function(ev){ ev.stopPropagation(); document.removeEventListener('click', swallow, true); };
@@ -345,10 +350,30 @@
         setTimeout(function(){ document.removeEventListener('click', swallow, true); }, 1500);
       }
     };
-    var onKey=function(e){ if(e.key==='Escape'){ e.stopPropagation(); closePopup(); } };
+    var onKey=function(e){ if(e.key==='Escape'){ e.stopPropagation(); if(el.__fgStepClose) el.__fgStepClose(); else closePopup(); } };
     document.addEventListener('mousedown', onDown, true); document.addEventListener('keydown', onKey, true);
     openPop={key:key, row:row, el:el, restore:restore, onDown:onDown, onKey:onKey};
     sync();
+  }
+
+  // A step inside a feature popup: .el goes anywhere inside the popup's content; .open() lays it over the whole popup. Its ✕, Escape, or a click
+  // outside closes only this step, back to the popup beneath (Larry: "just close the latest popup, not all popups").
+  function subPopup(from, title, content){
+    var el=document.createElement('div'); el.className='fg-opt-sub'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label', title);
+    function holder(){ return el.closest('.fg-opt-popup'); }
+    function close(){
+      if(el.contains(document.activeElement)) document.activeElement.blur();
+      el.hidden=true;
+      var p=holder(); if(p && p.__fgStepClose===close) p.__fgStepClose=null;
+    }
+    function open(){
+      var p=holder(); if(!p) return;
+      if(p.__fgStepClose) p.__fgStepClose();
+      el.hidden=false; p.__fgStepClose=close;
+    }
+    var body=document.createElement('div'); body.className='fg-opt-sub-body'; body.appendChild(content);
+    el.appendChild(FGPopupParts.head(from, title, close)); el.appendChild(body);
+    return { el:el, open:open, close:close };
   }
 
   // ---- the three-click cycle -------------------------------------------------------------------------------------------
@@ -454,5 +479,5 @@
   // The back is reused card to card, so every card that opens repaints its LINK arrows.
   function refreshLinks(){ Object.keys(instances).forEach(function(k){ var l=instances[k].link; if(l && l.__paint) l.__paint(); }); }
   window.FGCardBackFixedRows = { build:build, sync:sync, paintPri:paintPri, refreshLinks:refreshLinks, GEAR_ROWS:GEAR_ROWS,
-    instances:function(){ return instances; }, openSpec:openPopup, closePopup:closePopup, openId:function(){ return openPop ? openPop.row.id : null; } };
+    instances:function(){ return instances; }, openSpec:openPopup, subPopup:subPopup, closePopup:closePopup, openId:function(){ return openPop ? openPop.row.id : null; } };
 })();

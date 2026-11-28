@@ -14,7 +14,8 @@
      other cards -> ideas.card_fields (storyboard/idea-card-schedule.js)
 
    Routine date math stays in briefing-board/operations.js (_bbParseDue, _bbComputeRoutineDue), which every page loads.
-   How a date looks and how a typed one is read: controls/date-format.js (FGDates). A date in the card object is "M/D/YYYY".
+   How a date or time looks and how a typed one is read: controls/date-format.js (FGDates). A date in the card object is "M/D/YYYY",
+   a time "HH:MM" (or as typed, when it is not a clock time).
    Public surface: window.FGCardSchedule  .routineHTML(p) .startHTML(p) .dueHTML(p) .reviewHTML(p, extra) .calendarButtonHTML(id)
      .fill(p,c) .read(p,c) .wire(p,host)
      .routineToggled(p,c,on,host) .syncRoutine(p,freq) .renderNext(p,c) .reviewBand(bbw,p,cfg) .dateRow(p) .reviewerToGear(p,gearBox) .frontLines(c,show,extra) .calendar(p,c,info) */
@@ -24,6 +25,8 @@
   function put(p,name,v){ var e=el(p,name); if(e) e.value=v; }
   function putDate(p,name,v){ FGDates.put(el(p,name), v); }
   function getDate(p,name){ return FGDates.get(el(p,name)); }
+  function putTime(p,name,v){ FGDates.putTime(el(p,name), v); }
+  function getTime(p,name){ return FGDates.getTime(el(p,name)); }
   function reviewers(){ return (typeof REVIEWERS!=='undefined') ? REVIEWERS : ['Larry']; }
 
   // ---- the fields -----------------------------------------------------------------------------------------------------------
@@ -84,7 +87,7 @@
   }
   function renderNext(p, c){
     var e=el(p,'routine-next'); if(!e) return;
-    if(c.routine && c.due){ e.style.display=''; e.textContent='Next due: '+FGDates.show(c.due)+(c.dueTime?(', '+c.dueTime):''); }
+    if(c.routine && c.due){ e.style.display=''; e.textContent='Next due: '+FGDates.show(c.due)+(c.dueTime?(', '+FGDates.showTime(c.dueTime)):''); }
     else { e.style.display='none'; e.textContent=''; }
   }
   function tint(host, on){ var card=host && host.tint ? host.tint() : null; if(card) card.classList.toggle('bb-routine-active', !!on); }
@@ -104,7 +107,7 @@
       c.routineDay=day;
       var next=_bbComputeRoutineDue(c.routineFreq, day);
       if(next!=null) c.due=next;
-      putDate(p,'due', c.due); put(p,'due-time', c.dueTime||'');
+      putDate(p,'due', c.due); putTime(p,'due-time', c.dueTime||'');
       renderNext(p, c);
     }
     function on(node, fn){ if(node) node.addEventListener('change', function(){ var c=host.card(); if(c && fn(c)!==false) host.changed(c,'routine'); }); }
@@ -126,7 +129,7 @@
       dayMonthly.value=Math.max(1, Math.min(31, v));
       recomputeDue(c);
     });
-    on(time, function(c){ c.dueTime=time.value; put(p,'due-time', c.dueTime||''); renderNext(p, c); });
+    on(time, function(c){ c.dueTime=getTime(p,'routine-time'); putTime(p,'due-time', c.dueTime||''); renderNext(p, c); });
     on(custom, function(c){ c.routineCustom=custom.value; });
   }
 
@@ -222,12 +225,12 @@
 
   // ---- filling and reading the fields --------------------------------------------------------------------------------------
   function fill(p, c){
-    putDate(p,'due', c.due); put(p,'due-time', c.dueTime||'');
-    putDate(p,'start', c.startDate); put(p,'start-time', c.startTime||'');
+    putDate(p,'due', c.due); putTime(p,'due-time', c.dueTime||'');
+    putDate(p,'start', c.startDate); putTime(p,'start-time', c.startTime||'');
     put(p,'routine', c.routineFreq||'');
     put(p,'routine-day-weekly', (c.routineFreq==='weekly'&&c.routineDay!==''&&c.routineDay!=null)?c.routineDay:'6');
     put(p,'routine-day-monthly', (c.routineFreq==='monthly'&&c.routineDay)?c.routineDay:'');
-    put(p,'routine-time', c.dueTime||'');
+    putTime(p,'routine-time', c.dueTime||'');
     put(p,'routine-custom', c.routineCustom||'');
     syncRoutine(p, c.routine ? c.routineFreq : '');   // a remembered cadence with Routine off still shows the date fields
     renderNext(p, c);
@@ -246,10 +249,10 @@
   // Sept 26 2026: a routine card's DUE is computed by its own controls, so the hidden Due Date and Start Date fields are not read back over it.
   function read(p, c){
     if(!el(p,'due')) return;
-    if(c.routine){ var rt=el(p,'routine-time'); if(rt) c.dueTime=rt.value; }
+    if(c.routine){ if(el(p,'routine-time')) c.dueTime=getTime(p,'routine-time'); }
     else {
-      c.due=getDate(p,'due'); c.dueTime=val(p,'due-time');
-      c.startDate=getDate(p,'start'); c.startTime=val(p,'start-time');
+      c.due=getDate(p,'due'); c.dueTime=getTime(p,'due-time');
+      c.startDate=getDate(p,'start'); c.startTime=getTime(p,'start-time');
     }
     c.routineFreq=val(p,'routine');
     c.routineCustom=val(p,'routine-custom');
@@ -304,7 +307,7 @@
       });
     }
     function openPop(){
-      if(pop) return;
+      if(pop || input.dataset.fgNoPicker==='1') return;   // Dates > Calendar: the picker is unchecked, so dates are typed
       var base=_bbParseDue(FGDates.get(input))||new Date();
       viewYear=base.getFullYear(); viewMonth=base.getMonth();
       pop=document.createElement('div');
@@ -332,9 +335,12 @@
   // ---- wiring (once per card back) -----------------------------------------------------------------------------------------
   // host = { card:fn() -> the open card object, changed:fn(c, 'routine'|'review') -> save it, tint:fn() -> the card back element }
   function wire(p, host){
-    // A typed date is shown back in the person's format, so they see how it was understood.
+    // A typed date or time is shown back in the person's format, so they see how it was understood.
     ['due','start'].forEach(function(k){
       var f=el(p,k); if(f) f.addEventListener('change', function(){ FGDates.put(f, FGDates.get(f)); });
+    });
+    ['due-time','start-time','routine-time'].forEach(function(k){
+      var f=el(p,k); if(f) f.addEventListener('change', function(){ FGDates.putTime(f, FGDates.getTime(f)); });
     });
     attachPicker(p+'-due', p+'-due-cal');
     attachPicker(p+'-start', p+'-start-cal');
@@ -346,23 +352,6 @@
   function icsEscape(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r\n|\r|\n/g,'\\n'); }
   function pad(n){ return n<10 ? ('0'+n) : String(n); }
   function utcStamp(d){ return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+'Z'; }
-  // Time is free text: 2pm, 2:30pm, 14:30, 2:30 p.m. Anything else makes an all-day event.
-  function timeOfDay(s){
-    if(!s) return null;
-    var m=String(s).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m?\.?$/i);
-    if(!m){
-      var m24=String(s).trim().match(/^(\d{1,2}):(\d{2})$/);
-      if(!m24) return null;
-      var h24=parseInt(m24[1],10), mi24=parseInt(m24[2],10);
-      if(h24<0||h24>23||mi24<0||mi24>59) return null;
-      return {h:h24, m:mi24};
-    }
-    var h=parseInt(m[1],10), mi=m[2]?parseInt(m[2],10):0, ap=m[3].toLowerCase();
-    if(ap==='p' && h<12) h+=12;
-    if(ap==='a' && h===12) h=0;
-    if(h<0||h>23||mi<0||mi>59) return null;
-    return {h:h, m:mi};
-  }
   function download(filename, text, mime){
     var blob=new Blob([text], {type:(mime||'text/plain')+';charset=utf-8'});
     var url=URL.createObjectURL(blob);
@@ -374,7 +363,7 @@
   // Reads the open card's fields first (what is typed right now, saved or not), the card object second. info = { id, title, notes, project }
   function calendar(p, c, info){
     if(!c) return;
-    function now(name, saved){ var e=el(p,name); return String(e ? e.value : (saved||'')).trim(); }
+    function now(name, saved){ return String((el(p,name) ? getTime(p,name) : saved)||'').trim(); }
     // Only the dates this card uses go to the calendar, and times only while Times is wanted (Dates popup checks).
     var o=window.FGCardOptions, id=info && info.id;
     function uses(k){ return !(o && id) || o.isOn(id,k); }
@@ -396,7 +385,8 @@
     var uid=(info&&info.id)||Math.random().toString(36).slice(2);
     var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//T2T Field Guide//Cards//EN','CALSCALE:GREGORIAN'];
     picks.forEach(function(x){
-      var d=x.d, tm=timeOfDay(x.timeStr), y=d.getFullYear(), mo=pad(d.getMonth()+1), da=pad(d.getDate());
+      var d=x.d, tm=FGDates.timeParts(x.timeStr),   // not a clock time: an all-day event
+           y=d.getFullYear(), mo=pad(d.getMonth()+1), da=pad(d.getDate());
       lines.push('BEGIN:VEVENT');
       lines.push('UID:bb-'+uid+'-'+x.word.toLowerCase()+'-'+Date.now()+'@t2t-field-guide');
       lines.push('DTSTAMP:'+utcStamp(new Date()));
@@ -418,14 +408,15 @@
     download(safe+'.ics', lines.join('\r\n'), 'text/calendar');
   }
 
-  // The person changed their date format: the open card's fields and lines follow.
+  // The person changed their date or time format: the open card's fields and lines follow.
   document.addEventListener('fg-date-style-changed', function(){
     Array.prototype.forEach.call(document.querySelectorAll('input.fg-date-input'), function(f){
       var v=FGDates.get(f); f.placeholder=FGDates.placeholder(); FGDates.put(f, v);
     });
+    Array.prototype.forEach.call(document.querySelectorAll('input.bb-date-time'), function(f){ FGDates.putTime(f, FGDates.getTime(f)); });
     ['bb-d','idc'].forEach(function(p){
       var n=el(p,'routine-next'), d=el(p,'due');
-      if(n && n.textContent && d){ var t=el(p,'due-time'); n.textContent='Next due: '+FGDates.show(FGDates.get(d))+(t&&t.value ? ', '+t.value : ''); }
+      if(n && n.textContent && d){ var t=el(p,'due-time'); n.textContent='Next due: '+FGDates.show(FGDates.get(d))+(t&&t.value ? ', '+FGDates.showTime(getTime(p,'due-time')) : ''); }
     });
   });
 

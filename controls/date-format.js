@@ -1,18 +1,21 @@
-/* DATE FORMAT -- the one place a date is shown to a person and the one place a typed date is read (Nov 28 2026; VISION: WEBSITE > FEATURES > Dates).
+/* DATE FORMAT -- the one place a date or a time is shown to a person and the one place a typed one is read (Nov 28 2026; VISION: WEBSITE > FEATURES > Dates).
 
    WHAT YOU SEE
-   - Every person picks a DAY format (Nov 28 or 28 Nov) and a YEAR format (None, 2026 or 26), in the Dates popup. The choice is theirs on every card.
+   - Every person picks a DAY format (Nov 28 or 28 Nov) and a YEAR format (None, 2026 or 26) in Dates > Date Format, and a clock
+     (6:00 PM or 18:00) in Dates > Times. The choices are theirs on every card.
    - None hides only the current year: a date in any other year still shows its year, so it cannot be mistaken for this year.
-   - Until they pick, the day order follows the language set on their device and the year is None.
+   - Until they pick, the day order and the clock follow the language set on their device and the year is None.
+   - A time is read from 6pm, 6:30 p.m., 18:00 or 1800. Anything else (EOD, a bare 6 that could be morning or evening) stays as typed.
    - Month names follow the device's language. A language that writes the year first (Japanese and others) keeps its own order.
    - Typing is forgiving: 11/28, 11/28/26, 2026-11-28, Nov 28, 28 Nov 26, 28NOV26 and month names in the person's language all work.
      Numbers such as 11/12 are read in the person's day order.
 
    HOW IT IS SAVED: the database keeps the whole date, the same for everyone. Inside the page a date is the text "M/D/YYYY" (always month first);
-   only what is on screen changes with the choice. The choice itself is profiles.date_style: {"order":"md"|"dm","year":"none"|"4"|"2"}.
+   only what is on screen changes with the choice. A time typed since Nov 28 2026 is saved as "HH:MM" on the 24-hour clock; older ones stay as typed.
+   The choice itself is profiles.date_style: {"order":"md"|"dm","year":"none"|"4"|"2","clock":"12"|"24"}.
 
    Public surface: window.FGDates  .show(date) .write(element,date) .typed(text) .put(field,date) .get(field) .parts(date) .style() .setStyle(change) .ownOrder()
-     .daySample(order) .placeholder() .monthTitle(year,month) .weekdays()
+     .daySample(order) .placeholder() .monthTitle(year,month) .weekdays() .showTime(time) .putTime(field,time) .getTime(field) .timeParts(time) .clockSample(clock)
    The page hears 'fg-date-style-changed' when the choice changes. */
 (function(){
   var CACHE='fg-date-style';
@@ -33,17 +36,23 @@
     return { order:at.month<at.day ? 'md' : 'dm', yearFirst:at.year<at.day && at.year<at.month };
   })();
 
+  var NATIVE_CLOCK=(function(){
+    var o=formatter({hour:'numeric'}).resolvedOptions();
+    return (o.hourCycle ? /^h2/.test(o.hourCycle) : o.hour12===false) ? '24' : '12';
+  })();
+
   // ---- the person's choice ---------------------------------------------------------------------------------------------------
   var chosen=readCache(), loadedFor=null, loading=false;
   function clean(s){
     var out={};
     if(s && (s.order==='md' || s.order==='dm')) out.order=s.order;
     if(s && (s.year==='none' || s.year==='4' || s.year==='2')) out.year=s.year;
+    if(s && (s.clock==='12' || s.clock==='24')) out.clock=s.clock;
     return out;
   }
   function readCache(){ try{ return clean(JSON.parse(localStorage.getItem(CACHE)||'{}')); }catch(e){ return {}; } }
   function writeCache(){ try{ localStorage.setItem(CACHE, JSON.stringify(chosen)); }catch(e){} }
-  function style(){ load(); return { order:chosen.order||NATIVE.order, year:chosen.year||'none' }; }
+  function style(){ load(); return { order:chosen.order||NATIVE.order, year:chosen.year||'none', clock:chosen.clock||NATIVE_CLOCK }; }
   function announce(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); repaintBoards(); repaintWritten(); }
   // A date written on the page (not in a field) is redrawn in the new format.
   function write(el, value){
@@ -212,7 +221,43 @@
     return typed(v) || v.trim();
   }
 
+  // ---- times: saved as "HH:MM" ---------------------------------------------------------------------------------------------
+  function two(n){ return (n<10 ? '0' : '')+n; }
+  function readTime(text){
+    var m=String(text||'').trim().replace(/\s+/g,' ').match(/^(\d{1,2})(?: ?[:.h]? ?(\d{2}))? ?(?:([ap])\.? ?(?:m\.?)?)?$/i);
+    if(!m) return null;
+    var h=+m[1], mi=m[2] ? +m[2] : 0, half=(m[3]||'').toLowerCase();
+    if(!half && m[2]===undefined && h>=1 && h<=12) return null;   // a bare 6 could be morning or evening: it stays as typed
+    if(half){ if(h<1 || h>12) return null; h=h%12+(half==='p' ? 12 : 0); }
+    return (h>23 || mi>59) ? null : { h:h, m:mi };
+  }
+  function renderTime(t, clock){
+    if(clock==='24') return two(t.h)+':'+two(t.m);
+    if(ENGLISH) return (t.h%12 || 12)+':'+two(t.m)+' '+(t.h<12 ? 'AM' : 'PM');
+    return formatter({hour:'numeric', minute:'2-digit', hourCycle:'h12'}).format(new Date(2026,10,28,t.h,t.m));
+  }
+  // Anything that is not a time comes back as it was.
+  function showTime(value){
+    var t=readTime(value); if(!t) return value==null ? '' : String(value);
+    return renderTime(t, style().clock);
+  }
+  function putTime(field, value){
+    if(!field) return;
+    var v=value==null ? '' : String(value), shown=showTime(v);
+    field.value=shown; field.dataset.fgTime=v; field.dataset.fgTimeShown=shown;
+  }
+  // The field's time as saved. An untouched field gives back exactly what it was given.
+  function getTime(field){
+    if(!field) return '';
+    var v=String(field.value||'');
+    if(field.dataset.fgTimeShown!==undefined && v===field.dataset.fgTimeShown) return field.dataset.fgTime||'';
+    var t=readTime(v);
+    return t ? two(t.h)+':'+two(t.m) : v.trim();
+  }
+
   window.FGDates={
+    showTime:showTime, putTime:putTime, getTime:getTime, timeParts:readTime,
+    clockSample:function(clock){ return renderTime({ h:18, m:0 }, clock); },
     show:show, write:write, typed:typed, put:put, get:get, style:style, setStyle:setStyle,
     parts:fromCanon,
     ownOrder:function(){ return NATIVE.yearFirst; },

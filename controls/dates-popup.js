@@ -1,20 +1,21 @@
 /* DATES POPUP -- what the Dates feature's popup holds, the same on every card back (Nov 27 2026; VISION: WEBSITE > FEATURES > Dates).
 
-   WHAT YOU SEE
-   - Start Date and Due Date, one line each, each with its own check: a person may want a Due Date and no Start Date (Nov 28 2026).
-   - Times: checked adds the time fields. Unchecked until someone wants them, or the card already holds a time.
-   - Add to Calendar: checked adds the calendar button. Unchecked until someone wants it.
+   WHAT YOU SEE (the Nov 28 2026 layout, Larry: two date rows, then Dates, Times and Calendar, each opening its own popup)
+   - Start Date and Due Date, one row each: check, date, time, calendar picker. A person may want a Due Date and no Start Date.
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
-   - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on in the Gear.
-     Where the dates are seen is the VIEW under the divider, the one every feature uses (feature-view.js). Moving a card to DOING still records its start.
-   - DAY and YEAR: how this person sees every date, Nov 28 or 28 Nov, with the year as None, 2026 or 26 (controls/date-format.js). Their own
-     choice, the same on every card. A date that cannot be read is called out in red.
-   The popup shell is the one every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields themselves are the card's own
-   (card-schedule.js), borrowed while the popup is open, so saving is unchanged.
+   - Three buttons, each with a check that is lit while it is in use. Each opens a popup of the same size over this one; closing it comes back here.
+       Dates     DAY (Nov 28 or 28 Nov) and YEAR (None, 2026 or 26): how this person sees every date, on every card.
+       Times     Show times on this card (off until wanted, or the card already holds a time), and the person's clock, 6:00 PM or 18:00.
+       Calendar  Calendar picker on each date (on until unchecked), and Add to Calendar (off until wanted) with its button.
+   - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on in the Gear;
+     a format is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
+     Moving a card to DOING still records its start. A date that cannot be read is called out in red.
+   The popup shell, and the popups laid over it, are the ones every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields
+   themselves are the card's own (card-schedule.js), borrowed while the popup is open, so saving is unchanged.
 
-   HOW IT IS SAVED: the four checks are option words on the card (card-options-list.js: start, due, times, calendar), so like every feature a choice
-   holds for the card and the cards beneath it. Switching Dates off keeps the checks (off-dates).
+   HOW IT IS SAVED: the five checks are option words on the card (card-options-list.js: start, due, times, picker, calendar), so like every feature
+   a choice holds for the card and the cards beneath it. Switching Dates off keeps the checks (off-dates). The formats are controls/date-format.js.
    Public surface: window.FGDatesPopup  .row(instance, datesRow, calendarButton, cardId) */
 (function(){
   var KEYS=['start','due'];
@@ -34,14 +35,15 @@
       +'.fg-opt-dates .bb-date-row input[type=text]{box-sizing:border-box;height:19px;min-width:0;padding-top:0;padding-bottom:0}'
       +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:19px;min-height:0}'
       +'.fg-opt-dates.fg-dates-notimes .bb-date-time{display:none}'
+      +'.fg-opt-dates.fg-dates-nopicker .bb-date-row .bb-icon-btn{display:none}'
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
-      +'.fg-dates-view{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 12px;border-top:1px solid var(--bb-accent,#8a7a4a);padding-top:1px}'
       +'.fg-opt-dates button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
+      +'.fg-dates-step{display:flex;flex-direction:column;align-items:center;gap:7px}'
       +'.fg-dates-picks{display:flex;align-items:center;gap:3px}'
       +'.fg-dates-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
-      +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 16px}'
+      +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 22px;border-top:1px solid var(--bb-accent,#8a7a4a);margin-top:2px;padding-top:2px}'
       +'.fg-dates-cal{display:flex;align-items:center;gap:6px}'
       +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:17px;padding-top:0;padding-bottom:0;margin:0}';
     document.head.appendChild(st);
@@ -60,13 +62,14 @@
     var more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
     more.appendChild(note); more.appendChild(late); more.appendChild(bottom);
 
-    // DAY and YEAR: one line of choice buttons, one lit in each group.
-    var view=div('fg-dates-view'), picks=[];
-    function pickGroup(title, kind, choices){
+    // The three buttons along the bottom, and what each one's popup holds.
+    var formats=div('fg-dates-step'), clock=div('fg-dates-step'), calendars=div('fg-dates-step'), picks=[];
+    // One line of choice buttons, one lit in each group: this person's own format.
+    function pickGroup(into, title, kind, choices){
       var set=div('fg-dates-picks'), name=document.createElement('b'); name.textContent=title; set.appendChild(name);
       set.setAttribute('role','group'); set.setAttribute('aria-label', title);
       choices.forEach(function(ch){
-        var b=FGPopupParts.chip(ch.label, 'How you see every date: '+ch.label);
+        var b=FGPopupParts.chip(ch.label, 'Your own view, on every card: '+ch.label);
         b.addEventListener('click', function(e){
           e.stopPropagation();
           var change={}; change[kind]=ch.value; FGDates.setStyle(change);
@@ -74,25 +77,41 @@
         picks.push({ kind:kind, value:ch.value, button:b });
         set.appendChild(b);
       });
-      view.appendChild(set);
+      into.appendChild(set);
     }
-    var thisYear=new Date().getFullYear();
-    if(!FGDates.ownOrder()) pickGroup('Day', 'order', [{value:'md', label:FGDates.daySample('md')}, {value:'dm', label:FGDates.daySample('dm')}]);
-    pickGroup('Year', 'year', [{value:'none', label:'None'}, {value:'4', label:String(thisYear)}, {value:'2', label:String(thisYear).slice(-2)}]);
-    more.appendChild(view);
     function paintPicks(){ var s=FGDates.style(); picks.forEach(function(p){ p.button.setAttribute('aria-pressed', s[p.kind]===p.value ? 'true' : 'false'); }); }
 
-    // THE CHECKS. checks[key] = {row, box}; start and due ride on their own date's line, the rest sit along the bottom.
+    // THE CHECKS. checks[key] = {row, box}; start and due ride on their own date's row, the others sit in the Times and Calendar popups.
     var checks={
       start:FGPopupParts.check('Start Date', 'Checked: this card uses a Start Date'),
       due:FGPopupParts.check('Due Date', 'Checked: this card uses a Due Date'),
-      times:FGPopupParts.check('Times', 'Checked: a time can be added to each date'),
+      times:FGPopupParts.check('Show times', 'Checked: a time can be added to each date on this card'),
+      picker:FGPopupParts.check('Calendar picker on each date', 'Checked: pick a date from a calendar. Unchecked: type it'),
       calendar:FGPopupParts.check('Add to Calendar', 'Checked: shows the button that sends these dates to a calendar')
     };
-    bottom.appendChild(checks.times.row);
-    var calBox=null;
-    if(calendar){ calBox=div('fg-dates-cal'); calBox.appendChild(checks.calendar.row); bottom.appendChild(calBox); }
-    var calSlot=div('fg-dates-cal'); if(calBox) calBox.appendChild(calSlot);
+
+    var thisYear=new Date().getFullYear();
+    if(!FGDates.ownOrder()) pickGroup(formats, 'Day', 'order', [{value:'md', label:FGDates.daySample('md')}, {value:'dm', label:FGDates.daySample('dm')}]);
+    pickGroup(formats, 'Year', 'year', [{value:'none', label:'None'}, {value:'4', label:String(thisYear)}, {value:'2', label:String(thisYear).slice(-2)}]);
+    clock.appendChild(checks.times.row);
+    pickGroup(clock, 'Clock', 'clock', [{value:'12', label:FGDates.clockSample('12')}, {value:'24', label:FGDates.clockSample('24')}]);
+    calendars.appendChild(checks.picker.row);
+    var calBox=div('fg-dates-cal'), calSlot=div('fg-dates-cal');
+    if(calendar){ calBox.appendChild(checks.calendar.row); calBox.appendChild(calSlot); calendars.appendChild(calBox); }
+
+    // A button's check is a status light; clicking the check or its word opens the popup.
+    var launchers={};
+    [['dates','Dates','Date Format',formats], ['times','Times','Times',clock], ['calendar','Calendar','Calendar',calendars]].forEach(function(d){
+      var step=FGCardBackFixedRows.subPopup('Dates', d[2], d[3]);
+      var b=FGPopupParts.check(d[1], 'Open '+d[2]);
+      b.row.addEventListener('click', function(e){
+        e.preventDefault();
+        step.open();
+        setTimeout(paint,0);   // the browser flips the box back after this handler
+      });
+      launchers[d[0]]=b;
+      bottom.appendChild(b.row); more.appendChild(step.el);
+    });
 
     var hadTime=false, saving=null;   // saving = {key, want} while a check is on its way to the database
     // Dates is working on this card (seen in the Gear at least).
@@ -101,6 +120,7 @@
     function checked(key){
       if(saving && saving.key===key) return saving.want;
       var o=options(); if(!o) return true;
+      if(key==='picker') return !o.isOff(cardId,key);   // on until unchecked
       if(key==='times') return o.chosen(cardId,key) || (hadTime && !o.isOff(cardId,key));   // a time already on the card keeps its field
       return o.chosen(cardId,key);
     }
@@ -113,7 +133,7 @@
         if(isDate && !want && !o.chosen(cardId, KEYS[1-KEYS.indexOf(key)])) await o.rest(cardId,key);   // no date left checked: Dates is off on this card only
         else{
           await o.set(cardId,key,want);
-          // Times or Add to Calendar with no date chosen yet: both dates come with it.
+          // Times, the picker or Add to Calendar with no date chosen yet: both dates come with it.
           if(!isDate && want && !KEYS.some(function(k){ return o.chosen(cardId,k); })){ await o.set(cardId,'start',true); await o.set(cardId,'due',true); }
           // A choice switches Dates on in the Gear; it never lowers a higher view.
           if(window.FGFeatureView) await (wasOff ? FGFeatureView.setLevel('dates', 1, {here:true}) : FGFeatureView.ensure('dates'));
@@ -151,7 +171,11 @@
     function paint(){
       var pop=more.closest('.fg-opt-popup');
       Object.keys(checks).forEach(function(key){ checks[key].box.checked=checked(key); checks[key].box.disabled=!!saving; });
-      if(pop) pop.classList.toggle('fg-dates-notimes', !checked('times'));
+      if(pop){ pop.classList.toggle('fg-dates-notimes', !checked('times')); pop.classList.toggle('fg-dates-nopicker', !checked('picker')); }
+      KEYS.forEach(function(k){ var f=field(k); if(f) f.dataset.fgNoPicker=checked('picker') ? '' : '1'; });
+      launchers.dates.box.checked=live() && KEYS.some(checked);
+      launchers.times.box.checked=live() && checked('times');
+      launchers.calendar.box.checked=live() && (checked('picker') || checked('calendar'));
       calSlot.style.display=(KEYS.some(checked) && checked('calendar')) ? '' : 'none';
       paintPicks(); paintLines();
     }
@@ -191,7 +215,7 @@
     }
 
     var inside=KEYS.map(function(k){ return { node:checks[k].row, into:document.getElementById(P+'-'+k+'-body') }; }).filter(function(x){ return x.into; });
-    if(calBox) inside.push({ node:calendar, into:calSlot });
+    if(calendar) inside.push({ node:calendar, into:calSlot });
     return Object.assign({}, datesRow, { after:[more], inside:inside, onOpen:opened });
   }
 
