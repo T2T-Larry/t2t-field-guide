@@ -270,7 +270,7 @@
     var now=new Date();
     var yr=m[3] ? (m[3].length===2?2000+parseInt(m[3],10):parseInt(m[3],10)) : now.getFullYear();
     var d=new Date(yr, mo, da);
-    if(isNaN(d.getTime())) return null;
+    if(isNaN(d.getTime()) || d.getMonth()!==mo) return null;   // no such day (2/30) or month (13/1)
     if(!m[3]){
       var today=new Date(now.getFullYear(), now.getMonth(), now.getDate());
       if(d-today < -182*86400000) d=new Date(yr+1, mo, da);
@@ -319,19 +319,19 @@
     if(freq==='weekly'){
       var wd=parseInt(day,10); if(isNaN(wd)) return null;
       var d=_bbNextWeekdayOnOrAfter(today, wd);
-      return (d.getMonth()+1)+'/'+d.getDate();
+      return _bbDateText(d);
     }
     if(freq==='monthly'){
       var dom=parseInt(day,10); if(isNaN(dom)) return null;
       var d=_bbNextMonthlyOnOrAfter(today, dom);
-      return (d.getMonth()+1)+'/'+d.getDate();
+      return _bbDateText(d);
     }
-    if(freq==='daily') return (today.getMonth()+1)+'/'+today.getDate();
+    if(freq==='daily') return _bbDateText(today);
     return null;
   }
   // Routine due-date rollover on Complete, Sept 26 2026 -- given a
   // card's current DUE string, routineFreq, and routineDay, returns the
-  // next occurrence in the same "M/D" shape the DUE field already uses.
+  // next occurrence in the same "M/D/YYYY" shape a card's due date uses.
   // Computed from DAY (not just "+7 days from the old due date") so
   // changing DAY between cycles is respected the very next time it
   // rolls over, rather than silently staying on the old weekday/day-of-
@@ -346,19 +346,19 @@
     if(!d) d=new Date();
     if(freq==='daily'){
       d.setDate(d.getDate()+1);
-      return (d.getMonth()+1)+'/'+d.getDate();
+      return _bbDateText(d);
     }
     if(freq==='weekly'){
       var wd=parseInt(day,10); if(isNaN(wd)) wd=d.getDay();
       var from=new Date(d.getFullYear(), d.getMonth(), d.getDate()+1); // strictly after the cycle just completed
       var next=_bbNextWeekdayOnOrAfter(from, wd);
-      return (next.getMonth()+1)+'/'+next.getDate();
+      return _bbDateText(next);
     }
     if(freq==='monthly'){
       var dom=parseInt(day,10); if(isNaN(dom)) dom=d.getDate();
       var nextMonth=new Date(d.getFullYear(), d.getMonth()+1, 1);
       var next2=_bbNextMonthlyOnOrAfter(nextMonth, dom);
-      return (next2.getMonth()+1)+'/'+next2.getDate();
+      return _bbDateText(next2);
     }
     return null;
   }
@@ -1716,7 +1716,7 @@
     if(!c) return;
     _bbDetailBeforeCardId=id;
     _bbDetailBeforeSnapshot=_bbSnapshotCardDetail(c);
-    document.getElementById('bb-d-added').textContent=c.assigned||'—';
+    document.getElementById('bb-d-added').textContent=FGDates.show(c.assigned)||'—';
     _bbRenderCardProjectField(c);
     _bbRenderCardPrimaryField(c);
     if(window.__bbPaintCardPic) window.__bbPaintCardPic();   // IMAGE option (screens.js): this card's picture row
@@ -1731,7 +1731,7 @@
     _bbPaintHangupEyes(c);
     _bbPaintSituationNeed(c);
     _bbPaintHangupSteps(c);
-    document.getElementById('bb-d-hangup-since').textContent=c.hangupSince||'—';
+    document.getElementById('bb-d-hangup-since').textContent=FGDates.show(c.hangupSince)||'—';
     // Oct 20 2026 (Larry): a card that bounced back wearing a VISION/PLAN badge keeps the reasons checklist on its back, so the PRIMARY can mark the need complete.
     // Oct 20 2026 (Larry: "TASK card still contains Hang Up contents"): the Hang Up section belongs only to cards sitting in HANG-UPS.
     document.getElementById('bb-d-hangup-wrap').style.display = (c.col==='hangups') ? '' : 'none';

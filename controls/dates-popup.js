@@ -8,6 +8,8 @@
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
    - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on in the Gear.
      Where the dates are seen is the VIEW under the divider, the one every feature uses (feature-view.js). Moving a card to DOING still records its start.
+   - DAY and YEAR: how this person sees every date, Nov 28 or 28 Nov, with the year as None, 2026 or 26 (controls/date-format.js). Their own
+     choice, the same on every card. A date that cannot be read is called out in red.
    The popup shell is the one every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields themselves are the card's own
    (card-schedule.js), borrowed while the popup is open, so saving is unchanged.
 
@@ -35,6 +37,9 @@
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.35;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.35;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
+      +'.fg-dates-view{display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--bb-accent,#8a7a4a);margin-top:2px;padding-top:1px}'
+      +'.fg-dates-pick{display:flex;align-items:center;justify-content:center;gap:0 10px}'
+      +'.fg-dates-pick>b{min-width:34px;font-size:calc(10.5px * var(--fg-text-scale,1))}'
       +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 16px}'
       +'.fg-dates-cal{display:flex;align-items:center;gap:6px}'
       +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:20px;padding-top:0;padding-bottom:0;margin:0}';
@@ -48,10 +53,32 @@
     function card(){ return (task && typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(cardId) : null; }
     function field(name){ return document.getElementById(P+'-'+name); }
     function typed(name){ var f=field(name); return f ? String(f.value||'').trim() : ''; }
+    function dated(name){ return FGDates.get(field(name)); }
     function div(cls){ var d=document.createElement('div'); d.className=cls; return d; }
 
     var more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
     more.appendChild(note); more.appendChild(late); more.appendChild(bottom);
+
+    // DAY and YEAR: one check on each line, like a radio button.
+    var view=div('fg-dates-view'), picks=[];
+    function pickLine(title, kind, choices){
+      var line=div('fg-dates-pick'), name=document.createElement('b'); name.textContent=title; line.appendChild(name);
+      choices.forEach(function(ch){
+        var c=FGPopupParts.check(ch.label, 'How you see every date: '+ch.label);
+        c.box.addEventListener('change', function(){
+          var change={}; change[kind]=ch.value;
+          c.box.checked=true; FGDates.setStyle(change);
+        });
+        picks.push({ kind:kind, value:ch.value, box:c.box, words:c.row.lastChild });
+        line.appendChild(c.row);
+      });
+      view.appendChild(line);
+    }
+    var thisYear=new Date().getFullYear();
+    if(!FGDates.ownOrder()) pickLine('Day', 'order', [{value:'md', label:FGDates.daySample('md')}, {value:'dm', label:FGDates.daySample('dm')}]);
+    pickLine('Year', 'year', [{value:'none', label:'None'}, {value:'4', label:String(thisYear)}, {value:'2', label:String(thisYear).slice(-2)}]);
+    more.appendChild(view);
+    function paintPicks(){ var s=FGDates.style(); picks.forEach(function(p){ p.box.checked=s[p.kind]===p.value; }); }
 
     // THE CHECKS. checks[key] = {row, box}; start and due ride on their own date's line, the rest sit along the bottom.
     var checks={
@@ -100,16 +127,21 @@
     function passed(text){ var d=_bbParseDue(text); return !!d && _bbDaysUntil(d)<0; }
     function paintLines(){
       var c=card(), said=[], warn=[];
-      if(c && c.routine) said.push('Routine sets the due date'+(c.due ? ': '+c.due : ''));
-      if(c && c.col==='done' && c.completedDate) said.push('Completed: '+c.completedDate);
-      if(c && c.col==='hangups' && c.hangupSince) said.push('Hang Up since: '+c.hangupSince);
+      if(c && c.routine) said.push('Routine sets the due date'+(c.due ? ': '+FGDates.show(c.due) : ''));
+      if(c && c.col==='done' && c.completedDate) said.push('Completed: '+FGDates.show(c.completedDate));
+      if(c && c.col==='hangups' && c.hangupSince) said.push('Hang Up since: '+FGDates.show(c.hangupSince));
       note.textContent=said.join(' · ');
       // The same rules that turn a task card pink (briefing-board/operations.js): finished and Hang Up cards are never overdue.
       var closed=!!c && (c.col==='done' || c.col==='hangups' || c.archived || c.trashedAt);
-      var due=(c && c.routine) ? c.due : typed('due'), start=typed('start');
+      var due=(c && c.routine) ? c.due : dated('due'), start=dated('start');
       var o=options(), uses=function(k){ return !o || o.isOn(cardId,k); };
-      if(!closed && uses('due') && passed(due)) warn.push('OVERDUE: due '+due);
-      if(c && !closed && !c.routine && uses('start') && typeof _bbIsDoCol==='function' && _bbIsDoCol(c.col) && passed(start)) warn.push('START DATE PASSED: '+start);
+      if(!closed && uses('due') && passed(due)) warn.push('OVERDUE: due '+FGDates.show(due));
+      if(c && !closed && !c.routine && uses('start') && typeof _bbIsDoCol==='function' && _bbIsDoCol(c.col) && passed(start)) warn.push('START DATE PASSED: '+FGDates.show(start));
+      // Said once the person has left the field, not while they are still typing.
+      KEYS.forEach(function(k){
+        var f=field(k);
+        if(f && f!==document.activeElement && typed(k) && !_bbParseDue(dated(k))) warn.push('CAN’T READ THE DATE: '+typed(k));
+      });
       late.textContent=warn.join(' · ');
       var face=c ? document.querySelector('#bb-detail-overlay .bb-overlay-card') : null;
       if(face) face.classList.toggle('bb-overdue-active', warn.length>0);
@@ -119,7 +151,7 @@
       Object.keys(checks).forEach(function(key){ checks[key].box.checked=checked(key); checks[key].box.disabled=!!saving; });
       if(pop) pop.classList.toggle('fg-dates-notimes', !checked('times'));
       calSlot.style.display=(KEYS.some(checked) && checked('calendar')) ? '' : 'none';
-      paintLines();
+      paintPicks(); paintLines();
     }
     function isDateField(t){ return KEYS.some(function(k){ return t===field(k) || t===field(k+'-time'); }); }
     // A date typed or picked here counts as using it: the date is checked, and Dates is on.
@@ -146,9 +178,12 @@
         pop.addEventListener('change', function(e){ if(!more.contains(e.target)) dateChanged(e); });
         pop.addEventListener('input', paintLines);
       }
-      document.addEventListener('fg-features-changed', function onChange(){
-        if(!more.isConnected){ document.removeEventListener('fg-features-changed', onChange); return; }
-        paint();
+      ['fg-features-changed','fg-date-style-changed'].forEach(function(name){
+        document.addEventListener(name, function onChange(){
+          if(!more.isConnected){ document.removeEventListener(name, onChange); return; }
+          // After the fields have taken the new format.
+          setTimeout(paint,0);
+        });
       });
       showFields(); paint();
     }

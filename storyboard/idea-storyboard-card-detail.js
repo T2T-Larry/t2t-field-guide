@@ -1348,7 +1348,7 @@
             var cardUpd={col:'done'};
             var colRes=await _sb.from('briefing_cards').select('completed_date,hangup_since').eq('id',linkedCard.id).limit(1);
             var row0=colRes.data && colRes.data[0];
-            if(row0 && !row0.completed_date) cardUpd.completed_date=new Date().toISOString().slice(0,10);
+            if(row0 && !row0.completed_date) cardUpd.completed_date=_bbToISODate(_bbToday());   // the person's own day, not London's
             if(linkedCard.col==='hangups') cardUpd.hangup_since=null;
             var upd1=await _sb.from('briefing_cards').update(cardUpd).eq('id',linkedCard.id);
             if(upd1.error) throw upd1.error;

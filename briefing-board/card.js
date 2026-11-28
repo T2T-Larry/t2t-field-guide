@@ -554,7 +554,7 @@
     var sel=_bbCalendarSelectionCache[_bbCurrentBoardId];
     if(sel && sel.service){
       var addedDate='';
-      try{ addedDate=new Date(sel.added_at).toLocaleDateString('en-US',{month:'numeric',day:'numeric'}); }catch(e){}
+      try{ if(sel.added_at) addedDate=FGDates.show(_bbMDFromTimestamp(sel.added_at)); }catch(e){}
       if(statusEl) statusEl.textContent=CALENDAR_SERVICE_LABEL[sel.service]+' added'+(addedDate?' on '+addedDate:'')+'. Add another below, or use the icon on the board to open it.';
       if(chooseLabel) chooseLabel.textContent='Add another calendar:';
     }else{
@@ -664,10 +664,9 @@
     });
   }
 
-  function _bbToday(){
-    var d=new Date();
-    return (d.getMonth()+1)+'/'+d.getDate();
-  }
+  // A date inside the page is "M/D/YYYY"; controls/date-format.js shows it the way each person chose.
+  function _bbToday(){ return _bbDateText(new Date()); }
+  function _bbDateText(d){ return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear(); }
 
   function _bbLoadLocal(){
     try{ var r=sessionStorage.getItem('bbCards'); return r?JSON.parse(r):null; }
@@ -768,13 +767,13 @@
     if(!iso) return '';
     var parts=String(iso).split('-');
     if(parts.length!==3) return '';
-    return parseInt(parts[1],10)+'/'+parseInt(parts[2],10);
+    return parseInt(parts[1],10)+'/'+parseInt(parts[2],10)+'/'+parseInt(parts[0],10);   // the year travels with the date (Nov 28 2026)
   }
   function _bbMDFromTimestamp(ts){
     if(!ts) return _bbToday();
     var d=new Date(ts);
     if(isNaN(d.getTime())) return _bbToday();
-    return (d.getMonth()+1)+'/'+d.getDate();
+    return _bbDateText(d);
   }
 
   function _bbCardToRow(c, boardId){
@@ -1159,7 +1158,7 @@
     }
     list.innerHTML=items.map(function(c){
       return '<div class="bb-archive-row">'
-        +'<div><div class="bb-archive-task">'+_esc(c.task)+'</div><div class="bb-archive-meta">Completed '+_esc(c.completedDate||'—')+'</div></div>'
+        +'<div><div class="bb-archive-task">'+_esc(c.task)+'</div><div class="bb-archive-meta">Completed '+_esc(FGDates.show(c.completedDate)||'—')+'</div></div>'
         +'<button class="bb-flag-btn bb-archive-unarchive" data-id="'+_esc(c.id)+'">Unarchive</button>'
         +'</div>';
     }).join('');

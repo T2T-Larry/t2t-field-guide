@@ -13,7 +13,8 @@
      task card  -> the Briefing Board's own card list (task_fields)
      other cards -> ideas.card_fields (storyboard/idea-card-schedule.js)
 
-   Date reading and routine date math stay in briefing-board/operations.js (_bbParseDue, _bbComputeRoutineDue), which every page loads.
+   Routine date math stays in briefing-board/operations.js (_bbParseDue, _bbComputeRoutineDue), which every page loads.
+   How a date looks and how a typed one is read: controls/date-format.js (FGDates). A date in the card object is "M/D/YYYY".
    Public surface: window.FGCardSchedule  .routineHTML(p) .startHTML(p) .dueHTML(p) .reviewHTML(p, extra) .calendarButtonHTML(id)
      .fill(p,c) .read(p,c) .wire(p,host)
      .routineToggled(p,c,on,host) .syncRoutine(p,freq) .renderNext(p,c) .reviewBand(bbw,p,cfg) .dateRow(p) .reviewerToGear(p,gearBox) .frontLines(c,show,extra) .calendar(p,c,info) */
@@ -21,6 +22,8 @@
   function el(p,name){ return document.getElementById(p+'-'+name); }
   function val(p,name){ var e=el(p,name); return e ? e.value : ''; }
   function put(p,name,v){ var e=el(p,name); if(e) e.value=v; }
+  function putDate(p,name,v){ FGDates.put(el(p,name), v); }
+  function getDate(p,name){ return FGDates.get(el(p,name)); }
   function reviewers(){ return (typeof REVIEWERS!=='undefined') ? REVIEWERS : ['Larry']; }
 
   // ---- the fields -----------------------------------------------------------------------------------------------------------
@@ -43,7 +46,7 @@
   }
   function dateHTML(p, key, label){
     return addition(p,key,label,
-      '<div class="bb-date-row"><input id="'+p+'-'+key+'" type="text" placeholder="MM/DD/YYYY" aria-label="'+label+'"><input id="'+p+'-'+key+'-time" type="text" class="bb-date-time" placeholder="Time">'
+      '<div class="bb-date-row"><input id="'+p+'-'+key+'" type="text" class="fg-date-input" placeholder="'+FGDates.placeholder()+'" aria-label="'+label+'"><input id="'+p+'-'+key+'-time" type="text" class="bb-date-time" placeholder="Time">'
       +'<button class="bb-icon-btn" id="'+p+'-'+key+'-cal" type="button" title="Pick a date">\uD83D\uDCC5</button></div>');
   }
   function startHTML(p){ return dateHTML(p,'start','Start Date'); }
@@ -81,7 +84,7 @@
   }
   function renderNext(p, c){
     var e=el(p,'routine-next'); if(!e) return;
-    if(c.routine && c.due){ e.style.display=''; e.textContent='Next due: '+c.due+(c.dueTime?(', '+c.dueTime):''); }
+    if(c.routine && c.due){ e.style.display=''; e.textContent='Next due: '+FGDates.show(c.due)+(c.dueTime?(', '+c.dueTime):''); }
     else { e.style.display='none'; e.textContent=''; }
   }
   function tint(host, on){ var card=host && host.tint ? host.tint() : null; if(card) card.classList.toggle('bb-routine-active', !!on); }
@@ -101,7 +104,7 @@
       c.routineDay=day;
       var next=_bbComputeRoutineDue(c.routineFreq, day);
       if(next!=null) c.due=next;
-      put(p,'due', c.due||''); put(p,'due-time', c.dueTime||'');
+      putDate(p,'due', c.due); put(p,'due-time', c.dueTime||'');
       renderNext(p, c);
     }
     function on(node, fn){ if(node) node.addEventListener('change', function(){ var c=host.card(); if(c && fn(c)!==false) host.changed(c,'routine'); }); }
@@ -207,19 +210,20 @@
     var esc=function(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
     var line=function(cls, text){ return '<div class="bb-date-line '+cls+'">'+esc(text)+'</div>'; };
     var x=extra||{};
+    var on=function(d){ return FGDates.show(d); };
     return (c.routine && show('routine') ? line('bb-routine-badge','ROUTINE') : '')
       // Start Date and START DUE never show on a routine card's face, even if a start date is still saved from before it became routine.
-      + (c.startDate && !c.routine && show('start') ? line('bb-date', c.startDate) : '')
-      + (x.startOverdue && show('start') ? line('bb-start-due','START DUE: '+c.startDate) : '')
-      + (c.due && show('due') ? line('bb-due','DUE: '+c.due) : '')
+      + (c.startDate && !c.routine && show('start') ? line('bb-date', on(c.startDate)) : '')
+      + (x.startOverdue && show('start') ? line('bb-start-due','START DUE: '+on(c.startDate)) : '')
+      + (c.due && show('due') ? line('bb-due','DUE: '+on(c.due)) : '')
       // The recorded date follows the others: dates kept backstage (Dates > Visible unchecked) leave nothing on the face.
-      + (x.completed && (show('start') || show('due')) ? line('bb-done-date','COMPLETED: '+x.completed) : '');
+      + (x.completed && (show('start') || show('due')) ? line('bb-done-date','COMPLETED: '+on(x.completed)) : '');
   }
 
   // ---- filling and reading the fields --------------------------------------------------------------------------------------
   function fill(p, c){
-    put(p,'due', c.due||''); put(p,'due-time', c.dueTime||'');
-    put(p,'start', c.startDate||''); put(p,'start-time', c.startTime||'');
+    putDate(p,'due', c.due); put(p,'due-time', c.dueTime||'');
+    putDate(p,'start', c.startDate); put(p,'start-time', c.startTime||'');
     put(p,'routine', c.routineFreq||'');
     put(p,'routine-day-weekly', (c.routineFreq==='weekly'&&c.routineDay!==''&&c.routineDay!=null)?c.routineDay:'6');
     put(p,'routine-day-monthly', (c.routineFreq==='monthly'&&c.routineDay)?c.routineDay:'');
@@ -244,8 +248,8 @@
     if(!el(p,'due')) return;
     if(c.routine){ var rt=el(p,'routine-time'); if(rt) c.dueTime=rt.value; }
     else {
-      c.due=val(p,'due'); c.dueTime=val(p,'due-time');
-      c.startDate=val(p,'start'); c.startTime=val(p,'start-time');
+      c.due=getDate(p,'due'); c.dueTime=val(p,'due-time');
+      c.startDate=getDate(p,'start'); c.startTime=val(p,'start-time');
     }
     c.routineFreq=val(p,'routine');
     c.routineCustom=val(p,'routine-custom');
@@ -257,7 +261,6 @@
   function attachPicker(inputId, btnId){
     var input=document.getElementById(inputId); if(!input) return;
     var pop=null, viewYear=0, viewMonth=0;
-    var MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
     function onDocDown(e){ if(pop && e.target!==input && !pop.contains(e.target)) closePop(); }
     function closePop(){
       if(!pop) return;
@@ -266,15 +269,15 @@
     }
     function render(){
       var now=new Date();
-      var selected=_bbParseDue(input.value);
+      var selected=_bbParseDue(FGDates.get(input));
       var firstDow=new Date(viewYear, viewMonth, 1).getDay();
       var daysInMonth=new Date(viewYear, viewMonth+1, 0).getDate();
       var html='<div class="bb-dp-head">'
         +'<button type="button" class="bb-dp-nav" data-dp-nav="-1" aria-label="Previous month">&#8249;</button>'
-        +'<span class="bb-dp-label">'+MONTH_NAMES[viewMonth]+' '+viewYear+'</span>'
+        +'<span class="bb-dp-label">'+FGDates.monthTitle(viewYear, viewMonth)+'</span>'
         +'<button type="button" class="bb-dp-nav" data-dp-nav="1" aria-label="Next month">&#8250;</button>'
         +'</div><div class="bb-dp-grid">';
-      ['S','M','T','W','T','F','S'].forEach(function(d){ html+='<span class="bb-dp-dow">'+d+'</span>'; });
+      FGDates.weekdays().forEach(function(d){ html+='<span class="bb-dp-dow">'+d+'</span>'; });
       for(var i=0;i<firstDow;i++) html+='<span class="bb-dp-day bb-dp-blank"></span>';
       for(var d=1; d<=daysInMonth; d++){
         var isToday=(viewYear===now.getFullYear() && viewMonth===now.getMonth() && d===now.getDate());
@@ -294,7 +297,7 @@
       pop.querySelectorAll('[data-dp-day]').forEach(function(btn){
         btn.addEventListener('click', function(e){
           e.stopPropagation();
-          input.value=(viewMonth+1)+'/'+btn.getAttribute('data-dp-day')+'/'+viewYear;
+          FGDates.put(input, (viewMonth+1)+'/'+btn.getAttribute('data-dp-day')+'/'+viewYear);
           closePop();   // no focus back on the field: focusing it opens the calendar again
           input.dispatchEvent(new Event('change',{bubbles:true}));   // a picked date saves like a typed one
         });
@@ -302,7 +305,7 @@
     }
     function openPop(){
       if(pop) return;
-      var base=_bbParseDue(input.value)||new Date();
+      var base=_bbParseDue(FGDates.get(input))||new Date();
       viewYear=base.getFullYear(); viewMonth=base.getMonth();
       pop=document.createElement('div');
       pop.className='bb-datepicker-pop';
@@ -327,6 +330,10 @@
   // ---- wiring (once per card back) -----------------------------------------------------------------------------------------
   // host = { card:fn() -> the open card object, changed:fn(c, 'routine'|'review') -> save it, tint:fn() -> the card back element }
   function wire(p, host){
+    // A typed date is shown back in the person's format, so they see how it was understood.
+    ['due','start'].forEach(function(k){
+      var f=el(p,k); if(f) f.addEventListener('change', function(){ FGDates.put(f, FGDates.get(f)); });
+    });
     attachPicker(p+'-due', p+'-due-cal');
     attachPicker(p+'-start', p+'-start-cal');
     wireRoutine(p, host);
@@ -370,13 +377,14 @@
     var o=window.FGCardOptions, id=info && info.id;
     function uses(k){ return !(o && id) || o.isOn(id,k); }
     var timed=!(o && id && o.isOff(id,'times'));
-    var dueVal=uses('due') ? now('due', c.due) : '';
-    var startVal=(c.routine || !uses('start')) ? '' : now('start', c.startDate);   // Start Date does not apply to a routine card
+    function day(name, saved){ return String((el(p,name) ? getDate(p,name) : saved)||'').trim(); }
+    var dueVal=uses('due') ? day('due', c.due) : '';
+    var startVal=(c.routine || !uses('start')) ? '' : day('start', c.startDate);   // Start Date does not apply to a routine card
     var picks=[];
     if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:timed ? now('start-time', c.startTime) : ''});
     if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:timed ? now('due-time', c.dueTime) : ''});
     if(!picks.length){ alert('Add a Due Date or Start Date to this card first \u2014 Add to Calendar builds its events from them.'); return; }
-    if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date (expected MM/DD or MM/DD/YYYY) \u2014 fix it and try again.'); return; }
+    if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it as '+FGDates.placeholder()+' and try again.'); return; }
     var title=String((info&&info.title)||'').trim()||'(untitled)';
     var notes=String((info&&info.notes)||'').trim();
     var parts=[];
@@ -407,6 +415,17 @@
     var safe=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'event';
     download(safe+'.ics', lines.join('\r\n'), 'text/calendar');
   }
+
+  // The person changed their date format: the open card's fields and lines follow.
+  document.addEventListener('fg-date-style-changed', function(){
+    Array.prototype.forEach.call(document.querySelectorAll('input.fg-date-input'), function(f){
+      var v=FGDates.get(f); f.placeholder=FGDates.placeholder(); FGDates.put(f, v);
+    });
+    ['bb-d','idc'].forEach(function(p){
+      var n=el(p,'routine-next'), d=el(p,'due');
+      if(n && n.textContent && d){ var t=el(p,'due-time'); n.textContent='Next due: '+FGDates.show(FGDates.get(d))+(t&&t.value ? ', '+t.value : ''); }
+    });
+  });
 
   // The P&G label shows only through the bottom band; the date fields of a routine card stay out of sight wherever they were moved.
   (function(){

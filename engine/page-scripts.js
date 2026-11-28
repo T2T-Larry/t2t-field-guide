@@ -25,7 +25,8 @@
   ['controls/library-ribbons.js','20261127g'],
   ['controls/feature-breakers.js','20261127zk'],
   ['controls/card-options-list.js','20261128b'],
-  ['controls/card-schedule.js','20261128a'],
+  ['controls/date-format.js','20261128c'],   // how dates look and how typed ones are read
+  ['controls/card-schedule.js','20261128c'],
   ['controls/order-control.js','20261126n'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261126k'],
@@ -33,7 +34,7 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261127zf'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/dates-popup.js','20261128b'],   // what the Dates popup holds
+  ['controls/dates-popup.js','20261128c'],   // what the Dates popup holds
   ['controls/feature-view.js','20261128b'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
   ['controls/feature-place.js','20261128b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/popup-parts.js','20261127zm'],
@@ -67,7 +68,7 @@
   ['people-team/invitations.js','20261016a'],
   ['briefing-board/styles.js','20261126j'],
   ['briefing-board/screens.js','20261128b'],
-  ['briefing-board/card.js','20261127o'],
+  ['briefing-board/card.js','20261128c'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
   ['briefing-board/master.js','20261126j'],
@@ -75,7 +76,7 @@
   ['briefing-board/master-navigation.js','20261120n'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261024z'],
-  ['briefing-board/operations.js','20261128b'],
+  ['briefing-board/operations.js','20261128c'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261127b'],
   ['briefing-board/public-api.js','20261102a'],
@@ -115,7 +116,7 @@
   ['storyboard/note-hub.js','20261122a'],
   ['storyboard/idea-storyboard-notes-back.js','20261112a'],
   ['storyboard/idea-card-schedule.js','20261128b'],
-  ['storyboard/idea-storyboard-card-detail.js','20261128b'],
+  ['storyboard/idea-storyboard-card-detail.js','20261128c'],
   ['storyboard/new-card-door.js','20261126j'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261127a',['index', 'dream']],
