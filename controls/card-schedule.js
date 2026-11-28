@@ -323,6 +323,8 @@
     }
     input.addEventListener('click', openPop);
     input.addEventListener('focus', openPop);
+    // Leaving the field by keyboard puts the calendar away, so it never covers the next date.
+    input.addEventListener('keydown', function(e){ if(e.key==='Tab' || e.key==='Enter') closePop(); });
     var btn=btnId ? document.getElementById(btnId) : null;
     if(btn) btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openPop(); });
   }

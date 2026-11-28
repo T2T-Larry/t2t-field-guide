@@ -26,7 +26,7 @@
   ['controls/feature-breakers.js','20261127zk'],
   ['controls/card-options-list.js','20261128b'],
   ['controls/date-format.js','20261128c'],   // how dates look and how typed ones are read
-  ['controls/card-schedule.js','20261128c'],
+  ['controls/card-schedule.js','20261128e'],
   ['controls/order-control.js','20261126n'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261126k'],
