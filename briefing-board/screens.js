@@ -651,12 +651,9 @@
               // (or Start Date if no Due Date is set); see
               // FGCardSchedule.calendar in controls/card-schedule.js.
               +FGCardSchedule.calendarButtonHTML('bb-d-calendar')
-              // Duplicate, Sept 13 2026 (Master BB, Larry: "Allow card
-              // duplication") -- same bottom-row icon-button treatment as
-              // its neighbors; wired in wireBbDetailActions just below
-              // Trash so the two "make a copy / get rid of it" actions
-              // sit together.
-              +'<button class="bb-icon-btn" id="bb-d-duplicate" type="button" title="Duplicate this card"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>'
+              // DRAFT (once Duplicate), a FUNCTION since Nov 28 2026 (Larry): a copy of this card to play with, always on the bottom row beside
+              // Trash; wired in card.js (doDuplicateCard).
+              +'<button class="bb-icon-btn" id="bb-d-duplicate" type="button" title="Draft: make a copy of this card to play with" aria-label="Draft"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>'
               +'<button class="bb-icon-btn" id="bb-d-trash" type="button" title="Trash"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg></button>'
             +'</div>'
           +'</div>'
@@ -817,10 +814,10 @@
         if(actionRow && dup && window.FGGearHub){
           var ux=document.createElement('div'); ux.className='fg-back-util-extra';
           actionRow.parentNode.insertBefore(ux, actionRow);
-          // Duplicate, Lock, People and Calendar wait here out of sight: Gear > Utilities presses Duplicate, the feature popups borrow the others
+          // Lock, People and Calendar wait here out of sight: the feature popups borrow them
           // (controls/feature-place.js) -- same buttons, same ids, so their wiring and saving are untouched.
           var featureStore=document.createElement('div'); ux.appendChild(featureStore);
-          ['bb-d-duplicate','bb-d-lock','bb-d-people','bb-people-menu','bb-d-calendar'].forEach(function(id){ var el=q(id); if(el) featureStore.appendChild(el); });
+          ['bb-d-lock','bb-d-people','bb-people-menu','bb-d-calendar'].forEach(function(id){ var el=q(id); if(el) featureStore.appendChild(el); });
           // The Gear's check box rows are built by the SAME code as the OPTIONS rows (card-back-fixed-rows.js); each set keeps its opened bodies with it.
           if(window.FGCardBackFixedRows && window.FGCardBackOptions){
             var gearHidden=function(){ var c=_bbFindCardAnywhere(_bbOpenCardId); return c ? FGCardBackOptions.parseHidden(c.frontHidden) : []; };

@@ -461,6 +461,8 @@
       + '<div class="sc-cdrop-menu" id="sb-people-menu" hidden></div>'
       + '<button class="bb-icon-btn" id="sb-gear" title="Utility">⚙️</button>'
       + (notesBack ? '' : '<button class="bb-icon-btn" id="sb-notes-pencil" type="button" title="Notes">✏️</button>')
+      // DRAFT (Nov 28 2026, Larry: a FUNCTION): a copy of this card to play with, on every card that is not in the trash (controls/card-duplicate.js).
+      + (isTrashed ? '' : '<button class="bb-icon-btn" id="sb-draft" type="button" title="Draft: make a copy of this card to play with" aria-label="Draft"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>')
       + '<button class="bb-icon-btn" id="sb-trash" title="Trash">'+(isTrashed?'↩️':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>')+'</button>'
       + '</div>'
       // sb-trash-overlay ("Moose poop?" confirm) — renumbered 9718 → 1221
@@ -1805,6 +1807,15 @@
     }
     var trashOverlay=document.getElementById('sb-trash-overlay');
     var lastTrashClick=0;
+    // DRAFT: what is typed on the card at this moment goes into the copy, even if its own save has not finished.
+    T().wire('sb-draft', function(e){
+      if(e) e.stopPropagation();
+      if(!window.T2TCardDuplicate) return;
+      var typed={}, subj=document.getElementById('sb-subject-input'), ta=document.getElementById('sb-text-input');
+      if(subj && subj.value!==subj.defaultValue) typed.subject=subj.value.trim();
+      if(ta && item.content_type!=='link' && ta.value!==ta.defaultValue && ta.value.trim()) typed.text_content=ta.value.trim();
+      T2TCardDuplicate.run(item.id, typed);
+    });
     T().wire('sb-trash', function(){
       // sbSkipTrashConfirm, Aug 25 2026 (Larry: "Moose Poop popup: allow
       // checkbox to not show it again... let Delete or Trash be final") --

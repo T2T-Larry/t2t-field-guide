@@ -67,7 +67,7 @@
     return (m.inst.acts||[]).filter(function(x){ return x.a.optKey==='notes'; })[0] || null;
   }
 
-  function isTaskBack(back){ return !!(back && back.querySelector('#bb-d-duplicate')); }   // the task card back keeps its own Duplicate button, out of sight
+  function isTaskBack(back){ return !!(back && back.querySelector('#bb-d-duplicate')); }   // only the task card back has its own Draft button id
 
   // Does this kind of card have a control for the feature?
   function available(key, back){
@@ -75,7 +75,6 @@
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
     if(p==='az') return !!(window.T2TCardOrder && cardIdOf(back));   // every card can hold cards, so every card can order them
     if(p==='trivia') return true;
-    if(p==='duplicate') return !!(cardIdOf(back) && (isTaskBack(back) || window.T2TCardDuplicate));
     if(p==='dates') return !!rowOn(back,'dates');
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
     if(p==='priority') return !!m.inst.pri;
@@ -194,17 +193,6 @@
     if(popId==='trivia'){
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
-    }
-    // DUPLICATE: a copy of this one card. A task card presses its own hidden button; every other card uses controls/card-duplicate.js.
-    if(popId==='duplicate'){
-      var own=back.querySelector('#bb-d-duplicate') || findOn(back,'#bb-d-duplicate'), mine=cardIdOf(back);
-      var go=document.createElement('button'); go.type='button'; go.className='fg-gh-hubbtn'; go.textContent='Duplicate this card';
-      go.addEventListener('click', function(e){
-        e.stopPropagation(); FR().closePopup(); if(window.FGGearHub) FGGearHub.close();
-        if(own) own.click(); else if(window.T2TCardDuplicate) T2TCardDuplicate.run(mine);
-      });
-      var only=document.createElement('span'); only.textContent='Copies this card only, not the cards beneath it.';
-      base.nodes=[stack([go,only])]; return { key:m.key, row:base };
     }
     // DATES: Start, Due, the recorded dates and their checks, Add to Calendar included (controls/dates-popup.js).
     if(popId==='dates'){

@@ -1314,7 +1314,11 @@
     if(!c) return;
     var copy=JSON.parse(JSON.stringify(c));
     copy.id=_bbUUID();
-    copy.task=(c.task||'').trim() ? c.task+' (copy)' : 'Untitled (copy)';
+    // What is typed on the open card goes into the copy, saved or not.
+    var taskEl=document.getElementById('bb-d-task'), subjEl=document.getElementById('bb-d-subject');
+    if(subjEl) copy.subject=subjEl.value.trim();
+    var words=taskEl ? taskEl.value : (c.task||'');
+    copy.task=words.trim() ? words+' (copy)' : 'Untitled (copy)';
     copy.assigned=_bbToday();
     copy.completedDate=null;
     copy.verified=false;
@@ -1327,7 +1331,7 @@
     list.push(copy);
     _bbFinishCopy(_bbSaveLocal(list), c, copy.id);
     _bbPushAction({
-      label:'Duplicate',
+      label:'Draft',
       // The duplicate is a brand-new row, so "undo" here means the
       // same soft-delete doTrashCard already uses elsewhere -- never a
       // hard removal, so it's still recoverable from Recently Deleted
@@ -1348,7 +1352,7 @@
       }
     });
     renderBoard();
-    _bbShowToast('Card duplicated');
+    _bbShowToast('Draft made');
   }
 
   function openRecentlyDeleted(){
@@ -1686,7 +1690,7 @@
       _bbOpenGear();
     });
 
-    // ⧉ Duplicate -- see doDuplicateCard just above.
+    // ⧉ Draft -- see doDuplicateCard just above.
     T().wire('bb-d-duplicate', function(e){
       e.stopPropagation();
       if(_bbOpenCardId) doDuplicateCard();

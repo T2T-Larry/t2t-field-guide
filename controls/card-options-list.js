@@ -29,9 +29,9 @@
    VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
    as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
    A box on this list is checked while the feature is seen anywhere.
-   DATES, DUPLICATE (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date, Times, Calendar picker and Add to Calendar (the 'part' lines
+   DATES (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date, Times, Calendar picker and Add to Calendar (the 'part' lines
    below, each saved under its own word and checked one by one in its popups, controls/dates-popup.js; the picker alone is on until unchecked). Dates is on while either date is, unless Dates itself is
-   switched off (off-dates), which keeps the checks. Duplicate is a feature that starts unchecked. Account is no longer a feature: My Info and Sign Out open from your name
+   switched off (off-dates), which keeps the checks. Draft (once Duplicate) is a FUNCTION, not on this list: its button is on every card back (Nov 28 2026). Account is no longer a feature: My Info and Sign Out open from your name
    (people-team/name-hub.js).
 
    ADDING AN OPTION LATER: one line in OPTIONS. If it is a checklist row, add its row id to ROW_KEYS; if it is a plain button row, give the action an optKey.
@@ -45,8 +45,6 @@
     // DATES is one feature on this list; its popups check Start Date, Due Date, Times, Calendar picker and Add to Calendar one by one (Nov 28 2026).
     { key:'dates',    label:'Dates', parts:['start','due'] },
     { key:'due',      label:'Due Date', part:'dates' },
-    // DUPLICATE copies only the card it is on (controls/card-duplicate.js).
-    { key:'duplicate', label:'Duplicate', place:'utility' },
     { key:'image',    label:'Image'},
     { key:'library', label:'Library', breaker:true, place:'utility' },   // the Library breaker (controls/feature-breakers.js) is this option's switch
     { key:'links',    label:'Link'},
@@ -239,7 +237,7 @@
     });
     if(inst.block){
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-opt]'), function(d){ show(d, here(d.getAttribute('data-fg-opt'))); });
-      // The plain rows for features whose control lives elsewhere (Account, Duplicate, Lock, People, Organization, Routine, Library).
+      // The plain rows for features whose control lives elsewhere (Account, Lock, People, Organization, Routine, Library).
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){
         var k=d.getAttribute('data-fg-proxy'); show(d, !!P && here(k) && P.available(k,back));
         var cb=d.querySelector('input'); if(cb && P){ var u=P.used(k,back); cb.checked=u; cb.setAttribute('data-st', u?'1':'0'); }

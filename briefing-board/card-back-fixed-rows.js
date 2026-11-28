@@ -195,7 +195,7 @@
     var linkRow=null;
     var openLink=isMain ? function(){ if(window.FGFeaturePlace) FGFeaturePlace.open('links', 1); } : null;
     if(cfg.link && window.T2TLinks){ linkRow=T2TLinks.buildRow(Object.assign({getHidden:cfg.getHidden, setHidden:cfg.setHidden, onOpen:openLink}, cfg.link)); block.appendChild(linkRow); linkRow.setAttribute('data-fg-sort','Link'); }
-    // Action rows (e.g. Duplicate): a plain button on its own full-width line, no checkbox.
+    // Action rows: a plain button on its own full-width line, no checkbox.
     var acts=[];
     (cfg.actions||[]).forEach(function(a){
       var d=document.createElement('div'); d.className='fg-fixed-row fg-gear-action'; d.setAttribute('data-fg-sort',a.label);
@@ -222,7 +222,7 @@
       block.appendChild(d);
     });
     // Features whose control lives off the checklist get a plain row too, shown only while the feature is placed on the card (card-options-list.js).
-    if(isMain && window.FGCardOptions) ['az','duplicate','library','lock','org','people','plan','routine','trivia'].forEach(function(k){
+    if(isMain && window.FGCardOptions) ['az','library','lock','org','people','plan','routine','trivia'].forEach(function(k){
       var o=FGCardOptions.OPTIONS.filter(function(x){ return x.key===k; })[0]; if(!o) return;
       var d=document.createElement('div'); d.className='fg-fixed-row fg-opt-off'; d.setAttribute('data-fg-sort',o.label); d.setAttribute('data-fg-proxy',k);
       var lab=document.createElement('label'); lab.title='Click to open or close its popup';

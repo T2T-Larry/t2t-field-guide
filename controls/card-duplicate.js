@@ -1,9 +1,10 @@
-/* CARD DUPLICATE -- a copy of one card (Nov 27 2026, Larry approved: Duplicate is a feature, off until checked, on every card; it copies only that card).
-   A task card on the Briefing Board keeps its own copy button (briefing-board/card.js doDuplicateCard); every other card is copied here.
+/* CARD DRAFT (once Duplicate) -- a copy of one card to play with. Nov 28 2026 (Larry): it is a FUNCTION, not a feature -- the button is on the bottom row
+   of every card back. It copies only that card.
+   A task card on the Briefing Board has its own copy code (briefing-board/card.js doDuplicateCard); every other card is copied here.
    WHAT IS COPIED: the card's own row and its link arrows. NOT copied: the cards beneath it. The copy keeps the original's place in line, so it sits right
    after it, is named "... (copy)",
    and is not tracked on the Briefing Board until you say so. The top card of a tree cannot be copied.
-   Public surface: window.T2TCardDuplicate  .run(cardId) -> the new card's row, or null  .announce(cardId, features) */
+   Public surface: window.T2TCardDuplicate  .run(cardId, typed) -> the new card's row, or null (typed = words on the open card, laid over the saved row)  .announce(cardId, features) */
 (function(){
   var busy=false;
   function say(msg){ if(typeof _sboardShowToast==='function') _sboardShowToast(msg); else alert(msg); }
@@ -27,7 +28,7 @@
     var words={}; words[id]=features||'';
     document.dispatchEvent(new CustomEvent('fg-features-changed',{detail:{id:id, words:words}}));
   }
-  async function run(id){
+  async function run(id, typed){
     if(busy || !id) return null;
     var sb=window.T2T && window.T2T.sb; if(!sb){ say('Not signed in.'); return null; }
     busy=true;
@@ -36,10 +37,10 @@
       var got=await sb.from('ideas').select('*').eq('id', id).maybeSingle();
       if(got.error) throw got.error;
       var row=got.data; if(!row) throw new Error('card not found');
-      if(!row.cluster_id && row.project_id===row.id){ say('The top card cannot be duplicated.'); return null; }
+      if(!row.cluster_id && row.project_id===row.id){ say('The top card cannot be copied.'); return null; }
       var me=await sb.auth.getUser(); var uid=me && me.data && me.data.user ? me.data.user.id : null;
       if(!uid) throw new Error('not signed in');
-      var made=await sb.from('ideas').insert(copyOf(row, uid)).select().single();
+      var made=await sb.from('ideas').insert(copyOf(Object.assign({}, row, typed||{}), uid)).select().single();
       if(made.error) throw made.error;
       var links=await sb.from('card_links').select('*').eq('idea_id', id);
       if(!links.error && links.data && links.data.length){
@@ -50,9 +51,9 @@
       if(typeof closeSbDetail==='function') closeSbDetail();
       if(typeof renderSeaBoard==='function') renderSeaBoard(false);
       announce(made.data.id, made.data.features);
-      say('Card duplicated');
+      say('Draft made');
       return made.data;
-    }catch(err){ console.error('Duplicate failed', err); say('The card was not duplicated: '+((err && err.message) || err)); return null; }
+    }catch(err){ console.error('Duplicate failed', err); say('The draft was not made: '+((err && err.message) || err)); return null; }
     finally{ busy=false; }
   }
   window.T2TCardDuplicate={ run:run, announce:announce };
