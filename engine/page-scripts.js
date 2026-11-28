@@ -34,10 +34,10 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261127zf'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/dates-popup.js','20261128c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261128b'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
+  ['controls/dates-popup.js','20261128d'],   // what the Dates popup holds
+  ['controls/feature-view.js','20261128d'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
   ['controls/feature-place.js','20261128b'],   // each feature's popup, opened from the Gear's list or the card
-  ['controls/popup-parts.js','20261127zm'],
+  ['controls/popup-parts.js','20261128d'],
   ['controls/text-selector.js','20261127zm'],
   ['controls/board-color-selector.js','20261127a'],
   ['controls/color-selector.js','20261127zm'],

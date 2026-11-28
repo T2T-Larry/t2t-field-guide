@@ -5,6 +5,7 @@
 //   .reset(onCheck, onUncheck, title) -> {row, paint(atDefault)}   RESET as a checklist line: checked = following the card above (Larry: "Make RESET a
 //                                    checklist item"). Unchecking keeps what is showing as the card's own (Nov 27: "shouldn't I be able to unclick the RESET?")
 //   .box(input)                  the same green check box anywhere else, e.g. a card's OPTIONS list (Larry: "use same style checkbox ... as on popup")
+//   .chip(label, title)          a small button that lights green when chosen (aria-pressed): the VIEW foot and the Dates popup's DAY / YEAR
 (function(){
   function injectStyle(){
     if(document.getElementById('fg-popup-parts-style')) return;
@@ -28,7 +29,10 @@
       // The checklist sits in the middle of the popup, its boxes lined up under one another.
       +'.fg-opt-pop-body:has(>.fg-pop-list),.fg-gh-pb:has(>.fg-pop-list){display:flex;flex-direction:column}'
       +'.fg-pop-list{flex:1 0 auto;display:grid;grid-template-columns:auto;justify-content:center;align-content:center;column-gap:26px}'
-      +'.fg-pop-list.two{grid-template-columns:auto auto}';
+      +'.fg-pop-list.two{grid-template-columns:auto auto}'
+      // A choice button, green when chosen.
+      +'button.fg-pop-chip{box-sizing:border-box;height:calc(18px * var(--fg-text-scale,1));min-height:0;margin:0;padding:0 6px;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:5px;background:#fff;color:#2b2b2b;font-family:inherit;font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}'
+      +'button.fg-pop-chip[aria-pressed="true"]{background:#1e9e4a;border-color:#1e9e4a;color:#fff}';
     document.head.appendChild(st);
   }
   function head(from, title, onClose){
@@ -67,5 +71,11 @@
     });
     return { row:c.row, paint:function(atDefault){ c.box.checked=!!atDefault; } };
   }
-  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box };
+  function chip(label, title){
+    injectStyle();
+    var b=document.createElement('button'); b.type='button'; b.className='fg-pop-chip'; b.textContent=label; if(title) b.title=title;
+    b.setAttribute('aria-pressed','false');
+    return b;
+  }
+  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box, chip:chip };
 })();

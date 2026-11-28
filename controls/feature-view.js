@@ -230,8 +230,7 @@
     var st=document.createElement('style'); st.id='fg-feature-view-style';
     st.textContent='.fg-view{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:5px;border-top:1.5px solid var(--bb-accent,#8a7a4a);margin:3px 8px 0;padding:3px 0}'
       +'.fg-view>span{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
-      +'.fg-view button{box-sizing:border-box;min-width:46px;height:calc(18px * var(--fg-text-scale,1));min-height:0;margin:0;padding:0 7px;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:5px;background:#fff;color:#2b2b2b;font-family:inherit;font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;letter-spacing:.5px;line-height:1;text-transform:uppercase;cursor:pointer}'
-      +'.fg-view button[aria-pressed="true"]{background:#1e9e4a;border-color:#1e9e4a;color:#fff}'
+      +'.fg-view button.fg-pop-chip{min-width:46px;padding:0 7px;letter-spacing:.5px;text-transform:uppercase}'
       +'.fg-view button[aria-disabled="true"]{border-style:dashed;opacity:.4;cursor:default}'
       +'.fg-opt-popup .fg-view{margin:2px 0 -3px;padding:3px 0 1px}';
     document.head.appendChild(st);
@@ -242,7 +241,7 @@
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
     var word=document.createElement('span'); word.textContent='View'; box.appendChild(word);
     var buttons=NAMES.map(function(d){
-      var b=document.createElement('button'); b.type='button'; b.textContent=d[1]; b.setAttribute('data-level', String(d[0])); box.appendChild(b);
+      var b=FGPopupParts.chip(d[1]); b.setAttribute('data-level', String(d[0])); box.appendChild(b);
       b.addEventListener('click', function(e){
         e.stopPropagation();
         if(b.getAttribute('aria-disabled')==='true') return;

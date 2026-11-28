@@ -26,23 +26,23 @@
       +'.fg-opt-popup.fg-opt-dates{padding-bottom:4px}'
       +'.fg-opt-dates .bb-field{margin:0;max-width:none}'
       // One date per line: its check and name, then the date, time and calendar picker.
-      +'.fg-opt-dates .fg-opt-pop-body .bb-addition-body{display:flex;align-items:center;gap:6px;margin:0 0 2px}'
+      +'.fg-opt-dates .fg-opt-pop-body .bb-addition-body{display:flex;align-items:center;gap:6px;margin:0 0 1px}'
       +'.fg-opt-dates .fg-back-opt-title{display:none}'   // the check carries the date's name here
       +'.fg-opt-dates .bb-addition-body>.fg-pop-check{flex:0 0 84px;white-space:nowrap}'
-      +'.fg-opt-dates .fg-pop-check{margin:0;min-height:22px;gap:4px;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700}'
+      +'.fg-opt-dates .fg-pop-check{margin:0;min-height:19px;gap:4px;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700}'
       +'.fg-opt-dates .bb-date-row{flex:1 1 auto;min-width:0;gap:4px;margin:0}'
-      +'.fg-opt-dates .bb-date-row input[type=text]{min-width:0;padding-top:0;padding-bottom:0}'
-      +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:22px;min-height:0}'
+      +'.fg-opt-dates .bb-date-row input[type=text]{box-sizing:border-box;height:20px;min-width:0;padding-top:0;padding-bottom:0}'
+      +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:20px;min-height:0}'
       +'.fg-opt-dates.fg-dates-notimes .bb-date-time{display:none}'
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.35;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.35;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
-      +'.fg-dates-view{display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--bb-accent,#8a7a4a);margin-top:2px;padding-top:1px}'
-      +'.fg-dates-pick{display:flex;align-items:center;justify-content:center;gap:0 10px}'
-      +'.fg-dates-pick>b{min-width:34px;font-size:calc(10.5px * var(--fg-text-scale,1))}'
+      +'.fg-dates-view{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 12px;border-top:1px solid var(--bb-accent,#8a7a4a);margin-top:1px;padding-top:1px}'
+      +'.fg-dates-picks{display:flex;align-items:center;gap:3px}'
+      +'.fg-dates-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
       +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 16px}'
       +'.fg-dates-cal{display:flex;align-items:center;gap:6px}'
-      +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:20px;padding-top:0;padding-bottom:0;margin:0}';
+      +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:18px;padding-top:0;padding-bottom:0;margin:0}';
     document.head.appendChild(st);
   }
 
@@ -59,26 +59,27 @@
     var more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
     more.appendChild(note); more.appendChild(late); more.appendChild(bottom);
 
-    // DAY and YEAR: one check on each line, like a radio button.
+    // DAY and YEAR: one line of choice buttons, one lit in each group.
     var view=div('fg-dates-view'), picks=[];
-    function pickLine(title, kind, choices){
-      var line=div('fg-dates-pick'), name=document.createElement('b'); name.textContent=title; line.appendChild(name);
+    function pickGroup(title, kind, choices){
+      var set=div('fg-dates-picks'), name=document.createElement('b'); name.textContent=title; set.appendChild(name);
+      set.setAttribute('role','group'); set.setAttribute('aria-label', title);
       choices.forEach(function(ch){
-        var c=FGPopupParts.check(ch.label, 'How you see every date: '+ch.label);
-        c.box.addEventListener('change', function(){
-          var change={}; change[kind]=ch.value;
-          c.box.checked=true; FGDates.setStyle(change);
+        var b=FGPopupParts.chip(ch.label, 'How you see every date: '+ch.label);
+        b.addEventListener('click', function(e){
+          e.stopPropagation();
+          var change={}; change[kind]=ch.value; FGDates.setStyle(change);
         });
-        picks.push({ kind:kind, value:ch.value, box:c.box, words:c.row.lastChild });
-        line.appendChild(c.row);
+        picks.push({ kind:kind, value:ch.value, button:b });
+        set.appendChild(b);
       });
-      view.appendChild(line);
+      view.appendChild(set);
     }
     var thisYear=new Date().getFullYear();
-    if(!FGDates.ownOrder()) pickLine('Day', 'order', [{value:'md', label:FGDates.daySample('md')}, {value:'dm', label:FGDates.daySample('dm')}]);
-    pickLine('Year', 'year', [{value:'none', label:'None'}, {value:'4', label:String(thisYear)}, {value:'2', label:String(thisYear).slice(-2)}]);
+    if(!FGDates.ownOrder()) pickGroup('Day', 'order', [{value:'md', label:FGDates.daySample('md')}, {value:'dm', label:FGDates.daySample('dm')}]);
+    pickGroup('Year', 'year', [{value:'none', label:'None'}, {value:'4', label:String(thisYear)}, {value:'2', label:String(thisYear).slice(-2)}]);
     more.appendChild(view);
-    function paintPicks(){ var s=FGDates.style(); picks.forEach(function(p){ p.box.checked=s[p.kind]===p.value; }); }
+    function paintPicks(){ var s=FGDates.style(); picks.forEach(function(p){ p.button.setAttribute('aria-pressed', s[p.kind]===p.value ? 'true' : 'false'); }); }
 
     // THE CHECKS. checks[key] = {row, box}; start and due ride on their own date's line, the rest sit along the bottom.
     var checks={
