@@ -375,7 +375,7 @@
     if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:timed ? now('start-time', c.startTime) : ''});
     if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:timed ? now('due-time', c.dueTime) : ''});
     if(!picks.length){ alert('Add a Due Date or Start Date to this card first \u2014 Add to Calendar builds its events from them.'); return; }
-    if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it as '+FGDates.placeholder()+' and try again.'); return; }
+    if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it like '+FGDates.numberSample().typed+' and try again.'); return; }
     var title=String((info&&info.title)||'').trim()||'(untitled)';
     var notes=String((info&&info.notes)||'').trim();
     var parts=[];

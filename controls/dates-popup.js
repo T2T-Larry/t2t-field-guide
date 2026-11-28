@@ -2,10 +2,12 @@
 
    WHAT YOU SEE (the Nov 28 2026 layout, Larry: two date rows, then Dates, Times and Calendar, each opening its own popup)
    - Start Date and Due Date, one row each: check, date, time, calendar picker. A person may want a Due Date and no Start Date.
+   - A divider midway down: the dates sit centered above it, the three buttons centered below it.
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
    - Three buttons, each with a check that is lit while it is in use. Each opens a popup of the same size over this one; closing it comes back here.
-       Dates     DAY (Nov 28 or 28 Nov) and YEAR (None, 2026 or 26): how this person sees every date, on every card.
+       Dates     DAY (Nov 28 or 28 Nov) and YEAR (None, 2026 or 26): how this person sees every date, on every card. A line there says
+                 a date may also be typed in numbers.
        Times     Show times on this card (off until wanted, or the card already holds a time), and the person's clock, 6:00 PM or 18:00.
        Calendar  Calendar picker on each date (on until unchecked), and Add to Calendar (off until wanted) with its button.
    - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on in the Gear;
@@ -25,6 +27,15 @@
     var st=document.createElement('style'); st.id='fg-dates-popup-style';
     st.textContent=''
       +'.fg-opt-popup.fg-opt-dates{padding-bottom:3px}'
+      // Two equal halves between the ID BAND and the VIEW divider, each with its content in the middle.
+      +'.fg-opt-popup.fg-opt-dates>.fg-gh-ph{margin-bottom:0}'
+      +'.fg-opt-popup.fg-opt-dates>.fg-view{margin-top:0}'
+      +'.fg-opt-dates>.fg-opt-pop-body{display:flex;flex-direction:column}'
+      +'.fg-dates-top,.fg-dates-more{flex:1 0 0;min-height:max-content;display:flex;flex-direction:column;justify-content:center;gap:2px}'
+      +'.fg-dates-more{border-top:1px solid var(--bb-accent,#8a7a4a)}'
+      // A warning line tightens the rows, so the divider stays where it is.
+      +'.fg-dates-top:has(.fg-dates-late:not(:empty)){gap:0}'
+      +'.fg-opt-dates .fg-dates-top:has(.fg-dates-late:not(:empty)) .bb-date-row :is(input[type=text],.bb-icon-btn){height:17px}'
       +'.fg-opt-dates .bb-field{margin:0;max-width:none}'
       // One date per line: its check and name, then the date, time and calendar picker.
       +'.fg-opt-dates .fg-opt-pop-body .bb-addition-body{display:flex;align-items:center;gap:6px;margin:0}'
@@ -43,7 +54,8 @@
       +'.fg-dates-step{display:flex;flex-direction:column;align-items:center;gap:7px}'
       +'.fg-dates-picks{display:flex;align-items:center;gap:3px}'
       +'.fg-dates-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
-      +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 22px;border-top:1px solid var(--bb-accent,#8a7a4a);margin-top:2px;padding-top:2px}'
+      +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 22px}'
+      +'.fg-dates-typing{font-size:calc(10px * var(--fg-text-scale,1));line-height:1.25;text-align:center;margin-top:2px}'
       +'.fg-dates-cal{display:flex;align-items:center;gap:6px}'
       +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:17px;padding-top:0;padding-bottom:0;margin:0}';
     document.head.appendChild(st);
@@ -59,8 +71,9 @@
     function dated(name){ return FGDates.get(field(name)); }
     function div(cls){ var d=document.createElement('div'); d.className=cls; return d; }
 
-    var more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
-    more.appendChild(note); more.appendChild(late); more.appendChild(bottom);
+    // Above the divider: the dates (moved in as the popup opens) and what is said about them. Below it: the three buttons.
+    var top=div('fg-dates-top'), more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
+    top.appendChild(note); top.appendChild(late); more.appendChild(bottom);
 
     // The three buttons along the bottom, and what each one's popup holds.
     var formats=div('fg-dates-step'), clock=div('fg-dates-step'), calendars=div('fg-dates-step'), picks=[];
@@ -93,6 +106,9 @@
     var thisYear=new Date().getFullYear();
     if(!FGDates.ownOrder()) pickGroup(formats, 'Day', 'order', [{value:'md', label:FGDates.daySample('md')}, {value:'dm', label:FGDates.daySample('dm')}]);
     pickGroup(formats, 'Year', 'year', [{value:'none', label:'None'}, {value:'4', label:String(thisYear)}, {value:'2', label:String(thisYear).slice(-2)}]);
+    var typing=div('fg-dates-typing'), anyWay=div(''), numbers=div('');
+    anyWay.textContent='Type a date in words or numbers.'; typing.appendChild(anyWay); typing.appendChild(numbers);
+    formats.appendChild(typing);
     clock.appendChild(checks.times.row);
     pickGroup(clock, 'Clock', 'clock', [{value:'12', label:FGDates.clockSample('12')}, {value:'24', label:FGDates.clockSample('24')}]);
     calendars.appendChild(checks.picker.row);
@@ -177,6 +193,7 @@
       launchers.times.box.checked=live() && checked('times');
       launchers.calendar.box.checked=live() && (checked('picker') || checked('calendar'));
       calSlot.style.display=(KEYS.some(checked) && checked('calendar')) ? '' : 'none';
+      var sample=FGDates.numberSample(); numbers.textContent=sample.typed+' shows as '+sample.shown+'.';
       paintPicks(); paintLines();
     }
     function isDateField(t){ return KEYS.some(function(k){ return t===field(k) || t===field(k+'-time'); }); }
@@ -211,12 +228,15 @@
           setTimeout(paint,0);
         });
       });
-      showFields(); paint();
+      showFields();
+      // The dates join what is said about them, above the divider. Closing the popup puts them back on the card.
+      datesRow.bodies.forEach(function(id){ var b=document.getElementById(id); if(b) top.insertBefore(b, note); });
+      paint();
     }
 
     var inside=KEYS.map(function(k){ return { node:checks[k].row, into:document.getElementById(P+'-'+k+'-body') }; }).filter(function(x){ return x.into; });
     if(calendar) inside.push({ node:calendar, into:calSlot });
-    return Object.assign({}, datesRow, { after:[more], inside:inside, onOpen:opened });
+    return Object.assign({}, datesRow, { after:[top, more], inside:inside, onOpen:opened });
   }
 
   window.FGDatesPopup={ row:row };

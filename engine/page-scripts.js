@@ -25,8 +25,8 @@
   ['controls/library-ribbons.js','20261127g'],
   ['controls/feature-breakers.js','20261127zk'],
   ['controls/card-options-list.js','20261128h'],
-  ['controls/date-format.js','20261128h'],   // how dates look and how typed ones are read
-  ['controls/card-schedule.js','20261128h'],
+  ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
+  ['controls/card-schedule.js','20261128i'],
   ['controls/order-control.js','20261126n'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261126k'],
@@ -34,7 +34,7 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261127zf'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/dates-popup.js','20261128h'],   // what the Dates popup holds
+  ['controls/dates-popup.js','20261128i'],   // what the Dates popup holds
   ['controls/feature-view.js','20261128d'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
   ['controls/feature-place.js','20261128b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/popup-parts.js','20261128d'],

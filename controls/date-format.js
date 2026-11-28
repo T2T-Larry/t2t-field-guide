@@ -8,14 +8,14 @@
    - A time is read from 6pm, 6:30 p.m., 18:00 or 1800. Anything else (EOD, a bare 6 that could be morning or evening) stays as typed.
    - Month names follow the device's language. A language that writes the year first (Japanese and others) keeps its own order.
    - Typing is forgiving: 11/28, 11/28/26, 2026-11-28, Nov 28, 28 Nov 26, 28NOV26 and month names in the person's language all work.
-     Numbers such as 11/12 are read in the person's day order.
+     Numbers such as 11/12 are read in the person's day order. Date Format says so; an empty date field just reads Date.
 
    HOW IT IS SAVED: the database keeps the whole date, the same for everyone. Inside the page a date is the text "M/D/YYYY" (always month first);
    only what is on screen changes with the choice. A time typed since Nov 28 2026 is saved as "HH:MM" on the 24-hour clock; older ones stay as typed.
    The choice itself is profiles.date_style: {"order":"md"|"dm","year":"none"|"4"|"2","clock":"12"|"24"}.
 
    Public surface: window.FGDates  .show(date) .write(element,date) .typed(text) .put(field,date) .get(field) .parts(date) .style() .setStyle(change) .ownOrder()
-     .daySample(order) .placeholder() .monthTitle(year,month) .weekdays() .showTime(time) .putTime(field,time) .getTime(field) .timeParts(time) .clockSample(clock)
+     .daySample(order) .placeholder() .numberSample() .monthTitle(year,month) .weekdays() .showTime(time) .putTime(field,time) .getTime(field) .timeParts(time) .clockSample(clock)
    The page hears 'fg-date-style-changed' when the choice changes. */
 (function(){
   var CACHE='fg-date-style';
@@ -262,7 +262,12 @@
     parts:fromCanon,
     ownOrder:function(){ return NATIVE.yearFirst; },
     daySample:function(order){ return render(new Date(), order, 'none'); },
-    placeholder:function(){ return NATIVE.yearFirst ? 'YYYY/MM/DD' : (style().order==='dm' ? 'DD/MM/YYYY' : 'MM/DD/YYYY'); },
+    placeholder:function(){ return 'Date'; },
+    // Nov 28 typed in numbers, in the order this person's numbers are read, and how it is then shown.
+    numberSample:function(){
+      var typedAs=style().order==='dm' ? '28/11' : '11/28';
+      return { typed:typedAs, shown:show(canon(read(typedAs))) };
+    },
     monthTitle:function(y,m){ return formatter({month:'long', year:'numeric'}).format(new Date(y,m,1)); },
     weekdays:function(){ var out=[]; for(var d=0;d<7;d++) out.push(formatter({weekday:'narrow'}).format(new Date(2026,10,22+d))); return out; }
   };
