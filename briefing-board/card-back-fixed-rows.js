@@ -76,12 +76,12 @@
       +'.fg-back-right>.fg-back-task{margin-bottom:4px!important}'
       +'@media (max-width:420px){.fg-back-split{grid-template-columns:1fr}.fg-back-split>.fg-back-fixed{border-right:0;padding-right:0}}'
       // SEVEN OR MORE OPTIONS (Nov 29 2026, "Fit task card options"): the list reads down two columns, so the card's bottom row stays on the card.
-      +'@media (min-width:521px){'
-      +'.fg-back-split:has(>.fg-two-col){grid-template-columns:minmax(220px,42%) minmax(0,1fr)}'
-      +'.fg-back-split>.fg-back-fixed.fg-two-col{display:block;column-count:2;column-gap:10px;padding-right:8px}'
+      // The list keeps its width, so what opens to its right keeps its room too.
+      +'@media (min-width:640px){'
+      +'.fg-back-split>.fg-back-fixed.fg-two-col{display:block;column-count:2;column-gap:6px;padding-right:4px}'
       +'.fg-two-col>.fg-fixed-eyebrow{column-span:all}'
       +'.fg-two-col>.fg-fixed-row{break-inside:avoid;gap:3px;min-height:19px!important}'
-      +'.fg-back-split>.fg-two-col .fg-fixed-row label{gap:5px;letter-spacing:.3px;white-space:nowrap}}'
+      +'.fg-back-split>.fg-two-col .fg-fixed-row label{gap:4px;letter-spacing:0;line-height:1.15;font-size:calc(10.5px * var(--fg-text-scale,1))}}'
       +'.fg-fixed-row.fg-pri-row .bb-priorities{display:none}'
       // In the Priority popup the H M L buttons look like buttons (a chosen one wears its priority color, set on the button itself).
       +'.fg-opt-popup .fg-opt-pop-body>.bb-priorities{display:flex;justify-content:center;gap:12px;margin:4px 0 8px}'
