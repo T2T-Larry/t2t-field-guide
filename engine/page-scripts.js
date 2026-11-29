@@ -38,7 +38,7 @@
   ['controls/feature-view.js','20261129d'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
   ['controls/feature-place.js','20261129d'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/popup-parts.js','20261128d'],
-  ['controls/lock-rules.js','20261129d'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/lock-rules.js','20261129e'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261127zm'],
   ['controls/board-color-selector.js','20261127a'],
   ['controls/color-selector.js','20261127zm'],

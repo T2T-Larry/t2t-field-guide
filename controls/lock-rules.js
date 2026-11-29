@@ -159,10 +159,10 @@
       });
       // This card's own lock.
       var mine=!own || own.mine;
-      if(own) box.appendChild(line('Locked by '+own.by+'.'));
       box.appendChild(check('Lock this card and its children', !!own, mine, function(on){ setLock(on, on ? draft : { w:false, s:false, m:false }); }));
       var what=document.createElement('div'); what.className='fg-lock-what';
-      what.appendChild(line('What is locked', 'fg-lock-head'));
+      // One heading says who and what, so the three checks fit the standard popup without scrolling.
+      what.appendChild(line(own ? 'Locked by '+own.by+' \u00b7 What is locked' : 'What is locked', 'fg-lock-head'));
       KINDS.forEach(function(x){
         what.appendChild(check(x.label, own ? !!own[x.field] : draft[x.k], mine, function(on){
           if(!own){ draft[x.k]=on; return; }
@@ -287,11 +287,12 @@
       +'.fg-lock-badge{cursor:pointer!important;pointer-events:auto!important}'
       +'.fg-lock-faded{opacity:.5}'
       +'#fg-lock-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);box-sizing:border-box;background:#fff8e6;border:2px solid #8a7a4a;border-radius:8px;color:#2b2b2b;padding:7px 12px;z-index:100050;font-size:calc(12px * var(--fg-text-scale,1));font-weight:700;line-height:1.35;box-shadow:0 3px 10px rgba(0,0,0,.2);pointer-events:none}'
-      +'.fg-lock-panel{display:flex;flex-direction:column;gap:3px;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.3;padding:2px 0}'
-      +'.fg-lock-panel .fg-pop-check{min-height:20px}'
+      +'.fg-lock-panel{display:flex;flex-direction:column;gap:2px;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.3}'
+      +'.fg-lock-panel .fg-pop-check{min-height:18px;margin:0;white-space:nowrap}'
       +'.fg-lock-panel .fg-pop-check input:disabled{cursor:default}'
       +'.fg-lock-wait{opacity:.6;pointer-events:none}'
-      +'.fg-lock-what{display:flex;flex-direction:column;gap:2px;padding-left:20px}'
+      +'.fg-lock-what{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:1px;padding-left:20px}'
+      +'.fg-lock-what>.fg-lock-head{flex:0 0 100%;margin-top:0}'
       +'.fg-lock-line{font-weight:700}'
       +'.fg-lock-head{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px}'
       +'.fg-lock-small{font-size:calc(10.5px * var(--fg-text-scale,1));font-style:italic}'
