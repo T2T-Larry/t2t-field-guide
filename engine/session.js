@@ -542,6 +542,7 @@
     for(var i=0;i<ids.length;i++){
       var row=await _isxFetchRow(ids[i]);
       if(!row) continue;
+      if(window.FGLockRules && FGLockRules.blockedTrash(row.id)) continue;
       prev.push({id:row.id, clusterId:row.cluster_id});
       await T2TStoryboard.moveCard(row.id, _isxTrashId);
       _isxPatchRow(row.id, {cluster_id:_isxTrashId});
@@ -1429,6 +1430,7 @@
   }
 
   function _isxHandleTrashDrop(rowId, trashId, isHeader){
+    if(window.FGLockRules && FGLockRules.blockedTrash(rowId)){ _isxRenderBoard(true); return; }
     if(isHeader){
       if(!window.confirm('Trash this header and everything in it? This can\u2019t be undone.')){ _isxRenderBoard(true); return; }
       delete _isxCardPos[rowId]; delete _isxFanned[rowId];
@@ -1525,7 +1527,7 @@
     t.className='isx-tile';
     t.dataset.isxId=row.id;
     t.dataset.isxType=row.content_type;
-    t.dataset.isxLocked=row.locked?'1':'';
+    t.dataset.isxLocked=(window.FGLockRules && FGLockRules.holds(row.id,'m'))?'1':'';   // nothing is dropped into a locked card
     // July 18, 2026 (Larry): 9710's own plain-card tile (_sboardMakeTile)
     // has always painted item.color onto the tile background — 9711's
     // never did, so a single-card recolor looked like it "didn't work" on
@@ -1593,7 +1595,7 @@
     // so they pack together with no dead space when only some are
     // present. This loose-idea tile has no Lock badge (never has),
     // matching its behavior before this refactor.
-    if(window.T2TStoryboard && T2TStoryboard.signalRowHTML) t.insertAdjacentHTML('beforeend', T2TStoryboard.signalRowHTML(row, {flags:true, notes:true, link:true}));
+    if(window.T2TStoryboard && T2TStoryboard.signalRowHTML) t.insertAdjacentHTML('beforeend', T2TStoryboard.signalRowHTML(row, {lock:true, flags:true, notes:true, link:true}));
     // Double-click is the color-options shortcut every card has (locked
     // July 27, 2026) -- this loose-idea tile never had a double-click job
     // of its own before, so this is a straight addition, not a migration.
@@ -1618,7 +1620,7 @@
   // a bare picture on the Sea of Ideas shows a small corner handle on hover; drag it to make THIS picture bigger or smaller, proportions kept.
   // The width is saved on the card itself (ideas.tile_w), so it survives reloads. Works through the canvas camera (pan/zoom) like a tile drag.
   function _isxWireTileResize(tile, row){
-    if(!tile.classList.contains('isx-bare') || row.locked) return;
+    if(!tile.classList.contains('isx-bare') || (window.FGLockRules && FGLockRules.holds(row.id,'s'))) return;
     if(row.tile_w) tile.style.width=row.tile_w+'px';
     var h=document.createElement('div');
     h.className='isx-resize'; h.title='Drag to resize'; h.setAttribute('aria-label','Resize');
@@ -1667,7 +1669,7 @@
     t.className='isx-tile isx-stack-tile';
     t.dataset.isxId=row.id;
     t.dataset.isxType=row.content_type;
-    t.dataset.isxLocked=row.locked?'1':'';
+    t.dataset.isxLocked=(window.FGLockRules && FGLockRules.holds(row.id,'m'))?'1':'';   // nothing is dropped into a locked card
     var pos = forcedPos || _isxResolvePos(row, w||600, h||600, anchor, ephemeral);
     t.style.left=Math.round(pos.x)+'px'; t.style.top=Math.round(pos.y)+'px';
     t._isxPos=pos;
@@ -2288,6 +2290,7 @@
           // Header piles are not moved by this path -- nesting a whole
           // header is a bigger decision than sweeping loose cards in.
           if(!row || row.content_type==='header' || String(row.id)===String(headerId)){ skipped++; continue; }
+          if(window.FGLockRules && FGLockRules.blockedMove(row.id, headerId)){ skipped++; continue; }
           delete _isxCardPos[row.id];
           await T2TStoryboard.moveCard(row.id, headerId);
           _isxPatchRow(row.id, {cluster_id:headerId});

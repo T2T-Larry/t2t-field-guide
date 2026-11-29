@@ -454,7 +454,7 @@
   function _bbResortDoColumnByPriority(colKey){
     if(!_bbIsDoCol(colKey) || colKey==='new') return;
     var all=_bbCardsList();
-    var colCards=all.filter(function(c){ return !c.archived && !c.locked && c.col===colKey; });
+    var colCards=all.filter(function(c){ return !c.archived && c.col===colKey; });
     colCards.sort(function(a,b){
       var soa=(typeof a.sortOrder==='number')?a.sortOrder:Infinity;
       var sob=(typeof b.sortOrder==='number')?b.sortOrder:Infinity;
@@ -859,7 +859,7 @@
       max=idx; while(max<ids.length-1 && same(max+1)) max++;
     }
     var rolled=(_bbRollupCards||[]).some(function(x){ return x.id===c.id; });
-    return { ids:ids, idx:idx, count:ids.length, min:min, max:max, editable:!c.locked && !rolled };
+    return { ids:ids, idx:idx, count:ids.length, min:min, max:max, editable:!rolled };
   }
   // The same renumbering a drag within the column does: this board's own cards save with the board, cards shown here from elsewhere keep a place on this view.
   async function _bbMoveCardInColumn(id, to){
@@ -881,6 +881,7 @@
   }
   function renderBoard(){
     var wrap=document.getElementById('bb-cols'); if(!wrap) return;
+    if(window.FGLockRules) FGLockRules.refresh();
     try{ _bbSyncScopeButton(); }catch(e){ console.warn('scope eyeball sync failed', e); }
     // Preserve each column's own scroll position across this full
     // rebuild, Sept 2026 (Larry: "leave scroll at last position used
@@ -1120,7 +1121,7 @@
         // 2026 (Larry: "is the LOCK not just another FLAG?") -- was up
         // top with priority/routine/date; now reads as one more signal
         // alongside Signal Flags/Notes/Link, same corner every time.
-        var lockBadge = (c.locked && !_bbBO('lock')) ? '<span class="bb-lock-badge" title="Locked — parked here, paused before its turn. Was in progress; worth asking why.">🔒</span>' : '';
+        var lockBadge = (window.FGLockRules && !_bbBO('lock')) ? FGLockRules.badge({id:c.id, locked:c.locked}, 'bb-lock-badge') : '';
         // Notes badge moved into the bottom-left corner alongside the
         // Signal Flags, Aug 11 2026 (Larry: move it down "with other
         // signal flags") -- was up top with the other card badges;
@@ -1874,6 +1875,7 @@
     var ov=document.getElementById('bb-detail-overlay');
     // Nov 11 2026 (Larry: "Delete PROCESS from the back of all cards. PROCESS = PLAN."): the PROCESS option is gone from every card back.
     if(ov){ _bbResetCardPosition(ov.querySelector('.bb-overlay-card')); ov.classList.add('active'); }
+    if(window.FGLockRules) FGLockRules.cardOpened();
   }
 
   function openDoorSoon(label){

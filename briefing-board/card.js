@@ -1231,6 +1231,7 @@
   }
 
   function openTrashConfirm(id){
+    if(window.FGLockRules && FGLockRules.blockedTrash(id)) return;
     _bbTrashPendingId=id;
     var ov=document.getElementById('bb-trash-overlay'); if(ov) ov.classList.add('active');
   }
@@ -1539,15 +1540,7 @@
     // set from this card's column every time a card opens, not only when the screen is first built.
     var dBox=document.getElementById('bb-d-done-box');
     if(dBox) dBox.checked=(c.col==='done');
-    var lBtn=document.getElementById('bb-d-lock');
-    if(lBtn){
-      // Icon-only, Session 234 (Aug 21) -- moved down into the bottom
-      // action row (Larry: the old full-width top button was "too in
-      // your face"). Title still carries the full sentence.
-      lBtn.classList.toggle('bb-lock-active', !!c.locked);
-      lBtn.textContent = c.locked ? '\uD83D\uDD12' : '\uD83D\uDD13';
-      lBtn.title = c.locked ? 'Locked — click to unlock. This card is parked. Unlocking lets it compete for priority again.' : 'Lock — pause this card. It will stay here, marked, until you unlock it.';
-    }
+    if(window.FGLockRules) FGLockRules.paintBack();   // the 🔒 button, chip and read-only fields
   }
 
   function wireReviewButtons(){
@@ -1603,55 +1596,9 @@
     });
   }
 
+  // LOCK (Nov 29 2026): the button opens LOCK RULES, the same panel on every card (controls/lock-rules.js).
   function wireLockButton(){
-    T().wire('bb-d-lock', function(){
-      var c=_bbFindCardAnywhere(_bbOpenCardId);
-      if(!c) return;
-      if(c.locked){
-        // Unlock -- no prompt needed. Header follows via the
-        // ideas_sync_header_lock DB trigger once this card's own
-        // locked flag clears.
-        c.locked=false;
-        c.lockReason='';
-        _bbUpdateReviewUI(c);
-        closeCardDetail();
-        return;
-      }
-      // Lock, Session 211 (Aug 15) -- Larry: a lock always pauses the
-      // header too, and has exactly two honest outcomes for the card:
-      // the work's actually done (move to Done, same as normal), or
-      // it's genuinely incomplete and needs to wait (stays right where
-      // it is, marked, out of priority ranking -- that's the Hang-Up:
-      // it started before its rightful turn). Plain confirm() dialogs,
-      // matching the existing window.confirm/window.prompt pattern used
-      // elsewhere in this file.
-      if(!window.confirm('Lock this card? It will pause here until you unlock it.')) return;
-      var isDone=window.confirm('Is the work actually finished? OK = Yes, move it to Done. Cancel = No, it still needs to happen -- park it here until its time.');
-      if(isDone){
-        var wasCol=c.col;
-        c.col='done';
-        if(!c.completedDate) c.completedDate=_bbToday();
-        if(wasCol==='hangups') c.hangupSince='';
-      } else {
-        c.locked=true;
-        c.lockReason='in_process';
-      }
-      _bbUpdateReviewUI(c);
-      closeCardDetail();
-      // Header lock set directly here too (not just left to the DB
-      // trigger) so it's immediate even on the Done path, which never
-      // touches this card's own locked column. Fired after
-      // closeCardDetail's own card save so the card's real column
-      // (esp. 'done') is already on its way to the database first --
-      // the header-side trigger skips Done cards, but only once the
-      // database actually agrees this card is Done.
-      if(c.sourceHeaderId){
-        try{
-          var sb=T().sb;
-          if(sb) sb.from('ideas').update({locked:true}).eq('id', c.sourceHeaderId).then(function(){}, function(){});
-        }catch(e){}
-      }
-    });
+    T().wire('bb-d-lock', function(){ if(window.FGFeaturePlace) FGFeaturePlace.open('lock', 1); });
   }
 
   // Bottom action row (Lock is wired separately, wireLockButton), Session

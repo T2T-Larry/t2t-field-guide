@@ -263,6 +263,7 @@
   }
 
   function _sboardConfirmTrashHeader(headerRow){
+    if(window.FGLockRules && FGLockRules.blockedTrash(headerRow.id)) return;
     // Nov 21 2026: an empty header (not a top-level one) just goes to the Trash, no popup.
     if(headerRow.cluster_id && !_sboardChildRowsOf(headerRow.id).length){ _sboardTrashEmptyHeader(headerRow); return; }
     // Oct 23 2026: a header that holds items asks the shared four-button
@@ -482,13 +483,14 @@
     var statusEl=document.getElementById('sc-status');
     function fail(msg){ if(statusEl){ statusEl.textContent=msg; statusEl.classList.add('err'); } }
     if(!row){ fail('Click a header to select it first.'); return; }
-    if(row.locked){ fail('That header is locked.'); return; }
+    if(window.FGLockRules && FGLockRules.blocked(id,'m')) return;
     if(!_sboardHeaderIsTopLevel(id)){ fail('That header is already nested as far as this board supports.'); return; }
     var idx=_sboardTopLevelOrder.findIndex(function(x){ return String(x)===String(id); });
     if(idx<=0){ fail('Nothing above this header to nest it under.'); return; }
     var prevId=_sboardTopLevelOrder[idx-1];
     var prevRow=_sboardAllRowsById[prevId];
-    if(!prevRow || prevRow.locked){ fail('Can’t nest under a locked header.'); return; }
+    if(!prevRow){ fail('Nothing above this header to nest it under.'); return; }
+    if(window.FGLockRules && FGLockRules.blockedAdd(prevId)) return;
     var _sb=T().sb;
     var before=_sboardSnapshotRow(id);
     // Aug 22 2026: was _sboardSubberOrderByParent's own length (only
@@ -546,7 +548,7 @@
     var statusEl=document.getElementById('sc-status');
     function fail(msg){ if(statusEl){ statusEl.textContent=msg; statusEl.classList.add('err'); } }
     if(!row){ fail('Click a header to select it first.'); return; }
-    if(row.locked){ fail('That header is locked.'); return; }
+    if(window.FGLockRules && FGLockRules.blocked(id,'m')) return;
     if(_sboardHeaderIsTopLevel(id)){ fail('Already at the top level for this board.'); return; }
     if(!T2TShared.currentTopicId){ fail('Can’t make a new project this way — use + NEW PROJECT.'); return; }
     var _sb=T().sb;
@@ -974,6 +976,8 @@
     // Oct 23 2026: never file a header inside itself or inside one of its own
     // descendants -- that would orphan the whole branch from the tree.
     if(String(itemId)===String(headerId)) return;
+    var _was=_sboardAllRowsById && _sboardAllRowsById[itemId];
+    if(window.FGLockRules && !(_was && String(_was.cluster_id)===String(headerId)) && FGLockRules.blockedMove(itemId, headerId)) return false;
     try{
       var _walk=headerId, _guard=0;
       while(_walk && _sboardAllRowsById && _sboardAllRowsById[_walk] && _guard++<200){
@@ -1034,8 +1038,9 @@
       return;
     }
     if(String(draggedId)===String(targetId)) return;
-    // Locked no longer blocks moving, Aug 25 2026 -- see the note on
-    // _sboardMakeTile above.
+    // A change of place is a move (a lock holds it); a new order within the same column stays open (controls/lock-rules.js).
+    var _from=_sboardAllRowsById && _sboardAllRowsById[draggedId];
+    if(window.FGLockRules && !(_from && String(_from.cluster_id)===String(parentId)) && FGLockRules.blockedMove(draggedId, parentId)) return;
     var statusEl=document.getElementById('sc-status');
     var _sb=T().sb;
     var before=_sboardSnapshotRow(draggedId);

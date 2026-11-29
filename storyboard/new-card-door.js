@@ -156,6 +156,12 @@
     return made;
   }
 
+  // Nothing is added to a locked card (controls/lock-rules.js). A header lands under the open topic; a card under the header whose (+) was pressed.
+  function lockedPlace(kind, ctx){
+    if(!window.FGLockRules || !ctx) return false;
+    var into=(kind==='header' || (kind==='task' && (ctx.mode==='bb' || LOOSE_HEADERS.indexOf(ctx.headerLabel)!==-1))) ? ctx.boardId : (ctx.headerId||ctx.boardId);
+    return !!into && FGLockRules.blockedAdd(into);
+  }
   async function create(kind, ctx, seed){
     var claim=function(m){ setPending(m); };
     return kind==='task' ? createTask(ctx, seed, claim) : createIdea(kind, ctx, seed, claim);
@@ -386,6 +392,7 @@
         toast('This card has more than a subject and contents on it, so its kind cannot change.');
         return;
       }
+      if(lockedPlace(newKey, old.ctx)) return;
       var seed=typedNow(old);   // Subject and Contents go with the card
       var oldBack=(old.kind==='task');
       if(oldBack){ if(typeof closeCardDetail==='function') closeCardDetail(); }
@@ -404,6 +411,7 @@
   // spot, still open. The saved one stays on the board; the empty one is removed if the back is then closed without typing.
   async function next(){
     if(!pending || switching || pending.kind==='task') return false;
+    if(lockedPlace(pending.kind, pending.ctx)) return false;
     var old=pending; switching=true;
     try{
       await commitCard(old);   // the card just saved is filed the way the board files any new card; it shows as soon as the next one is claimed
@@ -462,6 +470,7 @@
       opts=opts||{};
       // A card from an earlier (+) that is still open is let go first (and removed if it never got anything in it).
       if(pending){ var prev=pending; setPending(null); setTimeout(function(){ settleCard(prev, ''); }, 450); }
+      if(lockedPlace(defaultKind(opts), opts)) return true;
       var made=await create(defaultKind(opts), opts);
       decorate(made);
       return true;

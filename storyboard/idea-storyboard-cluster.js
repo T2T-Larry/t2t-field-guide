@@ -385,7 +385,7 @@
     // Video/Link flag only here (matches this tile's behavior before
     // the Aug 15 2026 signal-cluster refactor -- this small CLUSTER
     // starburst tile never showed Lock/Flags/Notes).
-    tile.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(item, {link:true}));
+    tile.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(item, {lock:true, link:true}));
     if(item.heart_count){
       var hb=document.createElement('div');
       hb.style.cssText='position:absolute;bottom:2px;right:2px;font-size:calc(14px * var(--fg-text-scale,1));line-height:1;text-shadow:0 1px 3px rgba(0,0,0,0.5);pointer-events:none';

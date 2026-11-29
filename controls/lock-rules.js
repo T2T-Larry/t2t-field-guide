@@ -1,0 +1,316 @@
+/* LOCK RULES (Nov 29 2026, Larry: "Lock is a FEATURE" ... "A lock works for a card and all its children" ... "Might we want a LOCK DESCRIPTION or LOCK
+   RULES which might release a child from the lock or describe exactly what is locked?").
+
+   WHAT YOU SEE
+   - Tapping 🔒 on any card opens LOCK RULES: the same panel from a card front, a card back and Gear > FEATURES > Lock.
+   - Three checks, all checked to start: Words · Features and settings · Moving and trashing. Uncheck what stays open.
+   - A lock covers the card and all its children. A child wears a faded 🔒 that says who set the lock and where.
+   - Whoever applied a lock can release a child from it, or lock that child again. Everyone else is told whom to ask.
+   - Work flow stays open: columns, Done, a card's order number, checks and flags.
+
+   HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql). This file is the one place the screens ask: it reads the
+   locks (card_locks), draws the badges and the panel, and stops a change on screen before it is tried, saying why.
+   Public surface: window.FGLockRules  .holds(cardId, 'w'|'s'|'m')  .blocked(cardId, kind)  .blockedMove(cardId, intoId)  .blockedTrash(cardId)
+   .blockedAdd(parentId)  .badge(row, className)  .panel(cardId)  .open(cardId, anchor)  .cardOpened()  .guardPopup(popId, popupElement)  .refresh() */
+(function(){
+  var data={ sources:{}, cards:{} }, seen=JSON.stringify(data), loaded=false, busy=null, again=false, last=0;
+  var KINDS=[ {k:'w', field:'words', label:'Words', locked:'The words are locked'},
+    {k:'s', field:'settings', label:'Features and settings', locked:'Features and settings are locked'},
+    {k:'m', field:'moves', label:'Moving and trashing', locked:'Moving and trashing are locked'} ];
+  function client(){ return window.T2T && window.T2T.sb; }
+
+  // ---- reading the locks ------------------------------------------------------------------------------------------------------
+  async function read(){
+    var c=client(); if(!c) return;
+    var r=await c.rpc('card_locks');
+    if(r.error || !r.data) return;
+    data={ sources:r.data.sources||{}, cards:r.data.cards||{} }; loaded=true; last=Date.now();
+    var now=JSON.stringify(data);
+    if(now!==seen){ seen=now; repaint(); }
+  }
+  // One read at a time; asking during a read means one more read after it.
+  function load(){
+    if(busy){ again=true; return busy; }
+    busy=read().catch(function(e){ console.warn('Lock rules: could not read the locks', e); }).then(function(){
+      busy=null; if(again){ again=false; return load(); }
+    });
+    return busy;
+  }
+  function refresh(){ if(Date.now()-last>15000) load(); }
+
+  // ---- asking -------------------------------------------------------------------------------------------------------------------
+  function info(id){ return (id && data.cards[String(id)]) || null; }
+  function holds(id, kind){ var c=info(id); return !!(c && c[kind]); }
+  function covered(id){ var c=info(id); return !!(c && (c.w || c.s || c.m)); }
+  // The nearest lock that holds this kind of thing on this card.
+  function holder(id, kind){
+    var c=info(id); if(!c) return null;
+    var field=KINDS.filter(function(x){ return x.k===kind; })[0].field;
+    var hit=(c.chain||[c.src]).filter(function(s){ return data.sources[s] && data.sources[s][field]; })[0];
+    return data.sources[hit || c.src] || null;
+  }
+  function short(name){ name=String(name||'').replace(/\s+/g,' ').trim(); return name.length>40 ? name.slice(0,39)+'…' : name; }
+  function why(id, kind){
+    var s=holder(id, kind); if(!s) return '';
+    var words=KINDS.filter(function(x){ return x.k===kind; })[0].locked;
+    if(s.mine) return words+' by your lock on “'+short(s.name)+'”. Tap 🔒 to change it.';
+    return words+' by '+s.by+' on “'+short(s.name)+'”. Ask '+s.by+' to change it.';
+  }
+  var toastAt=0, toastText='';
+  function toast(text){
+    if(!text || (text===toastText && Date.now()-toastAt<1200)) return;
+    toastText=text; toastAt=Date.now();
+    injectStyle();
+    var t=document.getElementById('fg-lock-toast');
+    if(!t){ t=document.createElement('div'); t.id='fg-lock-toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+    t.textContent='🔒 '+text; t.style.display='block';
+    clearTimeout(t.__hide); t.__hide=setTimeout(function(){ t.style.display='none'; }, 4000);
+  }
+  function blocked(id, kind){ if(!holds(id,kind)) return false; toast(why(id,kind)); return true; }
+  // Something locked against moving or trashing sits inside this card.
+  function branchHolds(id){
+    return Object.keys(data.sources).some(function(k){ var s=data.sources[k]; return s.moves && (s.up||[]).map(String).indexOf(String(id))>=0; });
+  }
+  function blockedTrash(id){
+    if(blocked(id,'m')) return true;
+    if(!branchHolds(id)) return false;
+    toast('A card inside this one is locked against moving or trashing.'); return true;
+  }
+  function blockedAdd(parentId){
+    if(!holds(parentId,'m')) return false;
+    toast('Nothing can be added here. '+why(parentId,'m')); return true;
+  }
+  function isTrash(id){
+    var rows=null; try{ rows=window._sboardAllRowsById || (typeof _sboardAllRowsById!=='undefined' ? _sboardAllRowsById : null); }catch(e){}
+    var r=rows && id ? rows[id] : null;
+    return !!(r && r.content_type==='header' && /^\s*trash\s*$/i.test(String(r.text_content||r.subject||'')));
+  }
+  // For a move to a different place. A move into the Trash is a trashing.
+  function blockedMove(id, intoId){
+    if(intoId && isTrash(intoId)) return blockedTrash(id);
+    if(blocked(id,'m')) return true;
+    return !!intoId && blockedAdd(intoId);
+  }
+
+  // ---- the badge on a card ------------------------------------------------------------------------------------------------------
+  // row: {id, locked}. Solid on the card that carries the lock; faded on a card that inherits it.
+  function badge(row, className){
+    if(!row) return '';
+    var id=String(row.id), own=!!data.sources[id], on=loaded ? (own || covered(id)) : !!row.locked;
+    if(!on) return '';
+    injectStyle();
+    var s=data.sources[id] || data.sources[(info(id)||{}).src];
+    var tip=s ? (own ? 'Locked by '+s.by : 'Locked by '+s.by+' on “'+short(s.name)+'”')+'. Click for the lock rules.' : 'Locked. Click for the lock rules.';
+    return '<span class="'+(className||'')+' fg-lock-badge'+((loaded && !own) ? ' fg-lock-faded' : '')+'" data-lock-card="'+id+'" title="'+tip.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">🔒</span>';
+  }
+
+  // ---- the panel --------------------------------------------------------------------------------------------------------------
+  var panels=[];   // functions that redraw a panel on screen; a panel taken off the page is dropped
+  async function save(fn){
+    var c=client(); if(!c) throw new Error('Not signed in.');
+    var r=await fn(c); if(r.error) throw r.error;
+    await load();
+  }
+  function noteRow(id, on){
+    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {locked:on}); }catch(e){}
+    try{ var card=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(id) : null; if(card){ card.locked=on; card.lockReason=''; } }catch(e){}
+  }
+  function line(text, cls){ var d=document.createElement('div'); d.className=cls||'fg-lock-line'; d.textContent=text; return d; }
+  function listed(s){ return KINDS.filter(function(x){ return s[x.field]; }).map(function(x){ return x.label.toLowerCase(); }).join(', ') || 'nothing'; }
+  function panel(cardId){
+    injectStyle();
+    var id=String(cardId), box=document.createElement('div'); box.className='fg-lock-panel';
+    var draft={ w:true, s:true, m:true }, message='', waiting=false, shown=false;
+    function run(fn){
+      if(waiting) return; waiting=true; message='';
+      box.classList.add('fg-lock-wait');
+      save(fn).catch(function(e){ message=(e && e.message) || 'Could not save the lock.'; }).then(function(){ waiting=false; box.classList.remove('fg-lock-wait'); draw(); });
+    }
+    function setLock(on, pick){
+      run(async function(c){
+        var r=await c.rpc('set_card_lock', { p_id:id, p_locked:on, p_words:pick.w, p_settings:pick.s, p_moves:pick.m });
+        if(!r.error) noteRow(id, on && (pick.w || pick.s || pick.m));
+        return r;
+      });
+    }
+    function check(label, checked, enabled, onChange, title){
+      var c=FGPopupParts.check(label, title);
+      c.box.checked=checked; c.box.disabled=!enabled;
+      c.box.addEventListener('change', function(e){ e.stopPropagation(); onChange(c.box.checked); });
+      return c.row;
+    }
+    function draw(){
+      box.textContent='';
+      if(!loaded){ box.appendChild(line('Reading the lock…')); return; }
+      var own=data.sources[id] || null, c=info(id);
+      var above=((c && c.chain) || []).filter(function(s){ return String(s)!==id && data.sources[s]; });
+      var releasedFrom=Object.keys(data.sources).filter(function(k){ return (data.sources[k].released||[]).some(function(r){ return String(r.id)===id; }); });
+      // Locks that come from a card above, and releases from them.
+      above.forEach(function(k){
+        var s=data.sources[k];
+        box.appendChild(line('Locked by '+s.by+' on “'+short(s.name)+'”: '+listed(s)+'.'));
+        if(s.mine) box.appendChild(check('Release this card', false, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:true }); }); }, 'This card, and the cards under it, leave that lock'));
+        else box.appendChild(line('Ask '+s.by+' to change it.', 'fg-lock-small'));
+      });
+      releasedFrom.forEach(function(k){
+        var s=data.sources[k];
+        box.appendChild(line('Released from '+s.by+'’s lock on “'+short(s.name)+'”.'));
+        if(s.mine) box.appendChild(check('Released', true, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:false }); }); }, 'Uncheck to lock this card again'));
+      });
+      // This card's own lock.
+      var mine=!own || own.mine;
+      if(own) box.appendChild(line('Locked by '+own.by+'.'));
+      box.appendChild(check('Lock this card and its children', !!own, mine, function(on){ setLock(on, on ? draft : { w:false, s:false, m:false }); }));
+      var what=document.createElement('div'); what.className='fg-lock-what';
+      what.appendChild(line('What is locked', 'fg-lock-head'));
+      KINDS.forEach(function(x){
+        what.appendChild(check(x.label, own ? !!own[x.field] : draft[x.k], mine, function(on){
+          if(!own){ draft[x.k]=on; return; }
+          var pick={ w:!!own.words, s:!!own.settings, m:!!own.moves }; pick[x.k]=on;
+          setLock(true, pick);
+        }, x.k==='m' ? 'Moving, trashing and adding cards' : ''));
+      });
+      box.appendChild(what);
+      if(own && !own.mine) box.appendChild(line('Ask '+own.by+' to change it.', 'fg-lock-small'));
+      if(own && (own.released||[]).length){
+        box.appendChild(line('Released cards', 'fg-lock-head'));
+        own.released.forEach(function(r){
+          box.appendChild(check(short(r.name), true, own.mine, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:id, p_child:r.id, p_release:false }); }); }, 'Uncheck to lock this card again'));
+        });
+      }
+      if(message) box.appendChild(line(message, 'fg-lock-error'));
+    }
+    draw();
+    panels.push(function(){ if(!box.isConnected) return !shown; shown=true; if(!waiting) draw(); return true; });
+    load().then(function(){ if(!waiting) draw(); });
+    return box;
+  }
+  // From a card front: the panel in the standard popup.
+  function open(cardId, anchor){
+    if(!window.FGGearHub || !FGGearHub.showPopup) return;
+    FGGearHub.showPopup(1, 'Card', 'Lock Rules', function(body){ body.appendChild(panel(cardId)); }, anchor||null);
+  }
+
+  // ---- the card back that is open ----------------------------------------------------------------------------------------------
+  var WORDS='#sb-subject-input,#sb-text-display,#sb-text-edit,.sb-body-box,#sb-add-image-wrap,#sb-img-input,#sb-notes-box,#sb-link-url,#sb-link-clear,'
+    +'#bb-d-subject,#bb-d-task,#bb-d-notes,#bb-d-link-url,#bb-d-link-clear,#bb-d-link-attach,#bb-d-pic-row';
+  var SETTINGS='#sb-swatch-row,#sb-pri-btns,#sb-contents-front-row,#bb-d-contents-front-row,#sb-steptime-input,#sb-people-btn,#bb-d-people,#bb-d-budget,'
+    +'#bb-d-primary-trigger,#sb-org-body,#bb-d-org-body,.fg-co-row input';
+  var MOVES='#sb-trash,#bb-d-trash,#sb-move-btn';
+  var TYPED='#sb-subject-input,#sb-text-input,#sb-notes-box,#sb-link-url,#bb-d-subject,#bb-d-task,#bb-d-notes,#bb-d-link-url';
+  var SET_TYPED='#sb-steptime-input,#bb-d-budget';
+  function parts(){ return window.FGFeaturePlace ? FGFeaturePlace.parts : null; }
+  function openId(){ var P=parts(); try{ return P ? P.openCardId() : null; }catch(e){ return null; } }
+  function paintBack(){
+    var P=parts(), back=P && P.currentBack(), id=openId(); if(!back || !id) return;
+    injectStyle();
+    var on=covered(id) || !!data.sources[id];
+    ['bb-d-lock','sb-lock'].forEach(function(bid){
+      var b=document.getElementById(bid); if(!b || !loaded) return;
+      b.textContent=on ? '🔒' : '🔓'; b.title='Lock rules'; b.classList.toggle('bb-lock-active', on);
+    });
+    var title=back.querySelector('.fg-back-title'), chip=back.querySelector('.fg-lock-chip');
+    if(!on){ if(chip) chip.remove(); }
+    else if(title){
+      if(!chip){
+        chip=document.createElement('button'); chip.type='button'; chip.className='fg-lock-chip'; chip.textContent='🔒';
+        chip.addEventListener('click', function(e){ e.stopPropagation(); if(window.FGFeaturePlace) FGFeaturePlace.open('lock', 1); });
+        title.insertAdjacentElement('afterend', chip);
+      }
+      chip.classList.toggle('fg-lock-faded', !data.sources[id]);
+      chip.title=(why(id,'w') || why(id,'s') || why(id,'m') || 'Lock rules');
+    }
+    [[TYPED,'w'],[SET_TYPED,'s']].forEach(function(p){
+      Array.prototype.forEach.call(document.querySelectorAll(p[0]), function(el){
+        if(holds(id,p[1])){ if(!el.readOnly){ el.readOnly=true; el.setAttribute('data-lock-ro','1'); } }
+        else if(el.getAttribute('data-lock-ro')){ el.readOnly=false; el.removeAttribute('data-lock-ro'); }
+      });
+    });
+    if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+  }
+  // Called by both card backs as a card opens.
+  function cardOpened(){ setTimeout(function(){ paintBack(); load().then(paintBack); }, 0); }
+
+  // One guard for both card backs and the popups over them: a change to something locked is stopped before it starts, with the reason.
+  function guard(e){
+    var t=e.target; if(!t || !t.closest) return;
+    if(t.closest('.fg-lock-panel,.fg-lock-badge,.fg-lock-chip')) return;
+    if(!t.closest('#sb-detail-overlay,#bb-detail-overlay,.fg-opt-popup,.fg-gh-pw')) return;
+    var id=openId(); if(!id || !covered(id)) return;
+    var kind=null;
+    if(e.type==='paste' || e.type==='drop'){ if(holds(id,'w')) kind='w'; }
+    else if(t.closest(MOVES)) kind='m';
+    else if(t.closest(WORDS)){ if(t.closest('a[href]')) return; kind='w'; }
+    else if(t.closest(SETTINGS)) kind='s';
+    if(!kind || !holds(id,kind)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    toast(why(id,kind));
+  }
+  ['click','dblclick','change','beforeinput','paste','drop'].forEach(function(type){ document.addEventListener(type, guard, true); });
+
+  // A feature's popup on a locked card: its choices can be seen, not changed.
+  var POPUP_KIND={ color:'s', text:'s', dates:'s', org:'s', routine:'s', library:'s', az:'s', people:'s', trivia:'s', priority:'s', image:'w', links:'w' };
+  function guardPopup(popId, popup){
+    var id=openId(); if(!id || !popup || popId==='lock' || !covered(id)) return;
+    injectStyle();
+    var kind=POPUP_KIND[popId] || null, P=parts();
+    if(popId==='priority' && P && P.isTaskBack(P.currentBack())) kind=null;   // a task card's priority follows its column
+    var body=popup.querySelector('.fg-opt-pop-body, .fg-gh-pb'), foot=popup.querySelector('.fg-view');
+    var held=!!kind && holds(id,kind);
+    if(held && body){
+      body.inert=true;
+      body.insertAdjacentElement('beforebegin', line(why(id,kind), 'fg-lock-small fg-lock-note'));
+    }
+    if(foot && holds(id,'s')){ foot.inert=true; foot.title=why(id,'s'); }
+  }
+
+  // A 🔒 on a card front opens the lock rules, not the card.
+  document.addEventListener('click', function(e){
+    var b=e.target && e.target.closest ? e.target.closest('.fg-lock-badge') : null; if(!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    open(b.getAttribute('data-lock-card'), b);
+  }, true);
+
+  function visible(id){ var el=document.getElementById(id); return !!(el && el.getClientRects().length); }
+  function repaint(){
+    panels=panels.filter(function(p){ return p(); });
+    try{ if(typeof renderBoard==='function' && visible('bb-cols')) renderBoard(); }catch(e){ console.warn('Lock rules: board redraw', e); }
+    try{ if(typeof renderSeaBoard==='function' && (visible('s-sea-of-ideas-cluster') || visible('s-idea-session')) && window.T2TShared && T2TShared.currentTopicId) renderSeaBoard(true); }catch(e){ console.warn('Lock rules: story board redraw', e); }
+    paintBack();
+  }
+
+  var styled=false;
+  function injectStyle(){
+    if(styled || !document.head) return; styled=true;
+    var st=document.createElement('style'); st.id='fg-lock-rules-style';
+    st.textContent=''
+      +'.fg-lock-badge{cursor:pointer!important;pointer-events:auto!important}'
+      +'.fg-lock-faded{opacity:.5}'
+      +'#fg-lock-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);box-sizing:border-box;background:#fff8e6;border:2px solid #8a7a4a;border-radius:8px;color:#2b2b2b;padding:7px 12px;z-index:100050;font-size:calc(12px * var(--fg-text-scale,1));font-weight:700;line-height:1.35;box-shadow:0 3px 10px rgba(0,0,0,.2);pointer-events:none}'
+      +'.fg-lock-panel{display:flex;flex-direction:column;gap:3px;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.3;padding:2px 0}'
+      +'.fg-lock-panel .fg-pop-check{min-height:20px}'
+      +'.fg-lock-panel .fg-pop-check input:disabled{cursor:default}'
+      +'.fg-lock-wait{opacity:.6;pointer-events:none}'
+      +'.fg-lock-what{display:flex;flex-direction:column;gap:2px;padding-left:20px}'
+      +'.fg-lock-line{font-weight:700}'
+      +'.fg-lock-head{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px}'
+      +'.fg-lock-small{font-size:calc(10.5px * var(--fg-text-scale,1));font-style:italic}'
+      +'.fg-lock-note{flex:0 0 auto;text-align:center;font-weight:700;padding:2px 0}'
+      +'.fg-lock-error{color:#a3372b;font-weight:700}'
+      +'button.fg-lock-chip{background:none;border:0;padding:0 4px;margin:0;cursor:pointer;font-size:calc(14px * var(--fg-text-scale,1));line-height:1;vertical-align:middle}';
+    (document.head).appendChild(st);
+  }
+
+  // The locks are read once someone is signed in, again when the page comes back into view, and as cards and boards are drawn.
+  var tries=0;
+  (function start(){
+    var c=client();
+    if(!c){ if(tries++<60) setTimeout(start, 500); return; }
+    try{ c.auth.onAuthStateChange(function(){ setTimeout(load, 0); }); }catch(e){}
+    load();
+  })();
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) load(); });
+
+  window.FGLockRules={ holds:holds, covered:covered, blocked:blocked, blockedMove:blockedMove, blockedTrash:blockedTrash, blockedAdd:blockedAdd, why:why,
+    badge:badge, panel:panel, open:open, cardOpened:cardOpened, paintBack:paintBack, guardPopup:guardPopup, load:load, refresh:refresh };
+})();

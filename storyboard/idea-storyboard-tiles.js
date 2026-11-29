@@ -51,6 +51,7 @@
     var row=_sboardAllRowsById[id];
     if(!row) return;
     if(isHeader){ _sboardConfirmTrashHeader(row); return; }
+    if(window.FGLockRules && FGLockRules.blockedTrash(id)) return;
     var before={cluster_id:row.cluster_id, sort_order:row.sort_order};
     try{
       var targetId=await T2TData.ensureTrashHeader();
@@ -611,7 +612,7 @@
       return;
     }
     if(String(draggedId)===String(targetItem.id)) return;
-    if(targetItem.locked) return;
+    if(window.FGLockRules && FGLockRules.blockedAdd(targetItem.id)) return;
     var _sb=T().sb;
     var statusEl=document.getElementById('sc-status');
     try{

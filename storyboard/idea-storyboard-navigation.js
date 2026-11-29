@@ -2608,6 +2608,7 @@
     T().wire('sb-pdel-cancel', openProjectSwitcher);
     T().wire('sb-pdel-go', async function(){
       try{
+        if(window.FGLockRules && FGLockRules.blockedTrash(boardRow.id)) return;
         var trashId=await T2TData.ensureTrashHeader();
         var _sb=T().sb;
         var upd=await _sb.from('ideas').update({cluster_id:trashId}).eq('id',boardRow.id).select();

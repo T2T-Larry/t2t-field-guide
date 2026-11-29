@@ -44,6 +44,7 @@
     // Oct 6 2026: in the read-only Library view a card opens the plain reader, never the editable back.
     if(_sboardIsReadOnly()){ if(window.T2TLibraryView && item) T2TLibraryView.showCard(item); return; }
     _sboardActiveId=item.id;
+    if(window.FGLockRules) FGLockRules.cardOpened();   // runs after the back is built
     // Nov 21 2026: opening a DIFFERENT header's back lets go of an Inside popup left over from the last one, so INSIDE always starts unchecked (a subber opened from inside it keeps it).
     try{ if(item.content_type==='header'){ var _lo=document.getElementById('sb-lens-overlay'), _lc=_lo && _lo.querySelector('.sc-peek-card'); if(_lc && _lc.getAttribute('data-lens-id')!==String(item.id)) _lo.innerHTML=''; } }catch(_e){}
     if(window.FGCardBack && FGCardBack.discardStaged) FGCardBack.discardStaged();   // Nov 18 2026: a leftover ID BAND pick never lands on another card
@@ -456,7 +457,7 @@
       + '<div id="sb-note-status" style="font-size:calc(9px * var(--fg-text-scale,1));color:var(--bb-sub);margin-bottom:4px;min-height:11px"></div>'
       + '<input type="file" id="sb-img-input" accept="image/*" style="display:none">'
       + '<div class="bb-doors-row bb-action-row fg-utilities-band" aria-label="UTILITIES BAND">'
-      + '<button class="bb-icon-btn" id="sb-lock" title="'+(item.locked?'Unlock — allow editing':'Lock — read-only text, still drag to move')+'">'+(item.locked?'🔒':'🔓')+'</button>'
+      + '<button class="bb-icon-btn" id="sb-lock" title="Lock rules">'+(item.locked?'🔒':'🔓')+'</button>'
       + '<button class="bb-icon-btn" id="sb-people-btn" title="Who\'s on this card">👥</button>'
       + '<div class="sc-cdrop-menu" id="sb-people-menu" hidden></div>'
       + '<button class="bb-icon-btn" id="sb-gear" title="Utility">⚙️</button>'
@@ -829,7 +830,7 @@
     (function(){
       // The card goes to position newIdx, the cards between shift one place, and every sort_order that changed is rewritten so the list stays 0..n-1.
       async function moveToIndex(newIdx){
-        if(!_sbOrderList || item.locked) return;
+        if(!_sbOrderList) return;
         var oldIds=_sbOrderList.slice();
         var ids=oldIds.slice();
         ids.splice(_sbOrderIdx,1); ids.splice(newIdx,0,item.id);
@@ -878,7 +879,7 @@
       FGOrderControl.wire('sb', {
         place:function(){
           if(!_sbOrderList || _sbOrderIdx<0) return null;
-          return { idx:_sbOrderIdx, count:_sbOrderList.length, min:0, max:_sbOrderList.length-1, editable:!item.locked };
+          return { idx:_sbOrderIdx, count:_sbOrderList.length, min:0, max:_sbOrderList.length-1, editable:true };
         },
         move:moveToIndex,
         card:function(){ return { id:item.id, features:item.features, saved:function(words){ item.features=words||null; _sboardPatchRow(item.id, {features:item.features}); } }; },
@@ -1178,7 +1179,7 @@
       textDisplay.style.display='none';
       ta.focus();
     }
-    if(textDisplay && !item.locked){
+    if(textDisplay){   // a locked card's words are held by controls/lock-rules.js
       textDisplay.addEventListener('click', _sbOpenTextEdit);
       var _sbBodyBox=textDisplay.closest ? textDisplay.closest('.sb-body-box') : null;
       if(_sbBodyBox) _sbBodyBox.addEventListener('click', function(e){
@@ -1210,7 +1211,7 @@
       // runs, for cards that already exist. The card stays open (a click on another field must not close it); closing is still a click outside.
       // Brand-new cards keep their own click-away path in closeSbDetail, so they are skipped here.
       ta.addEventListener('blur', function(){
-        if(item.locked) return;
+        if(window.FGLockRules && FGLockRules.holds(item.id,'w')) return;
         if(window.FGNewCardDoor && FGNewCardDoor.isPending && FGNewCardDoor.isPending(item.id)) return;
         var now=String(ta.value||'').trim();
         // Oct 28 2026 (Larry: cleared a header's Contents, clicked outside, nothing happened): a card that has a SUBJECT may have empty
@@ -1326,50 +1327,8 @@
       });
     }
 
-    T().wire('sb-lock', async function(){
-      try{
-        var newLocked=!item.locked;
-        if(!newLocked){
-          // Unlocking never needs a prompt -- if it was parking a real
-          // card, the linked card's own locked flag clears via the
-          // ideas_sync_header_lock DB trigger the moment this write lands.
-          var upd0=await _sb.from('ideas').update({locked:false}).eq('id',item.id);
-          if(upd0.error) throw upd0.error;
-          item.locked=false;
-          closeSbDetail();
-          renderSeaBoard(true);
-          return;
-        }
-        // Locking, Session 211 (Aug 15) -- a header with no linked,
-        // active Briefing card yet is a no-op for the card side: just
-        // park the idea, nothing to cascade to. Only when a real card
-        // exists does this become the two-outcome choice (Done vs
-        // genuinely-parked-mid-work, i.e. a Hang-Up).
-        var cardRes=await _sb.from('briefing_cards').select('id,col').eq('source_header_id',item.id).eq('archived',false).limit(1);
-        var linkedCard=cardRes.data && cardRes.data[0];
-        if(linkedCard){
-          if(!window.confirm('Lock this header? Its Briefing card will pause too, until you unlock it.')) return;
-          var isDone=window.confirm('Is the work actually finished? OK = Yes, move its card to Done. Cancel = No, it still needs to happen -- park the card until its time.');
-          if(isDone){
-            var cardUpd={col:'done'};
-            var colRes=await _sb.from('briefing_cards').select('completed_date,hangup_since').eq('id',linkedCard.id).limit(1);
-            var row0=colRes.data && colRes.data[0];
-            if(row0 && !row0.completed_date) cardUpd.completed_date=_bbToISODate(_bbToday());   // the person's own day, not London's
-            if(linkedCard.col==='hangups') cardUpd.hangup_since=null;
-            var upd1=await _sb.from('briefing_cards').update(cardUpd).eq('id',linkedCard.id);
-            if(upd1.error) throw upd1.error;
-          } else {
-            var upd2=await _sb.from('briefing_cards').update({locked:true, lock_reason:'in_process'}).eq('id',linkedCard.id);
-            if(upd2.error) throw upd2.error;
-          }
-        }
-        var upd=await _sb.from('ideas').update({locked:true}).eq('id',item.id);
-        if(upd.error) throw upd.error;
-        item.locked=true;
-        closeSbDetail();
-        renderSeaBoard(true);
-      }catch(err){ if(statusBox) statusBox.textContent='Lock needs the locked Supabase column: '+err.message; }
-    });
+    // LOCK (Nov 29 2026): the button opens LOCK RULES, the same panel on every card (controls/lock-rules.js).
+    T().wire('sb-lock', function(){ if(window.FGFeaturePlace) FGFeaturePlace.open('lock', 1); });
 
     // Session 255: opens the full Cast popup directly now, instead of the
     // small dropdown-then-☎️-for-more-detail two-step -- the popup now
@@ -1784,6 +1743,7 @@
     }
 
     async function _sbDoTrash(){
+      if(!isTrashed && window.FGLockRules && FGLockRules.blockedTrash(item.id)) return;
       if(isHeaderType){ closeSbDetail(); _sboardConfirmTrashHeader(item); return; }
       var beforeCluster=item.cluster_id, beforeSort=item.sort_order;
       try{

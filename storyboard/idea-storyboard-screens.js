@@ -533,6 +533,7 @@
   // draw is done everything behaves exactly as before.
   var _sboardBootRender=null, _sboardFirstDrawDone=false, _sboardClockReleased=false;
   function renderSeaBoard(fromCache){
+    if(window.FGLockRules) FGLockRules.refresh();
     if(!fromCache && !_sboardFirstDrawDone){
       var _tid=String(T2TShared.currentTopicId);
       if(_sboardBootRender && _sboardBootRender.topic===_tid) return _sboardBootRender.promise;

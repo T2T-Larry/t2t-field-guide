@@ -578,8 +578,7 @@
   // _sboardNotesBadgeHTML above. Larry: "is the LOCK not just another
   // FLAG? ... all signal flags are added to the lower left corner."
   function _sboardLockBadgeHTML(item){
-    if(!item || !item.locked) return '';
-    return '<span class="sb-lock-badge" title="Locked — parked here, paused before its turn. Was in progress; worth asking why.">🔒</span>';
+    return window.FGLockRules ? FGLockRules.badge(item, 'sb-lock-badge') : '';   // solid on the card that is locked, faded below it
   }
   // Shared bottom-left signal cluster wrapper, Aug 15 2026 -- Larry
   // caught the fixed-offset version leaving a stranded gap whenever a

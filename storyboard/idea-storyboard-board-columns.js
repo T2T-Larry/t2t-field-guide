@@ -398,7 +398,7 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
       // the [+] after Parking Lot for headers. Parking Lot included now too (any
       // idea can land there, on-topic or not); Purpose joined them
       // Aug 4, 2026. NEW/Trash stay excluded.
-      if(!blocksNewSubbers && !headerRow.locked){
+      if(!blocksNewSubbers && !(window.FGLockRules && FGLockRules.holds(headerRow.id,'m'))){
         scroll.appendChild(_sboardMakeAddSubberTile(headerRow.id, SUBBER_W, SUBBER_H));
       }
       block.appendChild(scroll);
@@ -535,7 +535,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     // in by sliding down or being demoted. Scroll section now always
     // renders (even with zero items yet) so the [+] has somewhere to
     // sit; only a locked NEW row (shouldn't normally happen) hides it.
-    if(directItems.length || _lnaHeaderKids.length || (newRow && !newRow.locked)){
+    if(directItems.length || _lnaHeaderKids.length || (newRow && !(window.FGLockRules && FGLockRules.holds(newRow.id,'m')))){
       var scroll=document.createElement('div');
       scroll.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 8px';
       var _lnaAllowed={}; _sboardFilterByPerson(directItems).forEach(function(r){ _lnaAllowed[r.id]=true; });
@@ -546,7 +546,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         if(item.content_type==='header'){ scroll.appendChild(_sboardMakeHeaderStackTile(item, SUBBER_W, SUBBER_H, true)); }
         else if(_lnaAllowed[item.id]){ scroll.appendChild(_sboardMakeTile(item, SUBBER_W, true, (item.cluster_id||parentIdForDrop), SUBBER_H)); }
       });
-      if(newRow && !newRow.locked){
+      if(newRow && !(window.FGLockRules && FGLockRules.holds(newRow.id,'m'))){
         scroll.appendChild(_sboardMakeAddSubberTile(parentIdForDrop, SUBBER_W, SUBBER_H));
       }
       block.appendChild(scroll);

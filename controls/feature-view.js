@@ -23,7 +23,7 @@
   var TITLES={ 3:'On the front of the card, and on the back and in the Gear', 2:'On the back of the card, and in the Gear', 1:'In the Gear only' };
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
-  var SELF=['dates','az'];   // their popups switch themselves on as their own checks are made
+  var SELF=['dates','az','lock'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
 
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }

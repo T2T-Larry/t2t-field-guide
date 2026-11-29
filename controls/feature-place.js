@@ -18,7 +18,7 @@
   var GEAR_BODY={ color:'color-selector', text:'text' };                     // popups the Gear's own code fills
   var NODE={ lock:'#bb-d-lock, #sb-lock', calendar:'#bb-d-calendar, #idc-calendar', people:'#bb-d-people, #sb-people-btn',
     image:'#bb-d-pic-row, #sb-add-image-wrap', plan:'#sb-plan-step' };
-  var CAPTION={ lock:'Lock or unlock this card', calendar:'Add this card’s dates to your calendar', people:'Who is on this card', image:'Add a picture to this card' };
+  var CAPTION={ calendar:'Add this card’s dates to your calendar', people:'Who is on this card', image:'Add a picture to this card' };
   // What a popup says when there is nothing to show in it.
   var NOT_HERE={ plan:'Used on plan step cards.' };
   var ROW_POPS=['order','flags','org','routine','library'];
@@ -146,6 +146,7 @@
     var card=FGGearHub.showPopup(level, 'Feature', labelOf(popId), function(body){ f.body(item, body); }, null);
     if(window.FGFeatureView) FGFeatureView.watch(card.querySelector('.fg-gh-pb'), popId);
     var foot=footer(popId); if(foot) card.appendChild(foot);
+    if(window.FGLockRules) FGLockRules.guardPopup(popId, card);
     gearOpen={ popId:popId, el:card };
   }
   // level: 1 = from the card; higher = on top of that many Gear popups.
@@ -171,6 +172,7 @@
       spec={ key:m.key, row:{ id:popId, label:label, nodes:[why], boxes:[], eyeKeys:[], bodies:[] } };
     }
     FR().openSpec(spec.key, spec.row, level);
+    if(window.FGLockRules){ var shown=document.querySelectorAll('.fg-opt-popup'); if(shown.length) FGLockRules.guardPopup(popId, shown[shown.length-1]); }
   }
   function stack(nodes){ var d=document.createElement('div'); d.className='fg-place-stack'; nodes.forEach(function(n){ d.appendChild(n); }); return d; }
   function specFor(popId, back, m){
@@ -188,6 +190,11 @@
     if(popId==='priority'){
       if(!m.inst.pri) return null;
       base.nodes=[m.inst.pri.cfg.node]; return { key:m.key, row:base };
+    }
+    // LOCK RULES: what is locked on this card, who set it, and releases (controls/lock-rules.js). The same panel opens from a card front.
+    if(popId==='lock'){
+      var held=cardIdOf(back); if(!held || !window.FGLockRules || !findOn(back, NODE.lock)) return null;
+      base.nodes=[FGLockRules.panel(held)]; return { key:m.key, row:base };
     }
     // TIPS & TRIVIA: opened by the flower on the TV frame; the popup only says so (the VIEW under it is the same as every feature's).
     if(popId==='trivia'){
