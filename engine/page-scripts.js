@@ -24,7 +24,8 @@
   ['controls/links.js','20261129j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261127zk'],
-  ['controls/card-options-list.js','20261129j'],
+  ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
+  ['controls/card-options-list.js','20261129n'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261128i'],
   ['controls/order-control.js','20261129h'],
@@ -32,11 +33,13 @@
   ['controls/library-selector.js','20261129j'],
   ['controls/linked-words.js','20261129j'],
   ['controls/window-drag.js','20261127zd'],
-  ['controls/gear-hub.js','20261129i'],
+  ['controls/gear-hub.js','20261129n'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/dates-popup.js','20261128i'],   // what the Dates popup holds
+  ['controls/clock-popup.js','20261129n'],   // Day, Year and Time choices: the Clock system
+  ['controls/dates-popup.js','20261129n'],   // what the Dates popup holds
   ['controls/feature-view.js','20261129j'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261129j'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261129n'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/systems-list.js','20261129n'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261128d'],
   ['controls/lock-rules.js','20261129f'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261127zm'],
@@ -111,7 +114,7 @@
   ['maps-and-library/document-decomposition.js','20261010j'],
   ['briefing-board/card-back-style.js','20261127y'],
   ['briefing-board/card-back-options.js','20261127g'],
-  ['briefing-board/card-back-fixed-rows.js','20261129l'],
+  ['briefing-board/card-back-fixed-rows.js','20261129n'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261108a'],
   ['briefing-board/card-type-checklists.js','20261024b'],

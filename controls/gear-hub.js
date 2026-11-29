@@ -1,6 +1,7 @@
-/* GEAR HUB -- the card Gear: one list of FEATURES, and the layered popups every control shares (Nov 16 2026, Larry: "keep and build").
+/* GEAR HUB -- the card Gear (Settings): the FEATURES and SYSTEMS tabs, and the layered popups every control shares (Nov 16 2026, Larry: "keep and build").
 
    WHAT YOU SEE
+   - TWO FOLDERS (Nov 29 2026): the bar reads SETTINGS with a FEATURES tab and a SYSTEMS tab. SYSTEMS is controls/systems-list.js.
    - GEAR opens straight to the FEATURES checklist (controls/card-options-list.js). Nov 27 2026 (Larry: "yes, but totally consistent"): there is no hub of
      buttons, no Utilities, no Card display, no Preferences. Everything a card can have is a feature on that one list, Account included.
    - A feature's title on the list opens that feature's own popup, one layer up.
@@ -48,6 +49,13 @@
       +'.fg-gh-pw{position:fixed;z-index:99990;pointer-events:none}'   // a dragged popup leaves its spot clickable
       +'.fg-gh-pw>*{pointer-events:auto}'
       +'.fg-gh-pc{width:272px;max-width:calc(100vw - 16px);background:var(--bb-bg,#fffdf6);color:var(--bb-ink,#2b2b2b);border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.3);font-size:calc(12px * var(--fg-text-scale,1))}'
+      // The folder tabs on the Settings bar: the open one joins the page beneath it.
+      +'.fg-gh-ph.fg-gh-tabbed{align-items:flex-end;padding-top:3px!important;padding-bottom:0!important}'
+      +'.fg-gh-tabbed .l,.fg-gh-tabbed .x{align-self:center}'
+      +'.fg-gh-ph.fg-gh-tabbed .x{flex:0 0 20px}'
+      +'.fg-gh-tabbed .t{display:flex;justify-content:center;gap:3px}'
+      +'button.fg-gh-tab{margin:0 0 -1px;padding:2px 7px;border:1.5px solid var(--bb-accent,#8a7a4a);border-bottom:1px solid var(--bb-accent,#8a7a4a);border-radius:7px 7px 0 0;background:rgba(255,255,255,.35);color:inherit;font:inherit;letter-spacing:.5px;text-transform:uppercase;cursor:pointer}'
+      +'button.fg-gh-tab[aria-selected="true"]{background:var(--bb-bg,#fffdf6);border-bottom-color:var(--bb-bg,#fffdf6)}'
       // The standard size: a fixed box, its content scrolling inside.
       +'.fg-gh-pc.fg-gh-std{display:flex;flex-direction:column;box-sizing:border-box;max-width:none}'
       +'.fg-gh-std>.fg-gh-ph{flex:0 0 auto;padding-top:2px;padding-bottom:1px}'
@@ -168,9 +176,31 @@
   }
 
   // ---- level 1: the Gear is the FEATURES list ----------------------------------------------------------------------------------
+  // TWO FOLDERS (Nov 29 2026, Larry: "SETTINGS ID BAND is like a Folder on a computer screen"): the bar reads SETTINGS, then a FEATURES tab and a
+  // SYSTEMS tab (controls/systems-list.js). The tab last picked stays until the page is loaded again.
+  var TABS=['card-options','systems'], tab=TABS[0];
   function openList(anchor){
-    var f=featureOf('card-options'); if(!f) return;
-    show(1, 'Settings', f.label, function(body){ f.body(current, body); }, anchor);   // Nov 29 2026 (Larry: "GEAR title should be SETTINGS"): the bar reads SETTINGS FEATURES
+    if(!featureOf(tab)) return;
+    var card=show(1, 'Settings', '', function(body){ featureOf(tab).body(current, body); }, anchor);
+    addTabs(card);
+  }
+  function addTabs(card){
+    var head=card.querySelector('.fg-gh-ph'), mid=head.querySelector('.t'), body=card.querySelector('.fg-gh-pb'), buttons=[];
+    head.classList.add('fg-gh-tabbed'); mid.setAttribute('role','tablist');
+    function paint(){ buttons.forEach(function(b){ b.el.setAttribute('aria-selected', b.key===tab ? 'true' : 'false'); }); }
+    TABS.forEach(function(key){
+      var f=featureOf(key); if(!f) return;
+      var b=document.createElement('button'); b.type='button'; b.className='fg-gh-tab'; b.setAttribute('role','tab'); b.textContent=f.label;
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(window.FGCardBackFixedRows && FGCardBackFixedRows.closePopup) FGCardBackFixedRows.closePopup();
+        closeFrom(2);
+        if(tab===key) return;
+        tab=key; paint(); body.textContent=''; f.body(current, body);
+      });
+      mid.appendChild(b); buttons.push({key:key, el:b});
+    });
+    paint();
   }
   function open(item, anchor){
     if(!item) return;

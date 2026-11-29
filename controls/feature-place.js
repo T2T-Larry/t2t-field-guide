@@ -249,6 +249,6 @@
 
   // The pieces of the card back that controls/feature-view.js reads.
   var parts={ currentBack:currentBack, cardIdOf:cardIdOf, mainOf:mainOf, rowOn:rowOn, findOn:findOn, popIdOf:popIdOf, locked:locked, isTaskBack:isTaskBack,
-    notesAct:notesAct, openCardId:function(){ var b=currentBack(); return b ? cardIdOf(b) : null; } };
+    notesAct:notesAct, injectStyle:injectStyle, openCardId:function(){ var b=currentBack(); return b ? cardIdOf(b) : null; } };
   window.FGFeaturePlace={ open:open, footer:footer, popIdOf:popIdOf, available:available, isOn:isOn, used:used, parts:parts };
 })();

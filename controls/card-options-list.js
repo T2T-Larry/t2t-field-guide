@@ -100,7 +100,7 @@
   // The Functions' own board cards: should one be moved into the FEATURES LIST, it is known.
   var BOARD_FUNCTIONS={ 'c419f4de':'image', '17712cf4':'library', '8d6ca401':'links' };
   // The checklist, in board order (the OPTIONS entries themselves).
-  var LIST=[], listText='';
+  var LIST=[];
   function keyFor(id,name){
     var i, low=String(name).toLowerCase();
     for(i=0;i<BOARD.length;i++){ if(BOARD[i][0]===id && BOARD[i][2]) return BOARD[i][2]; }
@@ -240,20 +240,9 @@
   }
   // The options on the checklist: the board's list (a part of a feature is held under that feature, and BUDGET is not on the board's list).
   function listed(){ return LIST.slice(); }
-  // Read the list from the board. Quiet when it cannot be read (not signed in yet, no connection): the last list stays.
-  async function loadList(){
-    try{
-      var c=sbClient(); if(!c || !c.rpc) return;
-      var r=await c.rpc('feature_list');
-      if(!r || r.error || !r.data || !r.data.length) return;
-      var rows=r.data.slice().sort(function(a,b){ return a.ord-b.ord; }).map(function(x){ return { id:x.id, name:x.name }; });
-      var text=JSON.stringify(rows); if(text===listText) return;
-      listText=text; useList(rows);
-      try{ localStorage.setItem('fg-feature-list', text); }catch(e){}
-      document.dispatchEvent(new CustomEvent('fg-feature-list-changed'));
-      if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
-    }catch(e){}
-  }
+  // Read the list from the board again (controls/board-list.js).
+  var source=null;
+  function loadList(){ return source ? source.load() : null; }
   // Every listed option on or off together, saved in one pass.
   async function setAll(id,on){
     var fb=FB(); if(!fb) throw new Error('not available here');
@@ -456,13 +445,12 @@
   document.addEventListener('fg-features-changed', function(e){ var k=String((e.detail && e.detail.key) || ''); if(!e.detail || SCREEN_WIDE.some(function(w){ return k.indexOf(w)>=0; })) syncBoardHeads(); });
   setTimeout(syncBoardHeads, 1500); setTimeout(syncBoardHeads, 6000);
   // The list as this device last read it (or as written above), then the board's own, once signed in.
-  (function(){
-    var rows=null; try{ rows=JSON.parse(localStorage.getItem('fg-feature-list')); }catch(e){}
-    var ok=Array.isArray(rows) && rows.length && rows.every(function(x){ return x && x.id && x.name; });
-    if(ok) listText=JSON.stringify(rows);
-    useList(ok ? rows : BOARD.map(function(x){ return { id:x[0], name:x[1] }; }));
-  })();
-  setTimeout(loadList, 1500); setTimeout(loadList, 6000);
+  source=window.FGBoardList({
+    rpc:'feature_list', cache:'fg-feature-list',
+    fallback:BOARD.map(function(x){ return { id:x[0], name:x[1] }; }),
+    use:useList,
+    changed:function(){ document.dispatchEvent(new CustomEvent('fg-feature-list-changed')); if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); }
+  });
 
   // A change anywhere repaints every open back.
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });

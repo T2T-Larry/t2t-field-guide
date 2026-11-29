@@ -299,7 +299,8 @@
     var el=document.createElement('div'); el.className='fg-opt-popup'+(row.id==='dates'?' fg-opt-dates':'')+(ROW_BODIES.indexOf(row.id)>=0?' fg-opt-rowpop':''); el.setAttribute('role','dialog'); el.setAttribute('aria-label', row.label);
     el.setAttribute('data-level', String(level));
     // The ID BAND, the same one the Color popup wears (controls/popup-parts.js, Nov 27 2026, Larry).
-    var head=FGPopupParts.head('Feature', row.label, function(){ closePopup(); });
+    var system=row.from || (window.FGCardOptions && FGCardOptions.isFunction(row.id) ? 'System' : 'Feature');
+    var head=FGPopupParts.head(system, row.label, function(){ closePopup(); });
     el.appendChild(head);
     var body=document.createElement('div'); body.className='fg-opt-pop-body'; el.appendChild(body);
     var restore=[];
