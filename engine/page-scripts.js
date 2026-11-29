@@ -27,7 +27,7 @@
   ['controls/card-options-list.js','20261128j'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261128i'],
-  ['controls/order-control.js','20261126n'],
+  ['controls/order-control.js','20261129h'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261126k'],
   ['controls/linked-words.js','20261127g'],
@@ -111,7 +111,7 @@
   ['maps-and-library/document-decomposition.js','20261010j'],
   ['briefing-board/card-back-style.js','20261127y'],
   ['briefing-board/card-back-options.js','20261127g'],
-  ['briefing-board/card-back-fixed-rows.js','20261128j'],
+  ['briefing-board/card-back-fixed-rows.js','20261129h'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261108a'],
   ['briefing-board/card-type-checklists.js','20261024b'],

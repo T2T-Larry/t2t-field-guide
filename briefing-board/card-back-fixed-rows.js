@@ -304,7 +304,8 @@
     if(row.nodes){
       row.nodes.forEach(function(n){ if(n) carry(n, body); });
     } else {
-      bodiesOf(row).forEach(function(b){ carry(b, body); restore[restore.length-1].park=true; restore[restore.length-1].display=undefined; });
+      // The popup's choices are always in sight, whether or not the feature is switched on yet.
+      bodiesOf(row).forEach(function(b){ carry(b, body); b.style.display=''; restore[restore.length-1].park=true; restore[restore.length-1].display=undefined; });
     }
     (row.after||[]).forEach(function(n){ if(n) carry(n, body); });
     (row.inside||[]).forEach(function(x){ carry(x.node, x.into); x.into.insertBefore(x.node, x.into.firstChild); });

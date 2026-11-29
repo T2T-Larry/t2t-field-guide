@@ -41,7 +41,8 @@
       var c=host.card && host.card();
       return !!host.front.get() || (!!c && (','+String(c.features||'')+',').indexOf(','+USED+',')>=0);
     }
-    function showBody(){ if(body && box) body.style.display=box.checked?'':'none'; }
+    // In its popup the control always shows (Nov 29 2026: switched on from the Gear list, the ORDER popup opened empty).
+    function showBody(){ if(body && box) body.style.display=(box.checked || body.closest('.fg-opt-popup'))?'':'none'; }
     // The check follows what is saved on the card that is open now.
     function reset(){
       if(box){ box.checked=wasUsed(); showBody(); }
