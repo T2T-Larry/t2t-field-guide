@@ -1015,8 +1015,11 @@
       fg.appendChild(detailOv);
       // Click the backdrop (not the card itself) to close — same result as
       // the explicit ✕. Added July 14, 2026.
+      // Nov 29 2026 (Larry: "Click outside a popup should be the same as clicking the X"): where the X steps back a screen, so does the backdrop.
       detailOv.addEventListener('click', function(e){
-        if(e.target===detailOv) closeSbDetail();
+        if(e.target!==detailOv) return;
+        var back=detailOv.querySelector('#sb-appearance-close, #sb-preferences-close, #isx-appearance-close, #tm-close, #sb-deleg-close, #sb-proj-rename-close, #sb-keypeek-back');
+        if(back) back.click(); else closeSbDetail();
       });
     }
     if(!document.getElementById('sb-cluster-overlay')){

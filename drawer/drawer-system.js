@@ -920,9 +920,9 @@
     card.id = 'sz-text-card';
     overlay.appendChild(card);
     document.body.appendChild(overlay);
-    // Backdrop click always closes outright, whatever screen is
-    // showing -- same as the Briefing Board Settings overlay.
-    window.DeskDragCore.guardedBackdropClose(overlay, closeSettingsPopup);
+    // Nov 29 2026 (Larry: "Click outside a popup should be the same
+    // as clicking the X"): back one screen, closing from the top one.
+    window.DeskDragCore.guardedBackdropClose(overlay, _szBack);
     return overlay;
   }
 

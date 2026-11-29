@@ -345,12 +345,16 @@
       el.style.left=std.left+'px'; el.style.top=std.top+'px';
     }
     // SOP (Larry, Nov 24 2026: "ALL popups should disappear when clicking outside the popup or on the X"): a click anywhere outside this popup closes it,
-    // on the card or off it. Only the popup itself, the OPTIONS row buttons (they open and close it themselves) and the Gear's own popups are left alone.
+    // on the card or off it, the same as its X. Left alone: the popup itself, a Gear popup stacked above it, and the buttons of the OPTIONS list and of the
+    // popups underneath (they open, close or replace it themselves). Their blank space is outside (Nov 29 2026: Draft stayed open over the empty list).
     var onDown=function(e){
       var t=e.target;
-      if(el.contains(t) || inst.block.contains(t) || (t && t.closest && t.closest('.fg-opt-mode'))) return;
-      if(t && t.closest && t.closest('.fg-gh-pw')) return;   // a Gear popup closes itself (controls/gear-hub.js)
-      if(t && t.closest && t.closest('.bb-datepicker-pop, .fg-back-menu')) return;   // picking a date or from a list belongs to the field that opened it
+      if(!t || !t.closest || el.contains(t)) return;
+      if(t.closest('.bb-datepicker-pop, .fg-back-menu')) return;   // picking a date or from a list belongs to the field that opened it
+      var gear=t.closest('.fg-gh-pw'), gearCard=gear && gear.querySelector('.fg-gh-pc');
+      if(gearCard && Number(gearCard.getAttribute('data-level'))>=level) return;   // a Gear popup above this one closes itself (controls/gear-hub.js)
+      if((gear || inst.block.contains(t) || t.closest('.fg-opt-mode')) && FGPopupParts.isControl(t)) return;
+      e.__fgOutsideUsed=true;   // this press closed the latest popup, so nothing else closes on it
       if(el.__fgStepClose) el.__fgStepClose(); else closePopup();
       // The card's own backdrop also closes the whole card on click; this click only dismissed a popup, so it is swallowed there (same as the Gear popups).
       if(t && (t.id==='sb-detail-overlay' || t.id==='bb-detail-overlay')){

@@ -5,6 +5,7 @@
 //   .reset(onCheck, onUncheck, title) -> {row, paint(atDefault)}   RESET as a checklist line: checked = following the card above (Larry: "Make RESET a
 //                                    checklist item"). Unchecking keeps what is showing as the card's own (Nov 27: "shouldn't I be able to unclick the RESET?")
 //   .box(input)                  the same green check box anywhere else, e.g. a card's OPTIONS list (Larry: "use same style checkbox ... as on popup")
+//   .isControl(target)           is the press on something that does its own job? A press on a popup's blank space is a press OUTSIDE the popups above it
 //   .chip(label, title)          a small button that lights green when chosen (aria-pressed): the VIEW foot and the Dates popup's DAY / YEAR
 (function(){
   function injectStyle(){
@@ -77,5 +78,8 @@
     b.setAttribute('aria-pressed','false');
     return b;
   }
-  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box, chip:chip };
+  // A press outside a popup is its X (Larry, Nov 29 2026). Blank space beside the popup counts, even inside a popup or checklist underneath;
+  // a button, box or link there does its own job instead.
+  function isControl(t){ return !!(t && t.closest && t.closest('button, input, select, textarea, a, label, [role="button"], [contenteditable="true"]')); }
+  window.FGPopupParts={ isControl:isControl, head:head, list:list, check:check, reset:reset, box:box, chip:chip };
 })();

@@ -1062,7 +1062,7 @@
           +'<div class="bbw" id="bb-settings-body"></div>'
         +'</div>';
       fg.appendChild(setOv);
-      setOv.addEventListener('click', function(e){ if(e.target===setOv) closeSettings(); });
+      setOv.addEventListener('click', function(e){ if(e.target===setOv) document.getElementById('bb-settings-close').click(); });   // the same as the X: back one screen (Nov 29 2026)
     }
     // Team Roster (Settings > Team), Aug 8 2026 -- Larry's locked design:
     // reads like it would print, not a data-entry grid. Email/phone always

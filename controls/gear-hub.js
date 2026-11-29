@@ -98,9 +98,12 @@
   // (Larry, Nov 24: "just close the latest popup, not all popups"). The Gear button that opened them is left out, so pressing it still toggles the stack.
   var openAnchor=null;
   function onOutside(e){
-    if(!stack.length || featurePopup()) return;
+    if(!stack.length || e.__fgOutsideUsed || featurePopup()) return;
     var t=e.target;
-    if(t && t.closest && (t.closest('.fg-gh-pw, .fg-opt-popup, .bb-datepicker-pop, #sz-text-overlay') || (openAnchor && openAnchor.isConnected && openAnchor.contains(t)))) return;
+    if(t && t.closest && (t.closest('.fg-opt-popup, .bb-datepicker-pop, #sz-text-overlay') || (openAnchor && openAnchor.isConnected && openAnchor.contains(t)))) return;
+    // The top popup itself, and the buttons of a popup underneath. Blank space on a popup underneath is outside the top one.
+    var within=t && t.closest && t.closest('.fg-gh-pw');
+    if(within && (within===stack[stack.length-1].el || FGPopupParts.isControl(t))) return;
     closeFrom(stack[stack.length-1].level);
     // The card's own backdrop also closes the whole card on click (idea-storyboard-screen-markup.js), which sends every Gear popup home with it.
     // This click only dismissed a popup, so it is swallowed there.

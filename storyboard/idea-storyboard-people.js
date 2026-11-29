@@ -2322,7 +2322,7 @@
       // pages too, reached only through the T2TStoryboard bridge.
       ovEl.innerHTML='<div id="cs-callsheet-card" style="text-align:center;background:#F5F1E8;border-radius:14px;padding:16px;box-shadow:0 10px 24px rgba(0,0,0,0.3);max-height:88vh;overflow-y:auto;width:min(1100px,100%);position:relative;box-sizing:border-box"></div>';
       document.body.appendChild(ovEl);
-      ovEl.addEventListener('click', function(e){ if(e.target===ovEl) closeCallSheet(); });
+      ovEl.addEventListener('click', function(e){ if(e.target!==ovEl) return; var x=document.getElementById('cs-close'); if(x) x.click(); else closeCallSheet(); });   // the same as the X (Nov 29 2026)
     }
     var ov=document.getElementById('cs-callsheet-overlay');
     var cardEl=document.getElementById('cs-callsheet-card');
