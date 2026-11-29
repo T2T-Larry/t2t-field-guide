@@ -321,6 +321,7 @@
   var drawing = null;
 
   document.addEventListener('mousedown', function(e){
+    if (!(e.target.closest && e.target.closest('#t2t-lasso-menu'))) removeMenu();   // a click outside closes the Move list (Nov 29 2026)
     if (e.button !== 0 || drawing) return;
     // A press inside the bar or its menu is never the start of a lasso.
     if (e.target.closest && (e.target.closest('#t2t-lasso-bar') || e.target.closest('#t2t-lasso-menu'))) return;
