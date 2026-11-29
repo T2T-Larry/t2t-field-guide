@@ -1539,7 +1539,7 @@
     var subjectInput=document.getElementById('isx-p-subject');
     if(subjectInput){
       subjectInput.addEventListener('keydown', function(e){
-        if(e.key==='Enter'){ e.preventDefault(); var ta2=document.getElementById('isx-idea-text'); if(ta2) ta2.focus(); }
+        if(window.FGSubjectContentsKeys) FGSubjectContentsKeys.toContents(e, 'isx-idea-text');
       });
     }
 
@@ -1547,7 +1547,13 @@
     if(ta){
       ta.focus();
       ta.addEventListener('keydown', function(e){
-        if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); _icCommitIdeaPanel(); }
+        if(e.key==='Enter' && !e.shiftKey && !e.isComposing){
+          e.preventDefault();
+          // Nov 29 2026 (Larry): both fields empty (and no picture, link or file waiting) -- ENTER closes the card.
+          if(window.FGSubjectContentsKeys && FGSubjectContentsKeys.isBlank('isx-p-subject','isx-idea-text')
+             && !_icInputPendingImageFile && !_icInputPendingLink && !_icInputPendingFile){ e.stopPropagation(); _icClosePopup(); return; }
+          _icCommitIdeaPanel();
+        }
       });
       // The magic input field accepts ANY pasted source, not just typed
       // text. An image on the clipboard shows a preview; a bare URL shows

@@ -1185,15 +1185,8 @@
         if(e.target && e.target.closest && e.target.closest('#sb-text-edit, a, button')) return;
         _sbOpenTextEdit();
       });
-      // Nov 17 2026 (Larry: start with the SUBJECT, then the description in CONTENTS): a brand-new card no longer opens Contents on its own,
-      // so the cursor is free to start in Subject (new-card-door.js puts it there). Tab in Subject moves on to Contents; clicking the Contents box
-      // also opens it; Enter in Subject keeps its rapid-fire save (Oct 31 2026).
-      if(!String(item.text_content||'').trim() && window.FGNewCardDoor && FGNewCardDoor.isPending && FGNewCardDoor.isPending(item.id) && !isHeaderType){
-        var _sbSubjFirst=document.getElementById('sb-subject-input');
-        if(_sbSubjFirst) _sbSubjFirst.addEventListener('keydown', function(e){
-          if(e.key==='Tab' && !e.shiftKey){ e.preventDefault(); _sbOpenTextEdit(); }
-        });
-      }
+      // Nov 17 2026 (Larry: start with the SUBJECT, then the description in CONTENTS): a brand-new card does not open Contents on its own,
+      // so the cursor is free to start in Subject (new-card-door.js puts it there). ENTER or TAB moves on (see the Subject block below).
     }
     // Oct 25 2026 (Larry: "Just entry field with enter as finished. Trash can cancel") -- the Contents editor is one entry field: Enter finishes
     // (Shift+Enter makes a new line), Esc cancels, and the Save / Cancel buttons are gone (the card's own trash can already exists).
@@ -1205,7 +1198,12 @@
       cn.style.display='none';   // the card already has its own trash can; no second one here
       cn.addEventListener('click', function(){ ta.value=original; });
       ta.addEventListener('keydown', function(e){
-        if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sv.click(); }
+        if(e.key==='Enter' && !e.shiftKey && !e.isComposing){
+          e.preventDefault();
+          // Nov 29 2026 (Larry): ENTER here with SUBJECT and CONTENTS both empty closes the card (a new empty one is removed).
+          if(window.FGSubjectContentsKeys && FGSubjectContentsKeys.isBlank('sb-subject-input','sb-text-input')){ e.stopPropagation(); closeSbDetail(); return; }
+          sv.click();
+        }
         else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); cn.click(); }
       });
       // Oct 27 2026 (Larry: a header changed, then click-away did not save -- "should work either way"): leaving the field runs the SAME save Enter
@@ -1228,9 +1226,12 @@
     });
     T().wire('sb-text-save', async function(){
       var newText=document.getElementById('sb-text-input').value.trim();
+      var _sbFromBlur=_sbBlurSaving; _sbBlurSaving=false;
+      // Nov 29 2026: ENTER, ENTER goes straight from Subject to here, so a Subject still being saved is waited for.
+      var _sbSubjEl=document.getElementById('sb-subject-input');
+      if(_sbSubjEl && _sbSubjEl._fgSaving) await _sbSubjEl._fgSaving;
       if(!newText && !(String(item.subject||'').trim()!=='' && item.content_type!=='link')){ _sbSavingOnClose=false; if(statusBox) statusBox.textContent='Text can\'t be empty.'; return; }   // Oct 28 2026: empty Contents are fine when the card has a Subject
       var beforeFields={text_content:item.text_content, content_type:item.content_type};
-      var _sbFromBlur=_sbBlurSaving; _sbBlurSaving=false;
       var becameNote=false;
       try{
         var patch;
@@ -1416,23 +1417,15 @@
         return saveSubjectFields({subject:val||null}, {subject:item.subject||null});
       }
       input.addEventListener('input', paintFront);
-      input.addEventListener('blur', commitSubject);
-      // Oct 31 2026 (Larry: SUBJECT was not clearing when he hit Enter on a new card): on a brand-new card, Enter in SUBJECT does what Enter in
-      // CONTENTS does -- it saves the card and opens a fresh empty one of the same kind, still open, so ideas can be entered rapid fire.
-      // A card that already exists just saves and leaves the field, as before. An empty Subject on a new card waits.
-      input.addEventListener('keydown', async function(e){
-        if(e.key!=='Enter' || e.isComposing) return;
-        e.preventDefault();
-        var _fresh=window.FGNewCardDoor && FGNewCardDoor.isPending && FGNewCardDoor.isPending(item.id) && FGNewCardDoor.next;
-        if(!_fresh){ input.blur(); return; }
-        if(!input.value.trim()) return;
-        try{
-          await commitSubject();
-          // Nov 17 2026 (Larry: Enter in SUBJECT goes on to CONTENTS; Enter in CONTENTS saves; two Enters save a bare SUBJECT): the first Enter keeps the
-          // Subject and moves the cursor to Contents. The second Enter (in Contents, even if empty) saves the card and opens a fresh one, as before.
-          if(document.getElementById('sb-text-edit') && typeof _sbOpenTextEdit==='function'){ _sbOpenTextEdit(); return; }
-          if(!(await FGNewCardDoor.next())) input.blur();   // a TASK back has no rapid entry; it just saves
-        }catch(err){ if(statusBox) statusBox.textContent=err.message; }
+      input.addEventListener('blur', function(){ input._fgSaving=commitSubject(); });
+      // Nov 29 2026 (Larry: ENTER on SUBJECT = TAB): on every card, new or old, empty or not, ENTER and TAB move the cursor to CONTENTS.
+      // Leaving the field saves the Subject. (ENTER in Contents saves; with both empty it closes the card.) Shared rule: subject-contents-keys.js.
+      input.addEventListener('keydown', function(e){
+        if(!window.FGSubjectContentsKeys) return;
+        FGSubjectContentsKeys.toContents(e, 'sb-text-input', function(){
+          var shown=document.getElementById('sb-text-display');
+          if(shown && shown.style.display!=='none') shown.click();   // the same click that opens the Contents box by hand
+        });
       });
       (function(){
         var cb=document.getElementById('sb-contents-front');
