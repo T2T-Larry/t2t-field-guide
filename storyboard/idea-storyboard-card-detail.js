@@ -1782,7 +1782,7 @@
       _sbDoTrash();
     });
     T().wire('sb-trash-no', function(){ if(trashOverlay) trashOverlay.style.display='none'; });
-    if(trashOverlay) trashOverlay.addEventListener('click', function(e){ if(e.target===trashOverlay) trashOverlay.style.display='none'; });   // outside the question = Keep it
+    if(trashOverlay) FGPopup.over(trashOverlay, function(){ trashOverlay.style.display='none'; });   // outside the question = Keep it
 
     // LIBRARY ACCESS, Oct 6 2026 (Larry): a visibility choice on each LIBRARY header -- INHERIT (follow the header above),
     // CAST (only people seated on that branch can see it) or MEMBER (every traveler with an account can read it).

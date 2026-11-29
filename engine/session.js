@@ -218,7 +218,10 @@
         var m=document.getElementById('isx-view-menu');
         if(m) m.classList.toggle('open');
       });
-      document.addEventListener('click', function(e){
+      FGPopup.lists(function(){
+        var menu=document.getElementById('isx-view-menu');
+        return !!(menu && menu.classList.contains('open') && menu.getClientRects().length);
+      }, function(e){
         var wrap=document.getElementById('isx-view-wrap');
         var menu=document.getElementById('isx-view-menu');
         if(wrap && menu && menu.classList.contains('open') && !wrap.contains(e.target)) menu.classList.remove('open');

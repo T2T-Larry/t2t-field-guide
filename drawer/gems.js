@@ -277,7 +277,7 @@
     });
     T().wire('gb-detail-close', closeDetail);
     var gbDetail = document.getElementById('gb-detail');   // a click outside the Gem is its X (Nov 29 2026)
-    if (gbDetail) gbDetail.addEventListener('click', function(e){ if (e.target === gbDetail) closeDetail(); });
+    if (gbDetail) FGPopup.over(gbDetail, function(){ closeDetail(); });
     T().wire('gb-add', addNewGem);
     // Aug 3 2026: Gems is full-screen too and has no gear of its own --
     // same shared picker as Storyboard/Session/Briefing Board.

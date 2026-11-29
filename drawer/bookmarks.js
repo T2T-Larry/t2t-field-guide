@@ -416,7 +416,7 @@
     });
 
     closeBtn.addEventListener('click', closeOverlay);
-    ov.addEventListener('click', function(e){ if (e.target === ov) closeOverlay(); });
+    FGPopup.over(ov, function(){ closeOverlay(); });
     newBtn.addEventListener('click', function(){ showBuilder(); });
     saveBtn.addEventListener('click', onSaveNewKey);
     removeBtn.addEventListener('click', function(){

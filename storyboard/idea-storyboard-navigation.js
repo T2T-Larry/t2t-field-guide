@@ -586,14 +586,15 @@
   // dashed-circle (+), same shape as the header/subber add tiles.
   // Shared by both Type and Title below; closeAll() also lives here so
   // opening one closes the other, and a page click anywhere closes both.
+  var SB_DROPDOWNS=['sc-type-menu','sc-org-name-menu','sc-title-menu','sc-board-kind-menu','sc-parent-menu','sc-topic-child-menu','sc-topic-menu','sc-view-menu','sb-people-menu','bb-people-menu','sb-primary-menu'];
   function _sboardCloseAllDropdowns(exceptMenuId){
-    ['sc-type-menu','sc-org-name-menu','sc-title-menu','sc-board-kind-menu','sc-parent-menu','sc-topic-child-menu','sc-topic-menu','sc-view-menu','sb-people-menu','bb-people-menu','sb-primary-menu'].forEach(function(id){
+    SB_DROPDOWNS.forEach(function(id){
       if(id===exceptMenuId) return;
       var m=document.getElementById(id);
       if(m) m.hidden=true;
     });
   }
-  document.addEventListener('click', function(){ _sboardCloseAllDropdowns(null); });
+  FGPopup.lists(SB_DROPDOWNS, function(){ _sboardCloseAllDropdowns(null); });
 
   // Board-kind dropdown (IDEA/PLAN/BRIEFING BOARD/SHARE/CAST), Aug 30
   // 2026 -- Larry: one dropdown should reach every board, not just

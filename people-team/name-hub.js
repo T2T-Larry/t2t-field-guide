@@ -109,7 +109,8 @@
     out.onclick=function(){ if(window.T2TSettingsMenu) window.T2TSettingsMenu.confirmSignOut(close); };
     foot.appendChild(out); box.appendChild(foot);
     ov.appendChild(box);
-    ov.addEventListener('click', function(e){ e.stopPropagation(); if(e.target===ov) close(); });
+    FGPopup.over(ov, function(){ close(); });
+    ov.addEventListener('click', function(e){ e.stopPropagation(); });
     ov.addEventListener('dblclick', function(e){ e.stopPropagation(); });   // the desk color picker listens for double-clicks outside the app
     document.body.appendChild(ov);
   }

@@ -264,11 +264,9 @@
   function attachPicker(inputId, btnId){
     var input=document.getElementById(inputId); if(!input) return;
     var pop=null, viewYear=0, viewMonth=0;
-    function onDocDown(e){ if(pop && e.target!==input && !pop.contains(e.target)) closePop(); }
     function closePop(){
       if(!pop) return;
       pop.remove(); pop=null;
-      document.removeEventListener('mousedown', onDocDown, true);
     }
     function render(){
       var now=new Date();
@@ -322,7 +320,7 @@
       pop.style.top=(r.bottom+4)+'px';
       render();
       if(r.bottom+4+pop.offsetHeight>window.innerHeight-4) pop.style.top=Math.max(4, r.top-pop.offsetHeight-4)+'px';   // no room below: open above
-      setTimeout(function(){ document.addEventListener('mousedown', onDocDown, true); }, 0);
+      FGPopup.beside(pop, closePop, {leave:function(t){ return t===input; }});
     }
     input.addEventListener('click', openPop);
     input.addEventListener('focus', openPop);

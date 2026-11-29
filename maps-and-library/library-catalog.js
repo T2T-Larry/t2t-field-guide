@@ -346,7 +346,7 @@
 
     var ov = el('div'); ov.id = FORM_ID;
     // A click outside is Cancel (Nov 29 2026). With the topic list open, that click closes only the list.
-    ov.addEventListener('mousedown', function(e){ if (e.target === ov && !busy && !document.getElementById('fg-back-topic-menu')) closeForm(); });
+    FGPopup.over(ov, function(){ if (!busy) closeForm(); });
     var form = el('form');
     form.appendChild(el('h2', null, it ? 'Edit catalog card' : 'New catalog card'));
     function field(label, value){

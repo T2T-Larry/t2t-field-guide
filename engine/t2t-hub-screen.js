@@ -248,7 +248,7 @@
     card.appendChild(x); card.appendChild(h);
     HELP_LINES.forEach(function(t){ var p = document.createElement('p'); p.className = 'hh-line'; p.textContent = t; card.appendChild(p); });
     ov.appendChild(card);
-    ov.addEventListener('click', function(e){ if (e.target === ov) closeHelp(); });
+    FGPopup.over(ov, function(){ closeHelp(); });
     document.body.appendChild(ov);
     document.addEventListener('keydown', onHelpKey, true);
   }

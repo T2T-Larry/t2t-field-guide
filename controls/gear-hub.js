@@ -90,28 +90,16 @@
     while(stack.length && stack[stack.length-1].level>=level){
       var top=stack.pop(); if(top.el.parentNode) top.el.parentNode.removeChild(top.el);
     }
-    if(!stack.length){ document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onOutside, true); }
+    if(!stack.length) document.removeEventListener('keydown', onKey, true);
   }
   function featurePopup(){ return document.querySelector('.fg-opt-popup'); }   // a feature popup sits above the Gear's and closes first
   function onKey(e){ if(e.key==='Escape' && stack.length && !featurePopup()){ e.stopPropagation(); closeFrom(stack[stack.length-1].level); } }
-  // SOP (Larry, Nov 24 2026: "Click to outside a popup to close is a SOP rule!"): a click anywhere outside the popups closes the LATEST (top) popup only
-  // (Larry, Nov 24: "just close the latest popup, not all popups"). The Gear button that opened them is left out, so pressing it still toggles the stack.
+  // A click outside closes the LATEST popup only, the same as its X (controls/popup-close.js). Left alone: the Gear button that opened the popups
+  // (it shuts them itself) and the buttons of a popup underneath (they open, close or replace popups themselves).
   var openAnchor=null;
-  function onOutside(e){
-    if(!stack.length || e.__fgOutsideUsed || featurePopup()) return;
-    var t=e.target;
-    if(t && t.closest && (t.closest('.fg-opt-popup, .bb-datepicker-pop, #sz-text-overlay') || (openAnchor && openAnchor.isConnected && openAnchor.contains(t)))) return;
-    // The top popup itself, and the buttons of a popup underneath. Blank space on a popup underneath is outside the top one.
-    var within=t && t.closest && t.closest('.fg-gh-pw');
-    if(within && (within===stack[stack.length-1].el || FGPopupParts.isControl(t))) return;
-    closeFrom(stack[stack.length-1].level);
-    // The card's own backdrop also closes the whole card on click (idea-storyboard-screen-markup.js), which sends every Gear popup home with it.
-    // This click only dismissed a popup, so it is swallowed there.
-    if(t && (t.id==='sb-detail-overlay' || t.id==='bb-detail-overlay')){
-      var swallow=function(ev){ ev.stopPropagation(); document.removeEventListener('click', swallow, true); };
-      document.addEventListener('click', swallow, true);
-      setTimeout(function(){ document.removeEventListener('click', swallow, true); }, 1500);
-    }
+  function leave(t){
+    if(openAnchor && openAnchor.isConnected && openAnchor.contains(t)) return true;
+    return !!(t && t.closest && t.closest('.fg-gh-pw, .fg-opt-popup') && FGPopup.isControl(t));
   }
 
   // The open card back's OPTION SPACE: the OPTIONS list and the room beside it. Hidden boards keep their markup, so only one that is on screen counts.
@@ -174,7 +162,7 @@
     w.style.left=nl+'px'; w.style.top=nt+'px'; w.style.visibility='';
     if(window.FGWindowDrag) FGWindowDrag.attach(card, head, 'gear-hub-'+level);
     document.removeEventListener('keydown', onKey, true); document.addEventListener('keydown', onKey, true);
-    document.removeEventListener('mousedown', onOutside, true); document.addEventListener('mousedown', onOutside, true);
+    FGPopup.beside(w, function(){ closeFrom(level); }, {leave:leave});
     return card;
   }
 

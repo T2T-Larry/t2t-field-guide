@@ -411,7 +411,7 @@
       // Aug 9 2026 -- Larry: clicking outside the card should close it too,
       // same as the X -- restored that behavior, matching every other
       // overlay on the board.
-      addOv.addEventListener('click', function(e){ if(e.target===addOv) closeAddCard(); });
+      FGPopup.over(addOv, function(){ closeAddCard(); });
       _bbMakeDraggable(addOv.querySelector('.bb-overlay-card'), addOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-detail-overlay')){
@@ -874,7 +874,7 @@
       // The shared schedule pieces find their fields by id, so these two run once the back is on the page.
       FGCardSchedule.dateRow('bb-d');   // Start Date + Due Date on one line (Add-to-Calendar stays in the Gear's icon row)
       FGCardSchedule.reviewerToGear('bb-d', detailOv.querySelector('.fg-back-util-extra'));
-      detailOv.addEventListener('click', function(e){ if(e.target===detailOv) closeCardDetail(); });
+      FGPopup.over(detailOv, function(){ closeCardDetail(); });
       _bbMakeDraggable(detailOv.querySelector('.bb-overlay-card'), detailOv.querySelector('.fg-back-idband'));
     }
     // Door-Soon placeholder, Aug 12 2026 -- Plan/Organization/Share
@@ -890,7 +890,7 @@
           +'<div style="font-size:calc(13px * var(--fg-text-scale,1));color:#7A5C3A">This workspace isn\u2019t built yet &mdash; coming soon.</div>'
         +'</div>';
       fg.appendChild(doorSoonOv);
-      doorSoonOv.addEventListener('click', function(e){ if(e.target===doorSoonOv) closeDoorSoon(); });
+      FGPopup.over(doorSoonOv, function(){ closeDoorSoon(); });
     }
     if(!document.getElementById('bb-trash-overlay')){
       var trashOv=document.createElement('div');
@@ -919,7 +919,7 @@
           +'</div>'
         +'</div>';
       fg.appendChild(trashOv);
-      trashOv.addEventListener('click', function(e){ if(e.target===trashOv) closeTrashConfirm(); });
+      FGPopup.over(trashOv, function(){ closeTrashConfirm(); });
     }
     // Recently Deleted (9365), Aug 7 2026 -- the other half of the
     // safety net alongside trashed_at/doTrashCard below. Opened by a
@@ -937,7 +937,7 @@
           +'<div id="bb-rd-list" style="max-height:320px;overflow-y:auto"></div>'
         +'</div>';
       fg.appendChild(rdOv);
-      rdOv.addEventListener('click', function(e){ if(e.target===rdOv) closeRecentlyDeleted(); });
+      FGPopup.over(rdOv, function(){ closeRecentlyDeleted(); });
       _bbMakeDraggable(rdOv.querySelector('.bb-overlay-card'), rdOv.querySelector('.bb-overlay-head'));
     }
     // Calendar (9366 slot), Sept 20 2026 -- replaces the old Recent Moves
@@ -1050,7 +1050,7 @@
           +'<div id="bb-calendar-msg" style="font-size:calc(10px * var(--fg-text-scale,1));color:#a3372b"></div>'
         +'</div>';
       fg.appendChild(calOv);
-      calOv.addEventListener('click', function(e){ if(e.target===calOv) closeCalendarPanel(); });
+      FGPopup.over(calOv, function(){ closeCalendarPanel(); });
       _bbMakeDraggable(calOv.querySelector('.bb-overlay-card'), calOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-settings-overlay')){
@@ -1062,7 +1062,7 @@
           +'<div class="bbw" id="bb-settings-body"></div>'
         +'</div>';
       fg.appendChild(setOv);
-      setOv.addEventListener('click', function(e){ if(e.target===setOv) document.getElementById('bb-settings-close').click(); });   // the same as the X: back one screen (Nov 29 2026)
+      FGPopup.over(setOv, '#bb-settings-close');   // the same as the X: back one screen (Nov 29 2026)
     }
     // Team Roster (Settings > Team), Aug 8 2026 -- Larry's locked design:
     // reads like it would print, not a data-entry grid. Email/phone always
@@ -1091,7 +1091,7 @@
           +'<div id="bb-team-error" style="font-size:calc(11px * var(--fg-text-scale,1));color:#b8562f;margin-top:6px;display:none"></div>'
         +'</div>';
       fg.appendChild(tmOv);
-      tmOv.addEventListener('click', function(e){ if(e.target===tmOv) closeTeamRoster(); });
+      FGPopup.over(tmOv, function(){ closeTeamRoster(); });
       _bbMakeDraggable(tmOv.querySelector('.bb-overlay-card'), tmOv.querySelector('.bb-overlay-head'));
     }
     // Board Sharing (Aug 4 2026) -- lets the owner of a project/departmental/
@@ -1115,7 +1115,7 @@
           +'</div>'
         +'</div>';
       fg.appendChild(shOv);
-      shOv.addEventListener('click', function(e){ if(e.target===shOv) closeSharingManager(); });
+      FGPopup.over(shOv, function(){ closeSharingManager(); });
       _bbMakeDraggable(shOv.querySelector('.bb-overlay-card'), shOv.querySelector('.bb-overlay-head'));
     }
     // Relationships (Aug 16 2026) -- Larry: members need a real way to
@@ -1137,7 +1137,7 @@
           +'<div class="bbw"><div id="bb-relations-body">Loading...</div></div>'
         +'</div>';
       fg.appendChild(relOv);
-      relOv.addEventListener('click', function(e){ if(e.target===relOv) closeRelationsManager(); });
+      FGPopup.over(relOv, function(){ closeRelationsManager(); });
       _bbMakeDraggable(relOv.querySelector('.bb-overlay-card'), relOv.querySelector('.bb-overlay-head'));
     }
     // Project Hub (Aug 16 2026) -- Larry: the PROJECT field's (-) needs
@@ -1164,7 +1164,7 @@
           +'</div>'
         +'</div>';
       fg.appendChild(phOv);
-      phOv.addEventListener('click', function(e){ if(e.target===phOv) closeProjectHub(); });
+      FGPopup.over(phOv, function(){ closeProjectHub(); });
       _bbMakeDraggable(phOv.querySelector('.bb-overlay-card'), phOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-hx-overlay')){
@@ -1179,7 +1179,7 @@
           +'</div>'
         +'</div>';
       fg.appendChild(hxOv);
-      hxOv.addEventListener('click', function(e){ if(e.target===hxOv) closeHX(); });
+      FGPopup.over(hxOv, function(){ closeHX(); });
       _bbMakeDraggable(hxOv.querySelector('.bb-overlay-card'), hxOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-archive-overlay')){
@@ -1191,7 +1191,7 @@
           +'<div class="bbw"><div id="bb-archive-list" style="width:100%"></div></div>'
         +'</div>';
       fg.appendChild(archOv);
-      archOv.addEventListener('click', function(e){ if(e.target===archOv) closeArchive(); });
+      FGPopup.over(archOv, function(){ closeArchive(); });
       _bbMakeDraggable(archOv.querySelector('.bb-overlay-card'), archOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-briefinglog-overlay')){
@@ -1203,7 +1203,7 @@
           +'<div class="bbw"><div id="bb-briefinglog-list" style="width:100%"></div></div>'
         +'</div>';
       fg.appendChild(blOv);
-      blOv.addEventListener('click', function(e){ if(e.target===blOv) closeBriefingLog(); });
+      FGPopup.over(blOv, function(){ closeBriefingLog(); });
       _bbMakeDraggable(blOv.querySelector('.bb-overlay-card'), blOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-keybuilder-overlay')){
@@ -1225,7 +1225,7 @@
           +'</div>'
         +'</div>';
       fg.appendChild(kbOv);
-      kbOv.addEventListener('click', function(e){ if(e.target===kbOv) closeKeyBuilder(); });
+      FGPopup.over(kbOv, function(){ closeKeyBuilder(); });
       _bbMakeDraggable(kbOv.querySelector('.bb-overlay-card'), kbOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-keypicker-overlay')){
@@ -1241,7 +1241,7 @@
           +'</div>'
         +'</div>';
       fg.appendChild(kpOv);
-      kpOv.addEventListener('click', function(e){ if(e.target===kpOv) closeKeyPicker(); });
+      FGPopup.over(kpOv, function(){ closeKeyPicker(); });
       _bbMakeDraggable(kpOv.querySelector('.bb-overlay-card'), kpOv.querySelector('.bb-overlay-head'));
     }
     if(!document.getElementById('bb-keypeek-overlay')){
@@ -1253,7 +1253,7 @@
           +'<div class="bbw"><div id="bb-keypeek-body" style="font-size:calc(11px * var(--fg-text-scale,1));font-style:italic;color:#a3907a;text-align:center;padding:16px 0">Loading\u2026</div></div>'
         +'</div>';
       fg.appendChild(kkOv);
-      kkOv.addEventListener('click', function(e){ if(e.target===kkOv) closeKeyPeek(); });
+      FGPopup.over(kkOv, function(){ closeKeyPeek(); });
       T().wire('bb-keypeek-close', closeKeyPeek);
       _bbMakeDraggable(kkOv.querySelector('.bb-overlay-card'), kkOv.querySelector('.bb-overlay-head'));
     }

@@ -51,6 +51,7 @@
   // Type and Title are a small trigger button + a real styled menu
   // instead, ending in that literal dashed-circle (+). Mirrors the Idea
   // Board's own _sboardRenderDropdown, same shape, BB's own light theme.
+  var BB_DROPDOWNS=['bb-type-menu','bb-org-name-menu','bb-board-menu','bb-boardkind-menu','bb-view-menu','bb-parent-menu','bb-topic-menu','bb-topic-ancestor-menu','bb-d-project-menu','bb-d-primary-menu'];
   function _bbCloseAllDropdowns(exceptMenuId){
     // Sept 6 2026 fix -- bb-topic-menu (TOPIC's descend caret, added Sept
     // 5) was never added to this list, so a plain click elsewhere on the
@@ -59,13 +60,13 @@
     // dropdown opened, but not otherwise. Adding it, plus the new
     // bb-topic-ancestor-menu (TOPIC's up-arrow, today), so both close
     // the same way every other dropdown here already does.
-    ['bb-type-menu','bb-org-name-menu','bb-board-menu','bb-boardkind-menu','bb-view-menu','bb-parent-menu','bb-topic-menu','bb-topic-ancestor-menu','bb-d-project-menu','bb-d-primary-menu'].forEach(function(id){
+    BB_DROPDOWNS.forEach(function(id){
       if(id===exceptMenuId) return;
       var m=document.getElementById(id);
       if(m) m.hidden=true;
     });
   }
-  document.addEventListener('click', function(){ _bbCloseAllDropdowns(null); });
+  FGPopup.lists(BB_DROPDOWNS, function(){ _bbCloseAllDropdowns(null); });
 
   // onRemove, Aug 15 2026 -- optional 8th param, so far only used by
   // the Organization Type picker. When present, a second dashed-circle
@@ -520,7 +521,7 @@
         _bbResetCardPosition(card);
         var cancelBtn=document.getElementById('bb-lc-cancel'); if(cancelBtn) cancelBtn.onclick=doClose;
         var cancelX=document.getElementById('bb-lc-cancel-x'); if(cancelX) cancelX.onclick=doClose;
-        ov.onclick=function(e){ if(e.target===ov) doClose(); };
+        FGPopup.over(ov, function(){ doClose(); });
         return { stage:document.getElementById('bb-lc-stage'), useBtn:document.getElementById('bb-lc-use') };
       },
       close:function(){

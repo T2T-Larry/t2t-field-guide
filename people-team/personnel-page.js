@@ -51,7 +51,7 @@
     var box=document.createElement('div');
     box.style.cssText='background:#fff;color:#1c1c1c;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;padding:18px 20px;font-family:inherit;box-shadow:0 10px 40px rgba(0,0,0,.35)';
     ov.appendChild(box);
-    ov.addEventListener('mousedown',function(e){ if(e.target===ov) close(); });
+    FGPopup.over(ov, function(){ close(); });
     function close(){ ov.remove(); document.removeEventListener('keydown',onKey,true); }
     function onKey(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } }
     document.addEventListener('keydown',onKey,true);

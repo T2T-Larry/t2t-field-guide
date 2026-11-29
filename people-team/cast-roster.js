@@ -344,17 +344,13 @@
     ov.id='cr-overlay';
     ov.innerHTML='<div id="cr-card"></div>';
     document.body.appendChild(ov);
-    ov.addEventListener('click', function(e){ if(e.target===ov) close(); });
+    FGPopup.over(ov, function(){ close(); });
     document.addEventListener('keydown', function(e){
       if(e.key!=='Escape' || ov.style.display!=='flex') return;
       if(document.activeElement && document.activeElement.classList.contains('cr-ptitle')) return;
       if(_closePop()) return;
       close();
     });
-    document.addEventListener('click', function(e){
-      var pop=document.getElementById('cr-pop');
-      if(pop && !pop.contains(e.target) && !e.target.closest('.cr-pophost')) _closePop();
-    }, true);
     var pr=document.createElement('div'); pr.id='cr-print'; document.body.appendChild(pr);
   }
 
@@ -745,6 +741,8 @@
     if(pop){ pop.remove(); return true; }
     return false;
   }
+  // A small menu closes on a click outside it (controls/popup-close.js); a press on another name or (+) opens that one instead.
+  function _closesOutside(menu){ FGPopup.beside(menu, _closePop, {leave:function(t){ return !!(t && t.closest && t.closest('.cr-pophost')); }}); }
   function _openPop(anchor){
     _closePop();
     var pop=document.createElement('div');
@@ -757,6 +755,7 @@
       pop.style.left=Math.max(8,left)+'px'; pop.style.top=top+'px';
     }, 0);
     pop.style.left='-9999px'; pop.style.top='0';
+    _closesOutside(pop);
     return pop;
   }
   function _flash(msg){
@@ -824,6 +823,7 @@
     menu.id='cr-pop'; menu.className='cr-pophost';
     menu.style.zIndex='10002';
     document.body.appendChild(menu);
+    _closesOutside(menu);
     window._castPickOpenMenu(menu, anchor, {
       level: lv.id,
       onPick: async function(person){

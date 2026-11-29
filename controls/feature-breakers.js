@@ -180,7 +180,7 @@
     paint();
     R().fetchOne(item.id).then(function(){ if(pop) paint(); });   // look the card up fresh, in case it was flipped from above
     pop.appendChild(panel); document.body.appendChild(pop);
-    pop.addEventListener('mousedown', function(e){ if(e.target===pop) closePanel(); });
+    FGPopup.over(pop, function(){ closePanel(); });
     panel.querySelector('.fg-fb-x').addEventListener('click', function(e){ e.stopPropagation(); closePanel(); });
     document.addEventListener('keydown', onKey, true);
   }

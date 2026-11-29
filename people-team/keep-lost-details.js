@@ -79,7 +79,7 @@
       var first=btn('Save as a Note on the card', 'note', true);
       btn('Drop them', 'drop', false);
       btn('Cancel', 'cancel', false);
-      ov.addEventListener('click', function(e){ if(e.target===ov) finish('cancel'); });
+      FGPopup.over(ov, function(){ finish('cancel'); });
       box.appendChild(h); box.appendChild(p); box.appendChild(ul); box.appendChild(row); ov.appendChild(box);
       document.body.appendChild(ov);
       document.addEventListener('keydown', onKey, true);

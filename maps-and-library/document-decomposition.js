@@ -171,9 +171,9 @@
     layer.id='dd-overlay';
     document.body.appendChild(layer);
     // A click outside is Cancel (Nov 29 2026), except while it is saving.
-    layer.addEventListener('mousedown', function(e){
+    FGPopup.over(layer, function(){
       var save=document.getElementById('dd-save');
-      if(e.target!==layer || (save && save.disabled)) return;
+      if(save && save.disabled) return;
       var cancel=document.getElementById('dd-cancel') || document.getElementById('dd-cancel2'); if(cancel) cancel.click();
     });
     return layer;

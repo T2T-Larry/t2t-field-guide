@@ -268,6 +268,7 @@
         m.innerHTML = heads.map(function(h, i){ return '<div data-i="' + i + '">' + esc(h.name || '(untitled)') + '</div>'; }).join('');
       }
       document.body.appendChild(m);
+      FGPopup.beside(m, removeMenu);   // a click outside closes the Move list
       var r = anchor.getBoundingClientRect();
       m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
       m.style.top = Math.max(8, r.top - m.offsetHeight - 6) + 'px';
@@ -321,7 +322,6 @@
   var drawing = null;
 
   document.addEventListener('mousedown', function(e){
-    if (!(e.target.closest && e.target.closest('#t2t-lasso-menu'))) removeMenu();   // a click outside closes the Move list (Nov 29 2026)
     if (e.button !== 0 || drawing) return;
     // A press inside the bar or its menu is never the start of a lasso.
     if (e.target.closest && (e.target.closest('#t2t-lasso-bar') || e.target.closest('#t2t-lasso-menu'))) return;
@@ -340,6 +340,7 @@
       return;
     }
     e.preventDefault();
+    removeMenu();
     ensureStyles();
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.id = 't2t-lasso-svg';

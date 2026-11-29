@@ -274,12 +274,11 @@
   // The OPTIONS checklist row (box and name are one button) opens and closes this popup. All the action lives here: the option's own control (its opened
   // body, carried in while open) and, at the foot, where it is viewed (Nov 28 2026: VIEW: FRONT · BACK · GEAR, controls/feature-view.js).
   var ROW_BODIES=['order','flags','routine','org','library'];
-  var openPop=null;   // {key,row,el,restore,onDown,onKey}
+  var openPop=null;   // {key,row,el,restore,onKey}
   function closePopup(){
     var p=openPop; if(!p) return; openPop=null;
     // A field still being typed in saves before it goes back to the card.
     if(document.activeElement && p.el.contains(document.activeElement)) document.activeElement.blur();
-    document.removeEventListener('mousedown', p.onDown, true);
     document.removeEventListener('keydown', p.onKey, true);
     p.restore.slice().reverse().forEach(function(r){
       if(r.parent) r.parent.insertBefore(r.node, (r.next && r.next.parentNode===r.parent) ? r.next : null);
@@ -344,28 +343,15 @@
       el.style.width=std.width+'px'; el.style.height=std.height+'px'; el.style.minHeight='0'; el.style.maxHeight='none';
       el.style.left=std.left+'px'; el.style.top=std.top+'px';
     }
-    // SOP (Larry, Nov 24 2026: "ALL popups should disappear when clicking outside the popup or on the X"): a click anywhere outside this popup closes it,
-    // on the card or off it, the same as its X. Left alone: the popup itself, a Gear popup stacked above it, and the buttons of the OPTIONS list and of the
-    // popups underneath (they open, close or replace it themselves). Their blank space is outside (Nov 29 2026: Draft stayed open over the empty list).
-    var onDown=function(e){
-      var t=e.target;
-      if(!t || !t.closest || el.contains(t)) return;
-      if(t.closest('.bb-datepicker-pop, .fg-back-menu')) return;   // picking a date or from a list belongs to the field that opened it
-      var gear=t.closest('.fg-gh-pw'), gearCard=gear && gear.querySelector('.fg-gh-pc');
-      if(gearCard && Number(gearCard.getAttribute('data-level'))>=level) return;   // a Gear popup above this one closes itself (controls/gear-hub.js)
-      if((gear || inst.block.contains(t) || t.closest('.fg-opt-mode')) && FGPopupParts.isControl(t)) return;
-      e.__fgOutsideUsed=true;   // this press closed the latest popup, so nothing else closes on it
-      if(el.__fgStepClose) el.__fgStepClose(); else closePopup();
-      // The card's own backdrop also closes the whole card on click; this click only dismissed a popup, so it is swallowed there (same as the Gear popups).
-      if(t && (t.id==='sb-detail-overlay' || t.id==='bb-detail-overlay')){
-        var swallow=function(ev){ ev.stopPropagation(); document.removeEventListener('click', swallow, true); };
-        document.addEventListener('click', swallow, true);
-        setTimeout(function(){ document.removeEventListener('click', swallow, true); }, 1500);
-      }
-    };
+    // A click outside this popup is its X (controls/popup-close.js). Left alone: the buttons of the OPTIONS list and of the popups underneath (they
+    // open, close or replace it themselves). Their blank space is outside (Nov 29 2026: Draft stayed open over the empty list).
+    FGPopup.beside(el, function(){
+      if(el.__fgStepClose){ el.__fgStepClose(); return false; }   // only the step closes; the popup is still open
+      closePopup();
+    }, {leave:function(t){ return !!(t && t.closest && (t.closest('.fg-gh-pw') || inst.block.contains(t) || t.closest('.fg-opt-mode')) && FGPopup.isControl(t)); }});
     var onKey=function(e){ if(e.key==='Escape'){ e.stopPropagation(); if(el.__fgStepClose) el.__fgStepClose(); else closePopup(); } };
-    document.addEventListener('mousedown', onDown, true); document.addEventListener('keydown', onKey, true);
-    openPop={key:key, row:row, el:el, restore:restore, onDown:onDown, onKey:onKey};
+    document.addEventListener('keydown', onKey, true);
+    openPop={key:key, row:row, el:el, restore:restore, onKey:onKey};
     sync();
   }
 

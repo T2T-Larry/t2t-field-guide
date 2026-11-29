@@ -219,7 +219,7 @@
       var top=r.top-pr.height-6; if(top<8) top=Math.min(r.bottom+6, window.innerHeight-pr.height-8);
       pop.style.left=left+'px'; pop.style.top=top+'px';
       btn.classList.add('fg-on');
-      setTimeout(function(){ document.addEventListener('click', function c(){ closePop(); document.removeEventListener('click', c); }); }, 0);
+      FGPopup.beside(pop, closePop, {leave:function(t){ return btn.contains(t); }});
     }
 
     return {region:selected, refresh:refresh, closePop:closePop};

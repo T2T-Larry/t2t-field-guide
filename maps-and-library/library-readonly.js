@@ -92,7 +92,7 @@
     }
     catalogLines(card, item, extra || {});
     ov.appendChild(card);
-    ov.addEventListener('click', function(e){ if (e.target === ov) closeCard(); });
+    FGPopup.over(ov, function(){ closeCard(); });
     document.body.appendChild(ov);
     document.addEventListener('keydown', onCardKey, true);
   }

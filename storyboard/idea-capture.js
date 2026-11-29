@@ -1168,11 +1168,7 @@
           onClear:function(){ onPick({id:null, label:''}); },
           onClose:function(){ bbMenu.remove(); }
         });
-        setTimeout(function(){
-          document.addEventListener('click', function closeBbOnce(){
-            var m=document.getElementById('isx-p-cast-menu'); if(m) m.remove();
-          }, {once:true});
-        }, 0);
+        FGPopup.beside(bbMenu, function(){ bbMenu.remove(); });
         return;
       }
     }
@@ -1256,12 +1252,7 @@
     } else {
       renderRows([]);
     }
-    setTimeout(function(){
-      document.addEventListener('click', function closeOnce(){
-        var m=document.getElementById('isx-p-cast-menu'); if(m) m.remove();
-        document.removeEventListener('click', closeOnce);
-      }, {once:true});
-    }, 0);
+    FGPopup.beside(menu, function(){ menu.remove(); });
   }
 
   function _icOpenFieldDropdown(anchorEl, rows, onPick){
@@ -1299,12 +1290,7 @@
     menu.style.minWidth=Math.max(140,r.width)+'px';
     var mr=menu.getBoundingClientRect();
     if(mr.right>window.innerWidth-8) menu.style.left=Math.max(8,window.innerWidth-8-mr.width)+'px';
-    setTimeout(function(){
-      document.addEventListener('click', function closeOnce(){
-        var m=document.getElementById('isx-p-field-menu'); if(m) m.remove();
-        document.removeEventListener('click', closeOnce);
-      }, {once:true});
-    }, 0);
+    FGPopup.beside(menu, function(){ menu.remove(); });
   }
 
   // TOPIC picker, Sept 28 2026 -- Larry: the boards' ID Band is TOPIC + Board
@@ -1368,14 +1354,7 @@
       if(currentRow && currentRow.scrollIntoView) currentRow.scrollIntoView({block:'center'});
       // Clicks inside the pyramid (its expand arrows) must not close it --
       // only a click outside does.
-      setTimeout(function(){
-        document.addEventListener('click', function closeOutside(e){
-          var m=document.getElementById('isx-p-field-menu');
-          if(m && m.contains(e.target)) return;
-          if(m) m.remove();
-          document.removeEventListener('click', closeOutside);
-        });
-      }, 0);
+      FGPopup.beside(menu, function(){ menu.remove(); });
     });
   }
 
@@ -1792,9 +1771,7 @@
   // the old listener only got wired inside 9711's own first-render setup.
   document.addEventListener('DOMContentLoaded', function(){
     var popupLayer=document.getElementById('isx-popup-layer');
-    if(popupLayer) popupLayer.addEventListener('click', function(e){
-      if(e.target===popupLayer) _icClosePopup();
-    });
+    if(popupLayer) FGPopup.over(popupLayer, function(){ _icClosePopup(); });
   });
 
   // ── PUBLIC INTERFACE ──

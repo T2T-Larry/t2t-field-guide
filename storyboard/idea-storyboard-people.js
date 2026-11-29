@@ -2214,7 +2214,7 @@
       ovEl.style.cssText='display:none;position:fixed;inset:0;z-index:10000;background:rgba(20,20,18,0.55);align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
       ovEl.innerHTML='<div id="cs-roster-card" style="text-align:left;background:#F5F1E8;border-radius:14px;padding:16px;box-shadow:0 10px 24px rgba(0,0,0,0.3);max-height:88vh;overflow-y:auto;width:min(420px,100%);position:relative;box-sizing:border-box"></div>';
       document.body.appendChild(ovEl);
-      ovEl.addEventListener('click', function(e){ if(e.target===ovEl) _csCloseProjectRoster(); });
+      FGPopup.over(ovEl, function(){ _csCloseProjectRoster(); });
     }
     var ov=document.getElementById('cs-roster-overlay');
     var cardEl=document.getElementById('cs-roster-card');
@@ -2322,7 +2322,7 @@
       // pages too, reached only through the T2TStoryboard bridge.
       ovEl.innerHTML='<div id="cs-callsheet-card" style="text-align:center;background:#F5F1E8;border-radius:14px;padding:16px;box-shadow:0 10px 24px rgba(0,0,0,0.3);max-height:88vh;overflow-y:auto;width:min(1100px,100%);position:relative;box-sizing:border-box"></div>';
       document.body.appendChild(ovEl);
-      ovEl.addEventListener('click', function(e){ if(e.target!==ovEl) return; var x=document.getElementById('cs-close'); if(x) x.click(); else closeCallSheet(); });   // the same as the X (Nov 29 2026)
+      FGPopup.over(ovEl, function(){ var x=document.getElementById('cs-close'); if(x) x.click(); else closeCallSheet(); });   // the same as the X (Nov 29 2026)
     }
     var ov=document.getElementById('cs-callsheet-overlay');
     var cardEl=document.getElementById('cs-callsheet-card');

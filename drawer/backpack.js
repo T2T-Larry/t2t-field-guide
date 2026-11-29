@@ -1384,7 +1384,7 @@
 
   function wireMGOverlay(){
     var mgOv=document.getElementById('mg-overlay');
-    if(mgOv) mgOv.addEventListener('click',function(e){if(e.target===mgOv) closeMG();});
+    if(mgOv) FGPopup.over(mgOv, function(){ closeMG(); });
     wire('b-mg-ret',function(){
       var behind=_utilScreens.indexOf(cur)!==-1;
       closeMG();

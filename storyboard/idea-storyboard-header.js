@@ -1262,15 +1262,8 @@
     // Nov 12 2026 (Larry): clicking outside the floating Inside popup closes it, the same as its X (upper right, like every card back). Clicks inside the
     // popup, or on the card back opened beside it, do not close it; neither does letting go after moving it.
     if(floating){
-      if(window.__sbLensOutside) document.removeEventListener('mousedown', window.__sbLensOutside, true);
-      window.__sbLensOutside=function(e){
-        if(!ov.classList.contains('active') || !ov.querySelector('.sc-peek-card')){ document.removeEventListener('mousedown', window.__sbLensOutside, true); return; }
-        var t=e.target;
-        if(t && t.closest && (t.closest('#sb-lens-overlay .sc-peek-card') || t.closest('#sb-detail-overlay .sc-overlay-card') || t.closest('.bb-cdrop-menu,.fg-str-find'))) return;
-        _closeLens();
-        document.removeEventListener('mousedown', window.__sbLensOutside, true);
-      };
-      setTimeout(function(){ document.addEventListener('mousedown', window.__sbLensOutside, true); }, 0);
+      FGPopup.beside(ov.querySelector('.sc-peek-card'), _closeLens,
+        {leave:function(t){ return !!(t && t.closest && t.closest('#sb-detail-overlay .sc-overlay-card, .bb-cdrop-menu, .fg-str-find')); }});
     }
     // Nov 12 2026 (Larry: "That needs to drag"): the Inside popup itself moves by its title bar (shared mover, controls/window-drag.js).
     (function(){

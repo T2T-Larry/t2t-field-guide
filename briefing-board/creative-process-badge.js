@@ -129,6 +129,7 @@
       pop.appendChild(none);
     }
     document.body.appendChild(pop);
+    FGPopup.beside(pop, closePop);
     var r=anchor.getBoundingClientRect(), pr=pop.getBoundingClientRect();
     pop.style.left=Math.min(Math.max(8, r.left), window.innerWidth-pr.width-8)+'px';
     pop.style.top=(r.bottom+pr.height+8>window.innerHeight ? Math.max(8, r.top-pr.height-6) : r.bottom+4)+'px';
@@ -139,7 +140,7 @@
   document.addEventListener('click', function(e){
     if(e.target && e.target.closest && e.target.closest('.fg-cc-pop')) return;   // clicks inside the list are handled by the list
     var b=e.target && e.target.closest ? e.target.closest('[data-cc-badge]') : null;
-    if(!b){ closePop(); return; }
+    if(!b) return;
     e.stopPropagation(); e.preventDefault();
     var c=cardOf(b.getAttribute('data-cc-badge')); if(c) openPop(b, c);
   }, true);

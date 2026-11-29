@@ -196,7 +196,7 @@
     document.body.appendChild(m);
     var r=el.getBoundingClientRect();
     m.style.left=Math.max(8, Math.min(r.left, window.innerWidth-8-m.offsetWidth))+'px'; m.style.top=(r.bottom+4)+'px';
-    setTimeout(function(){ document.addEventListener('click', function c(){ closeKindMenu(); document.removeEventListener('click', c); }); }, 0);
+    FGPopup.beside(m, closeKindMenu);
   }
   // ---------- suggesting a header (Nov 4 2026) ----------
   // Larry: "Header suggestion is the TOPIC selector highlighted as a question. Enter to accept. Search on your own or (+) to add a new header."

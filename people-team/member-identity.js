@@ -166,7 +166,7 @@
       +'<button type="button" id="mi-save" style="width:100%;padding:10px;border:none;border-radius:8px;background:#3B2510;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Save</button>'
       +'</div>';
     document.body.appendChild(_ov);
-    _ov.addEventListener('click', function(e){ if(e.target === _ov) close(); });
+    FGPopup.over(_ov, function(){ close(); });
     _ov.querySelector('#mi-close').addEventListener('click', close);
     _ov.querySelector('#mi-logo-pick').addEventListener('click', function(){ _ov.querySelector('#mi-logo-file').click(); });
     _ov.querySelector('#mi-logo-file').addEventListener('change', async function(e){

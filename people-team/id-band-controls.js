@@ -647,7 +647,7 @@
     wireTopic();
     wireKind();
     wireReturn();
-    document.addEventListener('click', function(){ closeMenus(null); });
+    FGPopup.lists([ids.topicMenu, ids.kindMenu], function(){ closeMenus(null); });
     window.addEventListener('resize', function(){ if(screenActive()) position(); });
     if(document.fonts && document.fonts.ready){
       document.fonts.ready.then(function(){ if(screenActive()) position(); });

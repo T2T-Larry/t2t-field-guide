@@ -399,7 +399,7 @@
     menu.style.left=r.left+'px'; menu.style.top=(r.bottom+4)+'px'; menu.style.minWidth=Math.max(minW||120, r.width)+'px';
     var mr=menu.getBoundingClientRect();
     if(mr.right>window.innerWidth-8) menu.style.left=Math.max(8, window.innerWidth-8-mr.width)+'px';
-    setTimeout(function(){ document.addEventListener('click', function c(){ closeMenus(); document.removeEventListener('click', c); }); }, 0);
+    FGPopup.beside(menu, closeMenus, {leave:function(t){ return trigger.contains(t); }});
     menu.__trigger=trigger;
     return menu;
   }

@@ -1016,8 +1016,7 @@
       // Click the backdrop (not the card itself) to close — same result as
       // the explicit ✕. Added July 14, 2026.
       // Nov 29 2026 (Larry: "Click outside a popup should be the same as clicking the X"): where the X steps back a screen, so does the backdrop.
-      detailOv.addEventListener('click', function(e){
-        if(e.target!==detailOv) return;
+      FGPopup.over(detailOv, function(){
         var ask=detailOv.querySelector('#sb-trash-overlay');   // "Moose poop?" is the latest popup: only it closes
         if(ask && ask.style.display!=='none'){ ask.style.display='none'; return; }
         var back=detailOv.querySelector('#sb-appearance-close, #sb-preferences-close, #isx-appearance-close, #tm-close, #sb-deleg-close, #sb-proj-rename-close, #sb-keypeek-back, #sb-addheader-close, #sb-raise-cancel');
@@ -1028,13 +1027,7 @@
       var clusterOv=document.createElement('div');
       clusterOv.id='sb-cluster-overlay'; clusterOv.className='sb-overlay';
       fg.appendChild(clusterOv);
-      // A click outside is the X (Nov 29 2026). The press must start outside too, so a card dragged past the edge does not close the view.
-      var pressedOutside=false;
-      clusterOv.addEventListener('mousedown', function(e){ pressedOutside=(e.target===clusterOv); });
-      clusterOv.addEventListener('click', function(e){
-        if(e.target!==clusterOv || !pressedOutside) return;
-        var x=document.getElementById('cl-close'); if(x) x.click();
-      });
+      FGPopup.over(clusterOv, '#cl-close');   // a click outside is the X
     }
     T().registerPageNum('s-sea-of-ideas-cluster', '1010'); // Larry, July 29 2026: renumbered from 9710 -- Idea Storyboard now reads as 1010 in the Dream Phase sequence, not the 9700s Storyboard-family block.
     T().registerCtx('s-sea-of-ideas-cluster', 'Storyboard');

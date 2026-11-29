@@ -744,11 +744,16 @@
     var f=function(){ var x=document.getElementById('bb-chain-strip'); if(x) x.remove(); _bbStripFor=null; _bbStripPinned=false; };
     if(now) f(); else _bbStripTimer=setTimeout(function(){ if(!_bbStripPinned) f(); }, 260);
   }
+  // A strip opened by a click stays until a click outside it (controls/popup-close.js); a press on its own initial leaves it up.
+  function _bbPinnedStrip(box){
+    FGPopup.beside(box, function(){ _bbHideChainStrip(true); },
+      {leave:function(t){ var d=t && t.closest && t.closest('.bb-dot[data-bb-who]'); return !!(d && d.getAttribute('data-bb-who')===_bbStripFor); }});
+  }
   async function _bbShowChainStrip(dot, pin){
     var id=dot.getAttribute('data-bb-who');
     clearTimeout(_bbStripTimer);
     if(pin) _bbStripPinned=true;
-    if(_bbStripFor===id && document.getElementById('bb-chain-strip')) return;
+    if(_bbStripFor===id && document.getElementById('bb-chain-strip')){ if(pin) _bbPinnedStrip(document.getElementById('bb-chain-strip')); return; }
     _bbStripFor=id;
     var c=(_bbCardsList()||[]).filter(function(x){ return x.id===id; })[0]; if(!c) return;
     var S=window.T2TStoryboard; if(!S || !S.memberInfo) return;
@@ -775,6 +780,7 @@
     h+='</div>';
     box.innerHTML=h;
     document.body.appendChild(box);
+    if(_bbStripPinned) _bbPinnedStrip(box);
     var r=dot.getBoundingClientRect(), br=box.getBoundingClientRect();
     box.style.left=Math.max(8,Math.min(r.left, window.innerWidth-br.width-8))+'px';
     box.style.top=((r.bottom+br.height+10<window.innerHeight)?(r.bottom+4):(r.top-br.height-4))+'px';
@@ -792,8 +798,7 @@
   }
   document.addEventListener('click', function(e){
     var dot=e.target && e.target.closest ? e.target.closest('.bb-dot[data-bb-who]') : null;
-    if(dot){ e.stopPropagation(); e.preventDefault(); _bbShowChainStrip(dot, true); return; }
-    if(_bbStripPinned && !(e.target.closest && e.target.closest('#bb-chain-strip'))) _bbHideChainStrip(true);
+    if(dot){ e.stopPropagation(); e.preventDefault(); _bbShowChainStrip(dot, true); }
   }, true);
   document.addEventListener('dblclick', function(e){
     if(e.target && e.target.closest && e.target.closest('.bb-dot[data-bb-who]')){ e.stopPropagation(); e.preventDefault(); }
@@ -817,16 +822,15 @@
       if(!me || !(String(primary||'')===me || line.indexOf(me)>=0)){ _bbShowToast('Only the PRIMARY, or a Key Stakeholder above, can change who has this card. That is the chain of command.'); return; }
       var old=document.getElementById('bb-dot-pick-menu'); if(old) old.remove();
       var menu=document.createElement('div'); menu.id='bb-dot-pick-menu'; menu.hidden=true; document.body.appendChild(menu);
-      function gone(ev){ if(menu.contains(ev.target)) return; menu.remove(); document.removeEventListener('click', gone, true); }
-      setTimeout(function(){ document.addEventListener('click', gone, true); }, 0);
+      FGPopup.beside(menu, function(){ menu.remove(); });
       _castPickOpenMenu(menu, anchor, {
         level: c.projectHeaderId||null, selectedUid: primary,
-        onClose: function(){ menu.remove(); document.removeEventListener('click', gone, true); },
+        onClose: function(){ menu.remove(); },
         onPick: async function(person){
           var res=await S.assignPrimaryDirect(c, 'briefing_card', person.user_id, {fromAbove:!!person.fromAbove});
           if(!res || !res.ok){ _bbShowToast((res&&res.msg)||'Could not assign PRIMARY.'); return; }
           if((c.hangupLevel||0)>0){ c.hangupLevel=0; _bbSaveHangupLevel(c.id, 0); }
-          menu.remove(); document.removeEventListener('click', gone, true);
+          menu.remove();
           _bbSaveLocal(_bbCardsList()); renderBoard();
         }
       });

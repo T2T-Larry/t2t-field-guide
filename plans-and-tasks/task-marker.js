@@ -103,12 +103,11 @@
   // are still on the board you started from. Nothing navigates.)
   var COL_FLAG={ 'new':['NEW','#6b7a8d'], 'do-h':['H','#c0392b'], 'do-m':['M','#d4880f'], 'do-l':['L','#2e8b57'],
                  'doing':['DOING','#2a6fb0'], 'hangups':['HANG-UP','#8e44ad'], 'done':['DONE','#555'] };
-  var _pop=null, _popFor=null, _offDown=null, _offKey=null;
+  var _pop=null, _popFor=null, _offKey=null;
 
   function _closePopover(){
     if(_pop && _pop.parentNode) _pop.parentNode.removeChild(_pop);
     _pop=null; _popFor=null;
-    if(_offDown){ document.removeEventListener('mousedown', _offDown, true); _offDown=null; }
     if(_offKey){ document.removeEventListener('keydown', _offKey, true); _offKey=null; }
   }
 
@@ -145,15 +144,9 @@
     if(top+bh>window.innerHeight-12) top=Math.max(12, r.top-bh-6);
     box.style.left=left+'px'; box.style.top=top+'px';
     _pop=box; _popFor=headerId;
-    // Click anywhere outside (or Esc) closes it. Capture phase + a swallowed click so the
-    // outside click only closes the list and does not also open or drag something beneath.
-    _offDown=function(e){
-      if(_pop && _pop.contains(e.target)) return;
-      if(anchor.contains(e.target)) return; // the marker's own click toggles it
-      _closePopover();
-    };
+    // A click outside closes it (controls/popup-close.js), and so does Esc. The marker's own click toggles it.
+    FGPopup.beside(box, _closePopover, {leave:function(t){ return anchor.contains(t); }});
     _offKey=function(e){ if(e.key==='Escape'){ e.stopPropagation(); _closePopover(); } };
-    document.addEventListener('mousedown', _offDown, true);
     document.addEventListener('keydown', _offKey, true);
   }
 

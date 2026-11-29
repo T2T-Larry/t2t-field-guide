@@ -174,8 +174,7 @@
   function pointOf(e){ return e.touches ? e.touches[0] : e; }
   function guardedBackdropClose(overlay, closeFn){
     var openedAt = 0;
-    overlay.addEventListener('click', function(e){
-      if (e.target !== overlay) return;
+    FGPopup.over(overlay, function(){
       if (Date.now() - openedAt < 400) return;
       closeFn();
     });

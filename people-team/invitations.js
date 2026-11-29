@@ -133,8 +133,8 @@
       ov=document.createElement('div'); ov.id='t2t-invite-overlay';
       ov.innerHTML='<div id="t2t-invite-card" role="dialog" aria-modal="true" aria-label="Invitations"></div>';
       document.body.appendChild(ov);
-      ov.addEventListener('click', function(e){   // a click outside is Decide later (Nov 29 2026)
-        var later=e.target===ov && ov.querySelector('[data-act="later"]'); if(later) later.click();
+      FGPopup.over(ov, function(){   // a click outside is Decide later (Nov 29 2026)
+        var later=ov.querySelector('[data-act="later"]'); if(later) later.click();
       });
     }
     var card=document.getElementById('t2t-invite-card');

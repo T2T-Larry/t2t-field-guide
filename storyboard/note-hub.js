@@ -136,7 +136,7 @@
     });
     card.querySelector('.fg-nh-add').addEventListener('click', function(e){ e.stopPropagation(); close(); if(opts.onAdd) opts.onAdd(); });
     card.querySelector('.fg-nh-close').addEventListener('click', function(e){ e.stopPropagation(); close(); });
-    ov.addEventListener('click', function(e){ if(e.target===ov) close(); });
+    FGPopup.over(ov, function(){ close(); });
   }
 
   window.FGNoteHub={open:open, close:close};

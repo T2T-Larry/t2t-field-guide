@@ -440,7 +440,7 @@
       swatchRow.appendChild(sw);
     });
 
-    overlay.addEventListener('click', function(e){ if (e.target === overlay) closeColorPicker(); });
+    FGPopup.over(overlay, function(){ closeColorPicker(); });
     card.querySelector('#tv-color-close').addEventListener('click', closeColorPicker);
 
     return overlay;

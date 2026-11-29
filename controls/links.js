@@ -377,7 +377,7 @@
     function close(){ ov.remove(); document.removeEventListener('keydown', onKey, true); }
     function onKey(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } }
     document.addEventListener('keydown', onKey, true);
-    ov.addEventListener('mousedown', function(e){ if(e.target===ov) close(); });
+    FGPopup.over(ov, function(){ close(); });
     box.querySelector('.fg-str-cancel').addEventListener('click', close);
     var rm=box.querySelector('.fg-str-remove');
     if(rm) rm.addEventListener('click', function(){ close(); opts.onRemove(); });

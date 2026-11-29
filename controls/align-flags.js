@@ -201,7 +201,7 @@
     });
     ov.querySelector('#af-reset').addEventListener('click', function(){ persist(null); });
     ov.querySelector('#af-cancel').addEventListener('click', function(){ ov.remove(); });
-    ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+    FGPopup.over(ov, function(){ ov.remove(); });
   }
 
   // Kept for any older caller: the flags a card's words name, as looks.
