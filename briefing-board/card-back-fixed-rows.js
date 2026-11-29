@@ -16,7 +16,7 @@
      A row with nothing to draw on the card front (Order, Review, Organization...) has no second step: click 1 shows it, click 2 hides it.
      "Front" is stored the way the old eyeball stored it (front_hidden: a feature's word in the list = back only), so every existing card keeps looking the same.
      "Nevermind": Escape while a row is open puts back what the row held when it was opened (an empty field goes back to unchecked).
-   The checklist sits LEFT and whatever is open sits to its RIGHT, like Situation on the Hang Up card.
+   The checklist sits LEFT and whatever is open sits to its RIGHT, like Situation on the Hang Up card. Seven or more options read down two columns.
    PRIORITY (Nov 27 2026, Larry: "Priority should work like all features on any card"): an OPTIONS row like the rest, on every card. The box is checked
    when the card has a priority; the card's own H M L buttons (same wiring) wait in the row and ride in the Priority popup:
    cfg.priority = {node (the .bb-priorities element), getValue()}.
@@ -75,6 +75,13 @@
       +'.fg-back-right>.fg-back-selected{margin-top:2px}'
       +'.fg-back-right>.fg-back-task{margin-bottom:4px!important}'
       +'@media (max-width:420px){.fg-back-split{grid-template-columns:1fr}.fg-back-split>.fg-back-fixed{border-right:0;padding-right:0}}'
+      // SEVEN OR MORE OPTIONS (Nov 29 2026, "Fit task card options"): the list reads down two columns, so the card's bottom row stays on the card.
+      +'@media (min-width:521px){'
+      +'.fg-back-split:has(>.fg-two-col){grid-template-columns:minmax(220px,42%) minmax(0,1fr)}'
+      +'.fg-back-split>.fg-back-fixed.fg-two-col{display:block;column-count:2;column-gap:10px;padding-right:8px}'
+      +'.fg-two-col>.fg-fixed-eyebrow{column-span:all}'
+      +'.fg-two-col>.fg-fixed-row{break-inside:avoid;gap:3px;min-height:19px!important}'
+      +'.fg-back-split>.fg-two-col .fg-fixed-row label{gap:5px;letter-spacing:.3px;white-space:nowrap}}'
       +'.fg-fixed-row.fg-pri-row .bb-priorities{display:none}'
       // In the Priority popup the H M L buttons look like buttons (a chosen one wears its priority color, set on the button itself).
       +'.fg-opt-popup .fg-opt-pop-body>.bb-priorities{display:flex;justify-content:center;gap:12px;margin:4px 0 8px}'
@@ -475,6 +482,11 @@
     });
     Object.keys(instances).forEach(function(k){ if(window.FGCardOptions) FGCardOptions.applyTo(instances[k]); });   // Nov 24 2026: only the options the card's list has checked
     paintPri();
+    Object.keys(instances).forEach(function(k){
+      var inst=instances[k]; if(!inst.main) return;
+      var seen=Array.prototype.filter.call(inst.block.children, function(c){ return c.classList.contains('fg-fixed-row') && !c.classList.contains('fg-opt-off') && c.style.display!=='none'; });
+      inst.block.classList.toggle('fg-two-col', seen.length>6);
+    });
   }
 
   // The back is reused card to card, so every card that opens repaints its LINK arrows.
