@@ -15,7 +15,7 @@
   var LIST=[
   ['engine/supabase-library.js','20260913b'],
   ['engine/shared-t2t-access.js','20261010a'],
-  ['controls/popup-close.js','20261129s'],   // the ONE code every popup closes by
+  ['controls/popup-close.js','20261129t'],   // the ONE code every popup closes by
   ['controls/add-control.js','20261003a'],
   ['controls/signal-flag-core.js','20261120a'],
   ['controls/align-flags.js','20261129s'],
@@ -112,7 +112,7 @@
   ['storyboard/idea-storyboard-header.js','20261129s'],
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
-  ['maps-and-library/document-decomposition.js','20261129s'],
+  ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
   ['briefing-board/card-back-fixed-rows.js','20261129s'],
@@ -135,7 +135,7 @@
   ['engine/desktop-style.js','20261127x'],
   ['drawer/drawer-surprise-tray.js','20261113a'],
   ['maps-and-library/library-readonly.js','20261129s'],
-  ['maps-and-library/library-catalog.js','20261129s'],
+  ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261129q'],
   ['engine/t2t-hub-screen.js','20261129s'],
   ['engine/desktop-screen.js','20261113a'],

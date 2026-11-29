@@ -4,10 +4,12 @@
    - A click outside a popup is the same as its X.
    - Only the LATEST popup closes: one click, one popup.
    - A drag across a popup's edge, either way (selecting words, moving something), closes nothing.
+   - A form holding typed work stays open: only its own buttons close it (Nov 29 2026, Larry's "yes").
 
    EVERY POPUP USES ONE OF THESE (never its own page-wide click listener):
-   - FGPopup.over(dim, x)              a popup on a dimmed background. dim = the background; x = its X (a selector, which is clicked) or its close
+   - FGPopup.over(dim, x, keep)        a popup on a dimmed background. dim = the background; x = its X (a selector, which is clicked) or its close
                                        function. Say it once, when the popup is made.
+                                         keep()  only for a form with its own Save: true = it holds typed work, so a click outside does nothing.
    - FGPopup.beside(el, close, opts)   a popup, menu or picker with no background. Say it each time it opens. close() returns false when it only
                                        stepped back and the popup is still open.
                                          opts.leave(target)  true = this press does its own job (such as the button that opened it) and the popup stays
@@ -67,9 +69,9 @@
     beneath.push({ el:el, close:close, leave:opts && opts.leave, n:++count });
   }
 
-  function over(dim, x){
+  function over(dim, x, keep){
     if(!dim) return;
-    dim.__fgX=x;
+    dim.__fgX=x; dim.__fgKeep=keep;
     if(dim.__fgOver) return;
     dim.__fgOver=true;
     dim.addEventListener('click', function(e){
@@ -79,6 +81,7 @@
         if(e.detail>1 && before && !before.dim) return;     // the second half of the double-click that opened it
       }
       if(listOpen()) return;                                // an open dropdown list is the latest: only it closes
+      if(dim.__fgKeep && dim.__fgKeep()) return;            // typed work is not thrown away
       var y=dim.__fgX;
       if(typeof y==='function'){ y(); return; }
       var b=document.querySelector(y); if(b) b.click();

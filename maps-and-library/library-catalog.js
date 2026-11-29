@@ -345,8 +345,9 @@
     var busy = false;
 
     var ov = el('div'); ov.id = FORM_ID;
-    // A click outside is Cancel (Nov 29 2026). With the topic list open, that click closes only the list.
-    FGPopup.over(ov, function(){ if (!busy) closeForm(); });
+    // A click outside is Cancel until something is typed, picked or attached (Nov 29 2026). With the topic list open, that click closes only the list.
+    var asOpened = null, filled = function(){ return false; };
+    FGPopup.over(ov, function(){ if (!busy) closeForm(); }, function(){ return filled(); });
     var form = el('form');
     form.appendChild(el('h2', null, it ? 'Edit catalog card' : 'New catalog card'));
     function field(label, value){
@@ -381,6 +382,9 @@
     var save = el('button', null, 'Save'); save.type = 'submit';
     actions.appendChild(cancel); actions.appendChild(save);
     form.appendChild(actions);
+    function entries(){ return JSON.stringify([clean(title.value), clean(author.value), clean(where.value), topicId, file.files.length]); }
+    asOpened = entries();
+    filled = function(){ return entries() !== asOpened; };
 
     form.addEventListener('submit', async function(e){
       e.preventDefault();

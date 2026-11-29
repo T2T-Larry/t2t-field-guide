@@ -170,13 +170,16 @@
     layer=document.createElement('div');
     layer.id='dd-overlay';
     document.body.appendChild(layer);
-    // A click outside is Cancel (Nov 29 2026), except while it is saving.
-    FGPopup.over(layer, function(){
-      var save=document.getElementById('dd-save');
-      if(save && save.disabled) return;
-      var cancel=document.getElementById('dd-cancel') || document.getElementById('dd-cancel2'); if(cancel) cancel.click();
-    });
+    // A click outside is Cancel only while the paste box is empty (Nov 29 2026).
+    FGPopup.over(layer, '#dd-cancel', _ddHoldsText);
     return layer;
+  }
+
+  // Typed or pasted work: words in the paste box, or the review screen made from them.
+  function _ddHoldsText(){
+    if(document.getElementById('dd-save')) return true;
+    var box=document.getElementById('dd-input');
+    return !!(box && box.value.trim());
   }
 
   // ── Screen 1: paste ──
