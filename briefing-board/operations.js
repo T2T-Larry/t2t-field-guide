@@ -1011,7 +1011,7 @@
         var _bbColorOff=!!(window.FGFeatureBreakers && FGFeatureBreakers.isOffRow({id:c.id, features:_bbWordsById[c.id]}, 'color'));   // off = the parent's color
         var _bbPaint=_bbColorOff ? '' : c.color;
         // A feature switched off is seen nowhere (controls/feature-view.js). Initials follow their own front switch (People > VIEW sets it).
-        var _bbOffW=function(k){ return !!(window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:c.id, features:_bbWordsById[c.id]}, 'off-'+k)); };
+        var _bbOffW=function(k){ if(window.FGCardOptions && FGCardOptions.isFunction(k)) return false; return !!(window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:c.id, features:_bbWordsById[c.id]}, 'off-'+k)); };
         if(!_bbPaint){ try{ var _bbRows=window._sboardAllRowsById; if(_bbRows && _bbRows[c.id] && window.T2TColorLook) _bbPaint=T2TColorLook.effective(_bbRows[c.id]); }catch(e){} }
         if(_bbPaint) el.style.background=_bbPaint;
         // Corner badge, Session 234 (Aug 21) -- 👥's Cast is the one and

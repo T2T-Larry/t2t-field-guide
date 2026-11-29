@@ -3,7 +3,8 @@
    the Gear is the FEATURES list, and every feature works the same way).
 
    WHAT YOU SEE
-   - Gear > FEATURES: the box turns a feature on or off; the title opens its popup. An OPTIONS row on the card opens the very same popup.
+   - Gear > FEATURES: the box turns a feature on or off; the title opens its popup. An OPTIONS row on the card opens the very same popup. The names are
+     the SUBJECTS under the board's FEATURES LIST (controls/card-options-list.js); one not built yet has a popup that says "Not built yet."
    - Every popup holds the feature's choices, never faded, and ends in a divider line with VIEW: FRONT · BACK · GEAR under it (controls/feature-view.js).
      Nothing lit = off; any choice lights GEAR. What the DATES popup holds: controls/dates-popup.js.
    - A feature that is off appears nowhere on the card. Its title on the FEATURES list still opens its popup (Nov 27 2026, Larry: "Click the title to
@@ -14,7 +15,6 @@
    Gear's own popup (controls/gear-hub.js). This file only finds each feature's existing controls on the open card back and hands them over.
    Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId)  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back)  .parts */
 (function(){
-  var LABEL={ dates:'Dates', links:'Link' };
   var GEAR_BODY={ color:'color-selector', text:'text' };                     // popups the Gear's own code fills
   var NODE={ lock:'#bb-d-lock, #sb-lock', calendar:'#bb-d-calendar, #idc-calendar', people:'#bb-d-people, #sb-people-btn',
     image:'#bb-d-pic-row, #sb-add-image-wrap', plan:'#sb-plan-step' };
@@ -27,7 +27,7 @@
   function FR(){ return window.FGCardBackFixedRows || null; }
   function popIdOf(key){ return (key==='start' || key==='due') ? 'dates' : key; }
   function optionOf(key){ var c=CO(); return c ? c.OPTIONS.filter(function(o){ return o.key===key; })[0] : null; }
-  function labelOf(popId){ var o=optionOf(popId); return LABEL[popId] || (o ? o.label : popId); }
+  function labelOf(popId){ var o=optionOf(popId); return o ? o.label : popId; }   // the name on the board's FEATURES LIST
 
   // The card back that is on screen.
   function currentBack(){
@@ -168,7 +168,8 @@
     var spec=has ? specFor(popId, back, m) : null;
     if(!spec){   // nothing for it on this kind of card: one line saying so, over the switches
       var why=document.createElement('div'); why.className='fg-opt-none';
-      why.textContent=NOT_HERE[popId] || 'Not used on this kind of card.';
+      var named=optionOf(popId);
+      why.textContent=(named && named.pending) ? 'Not built yet.' : (NOT_HERE[popId] || 'Not used on this kind of card.');
       spec={ key:m.key, row:{ id:popId, label:label, nodes:[why], boxes:[], eyeKeys:[], bodies:[] } };
     }
     FR().openSpec(spec.key, spec.row, level);
@@ -206,7 +207,7 @@
       var dates=rowOn(back,'dates'); if(!dates || !window.FGDatesPopup) return null;
       return { key:dates.key, row:FGDatesPopup.row(dates.inst, dates.row, findOn(back, NODE.calendar), cardIdOf(back)) };
     }
-    if(ROW_POPS.indexOf(popId)>=0){ var r=rowOn(back,popId); return r ? { key:r.key, row:r.row } : null; }
+    if(ROW_POPS.indexOf(popId)>=0){ var r=rowOn(back,popId); return r ? { key:r.key, row:Object.assign({}, r.row, { label:label }) } : null; }
     if(popId==='links'){
       var video=rowOn(back,'links'), link=m.inst.link, api=link && link.__api;
       if(!api) return video ? { key:video.key, row:video.row } : null;

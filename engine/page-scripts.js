@@ -21,22 +21,22 @@
   ['controls/flag-counts.js','20261028a'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261120a'],
-  ['controls/links.js','20261128b'],
-  ['controls/library-ribbons.js','20261127g'],
+  ['controls/links.js','20261129j'],
+  ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261127zk'],
-  ['controls/card-options-list.js','20261128j'],
+  ['controls/card-options-list.js','20261129j'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261128i'],
   ['controls/order-control.js','20261129h'],
   ['controls/picture-row.js','20261126i'],
-  ['controls/library-selector.js','20261126k'],
-  ['controls/linked-words.js','20261127g'],
+  ['controls/library-selector.js','20261129j'],
+  ['controls/linked-words.js','20261129j'],
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261129i'],
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/dates-popup.js','20261128i'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261129i'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261129d'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-view.js','20261129j'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261129j'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/popup-parts.js','20261128d'],
   ['controls/lock-rules.js','20261129f'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261127zm'],
@@ -78,7 +78,7 @@
   ['briefing-board/master-navigation.js','20261120n'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261024z'],
-  ['briefing-board/operations.js','20261129d'],
+  ['briefing-board/operations.js','20261129j'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261127b'],
   ['briefing-board/public-api.js','20261102a'],
@@ -97,7 +97,7 @@
   ['storyboard/idea-storyboard-screen-markup.js','20261121a'],
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
   ['storyboard/idea-storyboard-board-columns.js','20261129g'],
-  ['storyboard/idea-storyboard-shared.js','20261129g'],
+  ['storyboard/idea-storyboard-shared.js','20261129j'],
   ['storyboard/idea-storyboard-signal-flags.js','20261120b'],
   ['storyboard/idea-storyboard-people.js','20261129d'],
   ['storyboard/idea-storyboard-cluster.js','20261129d'],

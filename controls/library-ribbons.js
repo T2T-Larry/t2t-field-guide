@@ -42,7 +42,8 @@
   // The ribbon shows on a card FRONT when the Gear row is checked and the row is on its second step (no 'library' word in front_hidden).
   function onFront(id){
     var s=state(id);
-    return !!(s.shelf && SHELVES[s.shelf] && hasFeature(id,'library') && s.on && (','+s.hidden+',').indexOf(',library,')<0);
+    var inPlay=!window.FGCardOptions || FGCardOptions.isOn(id,'library');   // a Function: always, unless the board lists it as a feature
+    return !!(s.shelf && SHELVES[s.shelf] && inPlay && s.on && (','+s.hidden+',').indexOf(',library,')<0);
   }
 
   function paint(root){

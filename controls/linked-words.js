@@ -121,6 +121,7 @@
   // The cards whose LINK feature is switched off (the 'off-links' word in ideas.features, controls/card-options-list.js).
   function linkOff(features){ return (','+String(features||'')+',').indexOf(',off-links,')>=0; }
   async function loadNoLink(){
+    if(window.FGCardOptions && FGCardOptions.isFunction('links')) return (noLink={});   // Link is a Function: no card has it off
     if(noLink) return noLink;
     if(noLinkLoading) return noLinkLoading;
     noLinkLoading=(async function(){
@@ -255,6 +256,7 @@
   // Link switched on or off: the event carries each changed card's new word list.
   document.addEventListener('fg-features-changed', function(e){
     var words=e.detail && e.detail.words; if(!words || !noLink) return;
+    if(window.FGCardOptions && FGCardOptions.isFunction('links')) return;
     var changed=false;
     Object.keys(words).forEach(function(id){
       var no=linkOff(words[id]); if(!!noLink[id]===no) return;

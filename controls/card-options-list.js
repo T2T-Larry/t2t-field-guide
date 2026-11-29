@@ -3,8 +3,12 @@
 
    WHAT YOU SEE
    NAMES (Nov 26 2026, Larry): FEATURES is this checklist; a checked feature shows up as an OPTION on the card.
-   - Gear > FEATURES opens a checklist of every option a card back can offer, A to Z. Nothing to do with the front of the card:
-     an option is on the list only because it can appear on the BACK of a card as a choice.
+   - THE BOARD IS THE LIST (Nov 29 2026, Larry: "The currently 17 items in the FEATURES LIST plus the ALL should automatically become the FEATURES
+     checklist in SETTINGS", "List = SUBJECTS only"). Settings > Features = ALL, then the SUBJECT of each card directly under the FEATURES LIST header on
+     the MASTER board, in board order. Add, rename, move or trash a card there and the checklist follows the next time Settings opens. The database hands
+     the names to every member (feature_list(), database-changes/2026-11-29 feature list.sql); this device remembers the last answer.
+   - A name the code does not know yet is a FEATURE not built yet: it is on the list, its box saves, and its popup says "Not built yet."
+     Building it = one entry in OPTIONS and one line in BOARD below (keyed by the board card, so renaming the card keeps it working).
    - Checked = the option is listed on this card's back (in its OPTIONS checklist, or in its Gear for Organization, Routine, Budget, Links).
      Unchecked = it is not listed there. Whatever was saved on the card stays, so checking it again brings it back exactly as it was.
    - ALL (Nov 26 2026, Larry: "toggle ALL features on or off"): the box at the top checks or unchecks every feature at once. It shows a dash when only some are checked.
@@ -25,6 +29,9 @@
 
    WHAT IS NOT ON THE LIST (Nov 25 2026, Larry): only FEATURES (things a person can choose to have, with an on-off) are listed. Attachments is a
    FUNCTION (always there, how a card works), so it is not an option and is never hidden; Link arrows is part of the one LINK option.
+   IMAGE, LIBRARY, LINK (Nov 29 2026): they sit under FUNCTIONS on the board, so while they are off the FEATURES LIST they are FUNCTIONS here too
+   (fn: below): always on every card back, no on-off, and old off- words on cards are passed over (and kept). Move one of their board cards into the
+   FEATURES LIST and it is a feature with a box again.
 
    VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
    as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
@@ -34,9 +41,10 @@
    switched off (off-dates), which keeps the checks. Draft (once Duplicate) is a FUNCTION, not on this list: its button is on every card back (Nov 28 2026). Account is no longer a feature: My Info and Sign Out open from your name
    (people-team/name-hub.js).
 
-   ADDING AN OPTION LATER: one line in OPTIONS. If it is a checklist row, add its row id to ROW_KEYS; if it is a plain button row, give the action an optKey.
+   ADDING AN OPTION LATER: one line in OPTIONS, and its board card in BOARD. If it is a checklist row, add its row id to ROW_KEYS; if it is a plain button row, give the action an optKey.
    Public surface: window.FGCardOptions  .OPTIONS  .isOn(id,key)  .isOff(id,key)  .isOffFeature(id,key)  .chosen(id,key)  .isOnWords(features,key,kind)
-   .set(id,key,on)  .setLevel(id,key,n,here)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)  .applyTo(instance)  .panel(item,box)  .actions(getItem) */
+   .set(id,key,on)  .setLevel(id,key,n,here)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)  .applyTo(instance)  .panel(item,box)  .actions(getItem)
+   .isFunction(key)  .loadList() */
 (function(){
   var OPTIONS=[
     { key:'az',       label:'A-Z',  place:'utility' },   // Nov 27 2026 (Larry: "A-Z is a feature, Remove from PREFERENCES")
@@ -45,16 +53,16 @@
     // DATES is one feature on this list; its popups check Start Date, Due Date, Times, Calendar picker and Add to Calendar one by one (Nov 28 2026).
     { key:'dates',    label:'Dates', parts:['start','due'] },
     { key:'due',      label:'Due Date', part:'dates' },
-    { key:'image',    label:'Image'},
-    { key:'library', label:'Library', breaker:true, place:'utility' },   // the Library breaker (controls/feature-breakers.js) is this option's switch
-    { key:'links',    label:'Link'},
+    { key:'image',    label:'Image', fn:true },
+    { key:'library', label:'Library', fn:true, breaker:true, place:'utility' },   // while it is a feature, the Library breaker (controls/feature-breakers.js) is its switch
+    { key:'links',    label:'Link', fn:true },
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
     { key:'order',    label:'Order'},
     { key:'people',   label:'People'},
     { key:'picker',   label:'Calendar picker', place:'utility', part:'dates' },
     { key:'priority', label:'Priority'},
-    { key:'review',   label:'P&G review'},
+    { key:'review',   label:'P&G'},
     { key:'org',      label:'Organization', place:'utility' },
     // PLAN (Nov 27 2026, Larry: "Consolidate features: Plan step time and Step Done into 'Plan' feature"): one switch; its popup holds Time and Step done.
     { key:'plan',     label:'Plan'},
@@ -64,11 +72,58 @@
     { key:'text',     label:'Text',  place:'utility' },
     { key:'times',    label:'Times', place:'utility', part:'dates' },
     // TIPS & TRIVIA (Nov 27 2026, Larry: "add as feature"): unchecked at the top card removes the flower on the TV frame and the other Trivia buttons.
-    { key:'trivia',   label:'Tips & Trivia', place:'utility' }
+    { key:'trivia',   label:'TIPS & TRIVIA', place:'utility' }
   ];
   // FEATURE IDEAS (Nov 25 2026, Larry): BUDGET is not a feature until it has a VISION of its own, so it is hidden from every card back and is not on the list.
   OPTIONS.push({ key:'budget', label:'Budget', idea:true, place:'utility' });
-  OPTIONS.sort(function(a,b){ return a.label.localeCompare(b.label); });
+  // THE BOARD CARDS: [card under FEATURES LIST (or FUNCTIONS) on the MASTER board, its subject when this was written, the key the code knows it by].
+  // This is also the list shown until the board has been read on this device.
+  var BOARD=[
+    ['1ffd8ec8-c641-4db4-add1-9c87d33e03e2','A-Z','az'],
+    ['ee98ad0b-eedf-4f41-ad17-b91cefb01f5e','Color','color'],
+    ['9932b85f-8437-4762-9c2a-3825f886a5bd','Custom Combos',null],
+    ['2415023c-1274-4aae-8bdb-527278ffbc6e','Dates','dates'],
+    ['4f33e4e4-9f90-4cb0-a40b-771acbd94fda','Lock','lock'],
+    ['b2e1104a-99c3-4c2d-840d-7960b2b8dc7f','Notes','notes'],
+    ['67b2303b-3947-4519-a8a5-136736095a8e','Order','order'],
+    ['740b66a2-8291-46ba-b98c-f99043148a00','Organization','org'],
+    ['4b0c9145-de40-4365-8080-1b2026631981','P&G','review'],
+    ['513d4904-badf-49d9-a58b-0c31c9a5b3c7','People','people'],
+    ['b16c4364-9d85-4573-8c61-36dbf9641378','Plan','plan'],
+    ['26a64557-8d26-4c14-b4d8-948512c9119f','Priority','priority'],
+    ['8f118d68-a4e1-4931-9ad2-9b18dbff569c','Routine','routine'],
+    ['7edc8cae-1946-4efe-863b-bc26b93bb47e','Signal Flags','flags'],
+    ['4afb7f7d-5b8d-4644-92a4-7a0fb59f5340','Tags',null],
+    ['74feacf7-9202-42e6-84de-0b60eb42c81f','Text','text'],
+    ['d818dd85-c470-4867-8c97-1697c0b9a8a2','TIPS & TRIVIA','trivia']
+  ];
+  // The Functions' own board cards: should one be moved into the FEATURES LIST, it is known.
+  var BOARD_FUNCTIONS={ 'c419f4de':'image', '17712cf4':'library', '8d6ca401':'links' };
+  // The checklist, in board order (the OPTIONS entries themselves).
+  var LIST=[], listText='';
+  function keyFor(id,name){
+    var i, low=String(name).toLowerCase();
+    for(i=0;i<BOARD.length;i++){ if(BOARD[i][0]===id && BOARD[i][2]) return BOARD[i][2]; }
+    if(BOARD_FUNCTIONS[String(id).slice(0,8)]) return BOARD_FUNCTIONS[String(id).slice(0,8)];
+    // A card made again under the same name is still that feature.
+    for(i=0;i<BOARD.length;i++){ if(BOARD[i][2] && BOARD[i][1].toLowerCase()===low) return BOARD[i][2]; }
+    return 'x-'+String(id).slice(0,8);   // not built yet
+  }
+  // rows = [{id, name}] in board order.
+  function useList(rows){
+    var seen={};
+    LIST=rows.map(function(r){
+      var key=keyFor(r.id, r.name); if(seen[key]) key='x-'+String(r.id).slice(0,8);
+      seen[key]=true;
+      var o=optOf(key);
+      if(!o){ o={ key:key, pending:true, place:'utility' }; OPTIONS.push(o); }
+      o.label=r.name;
+      return o;
+    });
+  }
+  // A FUNCTION is always there: no on-off. It is one only while the board keeps it off the FEATURES LIST.
+  function isFn(o){ return !!(o && o.fn && LIST.indexOf(o)<0); }
+  function isFunction(key){ return isFn(optOf(key)); }
   // CUSTOM COMBOS: kind of card -> the features that start checked on it. 'task' = a Briefing Board card (the set those cards had on Nov 27 2026).
   var COMBOS={
     task:['az','color','due','image','links','lock','notes','people','priority','review','org','plan','flags','routine','start','text','trivia']
@@ -91,7 +146,7 @@
   function inCombo(key,kind){ return !!COMBOS[kind] && COMBOS[kind].indexOf(key)>=0; }
   // The answer from a card's saved words (a card front has them on its row already).
   function isOnWords(features,key,kind){
-    var o=optOf(key); if(!o) return true;
+    var o=optOf(key); if(!o || isFn(o)) return true;
     if(o.parts) return o.parts.some(function(k){ return saidOn(features,k,kind); });   // Dates is on while either date is
     if(o.breaker) return (','+String(features||'')+',').indexOf(','+key+',')>=0;
     return saidOn(features,key,kind);
@@ -111,12 +166,12 @@
   // A part's own check (Start Date, Due Date, Times, Add to Calendar), whether or not the whole feature is on.
   function chosen(id,key){ return saidChosen(words(id), key, kindOf(id)); }
   function isOn(id,key){
-    var o=optOf(key); if(!o) return true;
+    var o=optOf(key); if(!o || isFn(o)) return true;
     if(o.breaker) return !!(FB() && FB().isOn(id,key));
     return isOnWords(words(id), key, kindOf(id));
   }
   // Unchecked on purpose (an off- word is saved), as against never chosen.
-  function isOff(id,key){ return words(id).indexOf(',off-'+key+',')>=0; }
+  function isOff(id,key){ return !isFunction(key) && words(id).indexOf(',off-'+key+',')>=0; }
   // Switched off on purpose, as a whole feature.
   function isOffFeature(id,key){
     var o=optOf(key); if(!o) return false;
@@ -126,6 +181,7 @@
   // Set an option on or off for the card and every card beneath it. Returns the number of cards changed.
   async function set(id,key,on){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
+    if(isFn(o)) return 0;
     if(o.breaker) return fb.flip(id, key, on);
     return fb.writeMany(id, on ? onWords(id,o) : wordsFor(o,false));
   }
@@ -149,6 +205,7 @@
   // Where a checked feature shows: 'option' (on the card) or 'utility' (only opened from the Gear's list).
   function placeOf(id,key){
     var o=optOf(key);
+    if(isFn(o)) return 'option';
     // Dates is on the card when a date that is switched on (or, with none on, either date) is placed there.
     if(o && o.parts){ var live=o.parts.filter(function(k){ return isOn(id,k); }); return (live.length ? live : o.parts).some(function(k){ return placeOf(id,k)==='option'; }) ? 'option' : 'utility'; }
     var w=words(id);
@@ -160,6 +217,7 @@
   // back (the front itself is each card's own switch). here = a choice made on one card: its place is written to that card only.
   async function setLevel(id,key,n,here){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
+    if(isFn(o)) return 0;   // always on the card back: nothing to save
     if(n===0) return fb.writeMany(id, wordsFor(o,false));
     var onBack=n>=2, switching=isOn(id,key) ? [] : onWords(id,o);
     var place=(o.parts || [key]).reduce(function(all,k){ return all.concat([{key:'util-'+k, on:!onBack}, {key:'opt-'+k, on:onBack}]); }, []);
@@ -170,16 +228,32 @@
   // A CHOICE IN A FEATURE'S OWN POPUP SWITCHES IT ON, SEEN IN THE GEAR (A-Z, controls/card-order.js): the place is this card's, "on" holds beneath too.
   async function activate(id,key){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
+    if(isFn(o)) return 0;
     await fb.writeOne(id, [{key:'util-'+key, on:true}, {key:'opt-'+key, on:false}]);
     return fb.writeMany(id, wordsFor(o,true));
   }
   // Nothing left checked: off on this card only, nothing beneath it is touched.
   async function rest(id,key){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
+    if(isFn(o)) return 0;
     return fb.writeOne(id, wordsFor(o,false));
   }
-  // The options on the checklist (a FEATURE IDEA is not on it, and a part of a feature is listed under that feature).
-  function listed(){ return OPTIONS.filter(function(o){ return !o.idea && !o.part; }); }
+  // The options on the checklist: the board's list (a part of a feature is held under that feature, and BUDGET is not on the board's list).
+  function listed(){ return LIST.slice(); }
+  // Read the list from the board. Quiet when it cannot be read (not signed in yet, no connection): the last list stays.
+  async function loadList(){
+    try{
+      var c=sbClient(); if(!c || !c.rpc) return;
+      var r=await c.rpc('feature_list');
+      if(!r || r.error || !r.data || !r.data.length) return;
+      var rows=r.data.slice().sort(function(a,b){ return a.ord-b.ord; }).map(function(x){ return { id:x.id, name:x.name }; });
+      var text=JSON.stringify(rows); if(text===listText) return;
+      listText=text; useList(rows);
+      try{ localStorage.setItem('fg-feature-list', text); }catch(e){}
+      document.dispatchEvent(new CustomEvent('fg-feature-list-changed'));
+      if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+    }catch(e){}
+  }
   // Every listed option on or off together, saved in one pass.
   async function setAll(id,on){
     var fb=FB(); if(!fb) throw new Error('not available here');
@@ -240,6 +314,7 @@
       // The plain rows for features whose control lives elsewhere (Account, Lock, People, Organization, Routine, Library).
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){
         var k=d.getAttribute('data-fg-proxy'); show(d, !!P && here(k) && P.available(k,back));
+        var name=d.querySelector('label>span'), o=optOf(k); if(name && o && name.textContent!==o.label) name.textContent=o.label;
         var cb=d.querySelector('input'); if(cb && P){ var u=P.used(k,back); cb.checked=u; cb.setAttribute('data-st', u?'1':'0'); }
       });
     }
@@ -284,7 +359,7 @@
     injectStyle();
     var list=document.createElement('div'); list.className='fg-co-list'; box.appendChild(list);
     var status=document.createElement('div'); status.className='fg-gh-status'; box.appendChild(status);
-    var rows=[], busy=false;
+    var rows=[], holder=[], busy=false;
     function makeRow(text, cls){
       var row=document.createElement('label'); row.className='fg-co-row'+(cls ? ' '+cls : '');
       var cb=document.createElement('input'); cb.type='checkbox';
@@ -307,20 +382,24 @@
       var want=all.cb.checked;
       save(function(){ return setAll(item.id, want); });
     });
-    listed().forEach(function(o){
+    function fill(){
+      holder.forEach(function(el){ el.remove(); }); holder=[]; rows=[];
+      listed().forEach(function(o){
       // The box turns the feature on or off; the title opens its popup (Nov 26 2026, Larry: "Click the title anywhere to open the popup").
       var row=document.createElement('div'); row.className='fg-co-row';
       var cb=document.createElement('input'); cb.type='checkbox'; cb.setAttribute('aria-label', o.label+' on');
       var title=document.createElement('button'); title.type='button'; title.className='fg-co-lab'; title.textContent=o.label; title.title='Open '+o.label;
       title.addEventListener('click', function(e){ e.stopPropagation(); if(window.FGFeaturePlace) FGFeaturePlace.open(o.key, 2); });
       row.appendChild(cb); row.appendChild(title);
-      var x={row:row, cb:cb}; list.appendChild(x.row);
-      x.cb.addEventListener('change', function(){
-        var want=x.cb.checked;
+      list.appendChild(row); holder.push(row);
+      cb.addEventListener('change', function(){
+        var want=cb.checked;
         save(function(){ return set(item.id, o.key, want); });
       });
-      rows.push({o:o, cb:x.cb});
-    });
+      cb.disabled=busy;
+      rows.push({o:o, cb:cb});
+      });
+    }
     function lock(v){ all.cb.disabled=v; rows.forEach(function(x){ x.cb.disabled=v; }); }
     function paint(){
       var n=0;
@@ -328,7 +407,13 @@
       all.cb.checked=n===rows.length;
       all.cb.indeterminate=n>0 && n<rows.length;
     }
-    paint();
+    fill(); paint();
+    // The board is read again every time the list opens, so a change made there shows here.
+    document.addEventListener('fg-feature-list-changed', function onList(){
+      if(!list.isConnected){ document.removeEventListener('fg-feature-list-changed', onList); return; }
+      fill(); paint();
+    });
+    loadList();
     // A feature switched on or off from its popup shows on this list at once.
     document.addEventListener('fg-features-changed', function onChange(){
       if(!list.isConnected){ document.removeEventListener('fg-features-changed', onChange); return; }
@@ -370,10 +455,18 @@
     document.head.appendChild(st); })();
   document.addEventListener('fg-features-changed', function(e){ var k=String((e.detail && e.detail.key) || ''); if(!e.detail || SCREEN_WIDE.some(function(w){ return k.indexOf(w)>=0; })) syncBoardHeads(); });
   setTimeout(syncBoardHeads, 1500); setTimeout(syncBoardHeads, 6000);
+  // The list as this device last read it (or as written above), then the board's own, once signed in.
+  (function(){
+    var rows=null; try{ rows=JSON.parse(localStorage.getItem('fg-feature-list')); }catch(e){}
+    var ok=Array.isArray(rows) && rows.length && rows.every(function(x){ return x && x.id && x.name; });
+    if(ok) listText=JSON.stringify(rows);
+    useList(ok ? rows : BOARD.map(function(x){ return { id:x[0], name:x[1] }; }));
+  })();
+  setTimeout(loadList, 1500); setTimeout(loadList, 6000);
 
   // A change anywhere repaints every open back.
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
   window.FGCardOptions={ OPTIONS:OPTIONS, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
-    activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions };
+    activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, isFunction:isFunction, loadList:loadList };
 })();

@@ -633,12 +633,12 @@
   }
   // ---- the active arrows on a card's front ----
   // root = the board element after it draws; isHidden(cardId) = true when the card's LINK is back-only. Cards are found by data-id.
-  // A card whose Links feature is off shows no arrows; a story tile also follows its own 'link' front_hidden word (controls/feature-view.js).
+  // A card with Link switched off (only possible while Link is a feature) shows no arrows; a story tile also follows its own 'link' front_hidden word (controls/feature-view.js).
   function offFace(id, isTile){
     var row=null, words=null;
     try{ row=window._sboardAllRowsById && window._sboardAllRowsById[id]; }catch(e){}
     try{ words=(typeof _bbWordsById!=='undefined') ? _bbWordsById[id] : null; }catch(e){}
-    if(window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:id, features:words}, 'off-links')) return true;
+    if(!(window.FGCardOptions && FGCardOptions.isFunction('links')) && window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:id, features:words}, 'off-links')) return true;
     return !!(isTile && row && String(row.front_hidden||'').split(',').indexOf('link')>=0);
   }
   async function paintFaces(root, isHidden){

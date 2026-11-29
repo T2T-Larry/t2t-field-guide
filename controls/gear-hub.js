@@ -19,7 +19,8 @@
    workspace on a card"): every kind of card back (idea, task) opens this same Gear. A card that keeps its own copy of what the popups change listens for
    'fg-card-saved'. Every popup is the same size.
 
-   ADDING A CARD FEATURE LATER: one line in FGCardOptions.OPTIONS and its control in controls/feature-place.js.
+   ADDING A CARD FEATURE LATER: its card under the board's FEATURES LIST puts it on the checklist; to build it, one line each in OPTIONS and BOARD
+   (controls/card-options-list.js) and its control in controls/feature-place.js.
    ONE STANDARD SIZE (Nov 26 2026, Larry: every feature popup "fills the open space under the CONTENTS and to the right of the OPTIONS"): standardBox() is
    the one place that measures it. Gear popups and the OPTIONS popups (briefing-board/card-back-fixed-rows.js) both use it, so every popup is
    the same size and stays inside the card; longer content scrolls inside it. A card back too narrow for two columns, or no card at all, keeps the free size.

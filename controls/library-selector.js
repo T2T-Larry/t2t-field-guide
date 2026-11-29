@@ -13,12 +13,14 @@
    - The row is built by FGCardBackFixedRows like Organization and Links: this file only supplies a real check box (sb-add-library) and a body (sb-library-body).
    - Saving: adds_library (the check) here; the front/back step is the word 'library' in front_hidden, saved by the Gear's own setHidden; library_shelf by FGLibraryRibbons.setShelf.
    - Drawing: controls/library-ribbons.js draws the front ribbon; this file draws the small ribbon on the card back.
-   THE BREAKER: the row only shows while the Library feature is switched on for the card (Gear > FEATURES, controls/feature-breakers.js).
+   ALWAYS THERE (Nov 29 2026): the Library is a Function, so the row is on every card back (controls/card-options-list.js).
    EVERY CARD (Nov 26 2026, Larry: "yes. one code for all cards."): the idea card back is built afresh for each card; the task card back is built once
    and reused, so it passes card and item as functions, its own id prefix ('bb-d'), and calls refresh() each time a card opens.
    Public surface: window.FGLibrarySelector  .mount(card, ux, item, opts) -> the Gear row definition, with .refresh() (or null) */
 (function(){
   function R(){ return window.FGLibraryRibbons; }
+  // The Library is a Function: always there. (Were it moved to the board's FEATURES LIST, its box would decide, controls/card-options-list.js.)
+  function inPlay(id){ return !!(window.FGCardOptions && FGCardOptions.isOn(id,'library')); }
   function injectStyle(){
     if(document.getElementById('fg-library-selector-style')) return;
     var st=document.createElement('style'); st.id='fg-library-selector-style';
@@ -71,7 +73,7 @@
       var shelf=it ? R().shelfOf(it.id) : null;
       Object.keys(buttons).forEach(function(k){ buttons[k].classList.toggle('fg-lib-on', k===shelf); });
       var old=host.querySelector(':scope > .fg-lib-back'); if(old) old.remove();
-      if(cb.checked && shelf && R().hasFeature(it.id,'library')){   // the ribbon on the BACK of the card
+      if(cb.checked && shelf && inPlay(it.id)){   // the ribbon on the BACK of the card
         if(getComputedStyle(host).position==='static') host.style.position='relative';
         var r=document.createElement('span'); r.className='fg-lib-back'; r.title='Library: '+shelves[shelf].name; r.innerHTML=R().ribbonSVG(shelf);
         host.appendChild(r);
@@ -79,8 +81,14 @@
     }
     async function choose(shelf){
       var it=cur(); if(!it) return;
-      try{ await R().setShelf(it.id, shelf); it.library_shelf=shelf; }
-      catch(err){ status('Could not save the Library shelf: '+err.message); }
+      try{
+        // The first shelving shows the ribbon on the back; the front is chosen with VIEW.
+        var first=!!shelf && !cb.checked && !!(window.FGCardOptions && FGCardOptions.isFunction('library'));
+        if(first && window.FGFeatureView) await FGFeatureView.setLevel('library', 2);
+        await R().setShelf(it.id, shelf); it.library_shelf=shelf;
+        var now=cur();
+        if(first && now && now.id===it.id && !cb.checked){ cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true})); }
+      }catch(err){ status('Could not save the Library shelf: '+err.message); }
       paintBack();
     }
     var loading=false;   // true while this file sets the box itself, so it is not saved back
@@ -97,10 +105,10 @@
       }catch(err){ R().note(it.id, {adds_library:prev}); it.adds_library=prev; status('Could not save the Library row: '+err.message); }
     });
     // Show what this card already holds (the back is reused card to card, so look it up fresh).
-    // The Library breaker (controls/feature-breakers.js): while it is off the row, its selector and the back ribbon stay out of sight.
+    // While the Library is switched off (only possible as a feature) the row, its selector and the back ribbon stay out of sight.
     function apply(){
       var it=cur();
-      var st=it ? R().state(it.id) : {on:false}, feat=!!it && R().hasFeature(it.id,'library');
+      var st=it ? R().state(it.id) : {on:false}, feat=!!it && inPlay(it.id);
       var rowEl=ux.querySelector('.fg-fixed-row[data-fg-sort="Library"]'); if(rowEl) rowEl.style.display=feat ? '' : 'none';
       loading=true; cb.checked=!!st.on; body.style.display=(cb.checked && feat) ? 'block' : 'none'; loading=false;
       paintBack();
