@@ -192,11 +192,11 @@
   }
 
   // ---- the card back that is open ----------------------------------------------------------------------------------------------
-  var WORDS='#sb-subject-input,#sb-text-display,#sb-text-edit,.sb-body-box,#sb-add-image-wrap,#sb-img-input,#sb-notes-box,#sb-link-url,#sb-link-clear,'
+  var WORDS='#sb-subject-input,#sb-text-display,#sb-text-edit,.sb-body-box,#sb-add-image-wrap,#sb-img-input,#sb-contents-pic,#sb-hdr-pic-row,#sb-notes-box,#sb-link-url,#sb-link-clear,'
     +'#bb-d-subject,#bb-d-task,#bb-d-notes,#bb-d-link-url,#bb-d-link-clear,#bb-d-link-attach,#bb-d-pic-row';
   var SETTINGS='#sb-swatch-row,#sb-pri-btns,#sb-contents-front-row,#bb-d-contents-front-row,#sb-steptime-input,#sb-people-btn,#bb-d-people,#bb-d-budget,'
-    +'#bb-d-primary-trigger,#sb-org-body,#bb-d-org-body,.fg-co-row input';
-  var MOVES='#sb-trash,#bb-d-trash,#sb-move-btn';
+    +'#bb-d-primary-trigger,#bb-d-primary-cdrop,#sb-primary-cdrop,#sb-view-wrap,#sb-org-body,#bb-d-org-body,.fg-co-row input';
+  var MOVES='#sb-trash,#bb-d-trash,#sb-move-btn,button.fg-back-topic,button.fg-back-kind';
   var TYPED='#sb-subject-input,#sb-text-input,#sb-notes-box,#sb-link-url,#bb-d-subject,#bb-d-task,#bb-d-notes,#bb-d-link-url';
   var SET_TYPED='#sb-steptime-input,#bb-d-budget';
   function parts(){ return window.FGFeaturePlace ? FGFeaturePlace.parts : null; }

@@ -38,6 +38,8 @@
       if(got.error) throw got.error;
       var row=got.data; if(!row) throw new Error('card not found');
       if(!row.cluster_id && row.project_id===row.id){ say('The top card cannot be copied.'); return null; }
+      // The copy lands beside the original, so a locked card above takes no copy (controls/lock-rules.js).
+      if(window.FGLockRules && row.cluster_id && FGLockRules.blockedAdd(row.cluster_id)) return null;
       var me=await sb.auth.getUser(); var uid=me && me.data && me.data.user ? me.data.user.id : null;
       if(!uid) throw new Error('not signed in');
       var made=await sb.from('ideas').insert(copyOf(Object.assign({}, row, typed||{}), uid)).select().single();

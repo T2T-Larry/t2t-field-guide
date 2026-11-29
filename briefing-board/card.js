@@ -1313,6 +1313,7 @@
     var id=_bbOpenCardId;
     var c=_bbFindCardAnywhere(id);
     if(!c) return;
+    if(window.FGLockRules && c.sourceHeaderId && FGLockRules.blockedAdd(c.sourceHeaderId)) return;   // a locked header takes no copy
     var copy=JSON.parse(JSON.stringify(c));
     copy.id=_bbUUID();
     // What is typed on the open card goes into the copy, saved or not.

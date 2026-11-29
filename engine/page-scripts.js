@@ -38,7 +38,7 @@
   ['controls/feature-view.js','20261129d'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
   ['controls/feature-place.js','20261129d'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/popup-parts.js','20261128d'],
-  ['controls/lock-rules.js','20261129e'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/lock-rules.js','20261129f'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261127zm'],
   ['controls/board-color-selector.js','20261127a'],
   ['controls/color-selector.js','20261127zm'],
@@ -50,7 +50,7 @@
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261122d'],
   ['controls/card-order.js','20261129a'],
-  ['controls/card-duplicate.js','20261128j'],
+  ['controls/card-duplicate.js','20261129f'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261127a'],
   ['people-team/keep-lost-details.js','20261126j'],
@@ -70,7 +70,7 @@
   ['people-team/invitations.js','20261016a'],
   ['briefing-board/styles.js','20261126j'],
   ['briefing-board/screens.js','20261128j'],
-  ['briefing-board/card.js','20261129d'],
+  ['briefing-board/card.js','20261129f'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
   ['briefing-board/master.js','20261126j'],
