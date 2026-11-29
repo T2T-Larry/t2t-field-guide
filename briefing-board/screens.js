@@ -345,7 +345,7 @@
               +'<button type="button" class="bb-icon-btn bb-scope-btn" id="bb-scope-btn" style="display:none" aria-pressed="true" title="Showing this topic and everything under it" aria-label="Show sub-topic cards"></button>'
               +'<div class="bb-cdrop" id="bb-view-cdrop" style="position:relative"><button type="button" class="bb-icon-btn" id="bb-view-trigger" title="TEAM" aria-label="TEAM — filter by person">👤</button><div class="bb-cdrop-menu" id="bb-view-menu" hidden></div></div>'
               +'<button class="bb-icon-btn" id="bb-return" title="Return to previous screen">↩︎</button>'
-              +'<button class="bb-icon-btn" id="bb-gear" title="Utility">⚙️</button>'
+              +'<button class="bb-icon-btn" id="bb-gear" title="Settings">⚙️</button>'
               +'<button class="bb-icon-btn" id="bb-close-x" title="T2T HUB (home)" aria-label="Home">🏠</button>'
             +'</div>'
           +'</div>'
@@ -640,7 +640,7 @@
               +'<button class="bb-icon-btn" id="bb-d-lock" type="button">🔓</button>'
               +'<button class="bb-icon-btn" id="bb-d-people" type="button" title="Who is working on this?">👥</button>'
               +'<div class="sc-cdrop-menu" id="bb-people-menu" hidden></div>'
-              +'<button class="bb-icon-btn" id="bb-d-gear" type="button" title="Utility">⚙️</button>'
+              +'<button class="bb-icon-btn" id="bb-d-gear" type="button" title="Settings">⚙️</button>'
               +'<button class="bb-icon-btn" id="bb-d-notes-pencil" type="button" title="Notes">✏️</button>'
               // DONE check box, Oct 25 2026 (Larry: "UTILITY row center has checkbox for DONE ... always visible"): ticking it moves the card from
               // wherever it is to the DONE column. Wired below, beside the other bottom-row buttons.

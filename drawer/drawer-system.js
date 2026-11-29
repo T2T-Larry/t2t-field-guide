@@ -845,7 +845,7 @@
     var gear = document.createElement('button');
     gear.id = 'sz-gear';
     gear.type = 'button';
-    gear.title = 'Utility';
+    gear.title = 'Settings';
     gear.textContent = '⚙️';
     makeTapCounter(gear, function(n){
       if (n >= 2) {

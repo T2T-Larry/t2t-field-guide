@@ -1,4 +1,4 @@
-/* FEATURE VIEW -- where a feature is seen: FRONT · BACK · GEAR (Nov 28 2026, Larry: "SOP for all FEATURES!" and "If it could be a separate decision on
+/* FEATURE VIEW -- where a feature is seen: FRONT · BACK · SETTINGS (the third was GEAR until Nov 29 2026) (Nov 28 2026, Larry: "SOP for all FEATURES!" and "If it could be a separate decision on
    where to view it, it is a FEATURE.").
 
    WHAT YOU SEE
@@ -19,8 +19,8 @@
    Public surface: window.FGFeatureView  .control(popId) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
    .watch(element, popId)  .paint() */
 (function(){
-  var NAMES=[[3,'Front'],[2,'Back'],[1,'Gear']];
-  var TITLES={ 3:'On the front of the card, and on the back and in the Gear', 2:'On the back of the card, and in the Gear', 1:'In the Gear only' };
+  var NAMES=[[3,'Front'],[2,'Back'],[1,'Settings']];
+  var TITLES={ 3:'On the front of the card, and on the back and in Settings', 2:'On the back of the card, and in Settings', 1:'In Settings only' };
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
   var SELF=['dates','az','lock'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)

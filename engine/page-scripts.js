@@ -32,10 +32,10 @@
   ['controls/library-selector.js','20261126k'],
   ['controls/linked-words.js','20261127g'],
   ['controls/window-drag.js','20261127zd'],
-  ['controls/gear-hub.js','20261127zf'],
+  ['controls/gear-hub.js','20261129i'],
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/dates-popup.js','20261128i'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261129d'],   // VIEW: FRONT · BACK · GEAR, the foot of every feature popup
+  ['controls/feature-view.js','20261129i'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261129d'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/popup-parts.js','20261128d'],
   ['controls/lock-rules.js','20261129f'],   // LOCK RULES: the one place screens ask what is locked
@@ -69,7 +69,7 @@
   ['drawer/backpack.js','20261124a'],
   ['people-team/invitations.js','20261016a'],
   ['briefing-board/styles.js','20261126j'],
-  ['briefing-board/screens.js','20261128j'],
+  ['briefing-board/screens.js','20261129i'],
   ['briefing-board/card.js','20261129f'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
@@ -87,7 +87,7 @@
   ['controls/lasso-adapters.js','20261029b'],
   ['maps-and-library/traveler-map.js','20261009a'],
   ['maps-and-library/developer-map-looking-glass.js','20261009a'],
-  ['storyboard/idea-capture.js','20261129a'],
+  ['storyboard/idea-capture.js','20261129i'],
   ['maps-and-library/notebook-open.js','20261113a'],
   ['storyboard/idea-media-shared.js','20261120n'],
   ['plans-and-tasks/task-marker.js','20261010d'],
@@ -118,7 +118,7 @@
   ['storyboard/note-hub.js','20261122a'],
   ['storyboard/idea-storyboard-notes-back.js','20261112a'],
   ['storyboard/idea-card-schedule.js','20261128b'],
-  ['storyboard/idea-storyboard-card-detail.js','20261129g'],
+  ['storyboard/idea-storyboard-card-detail.js','20261129i'],
   ['storyboard/new-card-door.js','20261129d'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261127a',['index', 'dream']],
@@ -132,7 +132,7 @@
   ['drawer/drawer-surprise-tray.js','20261113a'],
   ['maps-and-library/library-readonly.js','20261129a'],
   ['maps-and-library/library-catalog.js','20261129a'],
-  ['drawer/drawer-system.js','20261113a'],
+  ['drawer/drawer-system.js','20261129i'],
   ['engine/t2t-hub-screen.js','20261120n'],
   ['engine/desktop-screen.js','20261113a'],
   ['engine/tv-frame.js','20261127x'],
