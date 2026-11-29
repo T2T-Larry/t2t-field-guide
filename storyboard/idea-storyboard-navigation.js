@@ -2647,59 +2647,29 @@
       : (IDBand.rowName(a)||'').toLowerCase().localeCompare((IDBand.rowName(b)||'').toLowerCase(), undefined, {numeric:true, sensitivity:'base'});
   }
 
-  // Makes a sibling group's ORDER # real and permanent -- Larry, Aug 3
-  // 2026: "What if every card has an ORDER #... the order number does NOT
-  // change." A number that only ever comes from the null-sort_order
-  // fallback (creation order / priority tie-break) isn't a stable number
-  // yet -- the moment ANY member of a group is still relying on that
-  // fallback, this writes the group's current (already-correct) order
-  // as real sort_order values for every member, fire-and-forget, so from
-  // this render on the badge below is reading a genuine persisted
-  // position, not a guess that could shift if the fallback's own
-  // tie-break ever changed.
+  // Gives a number to any card in a group that has none yet -- Larry, Aug 3 2026: "What if every card has an ORDER #... the order number does NOT
+  // change." orderedRows is the group in the order on screen; a new card sits at the end of it and takes the next number.
+  // A REDRAW NEVER CHANGES A NUMBER THAT IS ALREADY SAVED (Nov 29 2026, Larry: "Move card to 2nd place in order but it did not move"): a redraw can
+  // happen while a move is still arriving, and renumbering what it saw then wrote the old order back over the move. Only a move changes numbers
+  // (_sboardSaveOrder, idea-storyboard-shared.js). Equal numbers show oldest first, and the next move in that group cleans them up.
   function _sboardBackfillSortOrder(orderedRows){
-    var needsBackfill=orderedRows.some(function(r){ return r.sort_order===null||r.sort_order===undefined; });
-    if(!needsBackfill) return;
-    var _sb=T().sb;
-    orderedRows.forEach(function(r,i){
-      if(r.sort_order!==i){
-        r.sort_order=i;
-        _sb.from('ideas').update({sort_order:i}).eq('id',r.id).then(function(){}, function(){});
-      }
+    var top=-1, blankSeen=false, blankBeforeNumbered=false;
+    orderedRows.forEach(function(r){
+      if(r.sort_order===null||r.sort_order===undefined) blankSeen=true;
+      else { if(blankSeen) blankBeforeNumbered=true; if(r.sort_order>top) top=r.sort_order; }
     });
-  }
-
-  // Same idea as _sboardBackfillSortOrder just above, but for a column
-  // that used to be TWO independently-numbered groups (Subbers, then plain
-  // cards) now being treated as ONE. Aug 22 2026 (Larry: "sub-headers
-  // always cluster to the top... I want to mix them into the story").
-  // Straight reuse of _sboardBackfillSortOrder would miss the real
-  // problem here: every row already HAS a real sort_order (no nulls), it's
-  // just that the two old groups each started counting from 0, so a
-  // Subber and a card can easily share the same number -- sorting the
-  // combined list by that alone still clusters them. This checks that the
-  // given order (whatever it already is -- callers pass it in exactly
-  // today's on-screen order, Subbers then cards, so nothing visually jumps
-  // the first time this runs) is a real, strictly increasing sequence with
-  // no collisions, and only if it isn't, renumbers every row 0..n-1 to
-  // match that order for good. Once a column's been through this, its
-  // values stay strictly increasing on their own (every reorder writes a
-  // fresh clean 0..n-1 sequence), so this is a one-time migration per
-  // column, not a rewrite on every render.
-  function _sboardBackfillColumnOrder(orderedRows){
-    var needsWrite=false, prev=-Infinity;
-    for(var i=0;i<orderedRows.length;i++){
-      var so=orderedRows[i].sort_order;
-      if(so===null||so===undefined||so<=prev){ needsWrite=true; break; }
-      prev=so;
+    if(!blankSeen) return;
+    // A fixed top row with no number yet (Purpose, NEW) stands ahead of numbered ones: the group is numbered as shown, in one save.
+    if(blankBeforeNumbered){
+      _sboardSaveOrder(orderedRows.map(function(r){ return r.id; })).catch(function(e){ console.warn('Storyboard: could not number the group', e); });
+      return;
     }
-    if(!needsWrite) return;
     var _sb=T().sb;
-    orderedRows.forEach(function(r,i){
-      if(r.sort_order!==i){
-        r.sort_order=i;
-        _sb.from('ideas').update({sort_order:i}).eq('id',r.id).then(function(){}, function(){});
-      }
+    orderedRows.forEach(function(r){
+      if(r.sort_order!==null && r.sort_order!==undefined) return;
+      r.sort_order=++top;
+      // only if it still has no number in the database
+      _sb.from('ideas').update({sort_order:r.sort_order}).eq('id',r.id).is('sort_order',null).then(function(){}, function(){});
     });
   }
 

@@ -190,6 +190,19 @@
     var row=_sboardAllRowsById[id];
     for(var k in fields){ if(Object.prototype.hasOwnProperty.call(fields,k)) row[k]=fields[k]; }
   }
+  // THE ONE WAY a new order is saved (Nov 29 2026, Larry: "Move card to 2nd place in order but it did not move"): ids[0] becomes number 0, and so on,
+  // in ONE request, all or nothing (database function set_card_order). Saving one card at a time let a redraw in the middle see half-new numbers and
+  // write the old order back over the move.
+  async function _sboardSaveOrder(ids){
+    var res=await T().sb.rpc('set_card_order', {p_ids:ids});
+    if(res.error) throw res.error;
+    ids.forEach(function(id,i){ _sboardPatchRow(id, {sort_order:i}); });
+  }
+  // Undo / redo of a new order within one group puts the whole group back, not just the card that was moved.
+  function _sboardPushOrderAction(label, oldIds, newIds){
+    function put(ids){ return _sboardSaveOrder(ids).then(function(){ renderSeaBoard(true); }).catch(function(e){ console.error('Storyboard: undo/redo of the order failed', e); }); }
+    _sboardPushAction({label:label, undo:function(){ return put(oldIds); }, redo:function(){ return put(newIds); }});
+  }
   // Same idea for a row THIS tab just inserted -- Supabase hands back the
   // full new row (id, created_at, etc.) via .select(), so there's no need
   // to re-fetch the account just to learn about the row we ourselves just

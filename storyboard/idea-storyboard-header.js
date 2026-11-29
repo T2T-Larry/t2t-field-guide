@@ -227,11 +227,7 @@
     if(!upd.data || upd.data.length!==kidIds.length) throw new Error('Save was blocked (not every item moved).');
     kidIds.forEach(function(id){ _sboardPatchRow(id,{cluster_id:targetId}); });
     if(newOrder){
-      for(var i=0;i<newOrder.length;i++){
-        var so=await _sb.from('ideas').update({sort_order:i}).eq('id',newOrder[i]).select('id');
-        if(so.error) throw so.error;
-        _sboardPatchRow(newOrder[i],{sort_order:i});
-      }
+      await _sboardSaveOrder(newOrder);
     }
     var afters={}; touched.forEach(function(id){ afters[id]=_sboardSnapshotRow(id); });
     async function _restore(map){ for(var j=0;j<touched.length;j++){ await _sboardApplyRowSnapshot(touched[j], map[touched[j]]); } }
@@ -1045,6 +1041,7 @@
     var _sb=T().sb;
     var before=_sboardSnapshotRow(draggedId);
     var ids=(_sboardColumnOrderByParent[parentId]||[]).slice();
+    var oldIds=ids.slice();
     var fromIdx=ids.findIndex(function(id){ return String(id)===String(draggedId); });
     // A-Z: a card moved within its own sorted column is placed in the order on screen (card-order.js yieldTo).
     var azCard=null, azWhich=null, topic=T2TShared.currentTopicId;
@@ -1074,20 +1071,18 @@
       if(updCluster.error) throw updCluster.error;
       if(!updCluster.data || !updCluster.data.length) throw new Error('Save was blocked for this card (no rows matched) -- nothing moved.');
       _sboardPatchRow(draggedId, {cluster_id:parentId});
-      for(var i=0;i<ids.length;i++){
-        var upd=await _sb.from('ideas').update({sort_order:i}).eq('id',ids[i]).select('id');
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Save was blocked for one of the cards in this column (no rows matched) -- reorder stopped partway.');
-        _sboardPatchRow(ids[i], {sort_order:i});
-      }
+      await _sboardSaveOrder(ids);
       if(before){
-        var after=_sboardSnapshotRow(draggedId);
-        _sboardPushAction({label:'Move', undo:function(){ return _sboardApplyRowSnapshot(draggedId, before); }, redo:function(){ return _sboardApplyRowSnapshot(draggedId, after); }});
+        if(String(before.cluster_id)===String(parentId)) _sboardPushOrderAction('Move', oldIds, ids);
+        else {
+          var after=_sboardSnapshotRow(draggedId);
+          _sboardPushAction({label:'Move', undo:function(){ return _sboardApplyRowSnapshot(draggedId, before); }, redo:function(){ return _sboardApplyRowSnapshot(draggedId, after); }});
+        }
       }
       if(azCard) T2TCardOrder.yieldTo(azCard, azWhich);
       renderSeaBoard(true);
     }catch(err){
-      if(statusEl){ statusEl.textContent='Reordering needs the sort_order Supabase column: '+err.message; statusEl.classList.add('err'); }
+      if(statusEl){ statusEl.textContent='The new order was not saved: '+err.message; statusEl.classList.add('err'); }
     }
   }
 
@@ -1111,6 +1106,7 @@
     var statusEl=document.getElementById('sc-status');
     var before=_sboardSnapshotRow(draggedId);
     var ids=_sboardTopLevelOrder.slice();
+    var oldIds=ids.slice();
     var fromIdx=ids.findIndex(function(id){ return String(id)===String(draggedId); });
     var toIdx=ids.findIndex(function(id){ return String(id)===String(targetId); });
     if(toIdx===-1) return;
@@ -1161,22 +1157,18 @@
         if(!updCluster.data || !updCluster.data.length) throw new Error('Save was blocked for this card (no rows matched) -- nothing moved.');
         _sboardPatchRow(draggedId, {cluster_id:T2TShared.currentTopicId});
       }
-      // .select() + row-count check, Aug 22 2026 -- same silent-no-op fix
-      // as the nested-column reorder functions above.
-      for(var i=0;i<ids.length;i++){
-        var upd=await _sb.from('ideas').update({sort_order:i}).eq('id',ids[i]).select('id');
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Save was blocked for one of the headers in this row (no rows matched) -- reorder stopped partway.');
-        _sboardPatchRow(ids[i], {sort_order:i});
-      }
+      await _sboardSaveOrder(ids);
       if(before){
-        var after=_sboardSnapshotRow(draggedId);
-        _sboardPushAction({label:'Move', undo:function(){ return _sboardApplyRowSnapshot(draggedId, before); }, redo:function(){ return _sboardApplyRowSnapshot(draggedId, after); }});
+        if(wasTopLevel) _sboardPushOrderAction('Move', oldIds, ids);
+        else {
+          var after=_sboardSnapshotRow(draggedId);
+          _sboardPushAction({label:'Move', undo:function(){ return _sboardApplyRowSnapshot(draggedId, before); }, redo:function(){ return _sboardApplyRowSnapshot(draggedId, after); }});
+        }
       }
       if(azTopic) T2TCardOrder.yieldTo(azTopic,'headers');
       renderSeaBoard(true);
     }catch(err){
-      if(statusEl){ statusEl.textContent='Reordering needs the sort_order Supabase column: '+err.message; statusEl.classList.add('err'); }
+      if(statusEl){ statusEl.textContent='The new order was not saved: '+err.message; statusEl.classList.add('err'); }
     }
   }
 

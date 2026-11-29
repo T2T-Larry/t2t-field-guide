@@ -88,7 +88,7 @@ function _sboardRenderGroup(ctx, headerRow, depth){
     // 0 among the headers, a new card got 0 among the cards) BEFORE the
     // two lists were merged into one column below, so a new header always
     // came in as 0 and sorted to the top. The column is now ordered ONCE,
-    // as one list, by _sboardBackfillColumnOrder further down: rows with
+    // as one list, by _sboardBackfillSortOrder further down: rows with
     // no order yet sort last (oldest-created first), so a new header or
     // card lands at the bottom and is then numbered there for good.
     // Unified column order, Aug 22 2026 (Larry: "sub-headers always
@@ -98,9 +98,8 @@ function _sboardRenderGroup(ctx, headerRow, depth){
     // cards after -- with no way to drag either kind across that line.
     // Starting from exactly today's on-screen order (Subbers, then
     // cards) so nothing jumps the moment this ships,
-    // _sboardBackfillColumnOrder renumbers the whole column as ONE
-    // real sequence the first time it finds the two old groups'
-    // sort_order values colliding (both started at 0) -- from then on
+    // a move saves the whole column as ONE
+    // real sequence (_sboardSaveOrder) -- and
     // dragging either kind can freely land it anywhere in this one
     // shared order (see _sboardReorderOrMoveColumnItem).
     //
@@ -131,7 +130,7 @@ function _sboardRenderGroup(ctx, headerRow, depth){
       // oldest-created first, so the newest addition is last.
       return String(a.created_at||'').localeCompare(String(b.created_at||''));
     });
-    _sboardBackfillColumnOrder(combined);
+    _sboardBackfillSortOrder(combined);
     // Same-type subsets of the line above, kept in sync purely for
     // other code that only ever asks about one type (CLUSTER's own
     // bucket count, the top-level header promote/demote pair) -- see

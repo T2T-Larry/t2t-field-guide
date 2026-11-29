@@ -828,41 +828,19 @@
     // ORDER (controls/order-control.js draws and listens). Here: where this card stands among its siblings, and the move. Aug 11 2026 (Larry); the card
     // stays open, since moving more than once in a row is the normal case. Undo/redo restores THIS card's own position, like every other move in this file.
     (function(){
-      // The card goes to position newIdx, the cards between shift one place, and every sort_order that changed is rewritten so the list stays 0..n-1.
+      // The card goes to position newIdx, the cards between shift one place, and the group is saved 0..n-1 in one go (_sboardSaveOrder).
       async function moveToIndex(newIdx){
         if(!_sbOrderList) return;
-        var oldIds=_sbOrderList.slice();
-        var ids=oldIds.slice();
+        var stored=(_sbOrderIsTopHeader ? _sboardTopLevelOrder : _sboardColumnOrderByParent[item.cluster_id||''])||_sbOrderList;
+        var oldIds=stored.slice();
+        var ids=_sbOrderList.slice();
         ids.splice(_sbOrderIdx,1); ids.splice(newIdx,0,item.id);
-        var before=_sboardSnapshotRow(item.id);
         try{
-          // .select() + row-count check (Aug 22 2026): Supabase reports success even when a write matches zero rows, so check the real count.
-          // Nov 13 2026: the whole group is renumbered 0..n-1 (only rows whose number actually differs are written). Stored numbers in a group can
-          // repeat or skip (LIBRARY and others all held 0/1), so numbering just the two cards that swapped could leave ties and the move would not
-          // stick. Once a group has been through this its numbers stay clean, same as the column backfill.
-          var lo=0, hi=ids.length-1;
-          // Saved in small parallel batches (a group renumbered for the first time can be long, and one request at a time felt slow).
-          var _todo=[];
-          for(var k=lo;k<=hi;k++){
-            var _cur=_sboardAllRowsById[ids[k]];
-            if(_cur && _cur.sort_order===k) continue;
-            _todo.push(k);
-          }
-          for(var _b=0;_b<_todo.length;_b+=8){
-            var _res=await Promise.all(_todo.slice(_b,_b+8).map(function(kk){ return _sb.from('ideas').update({sort_order:kk}).eq('id',ids[kk]).select('id'); }));
-            _res.forEach(function(upd){
-              if(upd.error) throw upd.error;
-              if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched) -- order not changed.');
-            });
-          }
-          for(var j=lo;j<=hi;j++) _sboardPatchRow(ids[j], {sort_order:j});
+          await _sboardSaveOrder(ids);
           if(_sbOrderIsTopHeader) _sboardTopLevelOrder=ids;
           else _sboardColumnOrderByParent[item.cluster_id||'']=ids;
           _sbOrderList=ids; _sbOrderIdx=newIdx;
-          if(before){
-            var after=_sboardSnapshotRow(item.id);
-            _sboardPushAction({label:'Reorder', undo:function(){ return _sboardApplyRowSnapshot(item.id, before); }, redo:function(){ return _sboardApplyRowSnapshot(item.id, after); }});
-          }
+          _sboardPushOrderAction('Reorder', oldIds, ids);
           // Nov 13 2026 (Larry: "Changing order on a card option should allow change or exception from A-Z"): A-Z is display only, so a new
           // ORDER # under a group that is showing A-Z changed nothing on screen. Choosing an order is choosing CUSTOM for that group on
           // this board: the TOPIC's HEADERS or SUBBERS choice goes Off (the order numbers were never touched) and the card says so.
@@ -873,7 +851,8 @@
           }
           renderSeaBoard(true);
         }catch(err){
-          if(statusBox) statusBox.textContent='Reordering needs the sort_order Supabase column: '+err.message;
+          if(statusBox) statusBox.textContent='The new order was not saved: '+err.message;
+          alert('The new order was not saved: '+((err&&err.message)||err));
         }
       }
       FGOrderControl.wire('sb', {
