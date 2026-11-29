@@ -1,6 +1,6 @@
 /* SYSTEMS LIST -- the SYSTEMS tab in Settings (Nov 29 2026, Larry: "two lists: FEATURES and SYSTEMS that cover all SETTINGS for the time being").
    WHAT YOU SEE
-   - Settings opens with two folder tabs on its ID BAND (controls/gear-hub.js). SYSTEMS lists how the Field Guide works: always there, so no on-off boxes.
+   - Settings opens with two folder tabs on its ID BAND (controls/gear-hub.js). SYSTEMS lists how the Field Guide works: always there, so all caps with bullets and no on-off boxes (Larry, Nov 29 2026).
    - Clicking a name opens its popup, the same size as every feature popup.
    - THE BOARD IS THE LIST: the SUBJECT of each card directly under MASTER > WEBSITE > SYSTEMS > SYSTEMS LIST, in board order (controls/board-list.js).
      A system with no choices built yet is on the list and its popup says "No choices here yet."
@@ -74,7 +74,7 @@
     function fill(){
       list.textContent='';
       LIST.forEach(function(entry){
-        var row=document.createElement('div'); row.className='fg-co-row';
+        var row=document.createElement('div'); row.className='fg-co-row fg-co-sys';
         var title=document.createElement('button'); title.type='button'; title.className='fg-co-lab'; title.textContent=entry.name; title.title='Open '+entry.name;
         title.addEventListener('click', function(e){ e.stopPropagation(); open(entry, 2); });
         row.appendChild(title); list.appendChild(row);

@@ -72,7 +72,7 @@
     { key:'text',     label:'Text',  place:'utility' },
     { key:'times',    label:'Times', place:'utility', part:'dates' },
     // TIPS & TRIVIA (Nov 27 2026, Larry: "add as feature"): unchecked at the top card removes the flower on the TV frame and the other Trivia buttons.
-    { key:'trivia',   label:'TIPS & TRIVIA', place:'utility' }
+    { key:'trivia',   label:'Tips & Trivia', place:'utility' }
   ];
   // FEATURE IDEAS (Nov 25 2026, Larry): BUDGET is not a feature until it has a VISION of its own, so it is hidden from every card back and is not on the list.
   OPTIONS.push({ key:'budget', label:'Budget', idea:true, place:'utility' });
@@ -95,7 +95,7 @@
     ['7edc8cae-1946-4efe-863b-bc26b93bb47e','Signal Flags','flags'],
     ['4afb7f7d-5b8d-4644-92a4-7a0fb59f5340','Tags',null],
     ['74feacf7-9202-42e6-84de-0b60eb42c81f','Text','text'],
-    ['d818dd85-c470-4867-8c97-1697c0b9a8a2','TIPS & TRIVIA','trivia']
+    ['d818dd85-c470-4867-8c97-1697c0b9a8a2','Tips & Trivia','trivia']
   ];
   // The Functions' own board cards: should one be moved into the FEATURES LIST, it is known.
   var BOARD_FUNCTIONS={ 'c419f4de':'image', '17712cf4':'library', '8d6ca401':'links' };
@@ -259,6 +259,10 @@
       +'.fg-co-row input{flex:0 0 auto;margin:0;width:12px;height:12px;cursor:pointer;accent-color:#1e9e4a}'
       +'.fg-co-lab{flex:1 1 auto;min-width:0;font-weight:700;font-size:calc(10.5px * var(--fg-text-scale,1))}'
       +'.fg-co-all .fg-co-lab{text-transform:uppercase;letter-spacing:1px}'
+      // A SYSTEM (controls/systems-list.js): all caps with a bullet where a feature has its box, since it is always there.
+      +'.fg-co-sys{align-items:flex-start;margin-bottom:2px}'
+      +'.fg-co-sys::before{content:"\\2022";flex:0 0 12px;text-align:center;font-weight:700;font-size:calc(10.5px * var(--fg-text-scale,1))}'
+      +'.fg-co-sys .fg-co-lab{text-transform:uppercase}'
       +'button.fg-co-lab{padding:0;border:0;background:transparent;color:inherit;font-family:inherit;line-height:inherit;text-align:left;cursor:pointer}'
       +'button.fg-co-lab:hover{text-decoration:underline}';
     document.head.appendChild(st);
