@@ -1044,8 +1044,8 @@
     // A-Z: a card moved within its own sorted column is placed in the order on screen (card-order.js yieldTo).
     var azCard=null, azWhich=null, topic=T2TShared.currentTopicId;
     if(fromIdx!==-1 && window.T2TCardOrder){
-      if(T2TCardOrder.sorts(topic,'subbers')){ azCard=topic; azWhich='subbers'; }
-      else if(T2TCardOrder.sorts(parentId,'headers')){ azCard=parentId; azWhich='headers'; }
+      var col=T2TCardOrder.column(parentId, topic);
+      if(col.on){ azCard=col.card; azWhich=col.which; }
       var shown=azCard ? _sboardShownOrder(parentId, ids) : null;
       if(shown){ ids=shown; fromIdx=ids.findIndex(function(id){ return String(id)===String(draggedId); }); } else azCard=null;
     }

@@ -376,10 +376,10 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
         scroll.appendChild(_goalHost);
         T2TNeedsPlanGoals.fillHeader(_goalHost, headerRow.id, SUBBER_W);
       }
-      // A-Z (card-order.js): the TOPIC's SUBBERS choice orders the cards under every header, Parking Lot included,
+      // A-Z (card-order.js column()): this header's own ALL headers choice, else the TOPIC's SUBBERS choice, orders its cards
       // for DISPLAY only. `combined` -- the real order the ORDER # badges and drag-reorder read from -- is never
       // touched. Purpose, NEW and Trash are left alone. A view of one card's inside passes its own test (ctx.azOn).
-      var _azOn=ctx.azOn ? ctx.azOn(headerRow) : !!(window.T2TCardOrder && T2TCardOrder.sorts(T2TShared.currentTopicId,'subbers'));
+      var _azOn=ctx.azOn ? ctx.azOn(headerRow) : !!(window.T2TCardOrder && T2TCardOrder.column(headerRow.id, T2TShared.currentTopicId).on);
       var displayCombined=(_azOn && name!=='Trash' && name!=='Purpose' && name!=='NEW') ? T2TCardOrder.sorted(combined) : combined;
       _sboardDisplayOrderByParent[headerRow.id]=displayCombined.map(function(r){ return r.id; });
       displayCombined.forEach(function(r){
@@ -539,7 +539,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var scroll=document.createElement('div');
       scroll.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 8px';
       var _lnaAllowed={}; _sboardFilterByPerson(directItems).forEach(function(r){ _lnaAllowed[r.id]=true; });
-      _lnaHeaderKids.concat(directItems).sort(_sboardBySortOrder).forEach(function(item){
+      var _lnaCards=_lnaHeaderKids.concat(directItems).sort(_sboardBySortOrder);
+      // A-Z (card-order.js column()): display only, the same rule as every other column.
+      if(window.T2TCardOrder && T2TCardOrder.column(newRow && newRow.id, parentIdForDrop, true).on) _lnaCards=T2TCardOrder.sorted(_lnaCards);
+      _lnaCards.forEach(function(item){
         if(item.content_type==='header'){ scroll.appendChild(_sboardMakeHeaderStackTile(item, SUBBER_W, SUBBER_H, true)); }
         else if(_lnaAllowed[item.id]){ scroll.appendChild(_sboardMakeTile(item, SUBBER_W, true, (item.cluster_id||parentIdForDrop), SUBBER_H)); }
       });

@@ -9,6 +9,9 @@
    - Each card holds two choices, each On, Off or not chosen: HEADERS (the cards directly under it) and SUBBERS (the cards one level
      under those). They apply to the board shown when that card is the TOPIC.
    - A choice not made follows the nearest card above that made it. Nobody chose = Off (CUSTOM).
+   - Nov 29 2026 (Larry: "I just added A-Z feature to a card but it did not rearrange the cards"): a header shown as a COLUMN on the
+     board above it holds its cards right there, so its own ALL headers choice orders that column too. It wins over the board
+     TOPIC's ALL subbers; a header that made no choice follows the TOPIC. column() is the one place that decides this.
    - A card's own choice never changes its parent or flips a child. RESET hands both choices back to the parent; unchecking RESET
      keeps what is showing as the card's own, so it stops following.
    - A checked box counts only while the A-Z feature is switched ON for its card (Nov 27 2026: "A-Z is not on", yet an older saved
@@ -38,6 +41,8 @@
      own(cardId, which)           this card's own choice: true, false, or null (follows the parent). which = 'headers' | 'subbers'
      effective(cardId, which)     {on, from}: what applies, and the id of the card that chose it (null = nobody)
      sorts(cardId, which)         true when that group is shown A-Z on this card's board
+     column(headerId, topicId, loose) the choice ordering the cards under one column: {on, card, which}. loose = the Parking Lot
+                                  column, which also holds the TOPIC's own loose cards
      set(cardId, which, on)       remember one choice (cache now, Supabase right after)
      reset(cardId)                forget both choices: the card follows its parent again
      settle(cardId)               switch the feature off on this card when nothing in its popup is checked
@@ -177,6 +182,16 @@
     return { on: false, from: null };
   }
   function sorts(cardId, which){ return effective(cardId, which).on; }
+  // Which choice orders the cards shown under one column of a board: the column header's own, else the board TOPIC's.
+  function column(headerId, topicId, loose){
+    if(headerId){
+      if(switchedOff(headerId)) return { on: false, card: String(headerId), which: 'headers' };
+      var mine = own(headerId, 'headers');
+      if(mine !== null) return { on: mine, card: String(headerId), which: 'headers' };
+    }
+    if(loose && own(topicId, 'headers') === true) return { on: true, card: String(topicId), which: 'headers' };
+    return { on: sorts(topicId, 'subbers'), card: String(topicId), which: 'subbers' };
+  }
 
   // ---- active or not (controls/card-options-list.js holds the switch) ----
   function options(){ return window.FGCardOptions || null; }
@@ -284,6 +299,7 @@
     own: own,
     effective: effective,
     sorts: sorts,
+    column: column,
     set: set,
     reset: reset,
     inUse: inUse,

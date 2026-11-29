@@ -227,7 +227,7 @@
       // stored order and the whole board would jump.
       var _azParent=item.cluster_id || (window.T2TShared && T2TShared.currentTopicId) || null;
       var _azTopic=(window.T2TShared && T2TShared.currentTopicId) || null;
-      if(realList && _azParent && window.T2TCardOrder && T2TCardOrder.sorts(_azTopic, _sbOrderIsTopHeader?'headers':'subbers')){
+      if(realList && _azParent && window.T2TCardOrder && (_sbOrderIsTopHeader ? T2TCardOrder.sorts(_azTopic,'headers') : T2TCardOrder.column(_azParent, _azTopic).on)){
         var shown=_sboardDisplayOrderByParent[_azParent];
         if(shown && shown.length===realList.length && findIdx(shown)!==-1){
           var have={}; realList.forEach(function(id){ have[String(id)]=true; });
@@ -866,7 +866,10 @@
           // ORDER # under a group that is showing A-Z changed nothing on screen. Choosing an order is choosing CUSTOM for that group on
           // this board: the TOPIC's HEADERS or SUBBERS choice goes Off (the order numbers were never touched) and the card says so.
           var _azBoard=(window.T2TShared && T2TShared.currentTopicId) || null, _azWhich=_sbOrderIsTopHeader?'headers':'subbers';
-          if(window.T2TCardOrder) T2TCardOrder.yieldTo(_azBoard, _azWhich);
+          if(window.T2TCardOrder){
+            var _azCol=_sbOrderIsTopHeader ? null : T2TCardOrder.column(item.cluster_id, _azBoard);
+            T2TCardOrder.yieldTo(_azCol ? _azCol.card : _azBoard, _azCol ? _azCol.which : _azWhich);
+          }
           renderSeaBoard(true);
         }catch(err){
           if(statusBox) statusBox.textContent='Reordering needs the sort_order Supabase column: '+err.message;
