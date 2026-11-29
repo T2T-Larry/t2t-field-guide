@@ -462,7 +462,7 @@
       + '<div class="sc-cdrop-menu" id="sb-people-menu" hidden></div>'
       + '<button class="bb-icon-btn" id="sb-gear" title="Settings">⚙️</button>'
       + (notesBack ? '' : '<button class="bb-icon-btn" id="sb-notes-pencil" type="button" title="Notes">✏️</button>')
-      // DRAFT (Nov 28 2026, Larry: a FUNCTION): a copy of this card to play with, on every card that is not in the trash (controls/card-duplicate.js).
+      // DRAFT (a SYSTEM): a copy of this card to play with, on every card that is not in the trash (controls/card-duplicate.js). Opened from Settings > Systems.
       + (isTrashed ? '' : '<button class="bb-icon-btn" id="sb-draft" type="button" title="Draft: make a copy of this card to play with" aria-label="Draft"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>')
       + '<button class="bb-icon-btn" id="sb-trash" title="Trash">'+(isTrashed?'↩️':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>')+'</button>'
       + '</div>'
@@ -634,9 +634,10 @@
       }
       // Lock, People and Calendar are features: their buttons wait here out of sight for their popups (controls/feature-place.js), as on the task card.
       // Same buttons, same ids, so their wiring is untouched; the bottom row keeps only Gear, Notes and Trash.
+      // Draft waits here too (Nov 29 2026, Larry: "loose DRAFT button ... should not be there"): Settings > Systems > Draft clicks it.
       if(ux){
         var _gIcons=document.createElement('div'); _gIcons.className='fg-gear-iconrow';
-        ['sb-lock','sb-people-btn','sb-people-menu'].forEach(function(id){ var el=card.querySelector('#'+id); if(el) _gIcons.appendChild(el); });
+        ['sb-lock','sb-people-btn','sb-people-menu','sb-draft'].forEach(function(id){ var el=card.querySelector('#'+id); if(el) _gIcons.appendChild(el); });
         _gIcons.insertAdjacentHTML('beforeend', FGCardSchedule.calendarButtonHTML('idc-calendar'));   // Add to Calendar, as on the task card
         ux.insertBefore(_gIcons, ux.firstChild);
       }

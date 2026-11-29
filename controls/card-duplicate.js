@@ -1,5 +1,5 @@
-/* CARD DRAFT (once Duplicate) -- a copy of one card to play with. Nov 28 2026 (Larry): it is a FUNCTION, not a feature -- the button is on the bottom row
-   of every card back. It copies only that card.
+/* CARD DRAFT (once Duplicate) -- a copy of one card to play with. Nov 28 2026 (Larry): it is a FUNCTION, not a feature. Nov 29 2026: it is opened from
+   Settings > Systems > Draft on every card (controls/systems-list.js), with no button on the card's bottom row. It copies only that card.
    A task card on the Briefing Board has its own copy code (briefing-board/card.js doDuplicateCard); every other card is copied here.
    WHAT IS COPIED: the card's own row and its link arrows. NOT copied: the cards beneath it. The copy keeps the original's place in line, so it sits right
    after it, is named "... (copy)",

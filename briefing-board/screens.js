@@ -816,8 +816,9 @@
           actionRow.parentNode.insertBefore(ux, actionRow);
           // Lock, People and Calendar wait here out of sight: the feature popups borrow them
           // (controls/feature-place.js) -- same buttons, same ids, so their wiring and saving are untouched.
+          // Draft waits here too (Nov 29 2026): Settings > Systems > Draft clicks it (controls/systems-list.js).
           var featureStore=document.createElement('div'); ux.appendChild(featureStore);
-          ['bb-d-lock','bb-d-people','bb-people-menu','bb-d-calendar'].forEach(function(id){ var el=q(id); if(el) featureStore.appendChild(el); });
+          ['bb-d-lock','bb-d-people','bb-people-menu','bb-d-calendar','bb-d-duplicate'].forEach(function(id){ var el=q(id); if(el) featureStore.appendChild(el); });
           // The Gear's check box rows are built by the SAME code as the OPTIONS rows (card-back-fixed-rows.js); each set keeps its opened bodies with it.
           if(window.FGCardBackFixedRows && window.FGCardBackOptions){
             var gearHidden=function(){ var c=_bbFindCardAnywhere(_bbOpenCardId); return c ? FGCardBackOptions.parseHidden(c.frontHidden) : []; };
