@@ -93,7 +93,12 @@
     if(!stack.length) document.removeEventListener('keydown', onKey, true);
   }
   function featurePopup(){ return document.querySelector('.fg-opt-popup'); }   // a feature popup sits above the Gear's and closes first
-  function onKey(e){ if(e.key==='Escape' && stack.length && !featurePopup()){ e.stopPropagation(); closeFrom(stack[stack.length-1].level); } }
+  function onKey(e){
+    if(e.key!=='Escape' || !stack.length || featurePopup()) return;
+    e.stopPropagation();
+    var top=stack[stack.length-1], page=top.el.firstChild;
+    if(page && page.__fgStepClose) page.__fgStepClose(); else closeFrom(top.level);   // a page laid over the popup closes first (controls/popup-about.js)
+  }
   // A click outside closes the LATEST popup only, the same as its X (controls/popup-close.js). Left alone: the Gear button that opened the popups
   // (it shuts them itself) and the buttons of a popup underneath (they open, close or replace popups themselves).
   var openAnchor=null;
@@ -162,7 +167,10 @@
     w.style.left=nl+'px'; w.style.top=nt+'px'; w.style.visibility='';
     if(window.FGWindowDrag) FGWindowDrag.attach(card, head, 'gear-hub-'+level);
     document.removeEventListener('keydown', onKey, true); document.addEventListener('keydown', onKey, true);
-    FGPopup.beside(w, function(){ closeFrom(level); }, {leave:leave});
+    FGPopup.beside(w, function(){
+      if(card.__fgStepClose){ card.__fgStepClose(); return false; }   // only the page over it closes; the popup is still open
+      closeFrom(level);
+    }, {leave:leave});
     return card;
   }
 
@@ -173,8 +181,10 @@
   function openList(anchor){
     if(!featureOf(tab)) return;
     var card=show(1, 'Settings', '', function(body){ featureOf(tab).body(current, body); }, anchor);
-    addTabs(card);
+    addTabs(card); about(card);
   }
+  // The Settings popup's elevator line (controls/popup-about.js).
+  function about(card){ if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Settings', ''); }
   function addTabs(card){
     var head=card.querySelector('.fg-gh-ph'), mid=head.querySelector('.t'), body=card.querySelector('.fg-gh-pb'), buttons=[];
     head.classList.add('fg-gh-tabbed'); mid.setAttribute('role','tablist');
@@ -187,7 +197,7 @@
         if(window.FGCardBackFixedRows && FGCardBackFixedRows.closePopup) FGCardBackFixedRows.closePopup();
         closeFrom(2);
         if(tab===key) return;
-        tab=key; paint(); body.textContent=''; f.body(current, body);
+        tab=key; paint(); body.textContent=''; f.body(current, body); about(card);
       });
       mid.appendChild(b); buttons.push({key:key, el:b});
     });

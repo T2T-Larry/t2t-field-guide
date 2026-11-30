@@ -26,7 +26,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261129s'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261130a'],
+  ['controls/card-options-list.js','20261130b'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261129s'],
   ['controls/order-control.js','20261129h'],
@@ -34,15 +34,16 @@
   ['controls/library-selector.js','20261130a'],
   ['controls/linked-words.js','20261129j'],
   ['controls/window-drag.js','20261127zd'],
-  ['controls/gear-hub.js','20261129s'],
+  ['controls/gear-hub.js','20261130b'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/clock-popup.js','20261129n'],   // Day, Year and Time choices: the Clock system
+  ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
   ['controls/dates-popup.js','20261129n'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261130a'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261129n'],   // each feature's popup, opened from the Gear's list or the card
-  ['controls/systems-list.js','20261129o'],   // the SYSTEMS tab in Settings
+  ['controls/feature-view.js','20261130b'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261130b'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/systems-list.js','20261130b'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261129s'],
-  ['controls/lock-rules.js','20261129f'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/popup-about.js','20261130b'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/lock-rules.js','20261130b'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261127zm'],
   ['controls/board-color-selector.js','20261127a'],
   ['controls/color-selector.js','20261127zm'],
@@ -115,7 +116,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261129s'],
+  ['briefing-board/card-back-fixed-rows.js','20261130b'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

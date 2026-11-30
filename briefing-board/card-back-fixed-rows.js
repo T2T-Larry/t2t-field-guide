@@ -321,6 +321,9 @@
       var words=t.firstElementChild ? t.firstElementChild.textContent : t.textContent;
       t.classList.toggle('fg-opt-dup', String(words).trim().toLowerCase()===String(row.label).trim().toLowerCase());
     });
+    // The elevator line above the choices, and the hub under them (controls/popup-about.js), by the feature's or system's name on the board.
+    var named=window.FGCardOptions ? FGCardOptions.OPTIONS.filter(function(o){ return o.key===row.id; })[0] : null;
+    if(window.FGPopupAbout) FGPopupAbout.dress(el, body, system, named ? named.label : row.label);
     if(row.onInput) el.addEventListener('input', row.onInput);
     // Any choice made here lights the feature's GEAR view (controls/feature-view.js).
     if(window.FGFeatureView) FGFeatureView.watch(body, row.id);

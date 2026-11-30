@@ -222,6 +222,7 @@
     el.addEventListener('change', chose, true);
     el.addEventListener('click', function(e){
       var t=e.target; if(!t || !t.closest) return;
+      if(t.closest('.fg-about')) return;   // reading the description or the hub is not a choice (controls/popup-about.js)
       if(t.closest('textarea, select, input:not([type=checkbox]):not([type=radio])')) return;
       if(t.closest('button, input, label, a, [role=button]') || getComputedStyle(t).cursor==='pointer') chose();
     }, true);

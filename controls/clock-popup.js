@@ -10,7 +10,8 @@
     if(document.getElementById('fg-clock-style')) return;
     var st=document.createElement('style'); st.id='fg-clock-style';
     st.textContent=''
-      +'.fg-clock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:100%}'
+      +'.fg-clock{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}'
+      +'.fg-opt-pop-body:has(>.fg-clock){display:flex;flex-direction:column}'   // the choices fill what the popup's description leaves
       +'.fg-clock-picks{display:flex;align-items:center;gap:3px}'
       +'.fg-clock-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
       +'.fg-clock-picks button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'

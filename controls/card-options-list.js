@@ -7,7 +7,7 @@
      checklist in SETTINGS", "List = SUBJECTS only"). Settings > Features = ALL, then the SUBJECT of each card directly under the FEATURES LIST header on
      the MASTER board, in board order. Add, rename, move or trash a card there and the checklist follows the next time Settings opens. The database hands
      the names to every member (feature_list(), database-changes/2026-11-29 feature list.sql); this device remembers the last answer.
-   - A name the code does not know yet is a FEATURE not built yet: it is on the list, its box saves, and its popup says "Not built yet."
+   - A name the code does not know yet is a FEATURE not built yet: it is on the list, its box saves, and its popup says "Settings coming later."
      Building it = one entry in OPTIONS and one line in BOARD below (keyed by the board card, so renaming the card keeps it working).
    - Checked = the option is listed on this card's back (in its OPTIONS checklist, or in its Gear for Organization, Routine, Budget, Links).
      Unchecked = it is not listed there. Whatever was saved on the card stays, so checking it again brings it back exactly as it was.

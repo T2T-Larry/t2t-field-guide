@@ -3,7 +3,8 @@
    - Settings opens with two folder tabs on its ID BAND (controls/gear-hub.js). SYSTEMS lists how the Field Guide works: always there, so all caps with bullets and no on-off boxes (Larry, Nov 29 2026).
    - Clicking a name opens its popup, the same size as every feature popup.
    - THE BOARD IS THE LIST: the SUBJECT of each card directly under MASTER > WEBSITE > SYSTEMS > SYSTEMS LIST, in board order (controls/board-list.js).
-     A system with no choices built yet is on the list and its popup says "No choices here yet."
+     A system with no choices built yet is on the list and its popup says "Settings coming later."
+   - Every popup starts with the system's one-line description and carries a button for each header under its board card (controls/popup-about.js).
    - Image, Library and Link keep the popups they had (controls/feature-place.js). A card moved from here to the FEATURES LIST becomes a feature again.
    ADDING A SYSTEM: its card under SYSTEMS LIST; to build it, one line in BOARD and its popup in popupFor() (or in feature-place.js).
    Public surface: window.FGSystemsList  .open(key, level) */
@@ -50,7 +51,7 @@
       go.addEventListener('click', function(e){ e.stopPropagation(); FGCardBackFixedRows.closePopup(); FGGearHub.close(); real.click(); });
       box.appendChild(go); return [box];
     }
-    return [line('No choices here yet.')];
+    return [line('Settings coming later.')];
   }
   var OWN_ELSEWHERE=['image','library','links'];
   function open(entry, level){
