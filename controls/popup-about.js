@@ -7,7 +7,8 @@
      the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE HUB (Features and Systems): at the foot of the popup, one button for each header under that card, and CARDS for the cards sitting directly under
      it. A button opens a page over the popup to read; its ✕, Escape or a click outside steps back. Editing stays on the board. A header with nothing
-     under it is dimmed. In a popup too full to show the buttons, they fold into one MORE button beside the line, so the hub never adds a slider.
+     under it is dimmed. In a popup too full to show the buttons, they fold into one MORE button beside the line.
+   - NO SLIDER: a popup still too full for its line and its choices grows upward by what is missing (up to GROW), keeping its foot where it was.
    - THE LIGHTBULB: beside the line, only when a header named TIPS under that card holds something. It is gone while Tips & Trivia is unchecked on the card.
    - Hover bubbles stay for what a control does.
 
@@ -20,6 +21,7 @@
   var CACHE='fg-popup-abouts';
   var KINDS={ feature:1, system:1, settings:1 };
   var RESERVED=['new','new additions','parking lot','trash','archived'];
+  var GROW=44;   // the most a popup grows past the standard box
   var COLS='id,cluster_id,content_type,subject,text_content,idea_text,home_id,storyboard_kind,sort_order,is_note';
   var rows=[], loading=null;
   try{ var saved=JSON.parse(localStorage.getItem(CACHE)); if(Array.isArray(saved)) rows=saved; }catch(e){}
@@ -152,11 +154,20 @@
     }
     found.headers.forEach(function(h){ into.appendChild(chip(popup, title, h, short(h.name, parent))); });
   }
-  // At the foot when there is room; folded into MORE when the popup is already full.
-  function fit(body, hub, more){
-    if(!hub.firstChild || !body.clientHeight) return;
-    hub.hidden=false; more.hidden=true;
-    if(body.scrollHeight>body.clientHeight+1){ hub.hidden=true; more.hidden=false; }
+  // The hub sits at the foot when there is room and folds into MORE when there is not; a popup still too full then grows. Measured from the standard
+  // box each time, so a popup whose choices get shorter goes back to it.
+  function fit(popup, body, hub, more){
+    if(!body.clientHeight) return;
+    if(!popup.__fgBase) popup.__fgBase=popup.style.height;   // set only on a popup given the standard box; others are already as tall as they need
+    if(popup.__fgBase){ popup.style.height=popup.__fgBase; popup.style.marginTop=''; }
+    if(hub && hub.firstChild){
+      hub.hidden=false; more.hidden=true;
+      if(body.scrollHeight>body.clientHeight+1){ hub.hidden=true; more.hidden=false; }
+    }
+    var missing=body.scrollHeight-body.clientHeight;
+    if(!popup.__fgBase || missing<1) return;
+    var extra=Math.min(missing, GROW, Math.max(0, Math.floor(popup.getBoundingClientRect().top)-8));
+    popup.style.height=(parseFloat(popup.__fgBase)+extra)+'px'; popup.style.marginTop=(-extra)+'px';
   }
 
   // ---- the popup itself -------------------------------------------------------------------------------------------------------
@@ -179,17 +190,16 @@
         var all=make('div','fg-about-hub'); buttons(popup, title, shownHeaders, parent, all); page.appendChild(all);
       });
     });
-    function refit(){ if(hub) fit(body, hub, more); }
+    function refit(){ if(body.isConnected) fit(popup, body, hub, more); }
     // The popup is sized just after this, and some choices arrive a moment later: look again whenever they change size.
     function watch(){
-      if(!hub) return;
-      refit();
+      if(popup.__fgSizes) popup.__fgSizes.disconnect();   // the Settings popup is dressed again on each tab
       if(window.ResizeObserver){
-        var sizes=new ResizeObserver(function(){ if(body.isConnected) refit(); });
-        sizes.observe(body);
-        Array.prototype.forEach.call(body.children, function(c){ if(!c.classList.contains('fg-about')) sizes.observe(c); });
+        popup.__fgSizes=new ResizeObserver(function(){ requestAnimationFrame(refit); });
+        popup.__fgSizes.observe(body);
+        Array.prototype.forEach.call(body.children, function(c){ popup.__fgSizes.observe(c); });
       }
-      setTimeout(refit, 250); setTimeout(refit, 900);
+      setTimeout(refit, 0); setTimeout(refit, 250); setTimeout(refit, 900);
     }
     function paint(){
       var a=find(kind, name); if(!a) return;
@@ -207,10 +217,10 @@
         more.title='Read what the board says about '+title;
         hub.textContent=''; buttons(popup, title, shownHeaders, parent, hub);
         hub.hidden=!hub.firstChild; if(hub.hidden) more.hidden=true;
-        watch();
+        refit();
       }).catch(function(e){ asked=null; console.warn('Popup descriptions: could not read the cards under '+a.name, e); });
     }
-    paint(); load().then(paint);
+    paint(); load().then(paint); watch();
   }
 
   function injectStyle(){

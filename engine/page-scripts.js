@@ -42,7 +42,7 @@
   ['controls/feature-place.js','20261130b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261130b'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261129s'],
-  ['controls/popup-about.js','20261130b'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/popup-about.js','20261130c'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261130b'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261127zm'],
   ['controls/board-color-selector.js','20261127a'],
