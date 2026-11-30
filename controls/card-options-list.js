@@ -30,7 +30,8 @@
    WHAT IS NOT ON THE LIST (Nov 25 2026, Larry): only FEATURES (things a person can choose to have, with an on-off) are listed. Attachments is a
    FUNCTION (always there, how a card works), so it is not an option and is never hidden; Link arrows is part of the one LINK option.
    IMAGE, LIBRARY, LINK (Nov 29 2026): they sit under FUNCTIONS on the board, so while they are off the FEATURES LIST they are FUNCTIONS here too
-   (fn: below): always on every card back, no on-off, and old off- words on cards are passed over (and kept). Move one of their board cards into the
+   (fn: below): never off (old off- words on cards are passed over, and kept), seen in Settings only or also on the card back (Nov 30 2026: Library starts
+   in Settings only, Image and Link on the back). Move one of their board cards into the
    FEATURES LIST and it is a feature with a box again.
 
    VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
@@ -121,7 +122,7 @@
       return o;
     });
   }
-  // A FUNCTION is always there: no on-off. It is one only while the board keeps it off the FEATURES LIST.
+  // A FUNCTION is never off: no on-off. It is one only while the board keeps it off the FEATURES LIST.
   function isFn(o){ return !!(o && o.fn && LIST.indexOf(o)<0); }
   function isFunction(key){ return isFn(optOf(key)); }
   // CUSTOM COMBOS: kind of card -> the features that start checked on it. 'task' = a Briefing Board card (the set those cards had on Nov 27 2026).
@@ -205,7 +206,6 @@
   // Where a checked feature shows: 'option' (on the card) or 'utility' (only opened from the Gear's list).
   function placeOf(id,key){
     var o=optOf(key);
-    if(isFn(o)) return 'option';
     // Dates is on the card when a date that is switched on (or, with none on, either date) is placed there.
     if(o && o.parts){ var live=o.parts.filter(function(k){ return isOn(id,k); }); return (live.length ? live : o.parts).some(function(k){ return placeOf(id,k)==='option'; }) ? 'option' : 'utility'; }
     var w=words(id);
@@ -217,7 +217,11 @@
   // back (the front itself is each card's own switch). here = a choice made on one card: its place is written to that card only.
   async function setLevel(id,key,n,here){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
-    if(isFn(o)) return 0;   // always on the card back: nothing to save
+    // A FUNCTION is never off, so only its place is saved: Settings only, or also on the card back (Nov 30 2026).
+    if(isFn(o)){
+      var where=[{key:'util-'+key, on:n<2}, {key:'opt-'+key, on:n>=2}];
+      return here ? fb.writeOne(id, where) : fb.writeMany(id, where);
+    }
     if(n===0) return fb.writeMany(id, wordsFor(o,false));
     var onBack=n>=2, switching=isOn(id,key) ? [] : onWords(id,o);
     var place=(o.parts || [key]).reduce(function(all,k){ return all.concat([{key:'util-'+k, on:!onBack}, {key:'opt-'+k, on:onBack}]); }, []);

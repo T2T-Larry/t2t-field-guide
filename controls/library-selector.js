@@ -13,14 +13,20 @@
    - The row is built by FGCardBackFixedRows like Organization and Links: this file only supplies a real check box (sb-add-library) and a body (sb-library-body).
    - Saving: adds_library (the check) here; the front/back step is the word 'library' in front_hidden, saved by the Gear's own setHidden; library_shelf by FGLibraryRibbons.setShelf.
    - Drawing: controls/library-ribbons.js draws the front ribbon; this file draws the small ribbon on the card back.
-   ALWAYS THERE (Nov 29 2026): the Library is a Function, so the row is on every card back (controls/card-options-list.js).
+   WHERE IT IS SEEN (Nov 30 2026): the Library is a Function, never off, and starts in SETTINGS only (Settings > Systems > Library). VIEW: BACK or
+   FRONT puts the row and the ribbon on the card (controls/feature-view.js).
    EVERY CARD (Nov 26 2026, Larry: "yes. one code for all cards."): the idea card back is built afresh for each card; the task card back is built once
    and reused, so it passes card and item as functions, its own id prefix ('bb-d'), and calls refresh() each time a card opens.
    Public surface: window.FGLibrarySelector  .mount(card, ux, item, opts) -> the Gear row definition, with .refresh() (or null) */
 (function(){
   function R(){ return window.FGLibraryRibbons; }
-  // The Library is a Function: always there. (Were it moved to the board's FEATURES LIST, its box would decide, controls/card-options-list.js.)
+  // The Library is a Function: never off. (Were it moved to the board's FEATURES LIST, its box would decide, controls/card-options-list.js.)
   function inPlay(id){ return !!(window.FGCardOptions && FGCardOptions.isOn(id,'library')); }
+  // Is the Library seen on this card, or in Settings only (controls/feature-view.js)? A ribbon on the front means it is on the back too.
+  function onCard(id){
+    var c=window.FGCardOptions; if(!c || c.placeOf(id,'library')==='option') return true;
+    return (','+R().state(id).hidden+',').indexOf(',library,')<0;
+  }
   function injectStyle(){
     if(document.getElementById('fg-library-selector-style')) return;
     var st=document.createElement('style'); st.id='fg-library-selector-style';
@@ -73,7 +79,7 @@
       var shelf=it ? R().shelfOf(it.id) : null;
       Object.keys(buttons).forEach(function(k){ buttons[k].classList.toggle('fg-lib-on', k===shelf); });
       var old=host.querySelector(':scope > .fg-lib-back'); if(old) old.remove();
-      if(cb.checked && shelf && inPlay(it.id)){   // the ribbon on the BACK of the card
+      if(cb.checked && shelf && inPlay(it.id) && onCard(it.id)){   // the ribbon on the BACK of the card
         if(getComputedStyle(host).position==='static') host.style.position='relative';
         var r=document.createElement('span'); r.className='fg-lib-back'; r.title='Library: '+shelves[shelf].name; r.innerHTML=R().ribbonSVG(shelf);
         host.appendChild(r);
@@ -82,9 +88,9 @@
     async function choose(shelf){
       var it=cur(); if(!it) return;
       try{
-        // The first shelving shows the ribbon on the back; the front is chosen with VIEW.
+        // Shelving puts no ribbon anywhere new: the card keeps its view (Settings only, or the back), and the front is chosen with VIEW.
         var first=!!shelf && !cb.checked && !!(window.FGCardOptions && FGCardOptions.isFunction('library'));
-        if(first && window.FGFeatureView) await FGFeatureView.setLevel('library', 2);
+        if(first && window.FGFeatureView) await FGFeatureView.setLevel('library', FGCardOptions.placeOf(it.id,'library')==='option' ? 2 : 1, { here:true });
         await R().setShelf(it.id, shelf); it.library_shelf=shelf;
         var now=cur();
         if(first && now && now.id===it.id && !cb.checked){ cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true})); }

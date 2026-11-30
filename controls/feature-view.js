@@ -9,7 +9,8 @@
      Choices are kept while a feature is off.
    - Any choice made in the popup lights GEAR. A choice never lowers a higher view.
    - FRONT is unavailable where a feature has nothing of its own to draw on the card front.
-   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) is always on the card back: only FRONT switches; SETTINGS is unavailable.
+   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) has the same three views (Nov 30 2026, Larry: "Everything has FRONT - BACK - SETTINGS
+     choice... until we make an exception"). It is never OFF: SETTINGS is its lowest. Library starts in SETTINGS; Image and Link start on the card back.
 
    HOW IT IS SAVED (nothing new)
    - On or off, and back or Gear only: the words in ideas.features (controls/card-options-list.js), set for the card and every card beneath it.
@@ -22,7 +23,6 @@
 (function(){
   var NAMES=[[3,'Front'],[2,'Back'],[1,'Settings']];
   var TITLES={ 3:'On the front of the card, and on the back and in Settings', 2:'On the back of the card, and in Settings', 1:'In Settings only' };
-  var ALWAYS='Always on the card back';   // a FUNCTION (controls/card-options-list.js) has no off and no Settings-only view
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
   var SELF=['dates','az','lock'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
@@ -169,8 +169,8 @@
   function levelOf(x){
     var k=x.id+':'+x.popId; if(pending.hasOwnProperty(k)) return pending[k];
     var c=CO(), f=frontOf(x), up=!!(f.shown && f.shown()), mark=up && hasMark(x);
-    // The Library, a function, shows as FRONT only while a ribbon is really there.
-    if(x.popId==='library' && c.isFunction('library')) return mark ? 3 : 2;
+    // The Library, a function, shows as FRONT only while a ribbon is really there; otherwise it is where it was placed.
+    if(x.popId==='library' && c.isFunction('library')) return (up && mark) ? 3 : (c.placeOf(x.id,x.popId)==='option' ? 2 : 1);
     // An A-Z order followed from the card above is at work here, so GEAR is lit; clicking it off stops the order on this card.
     if(x.popId==='az' && !c.isOn(x.id,'az') && window.T2TCardOrder && T2TCardOrder.inUse(x.id)) return 1;
     // On the card front means everywhere, even on a card nobody has switched on by hand. A feature switched off on purpose is off.
@@ -191,7 +191,7 @@
   async function setLevel(popId, n, opts){
     var x=ctx(popId); if(!x) return;
     if(locked(x) && n===0) n=1;   // a locked card always keeps its Lock
-    if(CO().isFunction(popId) && n<2) n=2;
+    if(CO().isFunction(popId) && n<1) n=1;   // a function is never off: Settings is its lowest view
     var k=x.id+':'+popId; if(pending.hasOwnProperty(k)) return;
     var from=levelOf(x), f=frontOf(x);
     pending[k]=n; paint();
@@ -259,12 +259,12 @@
     function repaint(){
       if(!box.isConnected) return !seen;   // not on the page yet: keep; taken off the page: drop
       seen=true;
-      var now=levelOf(x), f=frontOf(x), fn=CO().isFunction(popId);
+      var now=levelOf(x), f=frontOf(x);
       buttons.forEach(function(b){
-        var off=b.n===3 && !f.set, fixed=fn && b.n===1;
-        b.el.setAttribute('aria-pressed', (!off && !fixed && now>=b.n) ? 'true' : 'false');
-        b.el.setAttribute('aria-disabled', (off || fixed) ? 'true' : 'false');
-        b.el.title=off ? f.none : (fixed ? ALWAYS : TITLES[b.n]);
+        var off=b.n===3 && !f.set;
+        b.el.setAttribute('aria-pressed', (!off && now>=b.n) ? 'true' : 'false');
+        b.el.setAttribute('aria-disabled', off ? 'true' : 'false');
+        b.el.title=off ? f.none : TITLES[b.n];
       });
       return true;
     }
