@@ -5,7 +5,7 @@
    WHAT YOU SEE
    - Gear > FEATURES: the box turns a feature on or off; the title opens its popup. An OPTIONS row on the card opens the very same popup. The names are
      the SUBJECTS under the board's FEATURES LIST (controls/card-options-list.js); one not built yet has a popup that says "Settings coming later."
-   - Every popup starts with the feature's one-line description and carries a button for each header under its board card (controls/popup-about.js).
+   - Every popup starts with the feature's one-line description and a magnifying glass to its board card (controls/popup-about.js).
    - Every popup holds the feature's choices, never faded, and ends in a divider line with VIEW: FRONT · BACK · GEAR under it (controls/feature-view.js).
      Nothing lit = off; any choice lights GEAR. What the DATES popup holds: controls/dates-popup.js.
    - A feature that is off appears nowhere on the card. Its title on the FEATURES list still opens its popup (Nov 27 2026, Larry: "Click the title to
@@ -146,7 +146,7 @@
     var item=await m.inst.cfg.getItem(); if(!item) return;
     var card=FGGearHub.showPopup(level, 'Feature', labelOf(popId), function(body){ f.body(item, body); }, null);
     if(window.FGFeatureView) FGFeatureView.watch(card.querySelector('.fg-gh-pb'), popId);
-    if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Feature', labelOf(popId));
+    if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Feature', labelOf(popId), { id:popId });
     var foot=footer(popId); if(foot) card.appendChild(foot);
     if(window.FGLockRules) FGLockRules.guardPopup(popId, card);
     gearOpen={ popId:popId, el:card };

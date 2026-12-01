@@ -5,23 +5,27 @@
    WHAT YOU SEE, on every Feature, System and Settings popup
    - THE ELEVATOR LINE: one line under the title bar, above the choices. It is the CONTENTS of that card under FEATURES LIST or SYSTEMS LIST (Settings:
      the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
-   - THE HUB (Features and Systems): at the foot of the popup, one button for each header under that card, and CARDS for the cards sitting directly under
-     it. A button opens a page over the popup to read; its ✕, Escape or a click outside steps back. Editing stays on the board. A header with nothing
-     under it is dimmed. In a popup too full to show the buttons, they fold into one MORE button beside the line.
+   - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
+     popup as a LINK to the VISION board and return arrow related to the popup"): lower left, only when the card holds more than the line. It opens that
+     card's VISION board; the board's RETURN arrow turns gold and brings you back to the card with the same popup open.
    - NO SLIDER: a popup still too full for its line and its choices grows upward by what is missing (up to GROW), keeping its foot where it was.
    - THE LIGHTBULB: beside the line, only when a header named TIPS under that card holds something. It is gone while Tips & Trivia is unchecked on the card.
+     It opens a page over the popup to read; its ✕, Escape or a click outside steps back.
    - Hover bubbles stay for what a control does.
 
    HOW IT IS READ: the database hands the lines to every active member (popup_abouts(), database-changes/2026-11-30 popup abouts.sql); this device
    remembers the last answer. The headers and cards under them are read as the person signed in, so each member sees only what they may already see.
    HOW IT IS BUILT (one tree, one code): each popup shell asks once, here: the feature popup (briefing-board/card-back-fixed-rows.js) and the Gear's popup
-   (controls/gear-hub.js, controls/feature-place.js). A feature or system added to its list gets all of this with nothing more to build.
-   Public surface: window.FGPopupAbout  .dress(popup, scrollingBody, 'Feature' | 'System' | 'Settings', name) */
+   (controls/gear-hub.js, controls/feature-place.js). A feature or system added to its list gets all of this with nothing more to build. The trip itself is
+   the LINK jump (controls/links.js) and the board's one RETURN arrow (people-team/id-band.js).
+   Public surface: window.FGPopupAbout  .dress(popup, scrollingBody, 'Feature' | 'System' | 'Settings', name, {id, system})
+   (the last says how to open this popup again: its id, and whether the SYSTEMS list opened it) */
 (function(){
   var CACHE='fg-popup-abouts';
   var KINDS={ feature:1, system:1, settings:1 };
   var RESERVED=['new','new additions','parking lot','trash','archived'];
   var GROW=44;   // the most a popup grows past the standard box
+  var GOLD='#b8860b';   // the RETURN arrow's color after the magnifying glass
   var COLS='id,cluster_id,content_type,subject,text_content,idea_text,home_id,storyboard_kind,sort_order,is_note';
   var rows=[], loading=null;
   try{ var saved=JSON.parse(localStorage.getItem(CACHE)); if(Array.isArray(saved)) rows=saved; }catch(e){}
@@ -119,78 +123,97 @@
       body.appendChild(p);
     });
   }
-  function chip(popup, from, header, label){
-    var b=button('fg-about-chip', label, header.empty ? 'Nothing written yet' : 'Read '+label);
-    if(header.empty) b.setAttribute('aria-disabled','true');
-    b.addEventListener('click', function(e){
-      e.stopPropagation();
-      if(!header.empty) openHeader(popup, from, header, label);
-    });
-    return b;
-  }
-  function openHeader(popup, from, header, label){
-    step(popup, from, label, function(body){
+  function openTips(popup, from, header){
+    step(popup, from, 'Tips', function(body){
       if(header.line) body.appendChild(make('p','fg-about-lead', header.line));
       var wait=make('p','fg-about-quiet','Reading…'); body.appendChild(wait);
       under(header.id).then(function(found){
         wait.remove();
-        cardLines(body, found.cards);
-        if(found.headers.length){
-          var more=make('div','fg-about-hub');
-          found.headers.forEach(function(h){ more.appendChild(chip(popup, label, h, short(h.name, header.name))); });
-          body.appendChild(more);
-        }
+        cardLines(body, found.cards.concat(found.headers.map(function(h){ return { subject:short(h.name, header.name), text:h.line }; })));
         if(!header.line && !found.cards.length && !found.headers.length) body.appendChild(make('p','fg-about-quiet','Nothing written yet.'));
       }, function(){ wait.textContent='Could not read this. Close it and try again.'; });
     });
   }
 
-  // The hub's buttons: CARDS, then one for each header.
-  function buttons(popup, title, found, parent, into){
-    if(found.cards.length){
-      var c=button('fg-about-chip','Cards','Read the cards under '+title);
-      c.addEventListener('click', function(e){ e.stopPropagation(); step(popup, title, 'Cards', function(page){ cardLines(page, found.cards); }); });
-      into.appendChild(c);
-    }
-    found.headers.forEach(function(h){ into.appendChild(chip(popup, title, h, short(h.name, parent))); });
-  }
-  // The hub sits at the foot when there is room and folds into MORE when there is not; a popup still too full then grows. Measured from the standard
-  // box each time, so a popup whose choices get shorter goes back to it.
-  function fit(popup, body, hub, more){
+  // A popup still too full for its line and its choices grows. Measured from the standard box each time, so a popup whose choices get shorter goes
+  // back to it.
+  function fit(popup, body){
     if(!body.clientHeight) return;
     if(!popup.__fgBase) popup.__fgBase=popup.style.height;   // set only on a popup given the standard box; others are already as tall as they need
     if(popup.__fgBase){ popup.style.height=popup.__fgBase; popup.style.marginTop=''; }
-    if(hub && hub.firstChild){
-      hub.hidden=false; more.hidden=true;
-      if(body.scrollHeight>body.clientHeight+1){ hub.hidden=true; more.hidden=false; }
-    }
     var missing=body.scrollHeight-body.clientHeight;
     if(!popup.__fgBase || missing<1) return;
     var extra=Math.min(missing, GROW, Math.max(0, Math.floor(popup.getBoundingClientRect().top)-8));
     popup.style.height=(parseFloat(popup.__fgBase)+extra)+'px'; popup.style.marginTop=(-extra)+'px';
   }
 
+  // ---- the magnifying glass: to the card's VISION board and back to this popup ------------------------------------------------
+  function until(test, ms){
+    return new Promise(function(done){
+      var end=Date.now()+ms;
+      (function look(){
+        var found=null; try{ found=test(); }catch(e){}
+        if(found || Date.now()>end) done(found); else setTimeout(look, 100);
+      })();
+    });
+  }
+  // Where we are standing: the card whose back is open, and the kind of board it is on.
+  function standing(){
+    var P=window.FGFeaturePlace, back=P && P.parts.currentBack(), sea=document.getElementById('s-idea-session');
+    var task=!!(back && P.parts.isTaskBack(back));
+    return { cardId:(P && P.parts.openCardId()) || null, task:task, fromKind:task ? 'BB' : ((sea && sea.classList.contains('active')) ? 'SEA' : 'SB') };
+  }
+  // The card back comes back, then the Settings popup if this one sat on it, then this popup.
+  async function comeBack(was){
+    var P=window.FGFeaturePlace;
+    try{
+      if(!was.cardId || !P) return;
+      if(was.task) await window.T2TBriefingBoard.openCard(was.cardId);
+      else {
+        var board=window.T2TStoryboard;
+        var row=await until(function(){ return board.getRow(was.cardId); }, 3000);
+        if(!row){ var r=await client().from('ideas').select('*').eq('id', was.cardId).maybeSingle(); row=r && r.data; }
+        if(!row) return;
+        board.openDetail(row);
+      }
+      if(!await until(function(){ return P.parts.openCardId()===was.cardId; }, 6000)) return;
+      await new Promise(function(done){ setTimeout(done, 350); });   // the card's own choices finish arriving
+      if(was.level>1){
+        var gear=document.getElementById(was.task ? 'bb-d-gear' : 'sb-gear'); if(gear) gear.click();
+        await until(function(){ return document.querySelector('.fg-gh-pc'); }, 5000);
+      }
+      if(was.popup.system && window.FGSystemsList) FGSystemsList.open(was.popup.id, was.level);
+      else P.open(was.popup.id, was.level);
+    }catch(e){ console.error('Popup return: could not open the popup again', e); }
+  }
+  function travel(popup, hubId, again){
+    if(!window.T2TLinks || !T2TLinks.jump) return;
+    var was=standing(); was.popup=again; was.level=parseInt(popup.getAttribute('data-level'),10)||1;
+    if(window.FGGearHub) FGGearHub.close();   // every popup goes home before the card does
+    T2TLinks.jump({ topicId:hubId, kind:'IDEA', fromKind:was.fromKind, color:GOLD, back:again ? function(){ comeBack(was); } : null });
+  }
+  var GLASS='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>';
+  function glass(popup, title, hubId, again){
+    var b=button('fg-about-glass', '', 'See more about '+title+' on its VISION board');
+    b.setAttribute('aria-label', b.title); b.innerHTML=GLASS;
+    b.addEventListener('click', function(e){ e.stopPropagation(); travel(popup, hubId, again); });
+    popup.appendChild(b); popup.classList.add('fg-has-glass');
+  }
+
   // ---- the popup itself -------------------------------------------------------------------------------------------------------
-  function dress(popup, body, from, name){
+  function dress(popup, body, from, name, again){
     var kind=low(from);
     if(!popup || !body || !KINDS[kind] || !window.FGPopupParts) return;
     injectStyle();
     Array.prototype.slice.call(body.children).forEach(function(c){ if(c.classList.contains('fg-about')) c.remove(); });
+    Array.prototype.slice.call(popup.children).forEach(function(c){ if(c.classList.contains('fg-about-glass')) c.remove(); });
+    popup.classList.remove('fg-has-glass');
     var top=make('div','fg-about fg-about-top'), words=make('span','fg-about-line'), bulb=button('fg-about-bulb','💡','Tips and trivia');
     bulb.setAttribute('aria-label','Tips and trivia'); bulb.hidden=true; top.hidden=true;
-    var more=button('fg-about-chip','More'); more.hidden=true;
-    top.appendChild(words); top.appendChild(bulb); top.appendChild(more); body.insertBefore(top, body.firstChild);
-    var hub=null;
-    if(kind!=='settings'){ hub=make('div','fg-about fg-about-hub fg-about-foot'); hub.hidden=true; body.appendChild(hub); }
-    var asked=null, tips=null, title=name, shownHeaders=null, parent=name;
-    bulb.addEventListener('click', function(e){ e.stopPropagation(); if(tips) openHeader(popup, title, tips, 'Tips'); });
-    more.addEventListener('click', function(e){
-      e.stopPropagation(); if(!shownHeaders) return;
-      step(popup, title, 'More', function(page){
-        var all=make('div','fg-about-hub'); buttons(popup, title, shownHeaders, parent, all); page.appendChild(all);
-      });
-    });
-    function refit(){ if(body.isConnected) fit(popup, body, hub, more); }
+    top.appendChild(words); top.appendChild(bulb); body.insertBefore(top, body.firstChild);
+    var asked=null, tips=null, title=name;
+    bulb.addEventListener('click', function(e){ e.stopPropagation(); if(tips) openTips(popup, title, tips); });
+    function refit(){ if(body.isConnected) fit(popup, body); }
     // The popup is sized just after this, and some choices arrive a moment later: look again whenever they change size.
     function watch(){
       if(popup.__fgSizes) popup.__fgSizes.disconnect();   // the Settings popup is dressed again on each tab
@@ -207,17 +230,13 @@
       top.hidden=!a.line && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;
       under(a.hub).then(function(found){
-        title=kind==='settings' ? 'Settings' : a.name; parent=a.name;
+        title=kind==='settings' ? 'Settings' : a.name;
         var isTips=function(h){ return /^tips?$/.test(low(short(h.name, a.name))); };
         tips=found.headers.filter(function(h){ return isTips(h) && !h.empty; })[0] || null;
         bulb.hidden=!tips || triviaOff();
         top.hidden=!a.line && bulb.hidden;
-        if(!hub) return;
-        shownHeaders={ cards:found.cards, headers:found.headers.filter(function(h){ return !isTips(h); }) };
-        more.title='Read what the board says about '+title;
-        hub.textContent=''; buttons(popup, title, shownHeaders, parent, hub);
-        hub.hidden=!hub.firstChild; if(hub.hidden) more.hidden=true;
-        refit();
+        var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty; });
+        if(kind!=='settings' && more && popup.isConnected && !popup.querySelector(':scope>.fg-about-glass')){ glass(popup, title, a.hub, again); refit(); }
       }).catch(function(e){ asked=null; console.warn('Popup descriptions: could not read the cards under '+a.name, e); });
     }
     paint(); load().then(paint); watch();
@@ -229,14 +248,14 @@
     st.textContent=''
       +'.fg-about[hidden],.fg-about [hidden]{display:none!important}'
       +'.fg-about-top{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:4px;width:100%;margin:0 0 2px}'
-      +'.fg-about-top>button.fg-about-chip{flex:0 0 auto;line-height:1.2}'
       +'.fg-about-line{font-size:calc(10px * var(--fg-text-scale,1));font-style:italic;font-weight:400;line-height:1.25;letter-spacing:0;text-transform:none;text-align:center;opacity:.85}'
       +'button.fg-about-bulb{flex:0 0 auto;align-self:flex-start;margin:-2px 0 0;padding:0 2px;border:0;background:none;cursor:pointer;font-size:calc(10px * var(--fg-text-scale,1));line-height:1.2}'
-      +'.fg-about-hub{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;width:100%}'
-      +'.fg-about-foot{flex:0 0 auto;margin:5px 0 1px;padding-top:4px;border-top:1px dotted var(--bb-accent,#8a7a4a)}'
-      +'button.fg-about-chip{margin:0;padding:1px 6px;min-height:0;border:1px solid var(--bb-accent,#8a7a4a);border-radius:9px;background:#fff;color:#2b2b2b;font-family:inherit;font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:.5px;line-height:1.4;text-transform:uppercase;text-align:center;cursor:pointer}'
-      +'button.fg-about-chip:hover{background:var(--gh-tint,#f3ecd9)}'
-      +'button.fg-about-chip[aria-disabled="true"]{border-style:dashed;opacity:.45;cursor:default;background:#fff}'
+      // The magnifying glass, lower left. The VIEW foot moves over to make room; a popup without one leaves a clear strip under its choices.
+      +'button.fg-about-glass{position:absolute;left:3px;bottom:2px;z-index:2;display:flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--bb-ink,#333);cursor:pointer}'
+      +'button.fg-about-glass:hover{background:var(--gh-tint,#f3ecd9)}'
+      +'.fg-has-glass.fg-has-glass>.fg-view{padding-left:16px;gap:3px}'
+      +'.fg-has-glass>.fg-view button.fg-pop-chip{min-width:38px;padding:0 5px}'
+      +'.fg-has-glass:not(:has(>.fg-view))>.fg-opt-pop-body,.fg-has-glass:not(:has(>.fg-view))>.fg-gh-pb{padding-bottom:20px}'
       +'.fg-gh-pc{position:relative}'
       // A page laid over the popup, the same size, with its own title bar in the next level\'s tint.
       +'.fg-about-step{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:8px;background:#fff;color:var(--bb-ink,#333);--gh-tint:#dce8f5;text-align:left;text-transform:none;letter-spacing:0}'

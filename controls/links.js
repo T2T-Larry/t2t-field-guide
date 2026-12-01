@@ -232,6 +232,7 @@
   }
   // The place we are standing, so RETURN can bring us back. fromKind 'BB' = a Briefing Board card; anything else = a Story/Vision/Plan board.
   function hereFor(fromKind){
+    if(fromKind==='SEA') return {kind:'SEA', topicId:(window.T2TShared && T2TShared.currentTopicId) || null};
     if(fromKind==='BB'){
       var topic=null;
       try{ topic=(window.FGBBGoThere && FGBBGoThere.returnProjectId) ? FGBBGoThere.returnProjectId() : null; }catch(e){}
@@ -242,7 +243,8 @@
   var jumping=false;
   // The TOPIC chips of the boards, in the order they are looked for: the glow lands on the topic a link names when it is the board you arrive on.
   var TOPIC_BOXES=['#sc-topic-box','#isx-topic-box','#hub-topic-box','#bb-topic-hit'];
-  // o = {slot, topicId, kind, fromKind, cardId (the card the link was followed from, so RETURN can glow it), glowHeaderId (a header column to glow instead of the topic)}
+  // o = {slot, topicId, kind, fromKind, cardId (the card the link was followed from, so RETURN can glow it), glowHeaderId (a header column to glow instead of the topic),
+  //      color (the RETURN arrow's, when this is not one of the three link slots), back (run after RETURN lands, to reopen what was left)}
   async function jump(o){
     if(jumping || !o || !o.topicId || !o.kind) return;
     jumping=true;
@@ -272,11 +274,12 @@
       // The card back you followed the link from closes first, so the place you land on is what you see.
       try{
         if(o.fromKind==='BB' && typeof closeCardDetail==='function') closeCardDetail();
-        else if(o.fromKind==='SB' && typeof closeSbDetail==='function') closeSbDetail();
+        else if((o.fromKind==='SB' || o.fromKind==='SEA') && typeof closeSbDetail==='function') closeSbDetail();
       }catch(e){}
       // The single remembered stop, in this link's color. Any later manual topic or board switch replaces it (IDBand.recordReturn clears the color).
       // The card you left from is remembered too: RETURN glows it when you land back (Nov 6 2026, Larry).
-      if(here.topicId) IDBand.recordReturn(here.kind, here.topicId, COLORS[o.slot]||null, o.cardId||null);
+      if(!here.topicId && o.back && IDBand.hubTopicId) here.topicId=await IDBand.hubTopicId();
+      if(here.topicId) IDBand.recordReturn(here.kind, here.topicId, o.color||COLORS[o.slot]||null, o.cardId||null, o.back||null);
       var ok=await IDBand.goToBoard(o.kind, o.topicId);
       if(ok===false){ toast('That place did not open. Try again in a moment.'); return; }
       if(IDBand.paintReturn) IDBand.paintReturn();

@@ -128,8 +128,9 @@
   // Any other recordReturn (a manual board or topic switch) passes no color, so the arrow goes back to its plain look.
   var RETURN_IDS = ['bb-return','sc-return','isx-return'];
   // Nov 6 2026 (Larry): cardId = the card the link was followed from; RETURN glows it when you land back.
-  window.IDBand.recordReturn = function(kind, topicId, color, cardId){
-    _lastBoard = { kind: kind, topicId: topicId||null, color: color||null, cardId: cardId||null };
+  // Dec 1 2026 (Larry): then = run once RETURN has landed, to reopen what was left (a popup's magnifying glass, controls/popup-about.js).
+  window.IDBand.recordReturn = function(kind, topicId, color, cardId, then){
+    _lastBoard = { kind: kind, topicId: topicId||null, color: color||null, cardId: cardId||null, then: then||null };
     window.IDBand.paintReturn();
   };
   window.IDBand.consumeReturn = function(){
@@ -214,15 +215,22 @@
   window.IDBand.jumpToRecorded = function(){
     var v=window.IDBand.consumeReturn();
     if(!v) return false;
+    var going=_backTo(v);
+    if(going===false) return false;
+    if(v.then) Promise.resolve(going).then(function(ok){ if(ok!==false) v.then(); });
+    return true;
+  };
+  // Back to a remembered stop: false = no such board, otherwise true or a promise that settles once the board is up.
+  function _backTo(v){
     if(v.kind==='BRIEFING BOARD'){
-      if(window.T2TBriefingBoard && window.T2TBriefingBoard.jumpToTopic) window.T2TBriefingBoard.jumpToTopic(v.topicId);
+      var bb=(window.T2TBriefingBoard && window.T2TBriefingBoard.jumpToTopic) ? window.T2TBriefingBoard.jumpToTopic(v.topicId) : null;
       if(v.cardId && window.FGBBGoThere && window.FGBBGoThere.glow) window.FGBBGoThere.glow(v.cardId);   // the Briefing Board keeps its own card glow (same look)
-      return true;
+      return bb || true;
     }
     if(v.kind==='IDEA' || v.kind==='PLAN' || v.kind==='SHARE'){
-      if(window.T2TStoryboard && window.T2TStoryboard.jumpToProjectKind) window.T2TStoryboard.jumpToProjectKind(v.topicId, v.kind);
+      var sbk=(window.T2TStoryboard && window.T2TStoryboard.jumpToProjectKind) ? window.T2TStoryboard.jumpToProjectKind(v.topicId, v.kind) : null;
       if(v.cardId && window.FGGlow) window.FGGlow.show(['[data-idea-id="'+String(v.cardId).replace(/"/g,'')+'"]'], {strong:true});   // here is where you came from
-      return true;
+      return sbk || true;
     }
     // Sept 29 2026 -- SEA OF IDEAS is a board type too: T2TMedia.openIdeaSession
     // reads the topic to open from T2TShared.currentTopicId.

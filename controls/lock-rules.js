@@ -258,7 +258,7 @@
     var body=popup.querySelector('.fg-opt-pop-body, .fg-gh-pb'), foot=popup.querySelector('.fg-view');
     var held=!!kind && holds(id,kind);
     if(held && body){
-      // The choices stand still; the description and hub stay open to read (controls/popup-about.js).
+      // The choices stand still; the description and magnifying glass stay open (controls/popup-about.js).
       var still=function(){ Array.prototype.forEach.call(body.children, function(c){ if(!c.classList.contains('fg-about')) c.inert=true; }); };
       still(); new MutationObserver(still).observe(body, { childList:true });
       body.insertAdjacentElement('beforebegin', line(why(id,kind), 'fg-lock-small fg-lock-note'));
