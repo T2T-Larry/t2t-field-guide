@@ -1343,17 +1343,16 @@
         }
       }
     }catch(e){ console.warn('Briefing Board deep-link (by card id) check failed:', e); }
-    // July 23, 2026, Larry: prefer the persisted database pointer over the
-    // tab-only sessionStorage one -- it's what makes "which board is active"
-    // work from a fresh tab, a different device, or a plain SQL lookup, not
-    // just the browser tab that last switched boards. sessionStorage stays
-    // as the fallback for a signed-out/local-only session.
-    var remembered=null;
-    try{
-      var profRes=await _bbProfileP;
-      if(profRes && !profRes.error && profRes.data) remembered=profRes.data.active_briefing_board_id;
-    }catch(e){}
-    if(!remembered){ try{ remembered=sessionStorage.getItem('bbCurrentBoardId'); }catch(e){} }
+    // Dec 1 2026 (Larry: refresh must return to what was on screen): this tab's own board and topic come first. The database pointer
+    // (July 23 2026) covers a new tab or another device. Both tab values are read before _bbSwitchToBoard rewrites them.
+    var remembered=null, ownProject=T2TTabPlace.get('bbProject');
+    try{ remembered=sessionStorage.getItem('bbCurrentBoardId'); }catch(e){}
+    if(!_bbBoards.some(function(b){ return b.id===remembered; })){
+      try{
+        var profRes=await _bbProfileP;
+        if(profRes && !profRes.error && profRes.data) remembered=profRes.data.active_briefing_board_id;
+      }catch(e){}
+    }
     var match=_bbBoards.filter(function(b){ return b.id===remembered; })[0];
     var fallback=_bbBoards.filter(function(b){ return /field guide/i.test(b.name||''); })[0] || _bbBoards[0];
     await _bbSwitchToBoard((match||fallback).id);
@@ -1364,8 +1363,8 @@
     if(_bbSingleBoardMode()){
       try{
         var pf=(await _bbProfileP) || {error:true};
-        if(!pf.error && pf.data && pf.data.active_project_header_id) await _bbSetProjectFilter(pf.data.active_project_header_id);
-        else await _bbSetProjectFilter(null);
+        var project=ownProject!==null ? ownProject : ((!pf.error && pf.data) ? pf.data.active_project_header_id : null);
+        await _bbSetProjectFilter(project||null);
         await _bbRenderTopicField();
         renderBoard();
       }catch(e){ console.warn('Briefing Board: could not restore the active project filter', e); }

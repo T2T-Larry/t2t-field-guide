@@ -134,10 +134,10 @@
   // to travel with the account).
   var _ideaLastProjectKey='t2t_lastActiveProjectId';
   function _ideaRememberProject(projectId){
-    try{ if(projectId) localStorage.setItem(_ideaLastProjectKey, projectId); }catch(e){}
+    if(projectId) T2TTabPlace.write(_ideaLastProjectKey, projectId);   // per tab (Dec 1 2026, controls/tab-place.js)
   }
   function _ideaRecallProject(){
-    try{ return localStorage.getItem(_ideaLastProjectKey)||null; }catch(e){ return null; }
+    return T2TTabPlace.read(_ideaLastProjectKey)||null;
   }
 
   // Fire-and-forget — every entry point into 1010 (FOCUS, the PROJECT

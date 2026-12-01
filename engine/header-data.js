@@ -908,8 +908,12 @@
      Migration required in Supabase (run once):
        alter table ideas add column if not exists last_input_topic_id uuid; */
 
+  // Dec 1 2026 (Larry: refresh must return to what was on screen): each tab also keeps its own last topic per project
+  // (controls/tab-place.js), which wins over the account-wide one another tab or device may have changed since.
   async function getLastInputTopic(projectId){
     if(!projectId) return null;
+    var own=T2TTabPlace.get('topic:'+projectId);
+    if(own!==null) return own||null;
     try{
       var sb=_sb(); var u=await _currentUser(); if(!u) return null;
       var res=await sb.from('ideas').select('last_input_topic_id').eq('id',projectId).eq('user_id',u.id).single();
@@ -920,6 +924,7 @@
 
   async function setLastInputTopic(projectId, topicId){
     if(!projectId) return;
+    T2TTabPlace.set('topic:'+projectId, topicId||'');
     try{
       var sb=_sb();
       var res=await sb.from('ideas').update({last_input_topic_id: topicId||null}).eq('id',projectId);
@@ -994,7 +999,7 @@
         });
       }catch(e){ console.warn('T2TData: could not load descendant topics for the scope filter', e); }
     }
-    try{ sessionStorage.setItem('bbCurrentProjectHeaderId', normalized||''); }catch(e){}
+    T2TTabPlace.set('bbProject', normalized||'');
     var sb=_sb(); if(!sb) return normalized;
     try{
       var u=await _currentUser();

@@ -312,7 +312,7 @@
     // that isn't expecting it -- worst case, fall back to fallbackId.
     try{
       var lastNum=null;
-      try{ lastNum=localStorage.getItem('bpLastPageNum'); }catch(e){}
+      lastNum=T2TTabPlace.read('bpLastPageNum');   // this tab's own place first (Dec 1 2026)
       if(lastNum){
         var localId=_pageNumsReverse[lastNum];
         // Belt-and-suspenders alongside the nav() guard above -- never
@@ -800,14 +800,16 @@
     // out, or before a fresh sign-in) becomes "the page to return to,"
     // and a successful sign-in immediately bounces right back to it --
     // an infinite sign-in loop Larry hit in practice.
-    if(pn && id!=='s-signin'){ try{ localStorage.setItem('bpLastPageNum', pn); }catch(e){} }
+    if(pn && id!=='s-signin') T2TTabPlace.write('bpLastPageNum', pn);
     // Separate from bpLastPageNum above (which must never point at
     // sign-in -- that's the loop guard for right after a successful
     // sign-in). This one tracks the literal current screen, sign-in
     // included, purely so a refresh can return to the exact screen it
     // came from instead of always bouncing a signed-in traveler
     // forward. Larry, July 28 2026.
-    if(pn){ try{ localStorage.setItem('bpCurrentScreenNum', pn); }catch(e){} }
+    // Dec 1 2026 (Larry: refresh changed VISION to the Briefing Board): remembered per tab (controls/tab-place.js). Sign In is never
+    // kept as a tab's own place, so a tab left there follows the browser once the traveler has signed in from another tab.
+    if(pn){ T2TTabPlace.write('bpCurrentScreenNum', pn); if(id==='s-signin') T2TTabPlace.set('bpCurrentScreenNum', null); }
     var _myHold=null;
     if (_isBootNav) {
       _myHold='hold-'+Date.now();
@@ -1640,6 +1642,7 @@
     try{ localStorage.removeItem('bpCurrentScreenNum'); }catch(e){}
     try{ sessionStorage.removeItem('bpLastPageNum'); }catch(e){}
     try{ sessionStorage.removeItem('bpCurrentScreenNum'); }catch(e){}
+    T2TTabPlace.forget();
     window.location.href='index.html';
   }
 
