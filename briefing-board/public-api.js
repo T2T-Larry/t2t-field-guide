@@ -67,7 +67,7 @@
     cards.push({id:newCardId, col:'new', sortOrder:maxOrder+1, assigned:(typeof _bbToday==='function'?_bbToday():''),
       task:opts.task||'', subject:opts.subject||'', person:(typeof _bbCurrentBoardDefaultAssignee==='function'?_bbCurrentBoardDefaultAssignee():''),
       due:'', budget:'', keys:[], priority:'', verified:false, pro:false, grow:false,
-      reviewedBy:(typeof REVIEWERS!=='undefined'?REVIEWERS[0]:''), archived:false, projectHeaderId:projectHeaderId});
+      reviewedBy:(typeof REVIEWERS!=='undefined'?REVIEWERS[0]:''), archived:false, projectHeaderId:projectHeaderId, firstTopic:projectHeaderId});
     var sync=_bbSaveLocal(cards);
     var pending=[];
     function after(fn, label){

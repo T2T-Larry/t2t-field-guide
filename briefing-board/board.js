@@ -303,7 +303,7 @@
       // to populate for some reason, so this never regresses to no tag
       // at all in single-board mode.
       var newProjectHeaderId=_bbSingleBoardMode() ? (_bbNewCardProjectHeaderId || _bbProjectFilter() || null) : null;
-      cards.push({id:newCardId, col:'new', sortOrder:maxOrder+1, assigned:_bbToday(), task:text, person:_bbCurrentBoardDefaultAssignee(), due:'', budget:'', keys:[], priority:'', verified:false, pro:false, grow:false, reviewedBy:REVIEWERS[0], archived:false, projectHeaderId:newProjectHeaderId});
+      cards.push({id:newCardId, col:'new', sortOrder:maxOrder+1, assigned:_bbToday(), task:text, person:_bbCurrentBoardDefaultAssignee(), due:'', budget:'', keys:[], priority:'', verified:false, pro:false, grow:false, reviewedBy:REVIEWERS[0], archived:false, projectHeaderId:newProjectHeaderId, firstTopic:newProjectHeaderId});
       var _bbNewCardSync=_bbSaveLocal(cards);
       // Sept 9 2026 fix (Larry: "Newly added card disappeared when saved
       // and moved to MASTER") -- this used to fire the project stamp

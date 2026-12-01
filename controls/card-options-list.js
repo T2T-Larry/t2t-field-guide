@@ -13,6 +13,8 @@
      Unchecked = it is not listed there. Whatever was saved on the card stays, so checking it again brings it back exactly as it was.
    - ALL (Nov 26 2026, Larry: "toggle ALL features on or off"): the box at the top checks or unchecks every feature at once. It shows a dash when only some are checked.
    - Like the Feature breakers, a change sets the card and every card beneath it. A card below can change it again for itself and its own children.
+   - NEW CARDS (Dec 1 2026): a card made later starts with the words saved on the card it is made under (a database rule,
+     database-changes/2026-12-01 new cards follow parent.sql). A new task keeps its Custom Combo: no off- words are passed to it.
    - ALL BLANK (Nov 27 2026, Larry: "Set default on FEATURES checklist to all blank"): no feature starts checked. A card has a feature once someone
      checks it (on that card or on one above it). Nothing saved on a card is erased while its feature is unchecked.
    - CUSTOM COMBOS (Nov 27 2026, Larry: "Briefing Cards are a Custom Combo!"): a combo is a named set of features that starts checked on one kind of

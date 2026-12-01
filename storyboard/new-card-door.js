@@ -82,6 +82,24 @@
   }
 
   // ---------- making the empty card ----------
+  // NEW CARDS FOLLOW THEIR PARENT (Dec 1 2026, Larry: "Why does a new card have both?"). The database gives every new card its parent's feature
+  // choices (database-changes/2026-12-01 new cards follow parent.sql). These two only make the open back show them: at once, from the parent in
+  // hand, then from the saved card. A new task is not given the parent's off- words, the same as the database rule.
+  function repaintBack(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); }
+  function followAtOnce(id, parentId, isTask, row){
+    var R=window.FGLibraryRibbons; if(!R || !parentId) return;
+    function use(f){
+      var w=String(f||'').split(',').filter(function(x){ return x && x.indexOf('use-')!==0 && !(isTask && x.indexOf('off-')===0); }).join(',');
+      if(!w || R.state(id).features) return;
+      if(row) row.features=w;
+      R.note(id,{features:w}); repaintBack();
+    }
+    var up=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[parentId] : null;
+    var held=(up && up.features) || R.state(parentId).features;
+    if(held) use(held); else R.fetchOne(parentId).then(function(s){ use(s.features); });
+  }
+  function followSaved(id){ var R=window.FGLibraryRibbons; if(R) R.fetchOne(id).then(repaintBack); }
+
   async function createTask(ctx, seed, claim){
     seed=seed||{};
     var BB=window.T2TBriefingBoard;
@@ -95,10 +113,12 @@
     var live=(typeof _bbCurrentBoardId!=='undefined' && !!_bbCurrentBoardId);
     var finish=created.ready.then(function(ok){
       if(ok===false){ toast('Sorry — that task could not be saved.'); return false; }
+      followSaved(created.id);
       if(window.T2TTaskMarker && window.T2TTaskMarker.refresh) window.T2TTaskMarker.refresh();
       return true;
     });
     if(!live){ if((await finish)===false) throw new Error('The task could not be saved'); }
+    followAtOnce(created.id, hdr||ctx.boardId, true, null);
     var madeTask={kind:'task', id:created.id, ctx:ctx};
     if(claim) claim(madeTask);
     await BB.openCard(created.id);
@@ -133,6 +153,7 @@
     var saving=Promise.resolve(s.from('ideas').insert(rec).select().single()).then(function(ins){
       if(ins.error) throw ins.error;
       Object.assign(row, ins.data);   // the same object the back and the board already hold, now carrying the saved values
+      if(window.FGLibraryRibbons){ FGLibraryRibbons.note(id, {features:row.features||''}); repaintBack(); }
       return true;
     }).catch(function(e){
       console.warn('NEW card: could not save', e);
@@ -148,6 +169,7 @@
       if(ctx.mode!=='bb' && typeof ctx.onSaved==='function'){ try{ await ctx.onSaved(row); }catch(e){ console.warn('NEW card: host onSaved failed', e); } }
       else if(typeof _sboardAddRow==='function') _sboardAddRow(row);
     } else if(typeof _sboardAddRow==='function') _sboardAddRow(row);   // known to the board's list, but not drawn until it has something in it
+    followAtOnce(id, rec.cluster_id, false, row);
     if(claim) claim(made);   // before the back opens -- see setPending
     openSbDetail(row);
     // Nov 17 2026 (Larry: "when adding a new idea, always start with the SUBJECT and follow with a description in CONTENTS"): the cursor starts in

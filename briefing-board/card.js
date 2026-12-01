@@ -1003,13 +1003,16 @@
       var changed=[];
       cards.forEach(function(c){
         var row=_bbCardToRow(c, boardId), js=JSON.stringify(row);
-        if(_bbSynced[c.id]!==js) changed.push({row:row, js:js});
+        // Dec 1 2026: a NEW task's first save also names its topic (firstTopic), so it is born under it and follows its feature choices.
+        // Later saves never carry it (see projectHeaderId in the row reader above).
+        if(c.firstTopic && !_bbSynced[c.id]) row.project_header_id=c.firstTopic;
+        if(_bbSynced[c.id]!==js) changed.push({row:row, js:js, card:c});
       });
       if(changed.length){
         var send=async function(list){
           var res=await sb.rpc('bb_upsert_cards',{p_rows:list.map(function(x){ return x.row; })}); // one-tree: briefing_cards is a view, so no ON CONFLICT upsert
           if(res.error) throw res.error;
-          list.forEach(function(x){ _bbSynced[x.row.id]=x.js; });
+          list.forEach(function(x){ _bbSynced[x.row.id]=x.js; delete x.card.firstTopic; });
         };
         try{ await send(changed); }
         catch(e1){
