@@ -35,7 +35,7 @@ function _sboardRenderGroup(ctx, headerRow, depth){
     // stays excluded (off-limits, not a place to add anything to).
     var blocksNewSubbers=(name==='Trash');
     var straight=true;
-    // WHO is in this column and in WHAT ORDER lives in idea-storyboard-card-line.js (_sboardColumnMembers), shared with the card back's ORDER:
+    // WHO is in this column and in WHAT ORDER lives in controls/card-line.js (_sboardColumnMembers), shared with the card back's ORDER:
     //  - subbers and cards in ONE order, interleaved as dragged (Aug 22 2026, Larry: "mix them into the story");
     //  - a row with no order yet sorts last, oldest first (Oct 2 2026, Larry: "ALL NEW ADDITIONS need to start at the bottom");
     //  - an empty auto-made placeholder header (NEW / Parking Lot / "(name)") is not drawn at any depth; a card with a Subject never is one.
@@ -345,7 +345,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     // it." This column holds the open Topic's loose cards AND whatever is
     // filed under the Parking Lot header's own id, headers included
     // (Larry: "A header could be in a Parking Lot"). One rule, shared with
-    // the card back's ORDER: _sboardLotMembers, idea-storyboard-card-line.js.
+    // the card back's ORDER: _sboardLotMembers, controls/card-line.js.
     var _lnaLine=_sboardLotMembers(newRow, directItems, {childrenOfHeader:childrenOfHeader, subHeadersOf:subHeadersOf});
     // Remembered under both ids the cards in this column hang from, so their ORDER # badge and a drag within the column see the whole line.
     var _lnaIds=_lnaLine.map(function(r){ return r.id; });

@@ -192,7 +192,7 @@
       + '</div>';
 
     // ORDER, Aug 11 2026 (Larry: change a card's order from its back, not just move it to another header). Where the card stands is worked out from
-    // the cards themselves (idea-storyboard-card-line.js), so it is right for any card: the TOPIC card, a Parking Lot card, one opened from afar.
+    // the cards themselves (controls/card-line.js), so it is right for any card: the TOPIC card, a Parking Lot card, one opened from afar.
     function _sbOrderLine(){
       var board=(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : ((window.T2TShared && T2TShared.currentTopicId) || null);
       var rows=Object.keys(_sboardAllRowsById).map(function(k){ return _sboardAllRowsById[k]; });

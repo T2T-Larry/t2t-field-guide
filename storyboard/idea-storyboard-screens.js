@@ -981,7 +981,7 @@
         // genuinely top-level now anyway -- nothing left to borrow.
         if(!_borrowedRow || String(_borrowedRow.cluster_id)===String(T2TShared.currentTopicId)) _sboardViewPromotedId=null;
       }
-      // Who sits under what, and what each header holds: one rule for the board and the card back (idea-storyboard-card-line.js).
+      // Who sits under what, and what each header holds: one rule for the board and the card back (controls/card-line.js).
       var _groups=_sboardGroupRows(rows, {purposeId:_sboardPurposeId, lotId:newAdditionsRow?newAdditionsRow.id:newAdditionsId},
         _sboardViewPromotedId ? {id:_sboardViewPromotedId, topicId:T2TShared.currentTopicId} : null);
       var reservedNames=_groups.reservedNames;
@@ -1126,7 +1126,7 @@
         // on nested/fractal boards, which need the room. Reverted July 16,
         // 2026 (previous session had widened this to every board, which
         // was the wrong direction).
-        // Who is in the row and in what order: idea-storyboard-card-line.js (shared with the card back's ORDER).
+        // Who is in the row and in what order: controls/card-line.js (shared with the card back's ORDER).
         var mergedRow=_sboardRowMembers({purposeRow:isAtProjectRoot?purposeRow:null, lotRow:newAdditionsRow, headers:childHeaders});
         // ORDER # badges always read the REAL order (this mergedRow,
         // backfilled), never whatever's on screen -- Larry, Aug 3 2026:

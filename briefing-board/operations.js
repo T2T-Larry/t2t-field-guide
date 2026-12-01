@@ -848,13 +848,16 @@
     }});
   }
 
-  // ORDER (Nov 26 2026, Larry: "yes. one code for all cards."): a task card's number is its place in its column, as the board shows it.
+  // ORDER (Nov 26 2026, Larry: "yes. one code for all cards."): a task card's number is its place in its column.
   // DOING and the Do columns stay grouped by priority, so there a card moves among the cards of its own priority. A locked card does not move, and a
   // card rolled up from another board is ordered on that board (the same rule dragging follows).
+  // The cards the board is showing: this topic's live cards, narrowed by any person filter.
+  function _bbShownCards(){ return _bbSourceFilterCards(_bbLevelCards()); }
+  // A task card's place for its ORDER option. Worked out from the cards (controls/card-line.js), so a card not on screen has one too.
   function _bbColumnPlace(id){
     var c=_bbFindCardAnywhere(id); if(!c) return null;
-    var zone=document.querySelector('#bb-cols .bb-col-cards[data-col="'+c.col+'"]'); if(!zone) return null;
-    var ids=Array.prototype.map.call(zone.querySelectorAll('.bb-card[data-id]'), function(el){ return el.getAttribute('data-id'); });
+    var every=[].concat(_bbCardsList(), _bbForeignCards||[], _bbSharedInCards||[], _bbRollupCards||[]);
+    var ids=_taskCardLine(c, _bbShownCards(), every).map(function(x){ return String(x.id); });
     var idx=ids.indexOf(String(id)); if(idx<0) return null;
     var min=0, max=ids.length-1;
     if(c.col==='doing' || (_bbIsDoCol(c.col) && c.col!=='new')){
@@ -907,8 +910,7 @@
     var _bbHomeBoardName=_bbHomeBoardRow ? (_bbHomeBoardRow.name||'') : '';
     var _keyLib=_bbLoadKeyLibrary();
     _bbAutoEscalateDates();
-    var cards=_bbLevelCards();
-    cards = _bbSourceFilterCards(cards);
+    var cards=_bbShownCards();
     // Primary-doer warm-up, Session 234 (Aug 21) -- same fire-and-forget
     // fetch-then-conditional-re-render pattern session.js already uses
     // for the Idea Board (T2TStoryboard.ensureCardPrimary), generalized
@@ -975,21 +977,7 @@
     COLUMNS.forEach(function(cd){
       var target=wrap.querySelector('.bb-col-cards[data-col="'+cd.key+'"]');
       if(!target) return;
-      var colCards=cards.filter(function(c){ return c.col===cd.key; });
-      colCards.sort(function(a,b){
-        // Oct 20 2026 (Larry: "DOING should be viewed in H-M-L order"): DOING always shows by priority (HH, H, MH, M, ML, L, none last); hand order only breaks ties.
-        if(cd.key==='doing'){
-          var pa=PRI_ORDER.hasOwnProperty(a.priority)?PRI_ORDER[a.priority]:7;
-          var pb=PRI_ORDER.hasOwnProperty(b.priority)?PRI_ORDER[b.priority]:7;
-          if(pa!==pb) return pa-pb;
-        }
-        var soa=(typeof a.sortOrder==='number')?a.sortOrder:Infinity;
-        var sob=(typeof b.sortOrder==='number')?b.sortOrder:Infinity;
-        if(soa!==sob) return soa-sob;
-        var ra=_priRank(a), rb=_priRank(b);
-        if(ra!==rb) return ra-rb;
-        return _bbDaysUntilOrInf(a)-_bbDaysUntilOrInf(b);
-      });
+      var colCards=_taskColumnOrder(cd.key, cards.filter(function(c){ return c.col===cd.key; }));
       colCards.forEach(function(c, colIdx){
         var el=document.createElement('div');
         // Overdue pink-face, Aug 15 2026 -- bb-overdue is the steady

@@ -1,5 +1,5 @@
 /* ============================================================
-   idea-storyboard-card-line.js -- T2T Field Guide - IDEA STORYBOARD (9710)
+   card-line.js -- T2T Field Guide
    A CARD'S LINE: who stands beside it, in what order, and where it stands. (Dec 1 2026, Larry: "I opened the SETTINGS but was unable to view the
    ORDER" ... "this needs a fix not a patch".)
 
@@ -19,7 +19,10 @@
    EVERY CARD HAS A PLACE (Dec 1 2026, Larry: "All cards should have ORDER feature ability"): a card in none of those lines stands among the cards
    under the same parent; the one card with nothing above it is 1 of 1.
 
-   Load order: with the other storyboard files, before idea-storyboard-startup.js.
+   TASK CARDS (Dec 1 2026): a task card's line is its Briefing Board column. The column's sort and a task card's place are at the end of this file;
+   briefing-board/operations.js draws the columns and numbers the card backs with those same two.
+
+   Load order: with the storyboard files, before idea-storyboard-startup.js. The functions are only called after every file has loaded.
    ============================================================ */
 
   function _sboardSameId(a,b){ return String(a)===String(b); }
@@ -268,4 +271,38 @@
     if(isHeader && _sboardHasId(rowList(parent).list, row.id)) return rowLine(parent);
     if(!grand){ var rootLot=lotOf(parent.id); if(rootLot && inLot(parent, rootLot)) return lotLine(parent, rootLot); }
     return columnLine(parent, grand ? grand.id : parent.id) || amongSiblings();
+  }
+
+  /* ── task cards: the Briefing Board column ── */
+
+  // One column in the order it shows. DOING reads by priority (Oct 20 2026, Larry: "DOING should be viewed in H-M-L order"), hand order only breaking
+  // ties; every other column is hand order, and cards never placed by hand go last, by priority and then due date.
+  function _taskColumnOrder(colKey, cards){
+    return cards.slice().sort(function(a,b){
+      if(colKey==='doing'){
+        var pa=PRI_ORDER.hasOwnProperty(a.priority)?PRI_ORDER[a.priority]:7;
+        var pb=PRI_ORDER.hasOwnProperty(b.priority)?PRI_ORDER[b.priority]:7;
+        if(pa!==pb) return pa-pb;
+      }
+      var soa=(typeof a.sortOrder==='number')?a.sortOrder:Infinity;
+      var sob=(typeof b.sortOrder==='number')?b.sortOrder:Infinity;
+      if(soa!==sob) return soa-sob;
+      var ra=_priRank(a), rb=_priRank(b);
+      if(ra!==rb) return ra-rb;
+      return _bbDaysUntilOrInf(a)-_bbDaysUntilOrInf(b);
+    });
+  }
+
+  // The cards in a task card's line, in order. shown = the cards the board is showing; all = every task card in hand.
+  // A card the board shows stands in its column there. Any other (filtered out of view, archived) stands in its column among all the live cards.
+  function _taskCardLine(card, shown, all){
+    function isIt(c){ return _sboardSameId(c.id, card.id); }
+    var pool=shown.some(isIt) ? shown : all.filter(function(c){ return !c.archived && !c.trashedAt; });
+    var seen={};
+    var line=pool.filter(function(c){
+      if(c.col!==card.col || seen[c.id]) return false;
+      seen[c.id]=true; return true;
+    });
+    if(!line.some(isIt)) line.push(card);
+    return _taskColumnOrder(card.col, line);
   }
