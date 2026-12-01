@@ -8,7 +8,7 @@
    field, one bottom row). Only the OPTIONS differ, so this file holds only what is special about notes:
      - which board kinds make a card a NOTE      (FGCardBack.isNotesLabel, card-back-style.js -- STORY, JOURNEY and GEMS boards)
      - the Attachments and Gem option blocks     (_sboardNotesAdditionsHTML) and the Source date (_sboardNotesSourceDateHTML)
-     - the three OPTIONS rows, in order          (_sboardNotesOptionRows) -- (the Source option was deleted Nov 11 2026, Larry)
+     - the OPTIONS rows, in order                (_sboardNotesOptionRows) -- (the Source option was deleted Nov 11 2026, Larry)
      - saving them                               (_sboardNotesBackWire): source_date, attachments, is_gem on the ideas row
      - the gem mark on the card face             (_sboardGemBadgeHTML, drawn by _sboardSignalRowHTML)
    Same global scope as the other idea-storyboard files, so it can use T(), _sboardPatchRow, renderSeaBoard and _sboardEsc by plain name.
@@ -163,10 +163,12 @@
       +   '</div></div>';
   }
 
-  // The OPTIONS checklist of a NOTES back, in Larry's order. Oct 28 2026 (Larry): a gem is a Signal Flag like on every other card, so the old Gem
+  // The OPTIONS checklist of a NOTES back, in Larry's order. ORDER leads, as on every card (Dec 1 2026, Larry: "All cards should have ORDER
+  // feature ability" ... "ability means option via SETTINGS"). Oct 28 2026 (Larry): a gem is a Signal Flag like on every other card, so the old Gem
   // option is gone; Signal Flags (heart, gem, custom flags) takes its place and its eye decides whether the flags show on the face.
   function _sboardNotesOptionRows(){
     return [
+      { id:'order',  label:'Order',        boxes:['sb-add-order'],  eyeKeys:[],        bodies:['sb-order-body'] },
       { id:'attach', label:'Attachments',  boxes:['sb-add-attach'], eyeKeys:[],        bodies:['sb-attach-body'] },
       { id:'flags',  label:'Signal Flags', boxes:['sb-add-flags'],  eyeKeys:['flags'], bodies:['sb-flags-body'] }
     ];

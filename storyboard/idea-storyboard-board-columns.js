@@ -35,101 +35,13 @@ function _sboardRenderGroup(ctx, headerRow, depth){
     // stays excluded (off-limits, not a place to add anything to).
     var blocksNewSubbers=(name==='Trash');
     var straight=true;
-    // Sorted by sort_order, Aug 3 2026 -- previously rendered in
-    // whatever order Supabase happened to return them, since nothing
-    // ever wrote a meaningful sort_order for Subbers. Now that
-    // dragging one Subber onto another actually reorders them (see
-    // _sboardReorderOrMoveSubber), the render needs to respect that
-    // order instead of ignoring it.
-    var subs=(subHeadersOf[headerRow.id]||[]).slice().sort(_sboardBySortOrder);
-    // Aug 25 2026, Larry: promoting a header (with its own loose
-    // content already on it) up into its own Topic auto-creates a
-    // real NEW header there to hold that content while it's being
-    // explored -- useful while it's in use, but backing back out to
-    // this bigger view then shows that same NEW row as a genuinely
-    // empty Subber forever after (its "content" is really the
-    // Topic's own direct cards, not children of the NEW row itself,
-    // so from one level up it just looks empty). A header Larry
-    // names himself always stays put even empty -- that's a
-    // deliberate choice -- but the board's own auto-managed
-    // placeholders are just administrative scaffolding, so they're
-    // hidden here at any depth once they have nothing left inside
-    // them (_sboardChildCountById, computed above from the real,
-    // unfiltered data -- this is purely a display filter, nothing
-    // about the row itself changes, and it reappears the moment it
-    // actually holds something again). Recognized two ways: the
-    // classic literal reserved names, or -- Aug 25 2026, Larry's own
-    // suggestion -- a name wrapped in parentheses, which is what the
-    // auto-created landing-zone header is now titled by default (see
-    // the NEW-header ensure-call above: "(<the Topic's own name>)"
-    // instead of a bare "NEW"), so a traveler can tell at a glance
-    // whose loose content it's holding without needing to rename it
-    // by hand first.
-    // Sept 15 2026: Parking Lot added alongside the legacy names
-    // (Larry + Bill's rename, see the ensure-call above) so a board
-    // that hasn't reopened this Topic since still hides its
-    // auto-managed placeholder correctly under either name.
-    // Oct 11 2026: the "is this an auto-managed placeholder?" test now lives in ONE helper
-    // (_sboardIsAutoManagedHeader, idea-storyboard-shared.js); a card with a Subject is never one.
-    subs=subs.filter(function(s){
-      if(!_sboardIsAutoManagedHeader(s)) return true;
-      return (_sboardChildCountById[s.id]||0)>0;
-    });
-    var directItems=(childrenOfHeader[headerRow.id]||[]).slice().sort(_sboardBySortOrder);
-    // Backfill, Aug 3 2026 -- same reasoning as the top-level row:
-    // makes each Subber's/idea's ORDER # a real, permanent number
-    // instead of a fallback guess, the moment either list still has
-    // one relying on it. Subbers/ideas render vertically top to
-    // bottom in this real order, unless this header's A-Z toggle is on
-    // (Oct 17 2026): then a separate, sorted display copy is drawn below.
-    // Oct 2 2026, Larry: "ALL NEW ADDITIONS need to start at the bottom."
-    // ROOT CAUSE of new headers landing above everything: these two calls
-    // numbered each kind SEPARATELY (a brand-new header with no order got
-    // 0 among the headers, a new card got 0 among the cards) BEFORE the
-    // two lists were merged into one column below, so a new header always
-    // came in as 0 and sorted to the top. The column is now ordered ONCE,
-    // as one list, by _sboardBackfillSortOrder further down: rows with
-    // no order yet sort last (oldest-created first), so a new header or
-    // card lands at the bottom and is then numbered there for good.
-    // Unified column order, Aug 22 2026 (Larry: "sub-headers always
-    // cluster to the top... I want to mix them into the story"). Used
-    // to be two entirely separate 0-based sequences (Subbers, plain
-    // cards), always rendered as two stacked blocks -- Subbers first,
-    // cards after -- with no way to drag either kind across that line.
-    // Starting from exactly today's on-screen order (Subbers, then
-    // cards) so nothing jumps the moment this ships,
-    // a move saves the whole column as ONE
-    // real sequence (_sboardSaveOrder) -- and
-    // dragging either kind can freely land it anywhere in this one
-    // shared order (see _sboardReorderOrMoveColumnItem).
-    //
-    // Bug fix, Aug 22 2026 (Larry: "all sub-headers are remaining
-    // above all subbers" -- a Subber dragged in among the cards kept
-    // snapping right back above every card, every time). Root cause:
-    // this used to check/backfill BEFORE sorting by real sort_order,
-    // on the raw subs-then-cards concatenation. Subs and cards are
-    // each sorted only WITHIN their own kind above, so that
-    // concatenation is "all Subbers (in order), then all cards (in
-    // order)" regardless of their real interleaved values -- it is
-    // never actually increasing once a Subber and a card are
-    // genuinely mixed (e.g. Subber=0, card=1, Subber=2 concatenates
-    // as 0,2,1,3 -- not increasing), so the collision check below
-    // treated every real interleave as "the old broken data,
-    // renumber it" and rewrote it straight back into Subbers-first
-    // order on the very next render, immediately undoing the very
-    // drag that just interleaved them. Sorting first means the
-    // check below only ever sees genuine collisions (true
-    // duplicate/out-of-order values, the actual one-time-migration
-    // case it was built for), never a false alarm from this
-    // concatenation artifact.
-    var combined=subs.concat(directItems);
-    combined.sort(function(a,b){
-      var d=_sboardBySortOrder(a,b);
-      if(d===d && d!==0) return d; // both ordered, or one ordered + one not
-      // Both have no order yet (NaN from Infinity-Infinity) or tie:
-      // oldest-created first, so the newest addition is last.
-      return String(a.created_at||'').localeCompare(String(b.created_at||''));
-    });
+    // WHO is in this column and in WHAT ORDER lives in idea-storyboard-card-line.js (_sboardColumnMembers), shared with the card back's ORDER:
+    //  - subbers and cards in ONE order, interleaved as dragged (Aug 22 2026, Larry: "mix them into the story");
+    //  - a row with no order yet sorts last, oldest first (Oct 2 2026, Larry: "ALL NEW ADDITIONS need to start at the bottom");
+    //  - an empty auto-made placeholder header (NEW / Parking Lot / "(name)") is not drawn at any depth; a card with a Subject never is one.
+    // A-Z, when on, only changes the DISPLAY copy drawn below.
+    var _members=_sboardColumnMembers(headerRow.id, {childrenOfHeader:childrenOfHeader, subHeadersOf:subHeadersOf}, _sboardChildCountById);
+    var subs=_members.subs, directItems=_members.cards, combined=_members.line;
     _sboardBackfillSortOrder(combined);
     // Same-type subsets of the line above, kept in sync purely for
     // other code that only ever asks about one type (CLUSTER's own
@@ -430,27 +342,22 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   var HEADER_W=ctx.HEADER_W, HEADER_H=ctx.HEADER_H, _tsMult=ctx._tsMult, childrenOfHeader=ctx.childrenOfHeader, subHeadersOf=ctx.subHeadersOf, SUBBER_W=ctx.SUBBER_W, SUBBER_H=ctx.SUBBER_H;
     // Oct 4 2026, Larry: "the Parking Lot flashed into view and then
     // disappeared... still nothing under Parking Lot and no frame around
-    // it." ROOT CAUSE: this column only ever showed loose cards sitting
-    // directly on the open Topic (directItems) -- cards filed under the
-    // Parking Lot header's OWN id (e.g. the CONCEPTS-purge leftovers at
-    // MASTER) were never read here. The first, cache-only paint (before
-    // the ensure-call resolves newAdditionsId) drew the Parking Lot as an
-    // ordinary column, so they flashed up; the real render then swapped
-    // in this virtual column and they vanished. Now: the row's own
-    // children are merged in, and an apex Parking Lot (a direct child of
-    // the MASTER root) gets the same apex frame as its sibling columns.
-    // Headers/Subbers filed under the Parking Lot (Larry: "A header could
-    // be in a Parking Lot") live in subHeadersOf, not childrenOfHeader,
-    // so they are merged in separately and drawn as header stack tiles.
-    var _lnaHeaderKids=[];
-    if(newRow){
-      var _ownKids=(childrenOfHeader[newRow.id]||[]);
-      if(_ownKids.length){
-        var _seenIds={}; directItems.forEach(function(r){ _seenIds[r.id]=true; });
-        directItems=directItems.concat(_ownKids.filter(function(r){ return !_seenIds[r.id]; })).sort(_sboardBySortOrder);
-      }
-      _lnaHeaderKids=(subHeadersOf[newRow.id]||[]).slice();
-    }
+    // it." This column holds the open Topic's loose cards AND whatever is
+    // filed under the Parking Lot header's own id, headers included
+    // (Larry: "A header could be in a Parking Lot"). One rule, shared with
+    // the card back's ORDER: _sboardLotMembers, idea-storyboard-card-line.js.
+    var _lnaLine=_sboardLotMembers(newRow, directItems, {childrenOfHeader:childrenOfHeader, subHeadersOf:subHeadersOf});
+    // Remembered under both ids the cards in this column hang from, so their ORDER # badge and a drag within the column see the whole line.
+    var _lnaIds=_lnaLine.map(function(r){ return r.id; });
+    [parentIdForDrop, newRow && newRow.id].forEach(function(key){
+      if(!key) return;
+      _sboardColumnOrderByParent[key]=_lnaIds;
+      _sboardCardOrderByParent[key]=(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard) ? [] : _lnaIds;   // a PLAN's Parking Lot cards are not steps
+    });
+    var _lnaAz=window.T2TCardOrder ? T2TCardOrder.column(newRow && newRow.id, parentIdForDrop, true) : {on:false};
+    // A-Z (card-order.js column()): display only, the same rule as every other column.
+    var _lnaCards=_lnaAz.on ? T2TCardOrder.sorted(_lnaLine) : _lnaLine;
+    [parentIdForDrop, newRow && newRow.id].forEach(function(key){ if(key) _sboardDisplayOrderByParent[key]=_lnaCards.map(function(r){ return r.id; }); });
     var block=document.createElement('div');
     block.style.cssText='flex:0 0 auto;display:flex;flex-direction:column;width:'+HEADER_W+'px';
     var hd=document.createElement('div');
@@ -534,13 +441,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     // in by sliding down or being demoted. Scroll section now always
     // renders (even with zero items yet) so the [+] has somewhere to
     // sit; only a locked NEW row (shouldn't normally happen) hides it.
-    if(directItems.length || _lnaHeaderKids.length || (newRow && !(window.FGLockRules && FGLockRules.holds(newRow.id,'m')))){
+    if(_lnaCards.length || (newRow && !(window.FGLockRules && FGLockRules.holds(newRow.id,'m')))){
       var scroll=document.createElement('div');
       scroll.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 8px';
-      var _lnaAllowed={}; _sboardFilterByPerson(directItems).forEach(function(r){ _lnaAllowed[r.id]=true; });
-      var _lnaCards=_lnaHeaderKids.concat(directItems).sort(_sboardBySortOrder);
-      // A-Z (card-order.js column()): display only, the same rule as every other column.
-      if(window.T2TCardOrder && T2TCardOrder.column(newRow && newRow.id, parentIdForDrop, true).on) _lnaCards=T2TCardOrder.sorted(_lnaCards);
+      var _lnaAllowed={}; _sboardFilterByPerson(_lnaCards.filter(function(r){ return r.content_type!=='header'; })).forEach(function(r){ _lnaAllowed[r.id]=true; });
       _lnaCards.forEach(function(item){
         if(item.content_type==='header'){ scroll.appendChild(_sboardMakeHeaderStackTile(item, SUBBER_W, SUBBER_H, true)); }
         else if(_lnaAllowed[item.id]){ scroll.appendChild(_sboardMakeTile(item, SUBBER_W, true, (item.cluster_id||parentIdForDrop), SUBBER_H)); }

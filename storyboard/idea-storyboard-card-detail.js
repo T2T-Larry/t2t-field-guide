@@ -191,52 +191,13 @@
       + FGHeaderSubberToggle.html(isHeaderType, viewSwitchDisabled)
       + '</div>';
 
-    // ORDER nudge, Aug 11 2026 (Larry: wants to change a card's order
-    // from the back of the card too, not just move it to a different
-    // Header). _sbOrderList/_sbOrderIdx below are the REAL sibling list
-    // the drag-reorder math uses (_sboardTopLevelOrder for a top-level
-    // Header, _sboardColumnOrderByParent for anything nested one level
-    // in). Until Aug 22 2026 this deliberately avoided
-    // _sboardCardOrderByParent, back when that was just a display-only
-    // Subbers-then-cards concat that couldn't be written back to safely
-    // (see its own comment, above in renderGroup) -- now that Subbers and
-    // cards share one real combined order, _sboardCardOrderByParent IS
-    // that real order, so the nudge arrows use the same
-    // _sboardColumnOrderByParent it's built from and can swap a Subber
-    // past a card (or vice versa), same as dragging can.
-    var _sbOrderList=null, _sbOrderIdx=-1;
-    var _sbOrderIsTopHeader=(isHeaderType && !item.cluster_id);
-    (function(){
-      function findIdx(list){
-        for(var i=0;i<list.length;i++){ if(String(list[i])===String(item.id)) return i; }
-        return -1;
-      }
-      var list=null, idx=-1;
-      if(isHeaderType && _sboardTopLevelOrder && findIdx(_sboardTopLevelOrder)!==-1){
-        list=_sboardTopLevelOrder; idx=findIdx(list);
-      } else if(item.cluster_id && _sboardCardOrderByParent[item.cluster_id]){
-        list=_sboardCardOrderByParent[item.cluster_id]; idx=findIdx(list);
-      }
-      // Nov 13 2026 (Larry: could not change the order of the LIBRARY header): a header across the board is filed under the board's own TOPIC
-      // (cluster_id = that topic), never under nothing, so "no cluster_id" only ever matched the very root. The real test is that the header is
-      // in the board's top-level order -- that list is the one the ORDER arrows and number must reorder.
-      if(isHeaderType && _sboardTopLevelOrder && findIdx(_sboardTopLevelOrder)!==-1) _sbOrderIsTopHeader=true;
-      var realList=_sbOrderIsTopHeader ? _sboardTopLevelOrder
-        : (_sboardColumnOrderByParent[item.cluster_id||'']||null);
-      // Nov 13 2026: while this group shows A-Z, the ORDER control works on what is SHOWN -- the card moves one place in the order on screen, and
-      // that order becomes the real one (the group then goes back to CUSTOM, see moveToIndex). Otherwise turning A-Z off would reveal the older
-      // stored order and the whole board would jump.
-      var _azParent=item.cluster_id || (window.T2TShared && T2TShared.currentTopicId) || null;
-      var _azTopic=(window.T2TShared && T2TShared.currentTopicId) || null;
-      if(realList && _azParent && window.T2TCardOrder && (_sbOrderIsTopHeader ? T2TCardOrder.sorts(_azTopic,'headers') : T2TCardOrder.column(_azParent, _azTopic).on)){
-        var shown=_sboardDisplayOrderByParent[_azParent];
-        if(shown && shown.length===realList.length && findIdx(shown)!==-1){
-          var have={}; realList.forEach(function(id){ have[String(id)]=true; });
-          if(shown.every(function(id){ return have[String(id)]; })) realList=shown.slice();
-        }
-      }
-      if(realList){ _sbOrderList=realList; _sbOrderIdx=findIdx(realList); }
-    })();
+    // ORDER, Aug 11 2026 (Larry: change a card's order from its back, not just move it to another header). Where the card stands is worked out from
+    // the cards themselves (idea-storyboard-card-line.js), so it is right for any card: the TOPIC card, a Parking Lot card, one opened from afar.
+    function _sbOrderLine(){
+      var board=(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : ((window.T2TShared && T2TShared.currentTopicId) || null);
+      var rows=Object.keys(_sboardAllRowsById).map(function(k){ return _sboardAllRowsById[k]; });
+      return _sboardCardLine(item, board, rows);
+    }
     // MOVE column retired Sept 30 2026 (Larry: TOPIC and board type on the ID Band should always let a card move, so "MOVE field ... might not
     // be needed any more"). The TOPIC box now opens the same pyramid (FGCardBack.openTopicMenu, the one shared TOPIC list) and the
     // board-type box moves the card to another board. Alt+M still opens the pyramid.
@@ -535,8 +496,7 @@
           // Oct 24 2026 (Larry): ORDER is one of the OPTIONS -- a row in the OPTIONS checklist (built below, same builder as the task card back).
           // Checked, its control opens on the right with the other opened options. That leaves Priority - Subject - Workspace alone on the top line.
           var selReg=bbw.querySelector('.fg-back-selected'), optStore=bbw.querySelector('.fg-back-optstore');
-          if(notesBack){ var _ordHide=document.createElement('div'); _ordHide.style.display='none'; _ordHide.appendChild(oc); bbw.appendChild(_ordHide); }   // Oct 25 2026: a NOTES back has no ORDER option; the control stays parked out of sight so its wiring still finds it
-          else if(selReg && optStore){
+          if(selReg && optStore){   // every idea back, NOTES included (Dec 1 2026, Larry: "All cards should have ORDER feature ability")
             var ordBody=document.createElement('div'); ordBody.id='sb-order-body'; ordBody.className='bb-addition-body'; ordBody.style.display='none';
             ordBody.appendChild(oc); selReg.insertBefore(ordBody, selReg.firstChild);
             var ordCb=document.createElement('input'); ordCb.type='checkbox'; ordCb.id='sb-add-order'; optStore.appendChild(ordCb);
@@ -829,37 +789,31 @@
     // ORDER (controls/order-control.js draws and listens). Here: where this card stands among its siblings, and the move. Aug 11 2026 (Larry); the card
     // stays open, since moving more than once in a row is the normal case. Undo/redo restores THIS card's own position, like every other move in this file.
     (function(){
-      // The card goes to position newIdx, the cards between shift one place, and the group is saved 0..n-1 in one go (_sboardSaveOrder).
+      function at(ids, id){ return ids.map(String).indexOf(String(id)); }
+      // The card takes number newIdx (the place of the card that holds it now), the cards between shift one place, and the whole line is saved
+      // 0..n-1 in one go (_sboardSaveOrder).
       async function moveToIndex(newIdx){
-        if(!_sbOrderList) return;
-        var stored=(_sbOrderIsTopHeader ? _sboardTopLevelOrder : _sboardColumnOrderByParent[item.cluster_id||''])||_sbOrderList;
-        var oldIds=stored.slice();
-        var ids=_sbOrderList.slice();
-        ids.splice(_sbOrderIdx,1); ids.splice(newIdx,0,item.id);
+        var line=_sbOrderLine(); if(!line) return;
+        var ids=line.shown.slice(), to=at(ids, line.numbered[newIdx]);
+        ids.splice(at(ids, item.id),1); ids.splice(to,0,item.id);
         try{
           await _sboardSaveOrder(ids);
-          if(_sbOrderIsTopHeader) _sboardTopLevelOrder=ids;
-          else _sboardColumnOrderByParent[item.cluster_id||'']=ids;
-          _sbOrderList=ids; _sbOrderIdx=newIdx;
-          _sboardPushOrderAction('Reorder', oldIds, ids);
+          item.sort_order=to;
+          _sboardPushOrderAction('Reorder', line.ids, ids);
           // Nov 13 2026 (Larry: "Changing order on a card option should allow change or exception from A-Z"): A-Z is display only, so a new
-          // ORDER # under a group that is showing A-Z changed nothing on screen. Choosing an order is choosing CUSTOM for that group on
-          // this board: the TOPIC's HEADERS or SUBBERS choice goes Off (the order numbers were never touched) and the card says so.
-          var _azBoard=(window.T2TShared && T2TShared.currentTopicId) || null, _azWhich=_sbOrderIsTopHeader?'headers':'subbers';
-          if(window.T2TCardOrder){
-            var _azCol=_sbOrderIsTopHeader ? null : T2TCardOrder.column(item.cluster_id, _azBoard);
-            T2TCardOrder.yieldTo(_azCol ? _azCol.card : _azBoard, _azCol ? _azCol.which : _azWhich);
-          }
+          // ORDER # under a line that is showing A-Z changed nothing on screen. Choosing an order is choosing CUSTOM for that line: the A-Z
+          // choice goes Off (the order numbers were never touched) and the card says so.
+          if(line.az && window.T2TCardOrder) T2TCardOrder.yieldTo(line.az.card, line.az.which);
           renderSeaBoard(true);
         }catch(err){
           if(statusBox) statusBox.textContent='The new order was not saved: '+err.message;
           alert('The new order was not saved: '+((err&&err.message)||err));
         }
       }
-      FGOrderControl.wire('sb', {
+      var orderControl=FGOrderControl.wire('sb', {
         place:function(){
-          if(!_sbOrderList || _sbOrderIdx<0) return null;
-          return { idx:_sbOrderIdx, count:_sbOrderList.length, min:0, max:_sbOrderList.length-1, editable:true };
+          var line=_sbOrderLine(); if(!line) return null;
+          return { idx:at(line.numbered, item.id), count:line.numbered.length, min:0, max:line.numbered.length-1, editable:true };
         },
         move:moveToIndex,
         card:function(){ return { id:item.id, features:item.features, saved:function(words){ item.features=words||null; _sboardPatchRow(item.id, {features:item.features}); } }; },
@@ -876,6 +830,11 @@
           }
         }
       });
+      // A card opened before any board was drawn: bring in the cards, then show its place.
+      if(!_sboardCacheReady) _sboardFetchAllIdeaRows(_sb).then(function(all){
+        all.forEach(function(r){ if(!_sboardAllRowsById[r.id]) _sboardAllRowsById[r.id]=r; });
+        if(String(_sboardActiveId)===String(item.id)) orderControl.paint();
+      }).catch(function(e){ console.warn('ORDER: the cards could not be loaded', e); });
     })();
 
     // VIEW -- Header/Subber toggle, Aug 7 2026 (Larry) -- replaces the old

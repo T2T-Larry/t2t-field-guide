@@ -197,10 +197,8 @@
   }
   function _sboardOrderBadgeHTML(orderedIds, itemId, right){
     var idx=-1;
-    if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard){
-      if(_sboardIsNonStepName(itemId)) return '';
-      orderedIds=orderedIds.filter(function(x){ return !_sboardIsNonStepName(x); });
-    }
+    // Which cards carry a number: idea-storyboard-card-line.js, the same answer the card back's ORDER gives.
+    orderedIds=_sboardNumberedIds(orderedIds, typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard);
     for(var i=0;i<orderedIds.length;i++){ if(String(orderedIds[i])===String(itemId)){ idx=i; break; } }
     return idx===-1 ? '' : '<div class="sb-order-badge'+(right?' sb-order-right':'')+'">'+(idx+1)+'</div>';
   }

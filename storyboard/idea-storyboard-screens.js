@@ -964,91 +964,41 @@
       }
 
       _sboardMark('shortcuts resolved, drawing starts');
-      var reservedIds=[_sboardTrashId,_sboardPurposeId,newAdditionsId].filter(Boolean).map(String);
-      var reservedNames=['Trash','Purpose','NEW','New Additions','Parking Lot'];
-      // Name-based backstop, added July 12, 2026 — id-based exclusion above
-      // only catches Purpose/Ideas rows this exact render already
-      // resolved for the current project. Any orphaned row still carrying
-      // one of these reserved names (pre-cleanup data, or any future
-      // drift) is excluded here too, so it can never masquerade as a
-      // top-level project.
-      //
-      // Scoped to orphaned rows only (no cluster_id), Aug 14 2026 -- Larry
-      // named a real header "Purpose" underneath an existing board and it
-      // never appeared, three tries in a row, refresh included. Root
-      // cause: the name backstop above was excluding EVERY header named
-      // Trash/Purpose/NEW/New Additions anywhere in the account, not
-      // just the orphaned top-level ones it was written to catch -- a
-      // header nested under a real cluster can't "masquerade as a
-      // top-level project" (the thing this backstop guards against), so
-      // it never needed the name check in the first place. All three
-      // "Purpose" headers Larry created were saved correctly the whole
-      // time; they were just being hidden by this filter every render.
-      var contentHeaders=headerRows.filter(function(r){
-        if(reservedIds.indexOf(String(r.id))!==-1) return false;
-        if(!r.cluster_id && reservedNames.indexOf(IDBand.rowName(r))!==-1) return false;
-        return true;
-      });
-      _sboardHeaderList=contentHeaders.concat(newAdditionsRow?[newAdditionsRow]:[]);
-
-      var ideaRows=rows.filter(function(r){ return r.content_type==='image'||r.content_type==='text'||r.content_type==='link'; });
-      wrap.innerHTML='';
-
-      var childrenOfHeader={};
-      ideaRows.forEach(function(r){
-        if(r.cluster_id){ (childrenOfHeader[r.cluster_id]=childrenOfHeader[r.cluster_id]||[]).push(r); }
-      });
-      if(newAdditionsRow){
-        childrenOfHeader[newAdditionsRow.id]=(childrenOfHeader[newAdditionsRow.id]||[]).concat(ideaRows.filter(function(r){ return !r.cluster_id; }));
-      }
-      var subHeadersOf={};
-      contentHeaders.forEach(function(h){
-        if(h.cluster_id && !T2TPlan.isContainer(h)){ (subHeadersOf[h.cluster_id]=subHeadersOf[h.cluster_id]||[]).push(h); }   // a Topic's plan container is not a column
-      });
       // "Borrow" a nested row into the current Topic's own column row for
       // this render only -- Aug 23 2026, the "ONE level ONLY" PgUp fix
       // (see _sboardViewPromotedId's declaration and climbOut/drillIn in
       // wireSboardUndoKeyboard). Nothing here touches the row's real
-      // cluster_id or writes anything to Supabase -- it only moves the
-      // SAME row object from its real parent's subHeadersOf array into
-      // the current Topic's, so every downstream reader of subHeadersOf
-      // this render (the column row below, renderGroup's own nested-subs
-      // lookup for its real parent, the CLUSTER child-count tally) sees
-      // it as top-level consistently, without needing three separate
-      // patches. Stale as soon as it stops matching the live selection --
-      // e.g. clicking a different card, or a real Topic change clearing
-      // selection entirely -- so this cleans itself up on the very next
-      // render without a dedicated callback wired into every place
-      // selection can change.
+      // cluster_id or writes anything to Supabase. Stale as soon as it
+      // stops matching the live selection (e.g. clicking a different card,
+      // or a real Topic change clearing selection), so this cleans itself
+      // up on the very next render.
       if(_sboardViewPromotedId && String(_sboardViewPromotedId)!==String(_sboardSelectedHeaderId)){
         _sboardViewPromotedId=null;
       }
       if(_sboardViewPromotedId){
-        var _borrowedRow=contentHeaders.find(function(h){ return String(h.id)===String(_sboardViewPromotedId); });
-        if(!_borrowedRow || String(_borrowedRow.cluster_id)===String(T2TShared.currentTopicId)){
-          // Already gone, or the real Topic already changed under it so
-          // it's genuinely top-level now anyway -- nothing left to borrow.
-          _sboardViewPromotedId=null;
-        } else {
-          var _realParentArr=subHeadersOf[_borrowedRow.cluster_id];
-          if(_realParentArr){
-            var _bi=_realParentArr.indexOf(_borrowedRow);
-            if(_bi!==-1) _realParentArr.splice(_bi,1);
-          }
-          (subHeadersOf[T2TShared.currentTopicId]=subHeadersOf[T2TShared.currentTopicId]||[]).push(_borrowedRow);
-        }
+        var _borrowedRow=_sboardHeadersById[_sboardViewPromotedId];
+        // Already gone, or the real Topic already changed under it so it's
+        // genuinely top-level now anyway -- nothing left to borrow.
+        if(!_borrowedRow || String(_borrowedRow.cluster_id)===String(T2TShared.currentTopicId)) _sboardViewPromotedId=null;
       }
+      // Who sits under what, and what each header holds: one rule for the board and the card back (idea-storyboard-card-line.js).
+      var _groups=_sboardGroupRows(rows, {purposeId:_sboardPurposeId, lotId:newAdditionsRow?newAdditionsRow.id:newAdditionsId},
+        _sboardViewPromotedId ? {id:_sboardViewPromotedId, topicId:T2TShared.currentTopicId} : null);
+      var reservedNames=_groups.reservedNames;
+      var contentHeaders=_groups.contentHeaders;
+      _sboardHeaderList=contentHeaders.concat(newAdditionsRow?[newAdditionsRow]:[]);
+
+      var ideaRows=_groups.ideaRows;
+      wrap.innerHTML='';
+
+      var childrenOfHeader=_groups.childrenOfHeader;
+      var subHeadersOf=_groups.subHeadersOf;
       var topLevelHeaders=contentHeaders.filter(function(h){ return !h.cluster_id; });
 
       // CLUSTER button gating — Logged July 7, 2026. A header only qualifies as
       // a "bucket" (and therefore shows CLUSTER on its SHAPING card) once it has
       // something underneath it — a sub-header or a loose idea — at any depth.
-      _sboardChildCountById={};
-      headerRows.forEach(function(h){
-        var subCount=(subHeadersOf[h.id]||[]).length;
-        var directCount=(childrenOfHeader[h.id]||[]).length;
-        _sboardChildCountById[h.id]=subCount+directCount;
-      });
+      _sboardChildCountById=_groups.childCount;
 
       var _unordered=topLevelHeaders.filter(function(h){ return h.sort_order===null||h.sort_order===undefined; });
       var _ordered=topLevelHeaders.filter(function(h){ return h.sort_order!==null&&h.sort_order!==undefined; });
@@ -1086,10 +1036,8 @@
       // PLAN boards: plans run High -> Low across the board; changing a plan's
       // priority moves it. Stable sort, unprioritised plans last (Larry, Oct 12 2026).
       if(_sboardIsPlanBoard){
-        var _PR={HH:0,H:1,MH:2,M:3,ML:4,L:5};
-        var _rk=function(h){ return _PR.hasOwnProperty(h.priority)?_PR[h.priority]:6; };
         displayTop=displayTop.map(function(h,i){ return {h:h,i:i}; })
-          .sort(function(a,b){ return (_rk(a.h)-_rk(b.h))||(a.i-b.i); })
+          .sort(function(a,b){ return (_sboardPlanRank(a.h)-_sboardPlanRank(b.h))||(a.i-b.i); })
           .map(function(x){ return x.h; });
       }
       if(_sboardAlphaHeaderView){ // Oct 10 2026 (Larry): LIBRARY is the last header in A to Z, in spite of alpha order (display only)
@@ -1160,25 +1108,8 @@
         var _planSrcId=(currentProjectRowForScope && currentProjectRowForScope.source_project_id) || null;
         if(!_planSrcId && _sboardIsPlanBoard && currentTopicRowForProject){ var _psr=_sboardPlanSourceFor(currentTopicRowForProject); if(_psr) _planSrcId=_psr.id; }
         if(_sboardIsPlanBoard && isAtProjectRoot && currentProjectRowForScope && _planSrcId){
-          var _planTopicIds={}; _planTopicIds[String(_planSrcId)]=true;
-          var _topicKids={};
-          headerRows.forEach(function(h){ if(h.cluster_id && h.storyboard_kind!=='PLAN' && h.storyboard_kind!=='SHARE' && h.storyboard_kind!=='SEA') (_topicKids[h.cluster_id]=_topicKids[h.cluster_id]||[]).push(h.id); });   // a STORY container is not a sub-topic (Oct 14 2026)
-          var _tFrontier=[String(_planSrcId)], _tGuard=0;
-          while(_tFrontier.length && _tGuard<60){
-            _tGuard++; var _tNext=[];
-            _tFrontier.forEach(function(pid){ (_topicKids[pid]||[]).forEach(function(cid){ if(!_planTopicIds[String(cid)]){ _planTopicIds[String(cid)]=true; _tNext.push(String(cid)); } }); });
-            _tFrontier=_tNext;
-          }
-          var _planRootIds={};
-          headerRows.forEach(function(h){ if(h.storyboard_kind==='PLAN' && (!h.cluster_id || T2TPlan.isContainer(h))) _planRootIds[String(h.id)]=true; });
           var _haveIds={}; childHeaders.forEach(function(h){ _haveIds[String(h.id)]=true; });
-          var _filtered=headerRows.filter(function(h){
-            // Oct 15 2026: a plan header tagged to this topic still counts when it sits under an ordinary topic (INVITATIONS under CAST,
-              // STORY PRESENTATION MODE under STORY) rather than inside a plan container -- they flashed on first paint and vanished here.
-              return h.cluster_id && (_planRootIds[String(h.cluster_id)] || (!T2TPlan.isContainer(h) && h.storyboard_kind!=='PLAN' && h.storyboard_kind!=='SHARE' && h.storyboard_kind!=='SEA')) && String(h.cluster_id)!==String(T2TShared.currentTopicId)
-              && h.source_project_id && _planTopicIds[String(h.source_project_id)] && !_haveIds[String(h.id)]
-              && reservedNames.indexOf(IDBand.rowName(h))===-1;
-          });
+          var _filtered=_sboardPlanRowExtras(T2TShared.currentTopicId, _planSrcId, _groups, _haveIds);
           if(_filtered.length) childHeaders=childHeaders.concat(_filtered);
         }
         var childHeadersSorted=childHeaders.slice().sort(_sboardBySortOrder);
@@ -1195,37 +1126,8 @@
         // on nested/fractal boards, which need the room. Reverted July 16,
         // 2026 (previous session had widened this to every board, which
         // was the wrong direction).
-        var mergedRow=[];
-        if(purposeRow && isAtProjectRoot) mergedRow.push(purposeRow);
-        if(newAdditionsRow) mergedRow.push(newAdditionsRow);
-        mergedRow=mergedRow.concat(childHeadersSorted);
-        // Fallback priority for a row member with no real sort_order yet.
-        // Used to be a flat 0 for every ordinary content header, which
-        // only matched the "default arrangement" on a totally fresh board
-        // (nothing backfilled yet, so 0 ties everything and original query
-        // order wins). Once a board's existing headers HAVE been backfilled
-        // with real sort_order values, a flat 0 loses that tie-break to
-        // any header whose real value is >0 -- so a header added via [+]
-        // after that point sorted itself in near the front instead of at
-        // the true end of the row, next to as the [+] control is
-        // documented to do. Now scaled to land after every already-real
-        // value in this row instead. Fixed Aug 6, 2026.
-        var _rowMaxRealSortOrder=-1;
-        mergedRow.forEach(function(h){
-          if((h.sort_order!==null&&h.sort_order!==undefined) && h.sort_order>_rowMaxRealSortOrder){
-            _rowMaxRealSortOrder=h.sort_order;
-          }
-        });
-        var _rowPriority=function(h){
-          if(purposeRow && String(h.id)===String(purposeRow.id)) return -2;
-          if(newAdditionsRow && String(h.id)===String(newAdditionsRow.id)) return -1;
-          return _rowMaxRealSortOrder+1;
-        };
-        mergedRow.sort(function(a,b){
-          var ao=(a.sort_order===null||a.sort_order===undefined)?_rowPriority(a):a.sort_order;
-          var bo=(b.sort_order===null||b.sort_order===undefined)?_rowPriority(b):b.sort_order;
-          return ao-bo;
-        });
+        // Who is in the row and in what order: idea-storyboard-card-line.js (shared with the card back's ORDER).
+        var mergedRow=_sboardRowMembers({purposeRow:isAtProjectRoot?purposeRow:null, lotRow:newAdditionsRow, headers:childHeaders});
         // ORDER # badges always read the REAL order (this mergedRow,
         // backfilled), never whatever's on screen -- Larry, Aug 3 2026:
         // "the order number does NOT change." _sboardTopLevelOrder is
@@ -1247,26 +1149,12 @@
         // PLAN boards: Parking Lot first, then plans High -> Low (stable), no priority last.
         // Larry, Oct 12 2026. The # badges follow this order, since priority IS the order here.
         if(_sboardIsPlanBoard && !_sboardAlphaHeaderView){
-          var _PRk={HH:0,H:1,MH:2,M:3,ML:4,L:5};
-          var _rkp=function(h){ return _PRk.hasOwnProperty(h.priority)?_PRk[h.priority]:6; };
-          var _pin=mergedRow.filter(function(h){ return (purposeRow&&h.id===purposeRow.id)||(newAdditionsRow&&h.id===newAdditionsRow.id); });
-          var _rest=mergedRow.filter(function(h){ return _pin.indexOf(h)===-1; }).map(function(h,i){ return {h:h,i:i}; })
-            .sort(function(a,b){ return (_rkp(a.h)-_rkp(b.h))||(a.i-b.i); }).map(function(x){ return x.h; });
-          displayMergedRow=_pin.concat(_rest);
+          displayMergedRow=_sboardPlanRowOrder(mergedRow, purposeRow, newAdditionsRow);
           _sboardTopLevelOrder=displayMergedRow.map(function(h){ return h.id; });
         }
         // A-Z: the TOPIC's HEADERS choice (card-order.js) orders the
         // headers across the board; the Parking Lot (and Purpose) headers are not moved and stay first.
-        if(_sboardAlphaHeaderView){
-          var _pinFirstIds=[purposeRow&&String(purposeRow.id), newAdditionsRow&&String(newAdditionsRow.id)];
-          var _pinFirst=mergedRow.filter(function(h){ return _pinFirstIds.indexOf(String(h.id))!==-1; });
-          // Oct 10 2026 (Larry): in A to Z the LIBRARY header is the last header -- the reference shelf closes the board, the way
-          // Parking Lot opens it -- "in spite of alpha order". Display only; MY ORDER is untouched (the traveler's own order stands).
-          var _middleAlpha=mergedRow.filter(function(h){ return _pinFirstIds.indexOf(String(h.id))===-1; }).sort(_sboardByAlpha);
-          var _libLast=_middleAlpha.filter(function(h){ return String(IDBand.rowName(h)||'').trim().toUpperCase()==='LIBRARY'; });
-          if(_libLast.length) _middleAlpha=_middleAlpha.filter(function(h){ return _libLast.indexOf(h)===-1; }).concat(_libLast);
-          displayMergedRow=_pinFirst.concat(_middleAlpha);
-        }
+        if(_sboardAlphaHeaderView) displayMergedRow=_sboardRowAlpha(mergedRow, purposeRow, newAdditionsRow);
 
         _sboardDisplayOrderByParent[T2TShared.currentTopicId]=displayMergedRow.map(function(h){ return h.id; });
         displayMergedRow.forEach(function(h){
