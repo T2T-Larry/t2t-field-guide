@@ -59,7 +59,6 @@
   // picking it swaps the swatches to the board colors. Card colors are locked to the card, so there is no CARD choice. Board data: controls/board-color-selector.js.
   var CHIPS=[ {key:'board',label:'BOARD'}, {key:'topic',label:'TOPIC'}, {key:'headers',label:'HEADERS'}, {key:'subbers',label:'SUBBERS'} ];
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
-  function nameOf(r){ return r ? (r.subject || r.text_content || 'a card').toString().slice(0,40) : ''; }
   function refresh(origin){ if(origin && origin.__bb) return; try{ if(typeof renderSeaBoard==='function') renderSeaBoard(true); }catch(e){} }   // a task card repaints its own board
 
   async function save(item, field, value, origin){
