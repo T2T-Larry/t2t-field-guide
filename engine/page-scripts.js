@@ -46,7 +46,7 @@
   ['controls/lock-rules.js','20261201b'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201d'],
-  ['controls/color-selector.js','20261201d'],
+  ['controls/color-selector.js','20261201e'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
   ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out
