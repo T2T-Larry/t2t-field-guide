@@ -269,15 +269,12 @@
       });
       boxes[d[0]] = c.box; wrap.appendChild(c.row);
     });
-    // RESET checked = follow the card above. Unchecked = what is showing becomes this card's own choice.
-    var back = FGPopupParts.reset(function(){ pick(function(){ reset(cardId); }); }, function(){
-      var shown = WHICH.map(function(w){ return effective(cardId, w).on; });
-      pick(function(){ WHICH.forEach(function(w, i){ set(cardId, w, shown[i]); }); });
-    });
+    // RESET: after a choice of its own, the card follows the card above again.
+    var back = FGPopupParts.reset(function(){ pick(function(){ reset(cardId); }); });
     wrap.appendChild(back.row);
     function paint(){
       WHICH.forEach(function(w){ boxes[w].checked = effective(cardId, w).on; });
-      back.paint(inUse(cardId) && own(cardId, 'headers') === null && own(cardId, 'subbers') === null);
+      back.paint(own(cardId, 'headers') === null && own(cardId, 'subbers') === null);
     }
     // One click: save the choice. Any choice switches the feature on, seen in the Gear (controls/feature-view.js turns it off).
     async function pick(change){

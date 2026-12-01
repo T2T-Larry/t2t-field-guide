@@ -29,6 +29,8 @@
   function popIdOf(key){ return (key==='start' || key==='due') ? 'dates' : key; }
   function optionOf(key){ var c=CO(); return c ? c.OPTIONS.filter(function(o){ return o.key===key; })[0] : null; }
   function labelOf(popId){ var o=optionOf(popId); return o ? o.label : popId; }   // the name on the board's FEATURES LIST
+  // The name on the popup's ID band, where it is longer than the name on the list.
+  function titleOf(popId){ return (popId==='color' && window.T2TColorLook) ? T2TColorLook.TITLE : labelOf(popId); }
 
   // The card back that is on screen.
   function currentBack(){
@@ -144,7 +146,7 @@
     var f=window.FGGearHub && FGGearHub.FEATURES.filter(function(x){ return x.key===GEAR_BODY[popId]; })[0];
     if(!f || !m.inst.cfg.getItem) return;
     var item=await m.inst.cfg.getItem(); if(!item) return;
-    var card=FGGearHub.showPopup(level, 'Feature', labelOf(popId), function(body){ f.body(item, body); }, null);
+    var card=FGGearHub.showPopup(level, 'Feature', titleOf(popId), function(body){ f.body(item, body); }, null);
     if(window.FGFeatureView) FGFeatureView.watch(card.querySelector('.fg-gh-pb'), popId);
     if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Feature', labelOf(popId), { id:popId });
     var foot=footer(popId); if(foot) card.appendChild(foot);
@@ -166,7 +168,7 @@
     var has=available(popId,back);
     // A feature that is off opens like any other: making a choice, or lighting a VIEW, switches it on.
     if(has && GEAR_BODY[popId]){ openGearBody(popId, level, m); return; }
-    var label=labelOf(popId);
+    var label=titleOf(popId);
     var spec=has ? specFor(popId, back, m) : null;
     if(!spec){   // nothing for it on this kind of card: one line saying so, over the switches
       var why=document.createElement('div'); why.className='fg-opt-none';

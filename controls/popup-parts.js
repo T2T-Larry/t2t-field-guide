@@ -2,8 +2,9 @@
 //   .head(from, title, onClose)   the popup's ID BAND: where it was opened from, its name, ✕ (Larry: "Need popup ID BAND header like COLOR popup")
 //   .list(columns)               a popup's checklist, centered in the popup (Larry: "Center checklist on popup card")
 //   .check(label, title) -> {row, box}   a checklist line: green check = on, no check = off (Larry: "Make on-off a checklist")
-//   .reset(onCheck, onUncheck, title) -> {row, paint(atDefault)}   RESET as a checklist line: checked = following the card above (Larry: "Make RESET a
-//                                    checklist item"). Unchecking keeps what is showing as the card's own (Nov 27: "shouldn't I be able to unclick the RESET?")
+//   .reset(onReset, title) -> {row, paint(atDefault)}   RESET as a checklist line (Larry: "Make RESET a checklist item") that always rests UNCHECKED
+//                                    (Dec 1 2026, Larry: "RESET button is default checked. Should be unchecked ... RESET redisplays them only if
+//                                    changed first"): a click puts back what the card above sets, and does nothing where nothing was changed.
 //   .box(input)                  the same green check box anywhere else, e.g. a card's OPTIONS list (Larry: "use same style checkbox ... as on popup")
 //   .chip(label, title)          a small button that lights green when chosen (aria-pressed): the VIEW foot and the Dates popup's DAY / YEAR
 (function(){
@@ -63,13 +64,10 @@
     row.addEventListener('click', function(e){ e.stopPropagation(); });
     return { row:row, box:cb };
   }
-  function reset(onCheck, onUncheck, title){
-    var c=check('RESET', title || 'Checked: following the card above. Uncheck to keep what is showing as this card’s own; check to follow again');
-    c.box.addEventListener('click', function(e){
-      if(c.box.checked){ onCheck(); return; }
-      if(onUncheck) onUncheck(); else e.preventDefault();
-    });
-    return { row:c.row, paint:function(atDefault){ c.box.checked=!!atDefault; } };
+  function reset(onReset, title){
+    var c=check('RESET', title || 'After a change here, puts back what the card above sets'), changed=false;
+    c.box.addEventListener('click', function(e){ e.preventDefault(); if(changed) onReset(); });
+    return { row:c.row, paint:function(atDefault){ changed=!atDefault; c.box.checked=false; } };
   }
   function chip(label, title){
     injectStyle();

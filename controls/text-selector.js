@@ -18,11 +18,7 @@
     var L=window.T2TSubjectLook; if(!item || !L) return;
     injectStyle();
     var list=FGPopupParts.list(2); box.appendChild(list);
-    var reset=FGPopupParts.reset(function(){ save(L.clear()); }, function(){   // unchecked: the look showing now becomes the card's own
-      var keep={ subject_bold:!!L.isBold(item), subject_caps:!!L.isCaps(item) };
-      if(item.content_type==='header') keep.subject_colon=!!L.isColon(item);
-      save(keep);
-    });
+    var reset=FGPopupParts.reset(function(){ save(L.clear()); });
     var status=document.createElement('div'); status.className='fg-gh-status'; box.appendChild(status);
     var defs=[['bold','Bold','isBold'],['caps','CAPS','isCaps']];
     if(item.content_type==='header') defs.push(['colon','Colon','isColon']);   // headers show a colon automatically; off here leaves it only implied
@@ -30,7 +26,7 @@
     var boxes=[];
     function paint(){
       boxes.forEach(function(x){ x.cb.checked=!!L[x.fn](item); });
-      reset.paint(Object.keys(L.clear()).every(function(k){ return item[k]===null || item[k]===undefined; }));   // checked: nothing of its own to drop
+      reset.paint(Object.keys(L.clear()).every(function(k){ return item[k]===null || item[k]===undefined; }));   // nothing of its own = nothing to reset
     }
     async function save(patch){
       var before={}, k; for(k in patch) before[k]=(item[k]===true||item[k]===false) ? item[k] : null;

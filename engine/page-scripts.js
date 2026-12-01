@@ -38,15 +38,15 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
   ['controls/dates-popup.js','20261129n'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261201c'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261201b'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-view.js','20261201d'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261201d'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
-  ['controls/popup-parts.js','20261129s'],
+  ['controls/popup-parts.js','20261201d'],
   ['controls/popup-about.js','20261201b'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261201b'],   // LOCK RULES: the one place screens ask what is locked
-  ['controls/text-selector.js','20261127zm'],
-  ['controls/board-color-selector.js','20261127a'],
-  ['controls/color-selector.js','20261201a'],
+  ['controls/text-selector.js','20261201d'],
+  ['controls/board-color-selector.js','20261201d'],
+  ['controls/color-selector.js','20261201d'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
   ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out
@@ -54,7 +54,7 @@
   ['people-team/member-identity.js','20261129s'],
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261201b'],
-  ['controls/card-order.js','20261129a'],
+  ['controls/card-order.js','20261201d'],
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261129s'],

@@ -152,12 +152,6 @@
       say('');
       try{ await setValue(item, chip, ''); refresh(item); paint(); }
       catch(err){ say('Could not save: '+err.message); }
-    }, async function(){                                   // unchecked: the color showing now becomes this location's own
-      var keep=current(chip);
-      if(!keep){ say('No color to keep yet. Pick one.'); paint(); return; }
-      say('');
-      try{ await setValue(item, chip, keep); refresh(item); paint(); }
-      catch(err){ say('Could not save: '+err.message); }
     });
     back.row.style.cssText='min-height:20px;justify-content:center;gap:3px;font-size:.85em;letter-spacing:0';
     box.appendChild(wrap);
@@ -264,7 +258,9 @@
     if(window.CardPalette && CardPalette.load) CardPalette.load().then(go, go); else go();
   }
 
-  window.T2TColorLook={ build:build, kind:kind, effective:effective, childColor:childColor, ownerOfCard:ownerOfCard, KINDS:KINDS };
+  // Dec 1 2026 (Larry: "Can we title the popup COLOR SELECTOR even though it is [accessed] by the title of the FEATURES card?"): the popup's own name.
+  var TITLE='Color Selector';
+  window.T2TColorLook={ TITLE:TITLE, build:build, kind:kind, effective:effective, childColor:childColor, ownerOfCard:ownerOfCard, KINDS:KINDS };
   if(window.FGGearHub && FGGearHub.addFeature){
     FGGearHub.addFeature({ key:'color-selector', label:'Color', cluster:'color', body:build });
   }

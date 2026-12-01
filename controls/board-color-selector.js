@@ -69,7 +69,7 @@
   function open(item, opts){
     opts=opts||{};
     if(!item || !window.FGGearHub || !FGGearHub.showPopup || !window.T2TColorLook || !T2TColorLook.build) return;
-    FGGearHub.showPopup(3, opts.from||'Board', 'Color', function(body){ T2TColorLook.build(item, body, 'board'); }, opts.anchor||null);
+    FGGearHub.showPopup(3, opts.from||'Board', T2TColorLook.TITLE, function(body){ T2TColorLook.build(item, body, 'board'); }, opts.anchor||null);
   }
 
   window.T2TBoardColor={ effective:effective, forScreen:forScreen, topicRow:topicRow, open:open, COLORS:BOARD_COLORS, save:save };

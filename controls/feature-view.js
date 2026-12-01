@@ -8,7 +8,7 @@
    - Clicking a lit button steps down one: FRONT leaves BACK and GEAR, BACK leaves GEAR, GEAR leaves nothing lit, which is OFF. There is no separate On/Off.
      Choices are kept while a feature is off.
    - Any choice made in the popup lights GEAR. A choice never lowers a higher view.
-   - FRONT is unavailable where a feature has nothing of its own to draw on the card front.
+   - FRONT is unavailable where a feature has nothing of its own to draw on the card front. Color does not offer it at all (Dec 1 2026).
    - A FUNCTION (Image, Library, Link while off the FEATURES LIST) has the same three views (Nov 30 2026, Larry: "Everything has FRONT - BACK - SETTINGS
      choice... until we make an exception"). It is never OFF: SETTINGS is its lowest. Library starts in SETTINGS; Image and Link start on the card back.
 
@@ -49,7 +49,7 @@
   function locked(x){ return x.popId==='lock' && x.P.locked(x.back); }
 
   // ---- the card front ------------------------------------------------------------------------------------------------------
-  // Returns {shown(), set(bool)} for a feature that draws on the front, or {none: why} for one that does not.
+  // Returns {shown(), set(bool)} for a feature that draws on the front, or {none: why} for one that does not ({never:true}: FRONT is not offered at all).
   function nothing(why){ return { none:why }; }
   // The front_hidden list: a feature's word in it = not on the front.
   function words(x, list, every){
@@ -116,7 +116,7 @@
     if(p==='people') return people(x);
     if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, x.task ? '#bb-d-order-front' : '#sb-order-front');
     if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
-    if(p==='color') return nothing('A color is the card itself');
+    if(p==='color') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }
@@ -246,7 +246,8 @@
     injectStyle();
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
     var word=document.createElement('span'); word.textContent='View:'; box.appendChild(word);
-    var buttons=NAMES.map(function(d){
+    var never=frontOf(x).never;
+    var buttons=NAMES.filter(function(d){ return !(never && d[0]===3); }).map(function(d){
       var b=FGPopupParts.chip(d[1]); b.setAttribute('data-level', String(d[0])); box.appendChild(b);
       b.addEventListener('click', function(e){
         e.stopPropagation();
