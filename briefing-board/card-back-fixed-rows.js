@@ -360,7 +360,7 @@
 
   // A step inside a feature popup: .el goes anywhere inside the popup's content; .open() lays it over the whole popup. Its ✕, Escape, or a click
   // outside closes only this step, back to the popup beneath (Larry: "just close the latest popup, not all popups").
-  function subPopup(from, title, content){
+  function subPopup(type, title, content){
     var el=document.createElement('div'); el.className='fg-opt-sub'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label', title);
     function holder(){ return el.closest('.fg-opt-popup'); }
     function close(){
@@ -374,7 +374,7 @@
       el.hidden=false; p.__fgStepClose=close;
     }
     var body=document.createElement('div'); body.className='fg-opt-sub-body'; body.appendChild(content);
-    el.appendChild(FGPopupParts.head(from, title, close)); el.appendChild(body);
+    el.appendChild(FGPopupParts.head(type, title, close)); el.appendChild(body);
     return { el:el, open:open, close:close };
   }
 

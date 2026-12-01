@@ -38,15 +38,15 @@
   ['controls/gear-hub.js','20261130b'],
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
-  ['controls/dates-popup.js','20261129n'],   // what the Dates popup holds
+  ['controls/dates-popup.js','20261201h'],   // what the Dates popup holds
   ['controls/feature-view.js','20261201d'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261201d'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
-  ['controls/popup-parts.js','20261201d'],
-  ['controls/popup-about.js','20261201b'],   // each popup's one-line description, hub and lightbulb, read from the board
-  ['controls/lock-rules.js','20261201b'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/popup-parts.js','20261201h'],
+  ['controls/popup-about.js','20261201h'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/lock-rules.js','20261201h'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],
-  ['controls/board-color-selector.js','20261201d'],
+  ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261201e'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
@@ -108,7 +108,7 @@
   ['storyboard/idea-storyboard-people.js','20261129s'],
   ['storyboard/idea-storyboard-cluster.js','20261129d'],
   ['storyboard/story-board-template.js','20261014n'],
-  ['storyboard/idea-storyboard-navigation.js','20261129s'],
+  ['storyboard/idea-storyboard-navigation.js','20261201h'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261129d'],
   ['storyboard/idea-storyboard-header.js','20261129s'],
@@ -117,7 +117,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261201b'],
+  ['briefing-board/card-back-fixed-rows.js','20261201h'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

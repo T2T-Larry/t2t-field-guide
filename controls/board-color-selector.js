@@ -69,7 +69,9 @@
   function open(item, opts){
     opts=opts||{};
     if(!item || !window.FGGearHub || !FGGearHub.showPopup || !window.T2TColorLook || !T2TColorLook.build) return;
-    FGGearHub.showPopup(3, opts.from||'Board', T2TColorLook.TITLE, function(body){ T2TColorLook.build(item, body, 'board'); }, opts.anchor||null);
+    var card=FGGearHub.showPopup(3, 'Feature', T2TColorLook.TITLE, function(body){ T2TColorLook.build(item, body, 'board'); }, opts.anchor||null);
+    var color=window.FGCardOptions ? FGCardOptions.OPTIONS.filter(function(o){ return o.key==='color'; })[0] : null;
+    if(window.FGPopupAbout) FGPopupAbout.band(card, 'Feature', color ? color.label : 'Color');   // the same TITLE the COLOR SELECTOR wears
   }
 
   window.T2TBoardColor={ effective:effective, forScreen:forScreen, topicRow:topicRow, open:open, COLORS:BOARD_COLORS, save:save };

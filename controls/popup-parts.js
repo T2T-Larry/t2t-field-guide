@@ -1,5 +1,6 @@
 // popup-parts.js -- Nov 27 2026. ONE place for the pieces every feature popup shares (Larry: "One tree. One code whenever possible.").
-//   .head(from, title, onClose)   the popup's ID BAND: where it was opened from, its name, ✕ (Larry: "Need popup ID BAND header like COLOR popup")
+//   .head(type, title, onClose)   the popup's ID BAND: TYPE, TITLE, ✕ (Larry: "Need popup ID BAND header like COLOR popup"; Dec 1 2026: "read TYPE,
+//                                    TITLE, X"). TYPE is Feature, System or Settings; the TITLE follows the board (controls/popup-about.js .band)
 //   .list(columns)               a popup's checklist, centered in the popup (Larry: "Center checklist on popup card")
 //   .check(label, title) -> {row, box}   a checklist line: green check = on, no check = off (Larry: "Make on-off a checklist")
 //   .reset(onReset, title) -> {row, paint(atDefault)}   RESET as a checklist line (Larry: "Make RESET a checklist item") that always rests UNCHECKED
@@ -36,11 +37,11 @@
       +'button.fg-pop-chip[aria-pressed="true"]{background:#1e9e4a;border-color:#1e9e4a;color:#fff}';
     document.head.appendChild(st);
   }
-  function head(from, title, onClose){
+  function head(type, title, onClose){
     injectStyle();
     var h=document.createElement('div'); h.className='fg-gh-ph';
     h.innerHTML='<span class="l"></span><span class="t"></span><span class="x"></span>';
-    h.querySelector('.l').textContent=from; h.querySelector('.t').textContent=title;
+    h.querySelector('.l').textContent=type; h.querySelector('.t').textContent=title;
     var x=document.createElement('button'); x.type='button'; x.className='fg-gh-x'; x.textContent='✕'; x.title='Close'; x.setAttribute('aria-label','Close');
     x.onclick=function(e){ e.stopPropagation(); onClose(); };
     h.querySelector('.x').appendChild(x);

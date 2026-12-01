@@ -188,7 +188,7 @@
   // From a card front: the panel in the standard popup.
   function open(cardId, anchor){
     if(!window.FGGearHub || !FGGearHub.showPopup) return;
-    FGGearHub.showPopup(1, 'Card', 'Lock Rules', function(body){ body.appendChild(panel(cardId)); }, anchor||null);
+    FGGearHub.showPopup(1, 'Feature', 'Lock Rules', function(body){ body.appendChild(panel(cardId)); }, anchor||null);
   }
 
   // ---- the card back that is open ----------------------------------------------------------------------------------------------

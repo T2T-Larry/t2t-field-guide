@@ -90,12 +90,13 @@
 
     // Below the divider: Show times is a check; Clock and Calendar each open a popup over this one.
     bottom.appendChild(checks.times.row);
-    var clockStep=FGCardBackFixedRows.subPopup('Dates', 'Clock', FGClock.control());
+    var clockStep=FGCardBackFixedRows.subPopup('System', 'Clock', FGClock.control());
+    if(window.FGPopupAbout) FGPopupAbout.band(clockStep.el, 'System', 'Clock');
     var clock=FGPopupParts.chip('Clock', 'How you read dates and times, on every card');
     clock.addEventListener('click', function(e){ e.stopPropagation(); clockStep.open(); });
     bottom.appendChild(clock); more.appendChild(clockStep.el);
     // The Calendar check is a status light; clicking the check or its word opens its popup.
-    var calStep=FGCardBackFixedRows.subPopup('Dates', 'Calendar', calendars), launch=FGPopupParts.check('Calendar', 'Open Calendar');
+    var calStep=FGCardBackFixedRows.subPopup('Feature', 'Calendar', calendars), launch=FGPopupParts.check('Calendar', 'Open Calendar');
     launch.row.addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation();
       calStep.open();

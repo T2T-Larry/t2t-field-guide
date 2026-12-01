@@ -3,6 +3,10 @@
    now").
 
    WHAT YOU SEE, on every Feature, System and Settings popup
+   - THE ID BAND: TYPE, TITLE, ✕ (Dec 1 2026, Larry: "make every popup's ID BAND read TYPE, TITLE, X, with the TITLE taken from the popup card's
+     SUBJECT"). The popup card is the header under that feature's or system's card whose CONTENTS is the word popup (Color > COLOR SELECTOR); where
+     there is none, the TITLE is the SUBJECT of the feature's or system's own card. Rename it on the board and the popup follows. (Settings keeps its two
+     folder tabs there.)
    - THE ELEVATOR LINE: one line under the title bar, above the choices. It is the CONTENTS of that card under FEATURES LIST or SYSTEMS LIST (Settings:
      the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
@@ -13,13 +17,14 @@
      It opens a page over the popup to read; its ✕, Escape or a click outside steps back.
    - Hover bubbles stay for what a control does.
 
-   HOW IT IS READ: the database hands the lines to every active member (popup_abouts(), database-changes/2026-11-30 popup abouts.sql); this device
-   remembers the last answer. The headers and cards under them are read as the person signed in, so each member sees only what they may already see.
+   HOW IT IS READ: the database hands the titles and lines to every active member (popup_abouts(), database-changes/2026-12-01 popup titles.sql); this
+   device remembers the last answer. The headers and cards under them are read as the person signed in, so each member sees only what they may already see.
    HOW IT IS BUILT (one tree, one code): each popup shell asks once, here: the feature popup (briefing-board/card-back-fixed-rows.js) and the Gear's popup
    (controls/gear-hub.js, controls/feature-place.js). A feature or system added to its list gets all of this with nothing more to build. The trip itself is
    the LINK jump (controls/links.js) and the board's one RETURN arrow (people-team/id-band.js).
    Public surface: window.FGPopupAbout  .dress(popup, scrollingBody, 'Feature' | 'System' | 'Settings', name, {id, system})
-   (the last says how to open this popup again: its id, and whether the SYSTEMS list opened it) */
+   (the last says how to open this popup again: its id, and whether the SYSTEMS list opened it)
+                   .band(popup, 'Feature' | 'System', name)   the ID BAND's TITLE alone, for a popup that wears no description */
 (function(){
   var CACHE='fg-popup-abouts';
   var KINDS={ feature:1, system:1, settings:1 };
@@ -50,6 +55,20 @@
   function find(kind, name){
     var same=rows.filter(function(r){ return kind==='settings' ? r.kind==='settings' : (r.kind!=='settings' && low(r.name)===low(name)); });
     return same.filter(function(r){ return r.kind===kind; })[0] || same[0] || null;
+  }
+
+  // ---- the ID BAND's TITLE ------------------------------------------------------------------------------------------------------
+  // The popup card's SUBJECT, or the card's own where it has no popup card. A name the board does not know is left as the popup wrote it.
+  function retitle(popup, a){
+    var t=popup.querySelector(':scope>.fg-gh-ph>.t'), words=a.title || a.name;
+    if(!t || !words) return;
+    t.textContent=words; popup.setAttribute('aria-label', words);
+  }
+  function band(popup, from, name){
+    var kind=low(from);
+    if(!popup || kind==='settings' || !KINDS[kind]) return;
+    function paint(){ var a=find(kind, name); if(a && popup.isConnected) retitle(popup, a); }
+    paint(); load().then(paint);
   }
 
   // ---- the cards under a feature or system ------------------------------------------------------------------------------------
@@ -212,7 +231,7 @@
     bulb.setAttribute('aria-label','Tips and trivia'); bulb.hidden=true; top.hidden=true;
     top.appendChild(words); top.appendChild(bulb); body.insertBefore(top, body.firstChild);
     var asked=null, tips=null, title=name;
-    bulb.addEventListener('click', function(e){ e.stopPropagation(); if(tips) openTips(popup, title, tips); });
+    bulb.addEventListener('click', function(e){ e.stopPropagation(); if(tips) openTips(popup, from, tips); });
     function refit(){ if(body.isConnected) fit(popup, body); }
     // The popup is sized just after this, and some choices arrive a moment later: look again whenever they change size.
     function watch(){
@@ -226,6 +245,7 @@
     }
     function paint(){
       var a=find(kind, name); if(!a) return;
+      if(kind!=='settings') retitle(popup, a);
       words.textContent=a.line || ''; words.hidden=!a.line;
       top.hidden=!a.line && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;
@@ -270,5 +290,5 @@
   }
 
   setTimeout(load, 1500); setTimeout(load, 6000);   // ready before the first popup opens
-  window.FGPopupAbout={ dress:dress };
+  window.FGPopupAbout={ dress:dress, band:band };
 })();
