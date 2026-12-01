@@ -38,7 +38,7 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
   ['controls/dates-popup.js','20261129n'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261130b'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-view.js','20261201c'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261201b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261129s'],

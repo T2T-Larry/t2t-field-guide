@@ -245,7 +245,7 @@
     var x=ctx(popId); if(!x || x.o.pending) return null;   // not built yet: nothing to view
     injectStyle();
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
-    var word=document.createElement('span'); word.textContent='View'; box.appendChild(word);
+    var word=document.createElement('span'); word.textContent='View:'; box.appendChild(word);
     var buttons=NAMES.map(function(d){
       var b=FGPopupParts.chip(d[1]); b.setAttribute('data-level', String(d[0])); box.appendChild(b);
       b.addEventListener('click', function(e){
