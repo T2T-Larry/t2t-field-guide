@@ -246,6 +246,9 @@
       +'.fg-ord-square{border:1px solid currentColor;border-radius:2px;padding:0 3px}'
       +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:5px}'
       +'.fg-ord-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}'
+      // The popups keep the standard size with no slider.
+      +'.fg-opt-sub .fg-ord-more{margin-top:0;gap:2px}'
+      +'.fg-opt-popup .sb-order-top{margin-bottom:0!important}'
       +'.fg-ord-line>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
       +'.fg-ord-line input[type=number]{width:3.6em!important;height:20px!important;min-height:0!important;margin:0!important;padding:0 3px!important;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a)!important;border-radius:5px;font:inherit;font-size:calc(11px * var(--fg-text-scale,1));text-align:center;-moz-appearance:textfield}'
       // No little up / down arrows: they filled the box, so a click to type changed the number (found on the live test, Dec 2 2026).
@@ -346,8 +349,8 @@
     painters.push(function(cid){ var v=val(cid,'color'); color.value=/^#[0-9a-f]{6}$/i.test(String(v||'')) ? v : '#000000'; });
     badgeBox.appendChild(colorLine);
     choices('Font', 'font', [['','Card'],['serif','Serif'],['sans','Sans'],['type','Type']]);
-    choices('Size', 'size', [['','Small'],['m','Medium'],['l','Large']]);
-    resetRow(badgeBox, function(o){ return none(o,BADGE_KEYS); }, function(cid){ return save(cid, cleared(BADGE_KEYS)); });
+    var sizeLine=choices('Size', 'size', [['','Small'],['m','Medium'],['l','Large']]);
+    resetRow(sizeLine, function(o){ return none(o,BADGE_KEYS); }, function(cid){ return save(cid, cleared(BADGE_KEYS)); });
 
     var more=line();
     var subs=[['SCOPE',scopeBox],['STYLE',styleBox],['BADGE',badgeBox]].map(function(x){
