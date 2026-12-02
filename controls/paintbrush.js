@@ -30,9 +30,17 @@
   // ---- the colors a card uses: its own pick, or the nearest one above it --------------------------------------------------------
   var paths={};   // card -> the ids walked last time, so the next look is one question to the database
   var known={}, asking={};
+  // The way up from a card as the board on screen already holds it, so the database is asked once and not once per level.
+  function pathFromBoard(id){
+    var rows=null; try{ rows=(typeof _sboardAllRowsById!=='undefined' && _sboardAllRowsById) || window._sboardAllRowsById; }catch(e){}
+    var out=[], seen={}, at=id;
+    while(rows && at && rows[at] && !seen[at]){ seen[at]=true; out.push(at); at=rows[at].cluster_id; }
+    if(at && out.length && !seen[at]) out.push(at);
+    return out.length ? out : null;
+  }
   async function lookUp(id){
     var c=sb(); if(!c) throw new Error('no connection');
-    var rows={}, path=paths[id];
+    var rows={}, path=paths[id] || pathFromBoard(id);
     if(path){
       var all=await c.from('ideas').select('id,cluster_id,child_colors').in('id', path);
       if(all.error) throw all.error;
@@ -159,23 +167,23 @@
     var i=set.indexOf(String(now||'').toLowerCase()), to=i<0 ? set[0] : set[(i+1)%set.length];
     return to===String(now||'').toLowerCase() ? '' : to;
   }
-  async function paintCard(id, shown){
+  async function paintCard(id, shown, face){
     if(!sb()) throw new Error('no connection');
-    var row=await readCard(id);
+    var both=await Promise.all([readCard(id), lookUp(id)]), row=both[0], set=both[1].set;
     if(isOff(row.features)){ say('Paintbrush is switched off on this card.'); return; }
-    var set=(await lookUp(id)).set;
     if(!set.length){ say('Pick up to three colors first.'); return; }
     var colors=Object.assign({}, row.child_colors||{});
     var to=next(set, colors.self || shown);   // its own paint first: a second click can come before the face is redrawn
     if(to) colors.self=to; else delete colors.self;
+    if(to && face) face.style.background=to;   // the face changes at once; the save follows (a failed save is said below and the board redraws as saved)
     await writeColors(id, colors);
     try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(e){}
   }
-  function paint(id, shown){
+  function paint(id, shown, face){
     if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')) return;
     // One click after another on the same card is taken in turn.
-    queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id, shown); })
-      .catch(function(e){ console.error('Paintbrush: could not paint', e); say('Could not paint: '+e.message); });
+    queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id, shown, face); })
+      .catch(function(e){ console.error('Paintbrush: could not paint', e); say('Could not paint: '+e.message); try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(x){} });
   }
 
   function cardOf(e){
@@ -192,7 +200,7 @@
   // Capture phase, so a click paints and does not also open, select or travel.
   document.addEventListener('click', function(e){
     var hit=cardOf(e); if(!hit) return;
-    e.preventDefault(); e.stopPropagation(); paint(hit.id, shownOn(hit.el));
+    e.preventDefault(); e.stopPropagation(); paint(hit.id, shownOn(hit.el), hit.el);
   }, true);
   document.addEventListener('dblclick', function(e){ if(cardOf(e)){ e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('keydown', function(e){ if(panel && e.key==='Escape'){ e.stopPropagation(); off(); } }, true);

@@ -49,7 +49,7 @@
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261202p'],
-  ['controls/paintbrush.js','20261202w'],
+  ['controls/paintbrush.js','20261202x'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
   ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out
