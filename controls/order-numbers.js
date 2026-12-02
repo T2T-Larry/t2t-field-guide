@@ -76,7 +76,9 @@
   }
   function boardId(){ return (window.T2TShared && window.T2TShared.currentTopicId) || null; }
   function governor(row, level){
+    // The TOPIC card is not numbered by its own choice: that one is for the cards below it.
     var topic=boardId();
+    if(topic && String(topic)===String(row.id)){ topic=row.cluster_id; level='header'; if(!topic) return null; }
     if(level==='header') return choice(topic || row.cluster_id, 'header');
     var column=row.cluster_id;
     if(column && String(column)!==String(topic) && madeChoice(column)) return choice(column, 'header');
@@ -259,7 +261,7 @@
     function run(work){
       var cid=id(); if(!cid) return;
       Promise.resolve().then(function(){ return work(cid); })
-        .then(function(){ redraw(); paint(); if(host.changed) host.changed(); })
+        .then(function(){ paint(); if(host.changed) host.changed(); redraw(); })
         .catch(function(err){ console.error('Order choice not saved', err); alert('The Order choice was not saved: '+((err&&err.message)||err)); paint(); });
     }
     function line(title){ var d=document.createElement('div'); d.className='fg-ord-line'; if(title){ var b=document.createElement('b'); b.textContent=title; d.appendChild(b); } return d; }
