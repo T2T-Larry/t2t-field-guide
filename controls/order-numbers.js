@@ -247,7 +247,9 @@
       +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:5px}'
       +'.fg-ord-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}'
       +'.fg-ord-line>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
-      +'.fg-ord-line input[type=number]{width:3.6em!important;height:20px!important;min-height:0!important;margin:0!important;padding:0 3px!important;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a)!important;border-radius:5px;font:inherit;font-size:calc(11px * var(--fg-text-scale,1))}'
+      +'.fg-ord-line input[type=number]{width:3.6em!important;height:20px!important;min-height:0!important;margin:0!important;padding:0 3px!important;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a)!important;border-radius:5px;font:inherit;font-size:calc(11px * var(--fg-text-scale,1));text-align:center;-moz-appearance:textfield}'
+      // No little up / down arrows: they filled the box, so a click to type changed the number (found on the live test, Dec 2 2026).
+      +'.fg-ord-line input::-webkit-outer-spin-button,.fg-ord-line input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'
       +'.fg-ord-line input[type=color]{width:26px!important;height:18px!important;padding:0!important;margin:0!important;border:1px solid var(--bb-accent,#8a7a4a);background:#fff;cursor:pointer}';
     document.head.appendChild(st);
   }

@@ -30,7 +30,7 @@
   ['controls/card-options-list.js','20261202a'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261129s'],
-  ['controls/order-numbers.js','20261202b'],   // the ORDER feature's numbers: STYLE, SCOPE, BADGE, CUSTOM
+  ['controls/order-numbers.js','20261202c'],   // the ORDER feature's numbers: STYLE, SCOPE, BADGE, CUSTOM
   ['controls/order-control.js','20261202a'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261130a'],
