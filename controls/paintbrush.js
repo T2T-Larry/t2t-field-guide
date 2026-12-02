@@ -7,7 +7,7 @@
    - Pick up to three of the nine colors; the number on each is its turn. The panel sets them for the board on screen; the feature's popup on a card
      back (the same chooser) sets them for that card. Either way every card beneath uses them until it picks its own.
    - Unpick all of a card's own colors and it goes back to the colors from above.
-   - Each click on a card face gives that card the next of its colors, and after the last one takes the paint off again.
+   - Each click on a card face turns it from the color it shows to the next of its colors, round and round.
    - Only the card clicked changes: the cards beneath it keep their color. The X (or Escape, or the brush button) turns the brush off.
    - Where colors are in use, Paintbrush is a checked OPTION on the card back (VIEW in its popup: BACK or SETTINGS only).
    - Paintbrush is on the FEATURES LIST: off on a card = the brush leaves it alone; off at the top card = no brush button.
@@ -148,27 +148,33 @@
 
   function say(text){ var s=panel && panel.querySelector('.fg-paint-say'); if(s) s.textContent=text; }
 
-  // The next paint after `now`: through the colors in order, then none.
-  function next(set, now){
-    var i=set.indexOf(String(now||'').toLowerCase());
-    return i<0 ? set[0] : (set[i+1]||'');
+  // The color a card face is showing now, as #rrggbb.
+  function shownOn(el){
+    var m=el && getComputedStyle(el).backgroundColor.match(/^rgba?\((\d+), (\d+), (\d+)/);
+    return m ? '#'+[m[1],m[2],m[3]].map(function(n){ return ('0'+(+n).toString(16)).slice(-2); }).join('') : '';
   }
-  async function paintCard(id){
+  // The color after the one the card shows, round and round (Dec 2 2026, Larry: "If it is pink, it should turn to blue or the next color selected").
+  // With one color picked, a card already painted with it gives the paint back.
+  function next(set, now){
+    var i=set.indexOf(String(now||'').toLowerCase()), to=i<0 ? set[0] : set[(i+1)%set.length];
+    return to===String(now||'').toLowerCase() ? '' : to;
+  }
+  async function paintCard(id, shown){
     if(!sb()) throw new Error('no connection');
     var row=await readCard(id);
     if(isOff(row.features)){ say('Paintbrush is switched off on this card.'); return; }
     var set=(await lookUp(id)).set;
     if(!set.length){ say('Pick up to three colors first.'); return; }
     var colors=Object.assign({}, row.child_colors||{});
-    var to=next(set, colors.self);
+    var to=next(set, colors.self || shown);   // its own paint first: a second click can come before the face is redrawn
     if(to) colors.self=to; else delete colors.self;
     await writeColors(id, colors);
     try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(e){}
   }
-  function paint(id){
+  function paint(id, shown){
     if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')) return;
     // One click after another on the same card is taken in turn.
-    queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id); })
+    queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id, shown); })
       .catch(function(e){ console.error('Paintbrush: could not paint', e); say('Could not paint: '+e.message); });
   }
 
@@ -180,12 +186,13 @@
     var own=t.closest(LEAVE); if(own && el.contains(own) && own!==el) return null;
     var id=el.getAttribute('data-header-id') || el.getAttribute('data-idea-id') || el.getAttribute('data-id');
     // The big title card wears a stand-in name; it is the card whose board is on screen.
-    return id==='__topic__' ? boardCard() : id;
+    id=id==='__topic__' ? boardCard() : id;
+    return id ? { id:id, el:el } : null;
   }
   // Capture phase, so a click paints and does not also open, select or travel.
   document.addEventListener('click', function(e){
-    var id=cardOf(e); if(!id) return;
-    e.preventDefault(); e.stopPropagation(); paint(id);
+    var hit=cardOf(e); if(!hit) return;
+    e.preventDefault(); e.stopPropagation(); paint(hit.id, shownOn(hit.el));
   }, true);
   document.addEventListener('dblclick', function(e){ if(cardOf(e)){ e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('keydown', function(e){ if(panel && e.key==='Escape'){ e.stopPropagation(); off(); } }, true);
