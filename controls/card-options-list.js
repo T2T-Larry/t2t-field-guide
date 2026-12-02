@@ -60,6 +60,8 @@
     { key:'links',    label:'Link', fn:true },
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
+    // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = no brush button.
+    { key:'paint',    label:'Paintbrush', place:'utility', startsOn:true },
     { key:'order',    label:'Order'},   // A-Z is one of its styles (Dec 2 2026)
     { key:'people',   label:'People'},
     { key:'picker',   label:'Calendar picker', place:'utility', part:'dates' },
@@ -89,6 +91,7 @@
     ['67b2303b-3947-4519-a8a5-136736095a8e','Order','order'],
     ['740b66a2-8291-46ba-b98c-f99043148a00','Organization','org'],
     ['4b0c9145-de40-4365-8080-1b2026631981','P&G','review'],
+    ['4a26931d-278f-4d34-9ad3-cedbdf090ab9','Paintbrush','paint'],
     ['513d4904-badf-49d9-a58b-0c31c9a5b3c7','People','people'],
     ['b16c4364-9d85-4573-8c61-36dbf9641378','Plan','plan'],
     ['26a64557-8d26-4c14-b4d8-948512c9119f','Priority','priority'],
@@ -162,7 +165,7 @@
   function saidChosen(features,key,kind){
     var w=','+String(features||'')+',';
     if(w.indexOf(',off-'+key+',')>=0) return false;
-    return w.indexOf(',on-'+key+',')>=0 || inCombo(key,kind);
+    return !!(o && o.startsOn) || w.indexOf(',on-'+key+',')>=0 || inCombo(key,kind);
   }
   // A part's own check (Start Date, Due Date, Times, Add to Calendar), whether or not the whole feature is on.
   function chosen(id,key){ return saidChosen(words(id), key, kindOf(id)); }
@@ -423,7 +426,7 @@
   // TIPS & TRIVIA (Nov 27 2026) works the same way: unchecked at the top card = the TV frame's flower and the other Trivia buttons are gone.
   // The last answer is remembered on this device, so a switched-off control does not flash up while the page loads.
   function sbClient(){ return (window.T2T && window.T2T.sb) || null; }
-  var SCREEN_WIDE=['people','trivia'];
+  var SCREEN_WIDE=['people','trivia','paint'];
   // 'off' = unchecked on purpose: gone everywhere. 'blank' = never checked: gone, except where a Custom Combo holds it (the Briefing Board's TEAM head).
   function showScreenWide(key,state){ var c=document.documentElement.classList; c.toggle('fg-'+key+'-off', state==='off'); c.toggle('fg-'+key+'-blank', state==='blank'); }
   async function syncBoardHeads(){
@@ -444,6 +447,7 @@
   SCREEN_WIDE.forEach(function(k){ try{ showScreenWide(k, localStorage.getItem('fg-'+k+'-state')||'blank'); }catch(e){ showScreenWide(k,'blank'); } });
   (function(){ var st=document.createElement('style'); st.id='fg-screen-wide-off-style';
     st.textContent='.fg-people-off #bb-view-cdrop,.fg-people-off #sc-view-cdrop,.fg-people-off #isx-p-cast-btn,'
+      +'.fg-paint-off .fg-paint-btn,.fg-paint-off .fg-paint-panel,'
       +'.fg-people-blank #sc-view-cdrop,.fg-people-blank #isx-p-cast-btn,'
       +'.fg-trivia-off .tv-knob[data-kind="trivia"],.fg-trivia-off #b-idea-trivia,.fg-trivia-off #b-search-trivia,'
       +'.fg-trivia-blank .tv-knob[data-kind="trivia"],.fg-trivia-blank #b-idea-trivia,.fg-trivia-blank #b-search-trivia{display:none!important}';

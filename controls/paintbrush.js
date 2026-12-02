@@ -7,6 +7,8 @@
    - Each click on a card face gives that card the next color of the set, and after the last one takes the paint off again.
    - Only the card clicked changes: the cards beneath it keep their color. The X (or Escape, or the brush button) turns the brush off.
 
+   - Paintbrush is on the FEATURES LIST: off on a card = the brush leaves it alone; off at the top card = no brush button.
+
    HOW IT IS SAVED: ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
    and the card's other color choices stay as they were underneath. A TOPIC color or RESET in the Color popup takes the paint off.
    Public surface: window.FGPaintbrush  .on()  .off()  .isOn()
@@ -35,9 +37,10 @@
   }
   async function paintCard(id){
     var c=sb(); if(!c) throw new Error('no connection');
-    var got=await c.from('ideas').select('child_colors').eq('id', id).maybeSingle();
+    var got=await c.from('ideas').select('child_colors,features').eq('id', id).maybeSingle();
     if(got.error) throw got.error;
     if(!got.data) throw new Error('this card cannot be painted');
+    if((','+(got.data.features||'')+',').indexOf(',off-paint,')>=0){ say('Paintbrush is switched off on this card.'); return; }
     var colors=Object.assign({}, got.data.child_colors||{});
     var to=next(colors.self);
     if(to) colors.self=to; else delete colors.self;

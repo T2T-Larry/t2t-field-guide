@@ -76,7 +76,7 @@
   function available(key, back){
     back=back||currentBack(); if(!back) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='trivia') return true;
+    if(p==='trivia' || p==='paint') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
     if(p==='priority') return !!m.inst.pri;
@@ -131,7 +131,7 @@
     document.head.appendChild(st);
   }
   // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup (controls/feature-view.js).
-  function footer(popId){ return window.FGFeatureView ? FGFeatureView.control(popId) : null; }
+  function footer(popId){ return popId==='paint' ? null : window.FGFeatureView ? FGFeatureView.control(popId) : null; }
 
   // ---- opening a feature's popup -------------------------------------------------------------------------------------------
   function line(node, words){
@@ -194,6 +194,14 @@
     if(popId==='trivia'){
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
+    }
+    // PAINTBRUSH: the popup hands over the brush (controls/paintbrush.js).
+    if(popId==='paint'){
+      if(!window.FGPaintbrush) return null;
+      var words_=document.createElement('span'); words_.textContent='Click card faces to flash through your colors.';
+      var pick=document.createElement('button'); pick.type='button'; pick.className='fg-gh-btn'; pick.textContent='Pick up the brush';
+      pick.addEventListener('click', function(e){ e.stopPropagation(); FR().closePopup(); if(window.FGGearHub) FGGearHub.close(); FGPaintbrush.on(); });
+      base.nodes=[stack([words_, pick])]; return { key:m.key, row:base };
     }
     // DATES: Start, Due, the recorded dates and their checks, Add to Calendar included (controls/dates-popup.js).
     if(popId==='dates'){
