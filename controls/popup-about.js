@@ -7,7 +7,8 @@
      SUBJECT"). The popup card is the header under that feature's or system's card whose CONTENTS is the word popup (Color > COLOR SELECTOR); where
      there is none, the TITLE is the SUBJECT of the feature's or system's own card. Rename it on the board and the popup follows. (Settings keeps its two
      folder tabs there.)
-   - THE ELEVATOR LINE: one line under the title bar, above the choices. It is the CONTENTS of that card under FEATURES LIST or SYSTEMS LIST (Settings:
+   - THE ELEVATOR LINE: on a Feature popup it shows on hovering the ID BAND's TITLE (Dec 2 2026, Larry); on a System or Settings popup it is one line
+     under the title bar, above the choices. It is the CONTENTS of that card under FEATURES LIST or SYSTEMS LIST (Settings:
      the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
      popup as a LINK to the VISION board and return arrow related to the popup"): lower left, only when the card holds more than the line. It opens that
@@ -28,7 +29,6 @@
 (function(){
   var CACHE='fg-popup-abouts';
   var KINDS={ feature:1, system:1, settings:1 };
-  var ON_HOVER={ order:1 };   // these popups show their line on hovering the title, not under it (Dec 2 2026, Larry: "Hover over order")
   var RESERVED=['new','new additions','parking lot','trash','archived'];
   var GROW=44;   // the most a popup grows past the standard box
   var GOLD='#b8860b';   // the RETURN arrow's color after the magnifying glass
@@ -247,7 +247,7 @@
     function paint(){
       var a=find(kind, name); if(!a) return;
       if(kind!=='settings') retitle(popup, a);
-      var hover=!!ON_HOVER[low(name)], t=popup.querySelector(':scope>.fg-gh-ph>.t');
+      var hover=kind==='feature', t=popup.querySelector(':scope>.fg-gh-ph>.t');
       words.textContent=a.line || ''; words.hidden=hover || !a.line;
       if(hover && t) t.title=a.line || '';
       top.hidden=words.hidden && bulb.hidden;
