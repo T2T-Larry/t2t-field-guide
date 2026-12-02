@@ -8,7 +8,7 @@
    - Clicking a lit button steps down one: FRONT leaves BACK and GEAR, BACK leaves GEAR, GEAR leaves nothing lit, which is OFF. There is no separate On/Off.
      Choices are kept while a feature is off.
    - Any choice made in the popup lights GEAR. A choice never lowers a higher view.
-   - FRONT is unavailable where a feature has nothing of its own to draw on the card front. Color does not offer it at all (Dec 1 2026).
+   - FRONT is unavailable where a feature has nothing of its own to draw on the card front. Color and Paintbrush do not offer it at all (Dec 2026).
    - A FUNCTION (Image, Library, Link while off the FEATURES LIST) has the same three views (Nov 30 2026, Larry: "Everything has FRONT - BACK - SETTINGS
      choice... until we make an exception"). It is never OFF: SETTINGS is its lowest. Library starts in SETTINGS; Image and Link start on the card back.
 
@@ -25,7 +25,7 @@
   var TITLES={ 3:'On the front of the card, and on the back and in Settings', 2:'On the back of the card, and in Settings', 1:'In Settings only' };
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
-  var SELF=['dates','lock'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
+  var SELF=['dates','lock','paint'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
 
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }
@@ -116,7 +116,7 @@
     if(p==='people') return people(x);
     if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, x.task ? '#bb-d-order-front' : '#sb-order-front');
     if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
-    if(p==='color') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
+    if(p==='color' || p==='paint') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }

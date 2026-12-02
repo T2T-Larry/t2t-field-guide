@@ -96,6 +96,8 @@
     if(key==='lock') return locked(back);
     // Plan: the step has a time, or is checked done.
     if(key==='plan'){ var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
+    // Paintbrush: colors are in use on this card, its own or from above.
+    if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && FGPaintbrush.inEffect(held).length); }
     var r=rowOn(back, popIdOf(key));
     if(r) return r.row.boxes.some(function(id){ var b=document.getElementById(id); return !!(b && b.checked); });
     return false;
@@ -131,7 +133,7 @@
     document.head.appendChild(st);
   }
   // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup (controls/feature-view.js).
-  function footer(popId){ return popId==='paint' ? null : window.FGFeatureView ? FGFeatureView.control(popId) : null; }
+  function footer(popId){ return window.FGFeatureView ? FGFeatureView.control(popId) : null; }
 
   // ---- opening a feature's popup -------------------------------------------------------------------------------------------
   function line(node, words){
@@ -195,13 +197,12 @@
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
     }
-    // PAINTBRUSH: the popup hands over the brush (controls/paintbrush.js).
+    // PAINTBRUSH: this card's three colors, and the brush (controls/paintbrush.js).
     if(popId==='paint'){
-      if(!window.FGPaintbrush) return null;
-      var words_=document.createElement('span'); words_.textContent='Click card faces to flash through your colors.';
+      var brushOn=cardIdOf(back); if(!window.FGPaintbrush || !brushOn) return null;
       var pick=document.createElement('button'); pick.type='button'; pick.className='fg-gh-btn'; pick.textContent='Pick up the brush';
       pick.addEventListener('click', function(e){ e.stopPropagation(); FR().closePopup(); if(window.FGGearHub) FGGearHub.close(); FGPaintbrush.on(); });
-      base.nodes=[stack([words_, pick])]; return { key:m.key, row:base };
+      base.nodes=[stack([FGPaintbrush.chooser(brushOn), pick])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // DATES: Start, Due, the recorded dates and their checks, Add to Calendar included (controls/dates-popup.js).
     if(popId==='dates'){

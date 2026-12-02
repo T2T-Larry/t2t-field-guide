@@ -61,7 +61,7 @@
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
     // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = no brush button.
-    { key:'paint',    label:'Paintbrush', place:'utility', startsOn:true },
+    { key:'paint',    label:'Paintbrush', startsOn:true },
     { key:'order',    label:'Order'},   // A-Z is one of its styles (Dec 2 2026)
     { key:'people',   label:'People'},
     { key:'picker',   label:'Calendar picker', place:'utility', part:'dates' },
@@ -215,6 +215,8 @@
     var w=words(id);
     if(w.indexOf(',util-'+key+',')>=0) return 'utility';
     if(w.indexOf(',opt-'+key+',')>=0) return 'option';
+    // Paintbrush is listed on a card back where its colors are in use (controls/paintbrush.js), until a view is chosen for it.
+    if(key==='paint') return (window.FGPaintbrush && window.FGPaintbrush.inEffect(id).length) ? 'option' : 'utility';
     return (o && o.place) || 'option';
   }
   // VIEW: FRONT · BACK · GEAR (Nov 28 2026, controls/feature-view.js). n: 0 = off; 1 = on, opened from the Gear only; 2 or 3 = also listed on the card

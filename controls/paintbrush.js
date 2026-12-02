@@ -1,60 +1,171 @@
 /* PAINTBRUSH (Dec 2 2026, Larry: "PAINTBRUSH FEATURE!", "a single click to the face of a card changes it", "The popup lets you choose a minimal set
-   of colors to flash through").
+   of colors to flash through", then: "Popup needs a triple color option", "When set by a card, it defaults to all children until turned off, meaning the
+   color choices not the specific color").
 
    WHAT YOU SEE
-   - A round brush button at the right edge of every board. Press it: the PAINTBRUSH popup opens and the brush is on.
-   - Check the colors you want; the number on each is its turn. The set is remembered on this device.
-   - Each click on a card face gives that card the next color of the set, and after the last one takes the paint off again.
+   - A round brush button at the right edge of every board. Press it: the PAINTBRUSH panel opens and the brush is on.
+   - Pick up to three of the nine colors; the number on each is its turn. The panel sets them for the board on screen; the feature's popup on a card
+     back (the same chooser) sets them for that card. Either way every card beneath uses them until it picks its own.
+   - Unpick all of a card's own colors and it goes back to the colors from above.
+   - Each click on a card face gives that card the next of its colors, and after the last one takes the paint off again.
    - Only the card clicked changes: the cards beneath it keep their color. The X (or Escape, or the brush button) turns the brush off.
-
+   - Where colors are in use, Paintbrush is a checked OPTION on the card back (VIEW in its popup: BACK or SETTINGS only).
    - Paintbrush is on the FEATURES LIST: off on a card = the brush leaves it alone; off at the top card = no brush button.
 
-   HOW IT IS SAVED: ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
+   HOW IT IS SAVED: ideas.child_colors.set = the colors picked on that card (inherited by everything beneath, paints nothing).
+   ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
    and the card's other color choices stay as they were underneath. A TOPIC color or RESET in the Color popup takes the paint off.
-   Public surface: window.FGPaintbrush  .on()  .off()  .isOn()
+   Public surface: window.FGPaintbrush  .on()  .off()  .isOn()  .chooser(cardId) -> element  .inEffect(cardId) -> colors
    Event: 'fg-card-painted' {detail:{id, childColors}} so a board that keeps its own copy can follow. */
 (function(){
   var CARD='.bb-card[data-id], .sc-tile[data-idea-id], [data-header-id]';
   var LEAVE='input, textarea, select, button, a, label, .fg-flag-front-tap, [data-bb-who], .fg-lock-badge';   // things on a face that do their own job
-  var KEY='fg-paintbrush-set';
-  var panel=null, button=null, queue={};
+  var MOST=3;
+  var panel=null, button=null, queue={}, panelFor=null;
 
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
   function palette(){ return (window._sboardColorPalette||[]).slice(0,9); }
-  function chosen(){
-    try{ var v=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(v) ? v.filter(function(c){ return /^#[0-9a-f]{6}$/i.test(c); }) : []; }catch(e){ return []; }
+  function clean(v){ return (Array.isArray(v) ? v : []).filter(function(c){ return /^#[0-9a-f]{6}$/i.test(c); }).map(function(c){ return c.toLowerCase(); }).slice(0,MOST); }
+
+  // ---- the colors a card uses: its own pick, or the nearest one above it --------------------------------------------------------
+  var paths={};   // card -> the ids walked last time, so the next look is one question to the database
+  var known={}, asking={};
+  async function lookUp(id){
+    var c=sb(); if(!c) throw new Error('no connection');
+    var rows={}, path=paths[id];
+    if(path){
+      var all=await c.from('ideas').select('id,cluster_id,child_colors').in('id', path);
+      if(all.error) throw all.error;
+      (all.data||[]).forEach(function(r){ rows[r.id]=r; });
+    }
+    var at=id, walked=[], seen={}, set=[], from=null;
+    while(at && !seen[at]){
+      seen[at]=true;
+      var row=rows[at];
+      if(!row){
+        var one=await c.from('ideas').select('id,cluster_id,child_colors').eq('id', at).maybeSingle();
+        if(one.error) throw one.error;
+        row=one.data;
+      }
+      if(!row) break;
+      walked.push(at);
+      var own=clean(row.child_colors && row.child_colors.set);
+      if(own.length && !from){ set=own; from=at; }
+      at=row.cluster_id;
+    }
+    paths[id]=walked;
+    known[id]={ set:set, from:from };
+    return known[id];
   }
-  var set=chosen();
-  function keep(){ try{ localStorage.setItem(KEY, JSON.stringify(set)); }catch(e){} }
+  // For the card back, which cannot wait: what is known now, looked up (and the card back repainted) when it is not yet.
+  function inEffect(id){
+    if(!id) return [];
+    if(known[id]) return known[id].set;
+    if(!asking[id] && sb()){
+      asking[id]=true;
+      lookUp(id).then(function(){ delete asking[id]; follow(); }, function(e){ delete asking[id]; console.warn('Paintbrush: could not read the colors', e); });
+    }
+    return [];
+  }
+  function follow(){
+    if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+    if(window.FGFeatureView) FGFeatureView.paint();
+  }
+  function changed(id, value){
+    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, { child_colors:value }); }catch(e){}
+    document.dispatchEvent(new CustomEvent('fg-card-painted', { detail:{ id:id, childColors:value } }));
+  }
+  async function readCard(id){
+    var got=await sb().from('ideas').select('child_colors,features').eq('id', id).maybeSingle();
+    if(got.error) throw got.error;
+    if(!got.data) throw new Error('this card cannot be changed');
+    return got.data;
+  }
+  async function writeColors(id, colors){
+    var value=Object.keys(colors).length ? colors : null;
+    var r=await sb().from('ideas').update({ child_colors:value }).eq('id', id).select('id');
+    if(r.error) throw r.error;
+    if(!r.data || !r.data.length) throw new Error('you cannot change this card');
+    changed(id, value);
+  }
+  function isOff(features){ return (','+(features||'')+',').indexOf(',off-paint,')>=0; }
+  async function pick(id, set){
+    var row=await readCard(id);
+    // Picking colors on a card where Paintbrush is off switches it on.
+    if(set.length && isOff(row.features) && window.FGCardOptions){ await FGCardOptions.set(id, 'paint', true); row=await readCard(id); }
+    var colors=Object.assign({}, row.child_colors||{});
+    if(set.length) colors.set=set; else delete colors.set;
+    await writeColors(id, colors);
+    known={};
+  }
+
+  // THE ONE CHOOSER (the floating panel and the feature's popup): the nine colors, pick up to three, numbered in turn.
+  function chooser(id){
+    injectStyle();
+    var box=document.createElement('div'); box.className='fg-paint-choose';
+    var grid=document.createElement('div'); grid.className='fg-paint-grid'; box.appendChild(grid);
+    var line=document.createElement('div'); line.className='fg-paint-say'; box.appendChild(line);
+    var now={ set:[], from:null }, busy=false;
+    function tell(t){ line.textContent=t; }
+    function words(){
+      if(!now.set.length) return 'Pick up to three colors.';
+      return now.from===id ? 'Used here and on every card beneath.' : 'These colors come from a card above.';
+    }
+    function draw(){
+      grid.textContent='';
+      palette().forEach(function(color){
+        var low=color.toLowerCase(), at=now.set.indexOf(low);
+        var b=document.createElement('button'); b.type='button'; b.className='fg-paint-sw'; b.style.background=color;
+        b.setAttribute('aria-pressed', at>=0 ? 'true' : 'false');
+        b.setAttribute('aria-label', 'Color '+color);
+        b.textContent=at>=0 ? String(at+1) : '';
+        b.addEventListener('click', function(e){ e.stopPropagation(); toggle(low); });
+        grid.appendChild(b);
+      });
+    }
+    async function toggle(color){
+      if(busy) return;
+      if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')) return;
+      var set=now.set.slice(), at=set.indexOf(color);
+      if(at>=0) set.splice(at,1); else if(set.length>=MOST){ tell('Three at most. Unpick one first.'); return; } else set.push(color);
+      busy=true;
+      try{ await pick(id, set); now=await lookUp(id); draw(); tell(words()); follow(); }
+      catch(e){ console.error('Paintbrush: could not save the colors', e); tell('Could not save: '+e.message); }
+      busy=false;
+    }
+    async function load(){
+      if(!id){ tell('No card to set colors on here.'); return; }
+      busy=true;
+      try{
+        if(window.CardPalette && CardPalette.load) await CardPalette.load().catch(function(){});
+        now=await lookUp(id); draw(); tell(words()); follow();
+      }catch(e){ console.error('Paintbrush: could not read the colors', e); tell('Could not read the colors: '+e.message); }
+      busy=false;
+    }
+    load();
+    return box;
+  }
 
   function say(text){ var s=panel && panel.querySelector('.fg-paint-say'); if(s) s.textContent=text; }
-  function hint(){ say(set.length ? 'Click a card face to paint it.' : 'Pick one or more colors.'); }
 
-  // The next paint after `now`: through the set in order, then none.
-  function next(now){
-    var i=set.map(function(c){ return c.toLowerCase(); }).indexOf(String(now||'').toLowerCase());
+  // The next paint after `now`: through the colors in order, then none.
+  function next(set, now){
+    var i=set.indexOf(String(now||'').toLowerCase());
     return i<0 ? set[0] : (set[i+1]||'');
   }
   async function paintCard(id){
-    var c=sb(); if(!c) throw new Error('no connection');
-    var got=await c.from('ideas').select('child_colors,features').eq('id', id).maybeSingle();
-    if(got.error) throw got.error;
-    if(!got.data) throw new Error('this card cannot be painted');
-    if((','+(got.data.features||'')+',').indexOf(',off-paint,')>=0){ say('Paintbrush is switched off on this card.'); return; }
-    var colors=Object.assign({}, got.data.child_colors||{});
-    var to=next(colors.self);
+    if(!sb()) throw new Error('no connection');
+    var row=await readCard(id);
+    if(isOff(row.features)){ say('Paintbrush is switched off on this card.'); return; }
+    var set=(await lookUp(id)).set;
+    if(!set.length){ say('Pick up to three colors first.'); return; }
+    var colors=Object.assign({}, row.child_colors||{});
+    var to=next(set, colors.self);
     if(to) colors.self=to; else delete colors.self;
-    var value=Object.keys(colors).length ? colors : null;
-    var r=await c.from('ideas').update({ child_colors:value }).eq('id', id).select('id');
-    if(r.error) throw r.error;
-    if(!r.data || !r.data.length) throw new Error('you cannot change this card');
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, { child_colors:value }); }catch(e){}
-    document.dispatchEvent(new CustomEvent('fg-card-painted', { detail:{ id:id, childColors:value } }));
+    await writeColors(id, colors);
     try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(e){}
-    hint();
   }
   function paint(id){
-    if(!set.length){ hint(); return; }
     if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')) return;
     // One click after another on the same card is taken in turn.
     queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id); })
@@ -64,7 +175,7 @@
   function cardOf(e){
     var t=e.target; if(!panel || !t || !t.closest) return null;
     if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
-    if(t.closest('.fg-paint-panel, .fg-paint-btn')) return null;
+    if(t.closest('.fg-paint-panel, .fg-paint-btn, .fg-opt-popup')) return null;
     var el=t.closest(CARD); if(!el) return null;
     var own=t.closest(LEAVE); if(own && el.contains(own) && own!==el) return null;
     return el.getAttribute('data-header-id') || el.getAttribute('data-idea-id') || el.getAttribute('data-id');
@@ -87,52 +198,47 @@
       +'.fg-paint-panel .fg-gh-ph .l,.fg-paint-panel .fg-gh-ph .x{flex:0 0 24px;overflow:hidden;font-size:0}'
       +'.fg-paint-panel .fg-gh-x{font-size:14px}'
       +'.fg-paint-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:9px 10px 6px}'
+      +'.fg-opt-popup .fg-paint-grid{padding:2px 0 3px;gap:5px}'
+      +'.fg-opt-popup .fg-paint-sw{height:22px}'
+      +'.fg-opt-popup .fg-paint-say{padding:0 0 3px}'
       +'.fg-paint-sw{height:34px;padding:0;border:1.5px solid rgba(0,0,0,.35);border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;color:#1a3a5c}'
       +'.fg-paint-sw[aria-pressed="true"]{border-color:#1a3a5c;box-shadow:0 0 0 2px #1a3a5c}'
       +'.fg-paint-say{padding:2px 10px 8px;text-align:center;line-height:1.3}';
     document.head.appendChild(st);
   }
-  function swatches(grid){
-    grid.textContent='';
-    palette().forEach(function(color){
-      var b=document.createElement('button'); b.type='button'; b.className='fg-paint-sw'; b.style.background=color;
-      var at=set.map(function(c){ return c.toLowerCase(); }).indexOf(color.toLowerCase());
-      b.setAttribute('aria-pressed', at>=0 ? 'true' : 'false');
-      b.setAttribute('aria-label', 'Color '+color);
-      b.textContent=at>=0 ? String(at+1) : '';
-      b.addEventListener('click', function(e){
-        e.stopPropagation();
-        if(at>=0) set.splice(at,1); else set.push(color.toLowerCase());
-        keep(); swatches(grid); hint();
-      });
-      grid.appendChild(b);
-    });
+  function showing(sel){
+    var all=document.querySelectorAll(sel);
+    for(var i=0;i<all.length;i++){ if(all[i].getClientRects().length && getComputedStyle(all[i]).visibility!=='hidden') return true; }
+    return false;
+  }
+  // The card whose board is on screen: the panel's colors are set there.
+  function boardCard(){
+    if(showing('.bb-card')) return (typeof _bbCurrentTopicHeaderId!=='undefined' && _bbCurrentTopicHeaderId) || null;
+    return (window.T2TShared && T2TShared.currentTopicId) || null;
+  }
+  function fill(){
+    var id=boardCard(); if(!panel || (panelFor===id && panel.querySelector('.fg-paint-choose'))) return;
+    var old=panel.querySelector('.fg-paint-choose'); if(old) old.remove();
+    panelFor=id; panel.appendChild(chooser(id));
   }
   function on(){
     if(panel || !window.FGPopupParts) return;
     injectStyle();
     panel=document.createElement('div'); panel.className='fg-paint-panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-label','Paintbrush');
     panel.appendChild(FGPopupParts.head('', 'Paintbrush', off));
-    var grid=document.createElement('div'); grid.className='fg-paint-grid'; panel.appendChild(grid);
-    var s=document.createElement('div'); s.className='fg-paint-say'; panel.appendChild(s);
     panel.addEventListener('click', function(e){ e.stopPropagation(); });
     document.body.appendChild(panel);
-    function go(){ set=set.filter(function(c){ return palette().map(function(p){ return p.toLowerCase(); }).indexOf(c)>=0; }); swatches(grid); hint(); }
-    if(window.CardPalette && CardPalette.load) CardPalette.load().then(go, go); else go();
+    fill();
     if(button) button.setAttribute('aria-pressed','true');
   }
   function off(){
     if(panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    panel=null;
+    panel=null; panelFor=null;
     if(button) button.setAttribute('aria-pressed','false');
   }
 
   // The brush shows while a board with cards is on screen, and nowhere else.
-  function boardShowing(){
-    var all=document.querySelectorAll('.bb-card, .sc-tile, .sc-stack-tile');
-    for(var i=0;i<all.length;i++){ if(all[i].getClientRects().length && getComputedStyle(all[i]).visibility!=='hidden') return true; }
-    return false;
-  }
+  function boardShowing(){ return showing('.bb-card, .sc-tile, .sc-stack-tile'); }
   function watch(){
     var show=boardShowing();
     if(show && !button){
@@ -143,8 +249,8 @@
       document.body.appendChild(button);
     }
     if(button) button.style.display=show ? '' : 'none';
-    if(!show && panel) off();
+    if(!show && panel) off(); else if(panel) fill();
   }
   setInterval(watch, 700);
-  window.FGPaintbrush={ on:on, off:off, isOn:function(){ return !!panel; } };
+  window.FGPaintbrush={ on:on, off:off, isOn:function(){ return !!panel; }, chooser:chooser, inEffect:inEffect };
 })();
