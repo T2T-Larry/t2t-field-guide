@@ -178,7 +178,9 @@
     if(t.closest('.fg-paint-panel, .fg-paint-btn, .fg-opt-popup')) return null;
     var el=t.closest(CARD); if(!el) return null;
     var own=t.closest(LEAVE); if(own && el.contains(own) && own!==el) return null;
-    return el.getAttribute('data-header-id') || el.getAttribute('data-idea-id') || el.getAttribute('data-id');
+    var id=el.getAttribute('data-header-id') || el.getAttribute('data-idea-id') || el.getAttribute('data-id');
+    // The big title card wears a stand-in name; it is the card whose board is on screen.
+    return id==='__topic__' ? boardCard() : id;
   }
   // Capture phase, so a click paints and does not also open, select or travel.
   document.addEventListener('click', function(e){
