@@ -197,12 +197,10 @@
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
     }
-    // PAINTBRUSH: this card's three colors, and the brush (controls/paintbrush.js).
+    // PAINTBRUSH: this card's three colors (controls/paintbrush.js). Picking them is the switch.
     if(popId==='paint'){
       var brushOn=cardIdOf(back); if(!window.FGPaintbrush || !brushOn) return null;
-      var pick=FGPopupParts.chip('Pick up the brush'); pick.style.alignSelf='center';
-      pick.addEventListener('click', function(e){ e.stopPropagation(); FR().closePopup(); if(window.FGGearHub) FGGearHub.close(); FGPaintbrush.on(); });
-      base.nodes=[stack([FGPaintbrush.chooser(brushOn), pick])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
+      base.nodes=[stack([FGPaintbrush.chooser(brushOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // DATES: Start, Due, the recorded dates and their checks, Add to Calendar included (controls/dates-popup.js).
     if(popId==='dates'){

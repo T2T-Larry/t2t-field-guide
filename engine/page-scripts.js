@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261202s'],
+  ['controls/card-options-list.js','20261202y'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261129s'],
   ['controls/order-numbers.js','20261202g'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
@@ -41,7 +41,7 @@
   ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
   ['controls/dates-popup.js','20261201h'],   // what the Dates popup holds
   ['controls/feature-view.js','20261202s'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261202u'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261202y'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261201h'],
   ['controls/popup-about.js','20261202h'],   // each popup's one-line description, hub and lightbulb, read from the board
@@ -49,7 +49,7 @@
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261202p'],
-  ['controls/paintbrush.js','20261202x'],
+  ['controls/paintbrush.js','20261202y'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
   ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out

@@ -1,27 +1,27 @@
-/* PAINTBRUSH (Dec 2 2026, Larry: "PAINTBRUSH FEATURE!", "a single click to the face of a card changes it", "The popup lets you choose a minimal set
-   of colors to flash through", then: "Popup needs a triple color option", "When set by a card, it defaults to all children until turned off, meaning the
-   color choices not the specific color").
+/* PAINTBRUSH (Dec 2 2026, Larry: "PAINTBRUSH FEATURE!", "a single click to the face of a card changes it", "Popup needs a triple color option",
+   "When set by a card, it defaults to all children until turned off, meaning the color choices not the specific color", then "I don't even know why
+   we need the paintbrush button?" and "yes" to removing it).
 
    WHAT YOU SEE
-   - A round brush button at the right edge of every board. Press it: the PAINTBRUSH panel opens and the brush is on.
-   - Pick up to three of the nine colors; the number on each is its turn. The panel sets them for the board on screen; the feature's popup on a card
-     back (the same chooser) sets them for that card. Either way every card beneath uses them until it picks its own.
-   - Unpick all of a card's own colors and it goes back to the colors from above.
-   - Each click on a card face turns it from the color it shows to the next of its colors, round and round.
-   - Only the card clicked changes: the cards beneath it keep their color. The X (or Escape, or the brush button) turns the brush off.
+   - Picking colors is the switch. Settings > Features > Paintbrush on a card back (or its PAINTBRUSH line under OPTIONS): pick up to three of the
+     nine colors; the number on each is its turn. That card and every card beneath it use them until a card picks its own.
+   - Unpick all of a card's own colors and it goes back to the colors from above; with none anywhere above, clicks are back to normal.
+   - Where colors are in use, one click on a card face turns it from the color it shows to the next one, round and round. Only that card changes.
+   - Double-click still opens the card. The big title card, linked words, link headers, buttons and badges do their own job.
    - Where colors are in use, Paintbrush is a checked OPTION on the card back (VIEW in its popup: BACK or SETTINGS only).
-   - Paintbrush is on the FEATURES LIST: off on a card = the brush leaves it alone; off at the top card = no brush button.
+   - Paintbrush is on the FEATURES LIST: off on a card = clicks leave it alone.
 
    HOW IT IS SAVED: ideas.child_colors.set = the colors picked on that card (inherited by everything beneath, paints nothing).
    ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
    and the card's other color choices stay as they were underneath. A TOPIC color or RESET in the Color popup takes the paint off.
-   Public surface: window.FGPaintbrush  .on()  .off()  .isOn()  .chooser(cardId) -> element  .inEffect(cardId) -> colors
+   Public surface: window.FGPaintbrush  .chooser(cardId) -> element  .inEffect(cardId) -> colors
    Event: 'fg-card-painted' {detail:{id, childColors}} so a board that keeps its own copy can follow. */
 (function(){
   var CARD='.bb-card[data-id], .sc-tile[data-idea-id], [data-header-id]';
-  var LEAVE='input, textarea, select, button, a, label, .fg-flag-front-tap, [data-bb-who], .fg-lock-badge';   // things on a face that do their own job
+  var LEAVE='input, textarea, select, button, a, label, .fg-lw:not(.fg-lw-off), .fg-flag-front-tap, [data-bb-who], .fg-lock-badge';   // things on a face that do their own job
   var MOST=3;
-  var panel=null, button=null, queue={}, panelFor=null;
+  var WAIT=350;   // long enough to hear a second click: a double-click opens the card and paints nothing
+  var queue={}, pending={};
 
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
   function palette(){ return (window._sboardColorPalette||[]).slice(0,9); }
@@ -107,7 +107,7 @@
     known={};
   }
 
-  // THE ONE CHOOSER (the floating panel and the feature's popup): the nine colors, pick up to three, numbered in turn.
+  // THE CHOOSER (the feature's popup): the nine colors, pick up to three, numbered in turn.
   function chooser(id){
     injectStyle();
     var box=document.createElement('div'); box.className='fg-paint-choose';
@@ -154,7 +154,9 @@
     return box;
   }
 
-  function say(text){ var s=panel && panel.querySelector('.fg-paint-say'); if(s) s.textContent=text; }
+  function say(text){
+    try{ if(document.querySelector('.bb-card') && typeof _bbShowToast==='function') _bbShowToast(text); else if(typeof _sboardShowToast==='function') _sboardShowToast(text); }catch(e){}
+  }
 
   // The color a card face is showing now, as #rrggbb.
   function shownOn(el){
@@ -168,10 +170,12 @@
     return to===String(now||'').toLowerCase() ? '' : to;
   }
   async function paintCard(id, shown, face){
-    if(!sb()) throw new Error('no connection');
-    var both=await Promise.all([readCard(id), lookUp(id)]), row=both[0], set=both[1].set;
-    if(isOff(row.features)){ say('Paintbrush is switched off on this card.'); return; }
-    if(!set.length){ say('Pick up to three colors first.'); return; }
+    if(!sb()) return;
+    var set=(await lookUp(id)).set;
+    if(!set.length) return;   // no colors picked here or above: the click was an ordinary click
+    var row=await readCard(id);
+    if(isOff(row.features)) return;
+    if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')) return;
     var colors=Object.assign({}, row.child_colors||{});
     var to=next(set, colors.self || shown);   // its own paint first: a second click can come before the face is redrawn
     if(to) colors.self=to; else delete colors.self;
@@ -180,94 +184,53 @@
     try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(e){}
   }
   function paint(id, shown, face){
-    if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')) return;
     // One click after another on the same card is taken in turn.
     queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id, shown, face); })
       .catch(function(e){ console.error('Paintbrush: could not paint', e); say('Could not paint: '+e.message); try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(x){} });
   }
 
+  // A header written in italics is a link: a click travels there.
+  function isLinkHeader(id){
+    try{ var row=(typeof _sboardAllRowsById!=='undefined' && _sboardAllRowsById[id]) || null; return !!(row && window.T2TSubjectLook && T2TSubjectLook.isItalic && T2TSubjectLook.isItalic(row) && row.content_type!=='text'); }catch(e){ return false; }
+  }
   function cardOf(e){
-    var t=e.target; if(!panel || !t || !t.closest) return null;
+    var t=e.target; if(!t || !t.closest) return null;
     if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
-    if(t.closest('.fg-paint-panel, .fg-paint-btn, .fg-opt-popup')) return null;
+    if(document.body.classList.contains('sb-move-arming')) return null;   // the click is choosing where a card moves to
+    if(t.closest('.fg-opt-popup, .fg-back-3x5, .fg-gh-pw')) return null;
     var el=t.closest(CARD); if(!el) return null;
     var own=t.closest(LEAVE); if(own && el.contains(own) && own!==el) return null;
+    // A badge or mark on the face with its own pointer does its own job.
+    if(t!==el && getComputedStyle(t).cursor==='pointer' && getComputedStyle(el).cursor!=='pointer') return null;
     var id=el.getAttribute('data-header-id') || el.getAttribute('data-idea-id') || el.getAttribute('data-id');
-    // The big title card wears a stand-in name; it is the card whose board is on screen.
-    id=id==='__topic__' ? boardCard() : id;
-    return id ? { id:id, el:el } : null;
+    if(!id || id==='__topic__') return null;   // the big title card keeps opening the topic list
+    if(el.getAttribute('data-header-id') && !el.getAttribute('data-idea-id') && isLinkHeader(id)) return null;
+    return { id:id, el:el };
   }
-  // Capture phase, so a click paints and does not also open, select or travel.
+  // The click is only listened to, never taken: selecting, lassoing and opening work as before.
+  var pressed=null;
+  document.addEventListener('pointerdown', function(e){ pressed={ at:Date.now(), x:e.clientX, y:e.clientY }; }, true);
   document.addEventListener('click', function(e){
     var hit=cardOf(e); if(!hit) return;
-    e.preventDefault(); e.stopPropagation(); paint(hit.id, shownOn(hit.el), hit.el);
+    clearTimeout(pending[hit.id]); delete pending[hit.id];
+    var down=pressed; pressed=null;
+    if(e.detail>1 || (down && (Date.now()-down.at>450 || Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y)>8))) return;   // a double-click, a press held to peek, or a drag
+    var shown=shownOn(hit.el);
+    pending[hit.id]=setTimeout(function(){ delete pending[hit.id]; paint(hit.id, shown, hit.el); }, WAIT);
   }, true);
-  document.addEventListener('dblclick', function(e){ if(cardOf(e)){ e.preventDefault(); e.stopPropagation(); } }, true);
-  document.addEventListener('keydown', function(e){ if(panel && e.key==='Escape'){ e.stopPropagation(); off(); } }, true);
+  document.addEventListener('dblclick', function(e){
+    var hit=cardOf(e); if(hit){ clearTimeout(pending[hit.id]); delete pending[hit.id]; }
+  }, true);
 
   function injectStyle(){
     if(document.getElementById('fg-paintbrush-style')) return;
     var st=document.createElement('style'); st.id='fg-paintbrush-style';
     st.textContent=
-      '.fg-paint-btn{position:fixed;right:6px;top:50%;margin-top:-18px;z-index:99980;width:36px;height:36px;padding:0;border:2px solid #1a3a5c;border-radius:50%;background:#fffdf6;box-shadow:0 3px 10px rgba(0,0,0,.3);font-size:18px;line-height:1;cursor:pointer}'
-      +'.fg-paint-btn[aria-pressed="true"]{background:#1e9e4a}'
-      +'.fg-paint-panel{--gh-tint:#f3ecd9;position:fixed;right:48px;top:50%;transform:translateY(-50%);z-index:99981;width:190px;box-sizing:border-box;background:#fffdf6;color:#2b2b2b;border:1.5px solid #8a7a4a;border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.3);font-family:Georgia,serif;font-size:12px}'
-      +'.fg-paint-panel .fg-gh-ph .l,.fg-paint-panel .fg-gh-ph .x{flex:0 0 24px;overflow:hidden;font-size:0}'
-      +'.fg-paint-panel .fg-gh-x{font-size:14px}'
-      +'.fg-paint-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:9px 10px 6px}'
-      +'.fg-paint-sw{height:34px;padding:0;border:1.5px solid rgba(0,0,0,.35);border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;color:#1a3a5c}'
+      '.fg-paint-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:2px 0 3px}'
+      +'.fg-paint-sw{height:22px;padding:0;border:1.5px solid rgba(0,0,0,.35);border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;color:#1a3a5c}'
       +'.fg-paint-sw[aria-pressed="true"]{border-color:#1a3a5c;box-shadow:0 0 0 2px #1a3a5c}'
-      +'.fg-paint-say{padding:2px 10px 8px;text-align:center;line-height:1.3}'
-      +'.fg-opt-popup .fg-paint-grid{padding:2px 0 3px;gap:5px}'
-      +'.fg-opt-popup .fg-paint-sw{height:22px}'
-      +'.fg-opt-popup .fg-paint-say{padding:0 0 3px;font-size:calc(11px * var(--fg-text-scale,1))}';
+      +'.fg-paint-say{padding:0 0 3px;text-align:center;line-height:1.3;font-size:calc(11px * var(--fg-text-scale,1))}';
     document.head.appendChild(st);
   }
-  function showing(sel){
-    var all=document.querySelectorAll(sel);
-    for(var i=0;i<all.length;i++){ if(all[i].getClientRects().length && getComputedStyle(all[i]).visibility!=='hidden') return true; }
-    return false;
-  }
-  // The card whose board is on screen: the panel's colors are set there.
-  function boardCard(){
-    if(showing('.bb-card')) return (typeof _bbCurrentTopicHeaderId!=='undefined' && _bbCurrentTopicHeaderId) || null;
-    return (window.T2TShared && T2TShared.currentTopicId) || null;
-  }
-  function fill(){
-    var id=boardCard(); if(!panel || (panelFor===id && panel.querySelector('.fg-paint-choose'))) return;
-    var old=panel.querySelector('.fg-paint-choose'); if(old) old.remove();
-    panelFor=id; panel.appendChild(chooser(id));
-  }
-  function on(){
-    if(panel || !window.FGPopupParts) return;
-    injectStyle();
-    panel=document.createElement('div'); panel.className='fg-paint-panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-label','Paintbrush');
-    panel.appendChild(FGPopupParts.head('', 'Paintbrush', off));
-    panel.addEventListener('click', function(e){ e.stopPropagation(); });
-    document.body.appendChild(panel);
-    fill();
-    if(button) button.setAttribute('aria-pressed','true');
-  }
-  function off(){
-    if(panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    panel=null; panelFor=null;
-    if(button) button.setAttribute('aria-pressed','false');
-  }
-
-  // The brush shows while a board with cards is on screen, and nowhere else.
-  function boardShowing(){ return showing('.bb-card, .sc-tile, .sc-stack-tile'); }
-  function watch(){
-    var show=boardShowing();
-    if(show && !button){
-      injectStyle();
-      button=document.createElement('button'); button.type='button'; button.className='fg-paint-btn'; button.textContent='🖌️';
-      button.title='Paintbrush'; button.setAttribute('aria-label','Paintbrush'); button.setAttribute('aria-pressed','false');
-      button.addEventListener('click', function(e){ e.stopPropagation(); if(panel) off(); else on(); });
-      document.body.appendChild(button);
-    }
-    if(button) button.style.display=show ? '' : 'none';
-    if(!show && panel) off(); else if(panel) fill();
-  }
-  setInterval(watch, 700);
-  window.FGPaintbrush={ on:on, off:off, isOn:function(){ return !!panel; }, chooser:chooser, inEffect:inEffect };
+  window.FGPaintbrush={ chooser:chooser, inEffect:inEffect };
 })();

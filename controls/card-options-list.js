@@ -60,7 +60,7 @@
     { key:'links',    label:'Link', fn:true },
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
-    // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = no brush button.
+    // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = clicks never paint.
     { key:'paint',    label:'Paintbrush', startsOn:true },
     { key:'order',    label:'Order'},   // A-Z is one of its styles (Dec 2 2026)
     { key:'people',   label:'People'},
@@ -450,7 +450,6 @@
   SCREEN_WIDE.forEach(function(k){ try{ showScreenWide(k, localStorage.getItem('fg-'+k+'-state')||'blank'); }catch(e){ showScreenWide(k,'blank'); } });
   (function(){ var st=document.createElement('style'); st.id='fg-screen-wide-off-style';
     st.textContent='.fg-people-off #bb-view-cdrop,.fg-people-off #sc-view-cdrop,.fg-people-off #isx-p-cast-btn,'
-      +'.fg-paint-off .fg-paint-btn,.fg-paint-off .fg-paint-panel,'
       +'.fg-people-blank #sc-view-cdrop,.fg-people-blank #isx-p-cast-btn,'
       +'.fg-trivia-off .tv-knob[data-kind="trivia"],.fg-trivia-off #b-idea-trivia,.fg-trivia-off #b-search-trivia,'
       +'.fg-trivia-blank .tv-knob[data-kind="trivia"],.fg-trivia-blank #b-idea-trivia,.fg-trivia-blank #b-search-trivia{display:none!important}';
