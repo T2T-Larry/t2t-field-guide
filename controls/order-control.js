@@ -37,7 +37,7 @@
     var value=el(p,'value'), up=el(p,'up'), down=el(p,'down'), eye=el(p,'front'), eyeRow=el(p,'front-row');
     if(!value) return { paint:function(){}, reset:function(){} };
     var box=document.getElementById(p+'-add-order'), body=el(p,'body'), saving=Promise.resolve();
-    // STYLE, SCOPE, BADGE, CUSTOM and RESET (controls/order-numbers.js), under the mover.
+    // SCOPE, STYLE and BADGE popups (controls/order-numbers.js), under the mover.
     var spot=el(p,'more'), more=null;
     if(spot && window.FGOrderNumbers && window.FGPopupParts && window.FGCardBackFixedRows){
       more=FGOrderNumbers.panel({ card:function(){ return host.card && host.card(); }, changed:function(){ paint(); } });

@@ -5,7 +5,7 @@
    - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off.
    - STYLE, pick one: A-Z, PLAN (1 / 1.1), OUTLINE (A / A.a), ROMAN (I / i), BULLETS (dot / dash).
    - SCOPE: Headers, Subbers or both. Applies to cards below until one makes its own choice.
-   - CUSTOM (own popup): Start Number, Range, Skip a card.
+   - SCOPE popup also holds Start Number, Range, Skip a card. SCOPE, STYLE and BADGE are three popups, each with its own RESET.
    - BADGE (own popup): Punctuation, Frame, Color, Font, Size. Starts plain, small, in the card's color and font.
    - Done and archived cards are not changed.
 
@@ -25,7 +25,7 @@
      shows(row, ids, level)      true when that badge would show
      setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
      taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
-     panel(host)                 STYLE, SCOPE, BADGE, CUSTOM, RESET for the Order popup: {el, paint}
+     panel(host)                 the SCOPE, STYLE and BADGE popups of the Order popup: {el, paint}
      styleOf(id), remember(id, orderStyle) */
 (function(){
   'use strict';
@@ -273,6 +273,46 @@
       painters.push(function(cid){ b.setAttribute('aria-pressed', lit(cid) ? 'true' : 'false'); });
       return b;
     }
+    // Dec 2 2026 (Larry: "three buttons below that and above the divider line: SCOPE - STYLE - BADGE"): moving a card is used most, so it stays
+    // in front and each of these is its own popup, with its own RESET.
+    var scopeBox=document.createElement('div'), styleBox=document.createElement('div'), badgeBox=document.createElement('div');
+    scopeBox.className=styleBox.className=badgeBox.className='fg-ord-more';
+    var BADGE_KEYS=['punct','frame','color','font','size'];
+    // RESET follows the card above again, for this popup's own choices only.
+    function resetRow(parent, atDefault, work){
+      var r=FGPopupParts.reset(function(){ run(work); }, 'Follow the card above again');
+      parent.appendChild(r.row);
+      painters.push(function(cid){ r.paint(atDefault(own(cid), cid)); });
+    }
+    function none(o, keys){ return keys.every(function(k){ return !has(o,k); }); }
+    function cleared(keys){ var ch={}; keys.forEach(function(k){ ch[k]=null; }); return ch; }
+
+    // SCOPE: Headers, Subbers or both, then which cards are counted (Start Number, Range, Skip a card).
+    var scope=line();
+    [['headers','Headers'],['subbers','Subbers']].forEach(function(s){
+      chip(scope, s[1], function(cid){ return current(cid)[s[0]]; }, function(){
+        run(function(cid){ var now=current(cid); now[s[0]]=!now[s[0]]; return pick(cid, now); });
+      });
+    });
+    scopeBox.appendChild(scope);
+    function number(parent, key, label){
+      var i=document.createElement('input'); i.type='number'; i.min=key==='start'?'0':'1'; i.setAttribute('aria-label',label); parent.appendChild(i);
+      i.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter') i.blur(); });
+      i.addEventListener('change', function(){ var n=parseInt(i.value,10); run(function(cid){ var ch={}; ch[key]=isNaN(n)?null:n; return save(cid,ch); }); });
+      painters.push(function(cid){ var v=own(cid)[key]; i.value=(v===undefined||v===null)?'':v; });
+    }
+    var startLine=line('Start Number'); number(startLine,'start','Start Number'); scopeBox.appendChild(startLine);
+    var rangeLine=line('Range'); number(rangeLine,'from','Range from'); rangeLine.appendChild(document.createTextNode('to')); number(rangeLine,'to','Range to'); scopeBox.appendChild(rangeLine);
+    var skipLine=line();
+    chip(skipLine, 'Skip this card', function(cid){ return !!own(cid).skip; }, function(){ run(function(cid){ return save(cid,{skip:own(cid).skip ? null : true}); }); });
+    scopeBox.appendChild(skipLine);
+    resetRow(scopeBox,
+      function(o){ return o.headers!==false && o.subbers!==false && none(o,['start','from','to','skip']); },
+      function(cid){
+        if(own(cid).style==='az') applyAz(cid,'az',true,true);
+        return save(cid, cleared(['headers','subbers','start','from','to','skip']));
+      });
+
     // STYLE: pick one; the lit one again takes it away.
     var styles=line();
     STYLES.forEach(function(s){
@@ -280,18 +320,12 @@
         run(function(cid){ var now=current(cid); return pick(cid, { style:now.style===s[0] ? '' : s[0], headers:now.headers, subbers:now.subbers }); });
       });
     });
-    el.appendChild(styles);
-    // SCOPE: Headers, Subbers or both.
-    var scope=line('Scope');
-    [['headers','Headers'],['subbers','Subbers']].forEach(function(s){
-      chip(scope, s[1], function(cid){ return current(cid)[s[0]]; }, function(){
-        run(function(cid){ var now=current(cid); now[s[0]]=!now[s[0]]; return pick(cid, now); });
-      });
-    });
-    el.appendChild(scope);
+    styleBox.appendChild(styles);
+    resetRow(styleBox,
+      function(o){ return !has(o,'style'); },
+      function(cid){ if(window.T2TCardOrder) T2TCardOrder.reset(cid); return save(cid, cleared(['style'])); });
 
-    // BADGE: its own popup.
-    var badgeBox=document.createElement('div'); badgeBox.className='fg-ord-more';
+    // BADGE: how the number looks.
     function choices(title, key, list){
       var d=line(title);
       list.forEach(function(x){
@@ -313,38 +347,14 @@
     badgeBox.appendChild(colorLine);
     choices('Font', 'font', [['','Card'],['serif','Serif'],['sans','Sans'],['type','Type']]);
     choices('Size', 'size', [['','Small'],['m','Medium'],['l','Large']]);
-
-    // CUSTOM: its own popup.
-    var customBox=document.createElement('div'); customBox.className='fg-ord-more';
-    function number(parent, key, label){
-      var i=document.createElement('input'); i.type='number'; i.min=key==='start'?'0':'1'; i.setAttribute('aria-label',label); parent.appendChild(i);
-      i.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter') i.blur(); });
-      i.addEventListener('change', function(){ var n=parseInt(i.value,10); run(function(cid){ var ch={}; ch[key]=isNaN(n)?null:n; return save(cid,ch); }); });
-      painters.push(function(cid){ var v=own(cid)[key]; i.value=(v===undefined||v===null)?'':v; });
-    }
-    var startLine=line('Start Number'); number(startLine,'start','Start Number'); customBox.appendChild(startLine);
-    var rangeLine=line('Range'); number(rangeLine,'from','Range from'); rangeLine.appendChild(document.createTextNode('to')); number(rangeLine,'to','Range to'); customBox.appendChild(rangeLine);
-    var skipLine=line();
-    chip(skipLine, 'Skip this card', function(cid){ return !!own(cid).skip; }, function(){ run(function(cid){ return save(cid,{skip:own(cid).skip ? null : true}); }); });
-    customBox.appendChild(skipLine);
+    resetRow(badgeBox, function(o){ return none(o,BADGE_KEYS); }, function(cid){ return save(cid, cleared(BADGE_KEYS)); });
 
     var more=line();
-    var subs=[['BADGE',badgeBox],['CUSTOM',customBox]].map(function(x){
-      var b=FGPopupParts.chip(x[0]+' ›'); more.appendChild(b);
+    var subs=[['SCOPE',scopeBox],['STYLE',styleBox],['BADGE',badgeBox]].map(function(x){
+      var b=FGPopupParts.chip(x[0]+' \u203a'); more.appendChild(b);
       var sub=FGCardBackFixedRows.subPopup('Order', x[0], x[1]);
       b.addEventListener('click', function(e){ e.stopPropagation(); paint(); sub.open(); });
       return sub;
-    });
-    // RESET: follow the card above again. Skip a card is this card's own and stays.
-    var reset=FGPopupParts.chip('RESET', 'Follow the card above again'); more.appendChild(reset);
-    reset.addEventListener('click', function(e){
-      e.stopPropagation();
-      run(function(cid){
-        if(window.T2TCardOrder) T2TCardOrder.reset(cid);
-        var ch={}; ['style','headers','subbers','start','from','to','punct','frame','color','font','size'].forEach(function(k){ ch[k]=null; });
-        // save() keeps an empty style as a choice of "none", so the key is removed by null.
-        return save(cid, ch);
-      });
     });
     el.appendChild(more);
     subs.forEach(function(s){ el.appendChild(s.el); });
