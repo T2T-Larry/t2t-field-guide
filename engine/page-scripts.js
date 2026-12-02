@@ -48,7 +48,8 @@
   ['controls/lock-rules.js','20261201h'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],
-  ['controls/color-selector.js','20261201e'],
+  ['controls/color-selector.js','20261202p'],
+  ['controls/paintbrush.js','20261202p'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
   ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out
@@ -77,7 +78,7 @@
   ['people-team/invitations.js','20261129s'],
   ['briefing-board/styles.js','20261126j'],
   ['briefing-board/screens.js','20261129s'],
-  ['briefing-board/card.js','20261202a'],
+  ['briefing-board/card.js','20261202p'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
   ['briefing-board/master.js','20261201f'],
@@ -85,7 +86,7 @@
   ['briefing-board/master-navigation.js','20261129s'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],
-  ['briefing-board/operations.js','20261202a'],
+  ['briefing-board/operations.js','20261202p'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261201g'],
   ['briefing-board/public-api.js','20261201g'],

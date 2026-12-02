@@ -38,9 +38,12 @@
     while(r && guard++<60){ var v=ownKid(r,k); if(v) return {color:v, from:r}; if(r.color && !off(r)) return {color:r.color, from:r}; r=parentOf(r); }
     return {color:'', from:null};
   }
+  // PAINTBRUSH (controls/paintbrush.js): child_colors.self paints this card only, over its other choices, and never flows down.
+  function painted(r){ var c=r && r.child_colors; return (c && typeof c==='object' && /^#[0-9a-f]{6}$/i.test(c.self||'')) ? c.self : ''; }
   function effective(row){
     if(!row) return '';
     var r=full(row);
+    if(painted(r)) return painted(r);
     if(!off(r)){
       if(row.color) return row.color;                     // the row in hand (may be newer than the board table)
       if(r && r.color) return r.color;
@@ -50,6 +53,7 @@
   }
   function ownerOfCard(row){
     var r=full(row);
+    if(painted(r)) return r;
     if(r && r.color && !off(r)) return r;
     var p=parentOf(r); return p ? childColor(p, kind(r)).from : null;
   }
@@ -76,7 +80,11 @@
   function topicCardOf(row){ return full(row); }
   async function setValue(item, chip, hex){            // hex '' = RESET
     if(chip==='board') return T2TBoardColor.save(item, hex);
-    if(chip==='topic') return save(topicCardOf(item), 'color', hex||null, item);
+    if(chip==='topic'){                                // a TOPIC color or RESET takes any paintbrush paint off first
+      var card=topicCardOf(item), had=Object.assign({}, card.child_colors||{});
+      if(had.self){ delete had.self; await save(card, 'child_colors', Object.keys(had).length ? had : null, item); }
+      return save(card, 'color', hex||null, item);
+    }
     var kids=Object.assign({}, (full(item).child_colors)||{});
     if(hex) kids[chip]=hex; else delete kids[chip];
     return save(item, 'child_colors', Object.keys(kids).length ? kids : null, item);

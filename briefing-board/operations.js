@@ -1005,6 +1005,7 @@
         // A feature switched off is seen nowhere (controls/feature-view.js). Initials follow their own front switch (People > VIEW sets it).
         var _bbOffW=function(k){ if(window.FGCardOptions && FGCardOptions.isFunction(k)) return false; return !!(window.FGFeatureBreakers && FGFeatureBreakers.hasWord({id:c.id, features:_bbWordsById[c.id]}, 'off-'+k)); };
         if(!_bbPaint){ try{ var _bbRows=window._sboardAllRowsById; if(_bbRows && _bbRows[c.id] && window.T2TColorLook) _bbPaint=T2TColorLook.effective(_bbRows[c.id]); }catch(e){} }
+        if(_bbPaintById[c.id]) _bbPaint=_bbPaintById[c.id];   // paintbrush paint shows over the card's other choices
         if(_bbPaint) el.style.background=_bbPaint;
         // Corner badge, Session 234 (Aug 21) -- 👥's Cast is the one and
         // only source (same as the Idea Card's own badge). Sept 21 2026,

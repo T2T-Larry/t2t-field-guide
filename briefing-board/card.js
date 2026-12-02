@@ -862,6 +862,16 @@
   var _bbPicAsked = {};
   var _bbLookById = {};   // Nov 26 2026: the card's own Subject look (Gear > Text), read with the picture from the same ideas row
   var _bbWordsById = {};   // the card's option words (ideas.features), read with the picture; the face follows them (controls/card-options-list.js)
+  var _bbPaintById = {};   // the card's paintbrush paint (ideas.child_colors.self), controls/paintbrush.js
+  document.addEventListener('fg-card-painted', function(e){
+    _bbPaintById[e.detail.id]=(e.detail.childColors && e.detail.childColors.self) || '';
+    if(typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
+  });
+  document.addEventListener('fg-card-saved', function(e){   // the Color popup taking paint off
+    var p=e.detail && e.detail.patch; if(!p || !('child_colors' in p)) return;
+    _bbPaintById[e.detail.id]=(p.child_colors && p.child_colors.self) || '';
+    if(typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
+  });
   var _bbOrderFrontById = {};   // the card's number shows on its face (ideas.show_order_front, set by the Order option's eye)
   function _bbFeatureOn(c, key){ return !window.FGCardOptions || FGCardOptions.isOnWords(_bbWordsById[c.id], key, 'task'); }
   document.addEventListener('fg-features-changed', function(e){
@@ -877,12 +887,13 @@
       want.forEach(function(id){ _bbPicAsked[id]=true; });
       var found=false;
       for(var i=0;i<want.length;i+=100){
-        var r=await sb.from('ideas').select('id,image_url,subject_bold,subject_caps,subject_italic,features,show_order_front,order_style').in('id', want.slice(i,i+100))
-          .or('image_url.not.is.null,subject_bold.not.is.null,subject_caps.not.is.null,subject_italic.not.is.null,features.not.is.null,show_order_front.is.true,order_style.not.is.null');
+        var r=await sb.from('ideas').select('id,image_url,subject_bold,subject_caps,subject_italic,features,show_order_front,order_style,child_colors').in('id', want.slice(i,i+100))
+          .or('image_url.not.is.null,subject_bold.not.is.null,subject_caps.not.is.null,subject_italic.not.is.null,features.not.is.null,show_order_front.is.true,order_style.not.is.null,child_colors.not.is.null');
         if(r.error || !r.data){ want.slice(i,i+100).forEach(function(id){ delete _bbPicAsked[id]; }); continue; }
         r.data.forEach(function(x){
           if(x.image_url){ _bbPicById[x.id]=x.image_url; found=true; }
           if(x.features){ _bbWordsById[x.id]=x.features; found=true; }
+          if(x.child_colors && x.child_colors.self){ _bbPaintById[x.id]=x.child_colors.self; found=true; }
           if(x.show_order_front){ _bbOrderFrontById[x.id]=true; found=true; }
           if(x.order_style && window.FGOrderNumbers){ FGOrderNumbers.remember(x.id, x.order_style); found=true; }
           if(x.subject_bold!=null || x.subject_caps!=null || x.subject_italic!=null){ _bbLookById[x.id]={subject_bold:x.subject_bold, subject_caps:x.subject_caps, subject_italic:x.subject_italic}; found=true; }
