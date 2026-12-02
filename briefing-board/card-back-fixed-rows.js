@@ -493,7 +493,8 @@
       var back=inst.block.closest('.fg-back-3x5'); if(!back) return;
       function mark(cb, key){
         if(!cb) return;
-        var on=V.level(P.popIdOf(key), back)===3;
+        // Paintbrush has no FRONT to light: its check means its colors are in use on this card (Dec 2 2026, Larry: "When active ... a checked OPTION").
+        var on=key==='paint' ? P.used(key, back) : V.level(P.popIdOf(key), back)===3;
         cb.checked=on; cb.indeterminate=false; cb.setAttribute('data-st', on?'1':'0');
       }
       inst.rows.forEach(function(x){ mark(x.cb, x.row.id); });

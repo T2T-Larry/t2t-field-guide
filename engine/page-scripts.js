@@ -49,7 +49,7 @@
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261202p'],
-  ['controls/paintbrush.js','20261202s'],
+  ['controls/paintbrush.js','20261202t'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261129s'],
   ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out
@@ -120,7 +120,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261202s'],
+  ['briefing-board/card-back-fixed-rows.js','20261202t'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],
