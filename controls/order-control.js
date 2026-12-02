@@ -127,6 +127,8 @@
       +'.sb-order-num input::-webkit-outer-spin-button,.sb-order-num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'
       +'.sb-order-num input:disabled{opacity:.5}'
       // In its popup (which sits outside the card, so the card's button styles do not reach it): one line, ▲  3 of 7  ▼.
+      // The popup's own title already says Order.
+      +'.fg-opt-popup .sb-order-top>.fg-back-labelrow,.fg-opt-popup .sb-order-top>label{display:none!important}'
       +'.fg-opt-popup .sb-order-top .bb-priorities{display:flex;align-items:center;justify-content:center;gap:8px}'
       +'.fg-opt-popup .sb-order-top .bb-pri-btn{flex:0 0 auto!important;width:auto!important;display:flex;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;min-width:30px;height:28px;padding:0 10px;border:1.5px solid var(--bb-ink,#555);border-radius:4px;background:#fff;color:inherit;font:inherit;font-size:calc(12px * var(--fg-text-scale,1));font-weight:700;white-space:nowrap}'
       +'.fg-opt-popup .sb-order-num span{display:flex;align-items:center;gap:4px;white-space:nowrap}'

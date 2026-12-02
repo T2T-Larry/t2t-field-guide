@@ -30,8 +30,8 @@
   ['controls/card-options-list.js','20261202a'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261129s'],
-  ['controls/order-numbers.js','20261202f'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
-  ['controls/order-control.js','20261202a'],
+  ['controls/order-numbers.js','20261202g'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
+  ['controls/order-control.js','20261202g'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261130a'],
   ['controls/linked-words.js','20261129j'],
@@ -44,7 +44,7 @@
   ['controls/feature-place.js','20261202a'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261201h'],
-  ['controls/popup-about.js','20261201h'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/popup-about.js','20261202g'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261201h'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],

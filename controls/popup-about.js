@@ -28,6 +28,7 @@
 (function(){
   var CACHE='fg-popup-abouts';
   var KINDS={ feature:1, system:1, settings:1 };
+  var ON_HOVER={ order:1 };   // these popups show their line on hovering the title, not under it (Dec 2 2026, Larry: "Hover over order")
   var RESERVED=['new','new additions','parking lot','trash','archived'];
   var GROW=44;   // the most a popup grows past the standard box
   var GOLD='#b8860b';   // the RETURN arrow's color after the magnifying glass
@@ -246,15 +247,17 @@
     function paint(){
       var a=find(kind, name); if(!a) return;
       if(kind!=='settings') retitle(popup, a);
-      words.textContent=a.line || ''; words.hidden=!a.line;
-      top.hidden=!a.line && bulb.hidden;
+      var hover=!!ON_HOVER[low(name)], t=popup.querySelector(':scope>.fg-gh-ph>.t');
+      words.textContent=a.line || ''; words.hidden=hover || !a.line;
+      if(hover && t) t.title=a.line || '';
+      top.hidden=words.hidden && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;
       under(a.hub).then(function(found){
         title=kind==='settings' ? 'Settings' : a.name;
         var isTips=function(h){ return /^tips?$/.test(low(short(h.name, a.name))); };
         tips=found.headers.filter(function(h){ return isTips(h) && !h.empty; })[0] || null;
         bulb.hidden=!tips || triviaOff();
-        top.hidden=!a.line && bulb.hidden;
+        top.hidden=words.hidden && bulb.hidden;
         var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty; });
         if(kind!=='settings' && more && popup.isConnected && !popup.querySelector(':scope>.fg-about-glass')){ glass(popup, title, a.hub, again); refit(); }
       }).catch(function(e){ asked=null; console.warn('Popup descriptions: could not read the cards under '+a.name, e); });

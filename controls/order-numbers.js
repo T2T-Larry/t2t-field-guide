@@ -248,6 +248,8 @@
       +'.fg-ord-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}'
       // The popups keep the standard size with no slider.
       +'.fg-opt-sub .fg-ord-more{margin-top:0;gap:2px}'
+      // The three buttons that open SCOPE, STYLE and BADGE wear the ID BAND's light blue.
+      +'button.fg-pop-chip.fg-ord-open{background:#dce8f5}'
       +'.fg-opt-popup .sb-order-top{margin-bottom:0!important}'
       +'.fg-ord-line>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
       +'.fg-ord-line input[type=number]{width:3.6em!important;height:20px!important;min-height:0!important;margin:0!important;padding:0 3px!important;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a)!important;border-radius:5px;font:inherit;font-size:calc(11px * var(--fg-text-scale,1));text-align:center;-moz-appearance:textfield}'
@@ -354,7 +356,7 @@
 
     var more=line();
     var subs=[['SCOPE',scopeBox],['STYLE',styleBox],['BADGE',badgeBox]].map(function(x){
-      var b=FGPopupParts.chip(x[0]+' \u203a'); more.appendChild(b);
+      var b=FGPopupParts.chip(x[0]); b.classList.add('fg-ord-open'); more.appendChild(b);
       var sub=FGCardBackFixedRows.subPopup('Order', x[0], x[1]);
       b.addEventListener('click', function(e){ e.stopPropagation(); paint(); sub.open(); });
       return sub;
