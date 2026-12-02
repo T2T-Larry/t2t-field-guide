@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261202q'],
+  ['controls/card-options-list.js','20261202r'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261129s'],
   ['controls/order-numbers.js','20261202g'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE

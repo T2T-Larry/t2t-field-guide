@@ -165,6 +165,7 @@
   function saidChosen(features,key,kind){
     var w=','+String(features||'')+',';
     if(w.indexOf(',off-'+key+',')>=0) return false;
+    var o=optOf(key);
     return !!(o && o.startsOn) || w.indexOf(',on-'+key+',')>=0 || inCombo(key,kind);
   }
   // A part's own check (Start Date, Due Date, Times, Add to Calendar), whether or not the whole feature is on.
