@@ -309,7 +309,7 @@
     var skipLine=line();
     chip(skipLine, 'Skip this card', function(cid){ return !!own(cid).skip; }, function(){ run(function(cid){ return save(cid,{skip:own(cid).skip ? null : true}); }); });
     scopeBox.appendChild(skipLine);
-    resetRow(scopeBox,
+    resetRow(skipLine,
       function(o){ return o.headers!==false && o.subbers!==false && none(o,['start','from','to','skip']); },
       function(cid){
         if(own(cid).style==='az') applyAz(cid,'az',true,true);
