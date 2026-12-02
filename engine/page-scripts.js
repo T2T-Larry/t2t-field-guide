@@ -41,7 +41,7 @@
   ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
   ['controls/dates-popup.js','20261201h'],   // what the Dates popup holds
   ['controls/feature-view.js','20261202s'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261202s'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261202u'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261201h'],
   ['controls/popup-about.js','20261202h'],   // each popup's one-line description, hub and lightbulb, read from the board

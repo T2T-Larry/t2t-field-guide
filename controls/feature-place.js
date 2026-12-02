@@ -200,7 +200,7 @@
     // PAINTBRUSH: this card's three colors, and the brush (controls/paintbrush.js).
     if(popId==='paint'){
       var brushOn=cardIdOf(back); if(!window.FGPaintbrush || !brushOn) return null;
-      var pick=document.createElement('button'); pick.type='button'; pick.className='fg-gh-btn'; pick.textContent='Pick up the brush';
+      var pick=FGPopupParts.chip('Pick up the brush'); pick.style.alignSelf='center';
       pick.addEventListener('click', function(e){ e.stopPropagation(); FR().closePopup(); if(window.FGGearHub) FGGearHub.close(); FGPaintbrush.on(); });
       base.nodes=[stack([FGPaintbrush.chooser(brushOn), pick])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
