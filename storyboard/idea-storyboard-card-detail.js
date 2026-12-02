@@ -198,6 +198,11 @@
       var rows=Object.keys(_sboardAllRowsById).map(function(k){ return _sboardAllRowsById[k]; });
       return _sboardCardLine(item, board, rows);
     }
+    // In the board's row of headers, or further down.
+    function _sbOrderLevel(){
+      var top=(typeof _sboardTopLevelOrder!=='undefined') ? _sboardTopLevelOrder : [];
+      return top.some(function(x){ return String(x)===String(item.id); }) ? 'header' : 'subber';
+    }
     // MOVE column retired Sept 30 2026 (Larry: TOPIC and board type on the ID Band should always let a card move, so "MOVE field ... might not
     // be needed any more"). The TOPIC box now opens the same pyramid (FGCardBack.openTopicMenu, the one shared TOPIC list) and the
     // board-type box moves the card to another board. Alt+M still opens the pyramid.
@@ -819,14 +824,15 @@
         card:function(){ return { id:item.id, features:item.features, saved:function(words){ item.features=words||null; _sboardPatchRow(item.id, {features:item.features}); } }; },
         // Oct 3 2026 (Larry: "eyeball option allowing card number to show in the upper right corner of a card ... board as presentation script").
         front:{
-          get:function(){ return !!item.show_order_front; },
+          // Lit while the number really shows, chosen here or by the card above (controls/order-numbers.js).
+          get:function(){
+            var line=_sbOrderLine(); if(!line || !window.FGOrderNumbers) return !!item.show_order_front;
+            return FGOrderNumbers.shows(item, line.shown, _sbOrderLevel());
+          },
           set:async function(show){
-            var patch={show_order_front:show};
-            var upd=await _sb.from('ideas').update(patch).eq('id',item.id).select('id');
-            if(upd.error) throw upd.error;
-            item.show_order_front=show;
-            _sboardPatchRow(item.id, patch);
-            renderSeaBoard(true);
+            var line=_sbOrderLine(), mine=item.show_order_front, scoped=false;
+            if(!show && line){ item.show_order_front=false; scoped=FGOrderNumbers.shows(item, line.shown, _sbOrderLevel()); item.show_order_front=mine; }
+            await FGOrderNumbers.setFront(item, show, scoped);
           }
         }
       });

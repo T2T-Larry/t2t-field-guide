@@ -1,0 +1,359 @@
+/* order-numbers.js -- THE ORDER FEATURE'S NUMBERS (Dec 2 2026, story: MASTER Blue Sky > FEATURES LIST > Order).
+
+   Larry's decisions:
+   - ORDER is a feature chosen in SETTINGS. Not chosen means none.
+   - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off.
+   - STYLE, pick one: A-Z, PLAN (1 / 1.1), OUTLINE (A / A.a), ROMAN (I / i), BULLETS (dot / dash).
+   - SCOPE: Headers, Subbers or both. Applies to cards below until one makes its own choice.
+   - CUSTOM (own popup): Start Number, Range, Skip a card.
+   - BADGE (own popup): Punctuation, Frame, Color, Font, Size. Starts plain, small, in the card's color and font.
+   - Done and archived cards are not changed.
+
+   SAVED: ideas.order_style (jsonb; database-changes/2026-12-02 order style.sql). Only the keys a card has chosen are in it:
+     style 'az'|'plan'|'outline'|'roman'|'bullets'|''   headers, subbers (true unless false)   start, from, to
+     skip (this card only)   punct '.'|')'|'()'   frame 'circle'|'square'   color '#rrggbb'   font 'serif'|'sans'|'type'   size 'm'|'l'
+   A-Z is a display order, kept where it always was (controls/card-order.js); choosing the A-Z style here sets it.
+
+   WHO GETS A NUMBER (board = the TOPIC on screen)
+   - A header in the board's row follows the nearest choice at or above the TOPIC (its HEADERS scope).
+   - A card in a column follows its column header's own choice if it made one, else the TOPIC's (its SUBBERS scope).
+   - A card whose own FRONT is lit (show_order_front) shows its number whatever the scope says.
+   - Purpose, the Parking Lot and skipped cards carry no number and use none up.
+
+   Public surface: window.FGOrderNumbers
+     badge(row, ids, level)      html for an idea card's front, '' for none. ids = its line in screen order; level 'header' | 'subber'
+     shows(row, ids, level)      true when that badge would show
+     setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
+     taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
+     panel(host)                 STYLE, SCOPE, BADGE, CUSTOM, RESET for the Order popup: {el, paint}
+     styleOf(id), remember(id, orderStyle) */
+(function(){
+  'use strict';
+  var STYLES=[['az','A-Z'],['plan','PLAN'],['outline','OUTLINE'],['roman','ROMAN'],['bullets','BULLETS']];
+  var CHOICE=['style','headers','subbers'];
+  var FONTS={ serif:'Georgia,serif', sans:'Arial,Helvetica,sans-serif', type:'"Courier New",monospace' };
+  var held={};   // id -> order_style for cards the storyboard is not holding (Briefing Board cards), and the newest saves
+
+  function allRows(){ try{ return (typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById : (window._sboardAllRowsById||{}); }catch(e){ return {}; } }
+  function rowOf(id){ return (id && allRows()[id]) || null; }
+  function parse(v){ if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return (v && typeof v==='object') ? v : {}; }
+  function own(id){
+    if(!id) return {};
+    var r=rowOf(id);
+    if(r && r.order_style!==undefined) return parse(r.order_style);
+    return parse(held[id]);
+  }
+  function remember(id, v){ held[id]=v; var r=rowOf(id); if(r) r.order_style=v; }
+  function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k) && o[k]!==null; }
+  function word(row, w){
+    var fb=window.FGFeatureBreakers;
+    if(fb && fb.hasWord) return fb.hasWord(row, w);
+    return (','+String((row&&row.features)||'')+',').indexOf(','+w+',')>=0;
+  }
+  // The nearest card at or above id that has the key: {id, v} or null. A card with Order switched off stops the search.
+  function up(id, key){
+    var guard=0;
+    while(id && guard++<60){
+      var r=rowOf(id);
+      if(word(r||{id:id}, 'off-order')) return null;
+      var o=own(id);
+      if(has(o,key)) return { id:id, v:o[key] };
+      id=r ? r.cluster_id : null;
+    }
+    return null;
+  }
+  function val(id, key){ var f=up(id,key); return f ? f.v : undefined; }
+  function madeChoice(id){ var o=own(id); return CHOICE.some(function(k){ return has(o,k); }); }
+
+  // The choice in force from card id downward for one level, or null. {style, owner}
+  function choice(id, level){
+    var style=up(id,'style');
+    if(!style || !style.v || style.v==='az') return null;
+    if(val(id, level==='header' ? 'headers' : 'subbers')===false) return null;
+    var owner=rowOf(style.id);
+    if(!word(owner||{id:style.id}, 'on-order')) return null;   // not chosen in SETTINGS means none
+    return { style:style.v, owner:id };
+  }
+  function boardId(){ return (window.T2TShared && window.T2TShared.currentTopicId) || null; }
+  function governor(row, level){
+    var topic=boardId();
+    if(level==='header') return choice(topic || row.cluster_id, 'header');
+    var column=row.cluster_id;
+    if(column && String(column)!==String(topic) && madeChoice(column)) return choice(column, 'header');
+    return choice(topic || column, 'subber');
+  }
+
+  function planBoard(){ return typeof _sboardIsPlanBoard!=='undefined' && !!_sboardIsPlanBoard; }
+  function systemName(id){
+    var r=rowOf(id); if(!r || r.content_type!=='header') return false;
+    var n=String((window.IDBand ? IDBand.rowName(r) : (r.subject||r.text_content))||'').trim().toUpperCase();
+    return ['PARKING LOT','PURPOSE','TRASH','NEW','NEW ADDITIONS'].indexOf(n)>=0;
+  }
+  function countable(id){
+    if(own(id).skip) return false;
+    if(systemName(id)) return false;
+    if(planBoard() && typeof _sboardIsNonStepName==='function' && _sboardIsNonStepName(id)) return false;
+    return true;
+  }
+  // This card's number in its line, honoring Start Number and Range from the card that chose the style; null = no number.
+  function numberIn(ids, id, ownerId){
+    var list=(ids||[]).filter(countable), i=-1;
+    for(var k=0;k<list.length;k++){ if(String(list[k])===String(id)){ i=k; break; } }
+    if(i<0) return null;
+    var start=ownerId ? parseInt(val(ownerId,'start'),10) : NaN, from=ownerId ? parseInt(val(ownerId,'from'),10) : NaN, to=ownerId ? parseInt(val(ownerId,'to'),10) : NaN;
+    if(isNaN(start)) start=1;
+    var first=isNaN(from) ? 1 : Math.max(1,from);
+    if(i+1<first || (!isNaN(to) && i+1>to)) return null;
+    return start + (i+1-first);
+  }
+
+  function letters(n){ var s=''; if(n<1) return String(n); while(n>0){ n--; s=String.fromCharCode(65+(n%26))+s; n=Math.floor(n/26); } return s; }
+  function roman(n){
+    if(n<1 || n>3999) return String(n);
+    var t=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']], s='';
+    t.forEach(function(p){ while(n>=p[0]){ s+=p[1]; n-=p[0]; } });
+    return s;
+  }
+  // PLAN 1 / 1.1, OUTLINE A / A.a, ROMAN I / i, BULLETS dot / dash. head = the column header's number (null = none, so no decimals).
+  function label(style, level, n, head){
+    var sub=level==='subber';
+    if(style==='bullets') return sub ? '–' : '•';
+    if(style==='outline') return sub ? ((head!=null ? letters(head)+'.' : '')+letters(n).toLowerCase()) : letters(n);
+    if(style==='roman') return sub ? roman(n).toLowerCase() : roman(n);
+    return (sub && head!=null) ? head+'.'+n : String(n);
+  }
+  function punctuate(text, style, punct){
+    if(style==='bullets') return text;
+    if(punct==='()') return '('+text+')';
+    return (punct==='.' || punct===')') ? text+punct : text;
+  }
+
+  // {text, id} for an idea card's front, or null.
+  function work(row, ids, level){
+    if(!row || word(row,'off-order') || own(row.id).skip) return null;
+    var g=governor(row, level), mine=!!row.show_order_front;
+    if(!g && !mine && !planBoard()) return null;
+    var style, owner;
+    if(g){ style=g.style; owner=g.owner; }
+    else { style=val(row.id,'style'); if(!style || style==='az') style='plan'; owner=null; }
+    var n=numberIn(ids, row.id, owner);
+    if(n===null) return null;
+    var head=null;
+    if(g && level==='subber' && (style==='plan' || style==='outline') && typeof _sboardTopLevelOrder!=='undefined'){
+      // A header that shows no number of its own lends none: its subbers count 1, 2, 3.
+      var top=choice(boardId(),'header'), column=rowOf(row.cluster_id);
+      if(top || (column && column.show_order_front)) head=numberIn(_sboardTopLevelOrder, row.cluster_id, top ? top.owner : null);
+    }
+    return { text:punctuate(label(style, g ? level : 'header', n, head), style, val(row.id,'punct')) };
+  }
+
+  function css(id){
+    var s='', color=val(id,'color'), font=val(id,'font'), size=val(id,'size');
+    if(/^#[0-9a-f]{6}$/i.test(String(color||''))) s+='color:'+color+';';
+    if(FONTS[font]) s+='font-family:'+FONTS[font].replace(/"/g,"'")+';';
+    if(size==='m') s+='font-size:calc(12px * var(--fg-text-scale,1));';
+    if(size==='l') s+='font-size:calc(15px * var(--fg-text-scale,1));';
+    return s;
+  }
+  function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+  function html(id, text, cls){
+    injectStyle();
+    var frame=val(id,'frame');
+    return '<span class="fg-ord '+cls+(frame==='circle'?' fg-ord-circle':frame==='square'?' fg-ord-square':'')+'" style="'+css(id)+'">'+esc(text)+'</span>';
+  }
+  function badge(row, ids, level){
+    var w=work(row, ids, level);
+    return w ? html(row.id, w.text, 'fg-ord-corner') : '';
+  }
+  function shows(row, ids, level){ return !!work(row, ids, level); }
+  function taskBadge(row, ids){
+    var style=own(row.id).style; if(!style || style==='az') style='plan';
+    if(own(row.id).skip) return '';
+    var n=numberIn(ids, row.id, null);
+    return n===null ? '' : html(row.id, punctuate(label(style,'header',n,null), style, val(row.id,'punct')), 'fg-ord-inline');
+  }
+
+  // ---- saving ----
+  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  var saving=Promise.resolve();
+  // change = {key: value}; a null value takes the key away. One save at a time, each read fresh from the card.
+  function save(id, change){
+    var job=saving.catch(function(){}).then(async function(){
+      var c=client(); if(!c) throw new Error('Not signed in.');
+      var r=await c.from('ideas').select('order_style').eq('id', id).maybeSingle();
+      if(r.error) throw r.error;
+      var o=parse(r.data && r.data.order_style);
+      Object.keys(change).forEach(function(k){ if(change[k]===null || change[k]==='' && k!=='style') delete o[k]; else o[k]=change[k]; });
+      var v=Object.keys(o).length ? o : null;
+      var u=await c.from('ideas').update({order_style:v}).eq('id', id).select('id');
+      if(u.error) throw u.error;
+      if(!u.data || !u.data.length) throw new Error('Save was blocked (no rows matched).');
+      remember(id, v);
+      if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {order_style:v});
+    });
+    saving=job;
+    return job;
+  }
+  function redraw(){
+    if(typeof renderSeaBoard==='function') renderSeaBoard(true);
+    if(typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
+    if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+    if(window.FGFeatureView) FGFeatureView.paint();
+  }
+  async function setFront(row, on, scoped){
+    var c=client(); if(!c) throw new Error('Not signed in.');
+    var u=await c.from('ideas').update({show_order_front:on}).eq('id', row.id).select('id');
+    if(u.error) throw u.error;
+    if(!u.data || !u.data.length) throw new Error('Save was blocked (no rows matched).');
+    row.show_order_front=on;
+    if(typeof _sboardPatchRow==='function') _sboardPatchRow(row.id, {show_order_front:on});
+    if(on && own(row.id).skip) await save(row.id, {skip:null});
+    else if(!on && scoped) await save(row.id, {skip:true});
+    redraw();
+  }
+
+  // ---- what the popup shows ----
+  function azNow(id){
+    var o=window.T2TCardOrder; if(!o) return { headers:false, subbers:false };
+    return { headers:o.sorts(id,'headers'), subbers:o.sorts(id,'subbers') };
+  }
+  function current(id){
+    var az=azNow(id);
+    if(az.headers || az.subbers) return { style:'az', headers:az.headers, subbers:az.subbers };
+    var style=val(id,'style');
+    return { style:(style && style!=='az') ? style : '', headers:val(id,'headers')!==false, subbers:val(id,'subbers')!==false };
+  }
+  function applyAz(id, style, headers, subbers){
+    var o=window.T2TCardOrder; if(!o) return;
+    o.set(id,'headers', style==='az' && headers);
+    o.set(id,'subbers', style==='az' && subbers);
+  }
+  async function pick(id, next){
+    var fo=window.FGCardOptions;
+    if(fo) await fo.set(id,'order',true);   // a choice here switches Order on for this card and the cards below
+    await save(id, { style:next.style, headers:next.headers, subbers:next.subbers });
+    applyAz(id, next.style, next.headers, next.subbers);
+  }
+
+  function injectStyle(){
+    if(document.getElementById('fg-order-numbers-style')) return;
+    var st=document.createElement('style'); st.id='fg-order-numbers-style';
+    st.textContent='.fg-ord{display:inline-block;box-sizing:border-box;min-width:1.5em;line-height:1.2;font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;text-align:center;white-space:nowrap;text-transform:none;letter-spacing:0;padding:0 1px;pointer-events:none}'
+      +'.fg-ord-corner{position:absolute;top:2px;left:3px;z-index:6}'
+      +'.fg-ord-circle{border:1px solid currentColor;border-radius:999px;padding:0 3px}'
+      +'.fg-ord-square{border:1px solid currentColor;border-radius:2px;padding:0 3px}'
+      +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:5px}'
+      +'.fg-ord-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}'
+      +'.fg-ord-line>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
+      +'.fg-ord-line input[type=number]{width:3.6em!important;height:20px!important;min-height:0!important;margin:0!important;padding:0 3px!important;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a)!important;border-radius:5px;font:inherit;font-size:calc(11px * var(--fg-text-scale,1))}'
+      +'.fg-ord-line input[type=color]{width:26px!important;height:18px!important;padding:0!important;margin:0!important;border:1px solid var(--bb-accent,#8a7a4a);background:#fff;cursor:pointer}';
+    document.head.appendChild(st);
+  }
+
+  // host = { card: fn() -> {id} or null, changed: fn() }
+  function panel(host){
+    injectStyle();
+    var el=document.createElement('div'); el.className='fg-ord-more';
+    var painters=[];
+    function id(){ var c=host.card(); return c ? c.id : null; }
+    function run(work){
+      var cid=id(); if(!cid) return;
+      Promise.resolve().then(function(){ return work(cid); })
+        .then(function(){ redraw(); paint(); if(host.changed) host.changed(); })
+        .catch(function(err){ console.error('Order choice not saved', err); alert('The Order choice was not saved: '+((err&&err.message)||err)); paint(); });
+    }
+    function line(title){ var d=document.createElement('div'); d.className='fg-ord-line'; if(title){ var b=document.createElement('b'); b.textContent=title; d.appendChild(b); } return d; }
+    function chip(parent, text, lit, click){
+      var b=FGPopupParts.chip(text); parent.appendChild(b);
+      b.addEventListener('click', function(e){ e.stopPropagation(); click(); });
+      painters.push(function(cid){ b.setAttribute('aria-pressed', lit(cid) ? 'true' : 'false'); });
+      return b;
+    }
+    // STYLE: pick one; the lit one again takes it away.
+    var styles=line();
+    STYLES.forEach(function(s){
+      chip(styles, s[1], function(cid){ return current(cid).style===s[0]; }, function(){
+        run(function(cid){ var now=current(cid); return pick(cid, { style:now.style===s[0] ? '' : s[0], headers:now.headers, subbers:now.subbers }); });
+      });
+    });
+    el.appendChild(styles);
+    // SCOPE: Headers, Subbers or both.
+    var scope=line('Scope');
+    [['headers','Headers'],['subbers','Subbers']].forEach(function(s){
+      chip(scope, s[1], function(cid){ return current(cid)[s[0]]; }, function(){
+        run(function(cid){ var now=current(cid); now[s[0]]=!now[s[0]]; return pick(cid, now); });
+      });
+    });
+    el.appendChild(scope);
+
+    // BADGE: its own popup.
+    var badgeBox=document.createElement('div'); badgeBox.className='fg-ord-more';
+    function choices(title, key, list){
+      var d=line(title);
+      list.forEach(function(x){
+        chip(d, x[1], function(cid){ var v=val(cid,key); return (v && v!=='plain' ? v : '')===x[0]; }, function(){
+          // The first choice is the plain start: it takes this card's choice away, unless a card above set another.
+          run(function(cid){ var ch={}; var above=rowOf(cid) ? val(rowOf(cid).cluster_id,key) : undefined; ch[key]=x[0] || (above ? 'plain' : null); return save(cid, ch); });
+        });
+      });
+      badgeBox.appendChild(d);
+      return d;
+    }
+    choices('Punct', 'punct', [['','None'],['.','1.'],[')','1)'],['()','(1)']]);
+    choices('Frame', 'frame', [['','None'],['circle','Circle'],['square','Square']]);
+    var colorLine=line('Color');
+    chip(colorLine, 'Card', function(cid){ return !/^#/.test(String(val(cid,'color')||'')); }, function(){ run(function(cid){ return save(cid,{color:'plain'}); }); });
+    var color=document.createElement('input'); color.type='color'; color.setAttribute('aria-label','Badge color'); colorLine.appendChild(color);
+    color.addEventListener('change', function(){ var v=color.value; run(function(cid){ return save(cid,{color:v}); }); });
+    painters.push(function(cid){ var v=val(cid,'color'); color.value=/^#[0-9a-f]{6}$/i.test(String(v||'')) ? v : '#000000'; });
+    badgeBox.appendChild(colorLine);
+    choices('Font', 'font', [['','Card'],['serif','Serif'],['sans','Sans'],['type','Type']]);
+    choices('Size', 'size', [['','Small'],['m','Medium'],['l','Large']]);
+
+    // CUSTOM: its own popup.
+    var customBox=document.createElement('div'); customBox.className='fg-ord-more';
+    function number(parent, key, label){
+      var i=document.createElement('input'); i.type='number'; i.min=key==='start'?'0':'1'; i.setAttribute('aria-label',label); parent.appendChild(i);
+      i.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter') i.blur(); });
+      i.addEventListener('change', function(){ var n=parseInt(i.value,10); run(function(cid){ var ch={}; ch[key]=isNaN(n)?null:n; return save(cid,ch); }); });
+      painters.push(function(cid){ var v=own(cid)[key]; i.value=(v===undefined||v===null)?'':v; });
+    }
+    var startLine=line('Start Number'); number(startLine,'start','Start Number'); customBox.appendChild(startLine);
+    var rangeLine=line('Range'); number(rangeLine,'from','Range from'); rangeLine.appendChild(document.createTextNode('to')); number(rangeLine,'to','Range to'); customBox.appendChild(rangeLine);
+    var skipLine=line();
+    chip(skipLine, 'Skip this card', function(cid){ return !!own(cid).skip; }, function(){ run(function(cid){ return save(cid,{skip:own(cid).skip ? null : true}); }); });
+    customBox.appendChild(skipLine);
+
+    var more=line();
+    var subs=[['BADGE',badgeBox],['CUSTOM',customBox]].map(function(x){
+      var b=FGPopupParts.chip(x[0]+' ›'); more.appendChild(b);
+      var sub=FGCardBackFixedRows.subPopup('Order', x[0], x[1]);
+      b.addEventListener('click', function(e){ e.stopPropagation(); paint(); sub.open(); });
+      return sub;
+    });
+    // RESET: follow the card above again. Skip a card is this card's own and stays.
+    var reset=FGPopupParts.chip('RESET', 'Follow the card above again'); more.appendChild(reset);
+    reset.addEventListener('click', function(e){
+      e.stopPropagation();
+      run(function(cid){
+        if(window.T2TCardOrder) T2TCardOrder.reset(cid);
+        var ch={}; ['style','headers','subbers','start','from','to','punct','frame','color','font','size'].forEach(function(k){ ch[k]=null; });
+        // save() keeps an empty style as a choice of "none", so the key is removed by null.
+        return save(cid, ch);
+      });
+    });
+    el.appendChild(more);
+    subs.forEach(function(s){ el.appendChild(s.el); });
+
+    function paint(){ var cid=id(); if(!cid) return; painters.forEach(function(p){ p(cid); }); }
+    // A card back that has not met this card's saved choices yet reads them once.
+    function load(){
+      var cid=id(), c=client(); if(!cid || !c || rowOf(cid)) { paint(); return; }
+      c.from('ideas').select('order_style').eq('id',cid).maybeSingle().then(function(r){ if(r.data) held[cid]=r.data.order_style; paint(); });
+    }
+    return { el:el, paint:load };
+  }
+
+  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, taskBadge:taskBadge, panel:panel,
+    styleOf:own, remember:remember, label:label };
+})();

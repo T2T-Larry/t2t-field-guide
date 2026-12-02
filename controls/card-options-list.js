@@ -50,7 +50,6 @@
    .isFunction(key)  .loadList() */
 (function(){
   var OPTIONS=[
-    { key:'az',       label:'A-Z',  place:'utility' },   // Nov 27 2026 (Larry: "A-Z is a feature, Remove from PREFERENCES")
     { key:'calendar', label:'Calendar', place:'utility', part:'dates' },
     { key:'color',    label:'Color',  place:'utility' },
     // DATES is one feature on this list; its popups check Start Date, Due Date, Times, Calendar picker and Add to Calendar one by one (Nov 28 2026).
@@ -61,7 +60,7 @@
     { key:'links',    label:'Link', fn:true },
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
-    { key:'order',    label:'Order'},
+    { key:'order',    label:'Order'},   // A-Z is one of its styles (Dec 2 2026)
     { key:'people',   label:'People'},
     { key:'picker',   label:'Calendar picker', place:'utility', part:'dates' },
     { key:'priority', label:'Priority'},
@@ -82,7 +81,6 @@
   // THE BOARD CARDS: [card under FEATURES LIST (or FUNCTIONS) on the MASTER board, its subject when this was written, the key the code knows it by].
   // This is also the list shown until the board has been read on this device.
   var BOARD=[
-    ['1ffd8ec8-c641-4db4-add1-9c87d33e03e2','A-Z','az'],
     ['ee98ad0b-eedf-4f41-ad17-b91cefb01f5e','Color','color'],
     ['9932b85f-8437-4762-9c2a-3825f886a5bd','Custom Combos',null],
     ['2415023c-1274-4aae-8bdb-527278ffbc6e','Dates','dates'],
@@ -129,7 +127,7 @@
   function isFunction(key){ return isFn(optOf(key)); }
   // CUSTOM COMBOS: kind of card -> the features that start checked on it. 'task' = a Briefing Board card (the set those cards had on Nov 27 2026).
   var COMBOS={
-    task:['az','color','due','image','links','lock','notes','people','priority','review','org','plan','flags','routine','start','text','trivia']
+    task:['color','due','image','links','lock','notes','people','priority','review','org','plan','flags','routine','start','text','trivia']
   };
   // Which checklist row (card-back-fixed-rows.js row id) belongs to which option. Dates is one row that opens both date fields, so each field follows its own option.
   var ROW_KEYS={ dates:['start','due'], flags:['flags'], routine:['routine'], budget:['budget'], links:['links'], org:['org'], order:['order'], image:['image'], attach:['attach'] };
@@ -346,10 +344,8 @@
   }
 
   // ---- the checklist in Gear > Features ----------------------------------------------------------------------
-  // A-Z also counts as checked while an order followed from above is in force, matching the green checks in its popup.
   // Checked = seen somewhere: FRONT, BACK or GEAR (controls/feature-view.js).
   function listChecked(id,key){
-    var o=window.T2TCardOrder; if(key==='az' && o && o.inUse) return o.inUse(id);
     if(isOn(id,key)) return true;
     var P=window.FGFeaturePlace, V=window.FGFeatureView;
     return !!(P && V && P.parts.openCardId()===id && V.level(key)>0);

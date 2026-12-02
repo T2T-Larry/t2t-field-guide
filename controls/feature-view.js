@@ -25,7 +25,7 @@
   var TITLES={ 3:'On the front of the card, and on the back and in Settings', 2:'On the back of the card, and in Settings', 1:'In Settings only' };
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
-  var SELF=['dates','az','lock'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
+  var SELF=['dates','lock'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
 
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }
@@ -123,6 +123,7 @@
   // Is the card really drawing something there now? (Asked only where the saved words alone do not settle it.)
   function hasMark(x){
     var p=x.popId;
+    if(p==='order') return true;   // asked only while the number is really showing
     if(p==='routine' || p==='flags') return boxChecked(x);
     if(p==='library') return boxChecked(x) && !!(window.FGLibraryRibbons && FGLibraryRibbons.shelfOf(x.id));
     if(p==='lock') return locked(x);
@@ -171,8 +172,6 @@
     var c=CO(), f=frontOf(x), up=!!(f.shown && f.shown()), mark=up && hasMark(x);
     // The Library, a function, shows as FRONT only while a ribbon is really there; otherwise it is where it was placed.
     if(x.popId==='library' && c.isFunction('library')) return (up && mark) ? 3 : (c.placeOf(x.id,x.popId)==='option' ? 2 : 1);
-    // An A-Z order followed from the card above is at work here, so GEAR is lit; clicking it off stops the order on this card.
-    if(x.popId==='az' && !c.isOn(x.id,'az') && window.T2TCardOrder && T2TCardOrder.inUse(x.id)) return 1;
     // On the card front means everywhere, even on a card nobody has switched on by hand. A feature switched off on purpose is off.
     if(!(c.isOn(x.id,x.popId) || locked(x))) return (mark && !c.isOffFeature(x.id,x.popId)) ? 3 : 0;
     var placed=c.placeOf(x.id,x.popId)==='option';
@@ -200,7 +199,6 @@
       await CO().setLevel(x.id, popId, n, !!(opts && opts.here));
       if(n===0) inUse(x, false); else if(from===0 || n===3) inUse(x, true);
       if(f.set && n===3){ f=frontOf(x); if(f.set && !f.shown()) await f.set(true); }
-      if(popId==='az' && window.T2TCardOrder && typeof renderSeaBoard==='function') renderSeaBoard(true);
     }catch(err){ alert('Could not save it: '+((err && err.message) || err)); }
     delete pending[k];
     if(FR()) FR().sync();

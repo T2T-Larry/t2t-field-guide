@@ -195,12 +195,15 @@
     var sj=r ? String(r.subject||'').trim().toUpperCase() : '';   // a GOAL keeps its name in subject and the goal sentence in text_content
     return n==='PARKING LOT' || n==='GOAL' || sj==='GOAL' || n==='ETC' || n==='CONTINGENCIES' || n==='PLAN ALIGN' || n==='RESOURCE PLAN' || n==='RESOURCE ALIGN';
   }
-  function _sboardOrderBadgeHTML(orderedIds, itemId, right){
-    var idx=-1;
-    // Which cards carry a number: controls/card-line.js, the same answer the card back's ORDER gives.
-    orderedIds=_sboardNumberedIds(orderedIds, typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard);
-    for(var i=0;i<orderedIds.length;i++){ if(String(orderedIds[i])===String(itemId)){ idx=i; break; } }
-    return idx===-1 ? '' : '<div class="sb-order-badge'+(right?' sb-order-right':'')+'">'+(idx+1)+'</div>';
+  // The card's number on its face, top left (controls/order-numbers.js decides whether and what). While it shows, H-M-L steps aside;
+  // on a PLAN board a number nobody chose sits beside the priority as before.
+  function _sboardOrderBadgeHTML(orderedIds, row, level){
+    return window.FGOrderNumbers ? FGOrderNumbers.badge(row, orderedIds, level) : '';
+  }
+  function _sboardCornerHTML(orderedIds, row, level){
+    var num=_sboardOrderBadgeHTML(orderedIds, row, level);
+    var planOnly=_sboardIsPlanBoard && !row.show_order_front && !(window.FGOrderNumbers && FGOrderNumbers.styleOf(row.cluster_id).style);
+    return num + ((!num || planOnly) ? _sboardPriorityBadgeHTML(row) : '');
   }
 
   // maxWidthPx is the real available width inside the tile (tile width
@@ -507,13 +510,10 @@
     // numbers on the front of the cards," while building the PLAN
     // Storyboard) -- IDEA boards are untouched, still back-only per the
     // Aug 20 decision above.
-    if(_sboardIsPlanBoard || (item.show_order_front && (!window.FGCardOptions || FGCardOptions.isOnWords(item.features,'order','idea')))){
-      tile.insertAdjacentHTML('beforeend', _sboardOrderBadgeHTML(_sboardCardOrderByParent[groupParentId]||[], item.id, !_sboardIsPlanBoard));
-    }
     // Person Assigned badge, Aug 9 2026 -- Larry: "look like the BB card
     // with the initials on the front."
     tile.insertAdjacentHTML('beforeend', _sboardAssignedBadgeHTML(item));
-    tile.insertAdjacentHTML('beforeend', _sboardPriorityBadgeHTML(item));
+    tile.insertAdjacentHTML('beforeend', _sboardCornerHTML(_sboardCardOrderByParent[groupParentId]||[], item, 'subber'));
     tile.insertAdjacentHTML('beforeend', FGIdeaSchedule.frontHTML(item));
     tile.insertAdjacentHTML('beforeend', _sboardStepTimeBadgeHTML(item));
     // Bottom-left signal cluster: Lock, Signal Flags, Notes, Link --
@@ -851,11 +851,8 @@
     // just computed in renderGroup (subs and cards share one sequence
     // as of Aug 22 2026), so a Subber's number matches its place in
     // that same interleaved order, not a Subbers-only count.
-    if(_sboardIsPlanBoard || (headerRow.show_order_front && (!window.FGCardOptions || FGCardOptions.isOnWords(headerRow.features,'order','idea')))){
-      front.insertAdjacentHTML('beforeend', _sboardOrderBadgeHTML(_sboardCardOrderByParent[headerRow.cluster_id]||[], headerRow.id, !_sboardIsPlanBoard));
-    }
     front.insertAdjacentHTML('beforeend', _sboardAssignedBadgeHTML(headerRow));
-    front.insertAdjacentHTML('beforeend', _sboardPriorityBadgeHTML(headerRow));
+    front.insertAdjacentHTML('beforeend', _sboardCornerHTML(_sboardCardOrderByParent[headerRow.cluster_id]||[], headerRow, 'subber'));
     front.insertAdjacentHTML('beforeend', FGIdeaSchedule.frontHTML(headerRow));
     front.insertAdjacentHTML('beforeend', _sboardStepTimeBadgeHTML(headerRow, true));
     // Bottom-left signal cluster: Lock, Signal Flags, Notes -- same

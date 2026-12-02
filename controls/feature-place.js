@@ -76,7 +76,6 @@
   function available(key, back){
     back=back||currentBack(); if(!back) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='az') return !!(window.T2TCardOrder && cardIdOf(back));   // every card can hold cards, so every card can order them
     if(p==='trivia') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
@@ -95,7 +94,6 @@
   function used(key, back){
     back=back||currentBack();
     if(key==='lock') return locked(back);
-    if(key==='az'){ var o=window.T2TCardOrder; return !!(o && o.inUse(cardIdOf(back))); }   // seen anywhere, or an order followed from above
     // Plan: the step has a time, or is checked done.
     if(key==='plan'){ var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
     var r=rowOn(back, popIdOf(key));
@@ -182,15 +180,6 @@
   function stack(nodes){ var d=document.createElement('div'); d.className='fg-place-stack'; nodes.forEach(function(n){ d.appendChild(n); }); return d; }
   function specFor(popId, back, m){
     var label=labelOf(popId), base={ id:popId, label:label, nodes:[], boxes:[], eyeKeys:[], bodies:[] };
-    // A-Z: ALL headers / ALL subbers and RESET (controls/card-order.js), the same on every card; they order the board shown when this card is the TOPIC.
-    if(popId==='az'){
-      var cid=cardIdOf(back); if(!cid || !window.T2TCardOrder) return null;
-      base.nodes=[T2TCardOrder.makeControl(cid, { onChange:function(){
-        if(typeof renderSeaBoard==='function') renderSeaBoard(true);
-        if(FR()) FR().sync();
-      } })];
-      return { key:m.key, row:base };
-    }
     // PRIORITY: the card's own H M L buttons ride in the popup (and go back to their OPTIONS row on close).
     if(popId==='priority'){
       if(!m.inst.pri) return null;

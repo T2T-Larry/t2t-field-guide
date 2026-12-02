@@ -26,7 +26,7 @@
       +btn('up','Move earlier','▲')
       +'<div class="bb-pri-btn sb-order-num" title="Order #"><span id="'+p+'-order-value">—</span></div>'
       +btn('down','Move later','▼')
-      +'</div><label class="bb-front-check" id="'+p+'-order-front-row"><input type="checkbox" id="'+p+'-order-front"><span></span></label></div>';
+      +'</div><label class="bb-front-check" id="'+p+'-order-front-row"><input type="checkbox" id="'+p+'-order-front"><span></span></label><div id="'+p+'-order-more"></div></div>';
   }
   function setArrow(b, can){
     if(!b) return;
@@ -37,6 +37,12 @@
     var value=el(p,'value'), up=el(p,'up'), down=el(p,'down'), eye=el(p,'front'), eyeRow=el(p,'front-row');
     if(!value) return { paint:function(){}, reset:function(){} };
     var box=document.getElementById(p+'-add-order'), body=el(p,'body'), saving=Promise.resolve();
+    // STYLE, SCOPE, BADGE, CUSTOM and RESET (controls/order-numbers.js), under the mover.
+    var spot=el(p,'more'), more=null;
+    if(spot && window.FGOrderNumbers && window.FGPopupParts && window.FGCardBackFixedRows){
+      more=FGOrderNumbers.panel({ card:function(){ return host.card && host.card(); }, changed:function(){ paint(); } });
+      spot.appendChild(more.el);
+    }
     function wasUsed(){
       var c=host.card && host.card();
       return !!host.front.get() || (!!c && (','+String(c.features||'')+',').indexOf(','+USED+',')>=0);
@@ -47,6 +53,7 @@
     function reset(){
       if(box){ box.checked=wasUsed(); showBody(); }
       paint();
+      if(more) more.paint();
       if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
     }
     // Saves run one after another, each for the card that was open at the click.
@@ -64,7 +71,7 @@
     function tip(live){
       if(!eyeRow) return;
       eyeRow.title = !live ? 'This card has no place in an order yet'
-        : (eye.checked ? 'Card number shows in the upper right of the card — click to hide it' : 'Card number is back only — click to show it in the upper right of the card');
+        : (eye.checked ? 'Card number shows in the upper left of the card — click to hide it' : 'Card number is back only — click to show it in the upper left of the card');
     }
     function paint(){
       var at=host.place(), live=!!at;

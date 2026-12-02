@@ -162,7 +162,15 @@
   // the ALIGNs, RESOURCE PLAN) carry no number and the steps count from 1. Everywhere else every card in the line is numbered. The card front and
   // the card back both ask here.
   function _sboardNumberedIds(ids, planBoard){
-    return planBoard ? ids.filter(function(x){ return !_sboardIsNonStepName(x); }) : ids.slice();
+    return planBoard ? ids.filter(function(x){ return !_sboardIsNonStepName(x); }) : ids.filter(function(x){ return !_sboardIsSystemName(x); });
+  }
+
+  // Purpose and the Parking Lot are places, not items in the order (Dec 2 2026).
+  function _sboardIsSystemName(id){
+    var r=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null;
+    if(!r || r.content_type!=='header') return false;
+    var n=String(IDBand.rowName(r)||'').trim().toUpperCase();
+    return ['PARKING LOT','PURPOSE','TRASH','NEW','NEW ADDITIONS'].indexOf(n)>=0;
   }
 
   /* ── which line is this card on? ── */

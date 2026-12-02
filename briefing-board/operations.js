@@ -1224,7 +1224,11 @@
         // Nov 21 2026 (Larry: Contents fields take pictures too): a task card's picture rides above its words wherever the contents show.
         if(_bbShowTask && _bbPicById[c.id] && !_bbBO('image') && !_bbOffW('image')) taskHTML = '<img class="bb-card-pic" src="'+_esc(_bbPicById[c.id])+'" alt="" style="display:block;max-width:100%;max-height:70px;object-fit:contain;margin:0 auto 4px;border-radius:4px">' + taskHTML;
         if(!_bbFeatureOn(c,'people')){ dotHTML=''; unhookDotHTML=''; }   // Nov 26 2026: People off = no initials on the card
-        el.innerHTML='<div class="bb-top"><span class="bb-top-left">'+priBadge+cycleBadgeHTML+visionBadge+needsPlanBadge+planBadge+'</span>'+dotHTML+unhookDotHTML+'</div>'
+        // ORDER on the front: the card's number in its column, top left, in place of H-M-L (controls/order-numbers.js).
+        var numbered=!!(_bbOrderFrontById[c.id] && _bbFeatureOn(c,'order'));
+        var doneNumber=numbered && (c.col==='done' || c.archived);
+        var orderNum=(numbered && !doneNumber && window.FGOrderNumbers) ? FGOrderNumbers.taskBadge(c, colCards.map(function(x){ return x.id; })) : '';
+        el.innerHTML='<div class="bb-top"><span class="bb-top-left">'+(orderNum||priBadge)+cycleBadgeHTML+visionBadge+needsPlanBadge+planBadge+'</span>'+dotHTML+unhookDotHTML+'</div>'
           +(foreignBadge ? ('<div class="bb-foreign-row">'+foreignBadge+'</div>') : '')
           +topicEyebrow
           +subjectHTML
@@ -1232,7 +1236,8 @@
           +'<div class="bb-bottom"><span>'+_esc(c.budget||'')+'</span><span class="bb-date-stack">'+dateStackHTML+'</span></div>'
           +((lockBadge || notesBadge || linkBadge || keyBadgesHTML) ? ('<div class="bb-key-badges">'+lockBadge+keyBadgesHTML+notesBadge+linkBadge+'</div>') : '')
           // ORDER on the front (the eye in the Order popup): the card's number in its column, upper right.
-          +((_bbOrderFrontById[c.id] && _bbFeatureOn(c,'order')) ? ('<div class="bb-order-badge">'+(colIdx+1)+'</div>') : '');
+          // A DONE card is history: its number stays as it was (Dec 2 2026).
+          +((doneNumber) ? ('<div class="bb-order-badge">'+(colIdx+1)+'</div>') : '');
         el.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain', String(c.id)); });
         // Double-click opens the card (Aug 11 2026, Larry). Used to be a
         // second, faster way in alongside a corner-flip triangle; the

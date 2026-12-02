@@ -877,13 +877,14 @@
       want.forEach(function(id){ _bbPicAsked[id]=true; });
       var found=false;
       for(var i=0;i<want.length;i+=100){
-        var r=await sb.from('ideas').select('id,image_url,subject_bold,subject_caps,subject_italic,features,show_order_front').in('id', want.slice(i,i+100))
-          .or('image_url.not.is.null,subject_bold.not.is.null,subject_caps.not.is.null,subject_italic.not.is.null,features.not.is.null,show_order_front.is.true');
+        var r=await sb.from('ideas').select('id,image_url,subject_bold,subject_caps,subject_italic,features,show_order_front,order_style').in('id', want.slice(i,i+100))
+          .or('image_url.not.is.null,subject_bold.not.is.null,subject_caps.not.is.null,subject_italic.not.is.null,features.not.is.null,show_order_front.is.true,order_style.not.is.null');
         if(r.error || !r.data){ want.slice(i,i+100).forEach(function(id){ delete _bbPicAsked[id]; }); continue; }
         r.data.forEach(function(x){
           if(x.image_url){ _bbPicById[x.id]=x.image_url; found=true; }
           if(x.features){ _bbWordsById[x.id]=x.features; found=true; }
           if(x.show_order_front){ _bbOrderFrontById[x.id]=true; found=true; }
+          if(x.order_style && window.FGOrderNumbers){ FGOrderNumbers.remember(x.id, x.order_style); found=true; }
           if(x.subject_bold!=null || x.subject_caps!=null || x.subject_italic!=null){ _bbLookById[x.id]={subject_bold:x.subject_bold, subject_caps:x.subject_caps, subject_italic:x.subject_italic}; found=true; }
         });
       }
@@ -2288,6 +2289,12 @@
     if(up.error) throw up.error;
     if(!up.data || !up.data.length) throw new Error('Save was blocked (no rows matched).');
     _bbOrderFrontById[cardId]=show;
+    if(show && window.FGOrderNumbers && FGOrderNumbers.styleOf(cardId).skip){
+      var style=Object.assign({}, FGOrderNumbers.styleOf(cardId)); delete style.skip;
+      var un=await sb.from('ideas').update({order_style:style}).eq('id', cardId);
+      if(un.error) throw un.error;
+      FGOrderNumbers.remember(cardId, style);
+    }
     renderBoard();
   }
   function wireCardOrder(){

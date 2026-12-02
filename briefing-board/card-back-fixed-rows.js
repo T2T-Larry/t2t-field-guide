@@ -229,7 +229,7 @@
       block.appendChild(d);
     });
     // Features whose control lives off the checklist get a plain row too, shown only while the feature is placed on the card (card-options-list.js).
-    if(isMain && window.FGCardOptions) ['az','library','lock','org','people','plan','routine','trivia'].forEach(function(k){
+    if(isMain && window.FGCardOptions) ['library','lock','org','people','plan','routine','trivia'].forEach(function(k){
       var o=FGCardOptions.OPTIONS.filter(function(x){ return x.key===k; })[0]; if(!o) return;
       var d=document.createElement('div'); d.className='fg-fixed-row fg-opt-off'; d.setAttribute('data-fg-sort',o.label); d.setAttribute('data-fg-proxy',k);
       var lab=document.createElement('label'); lab.title='Click to open or close its popup';
@@ -470,12 +470,13 @@
         // Nov 11 2026: the back is reused card to card, so a check box whose truth is looked up (Notes) is looked up again for each card that opens.
         if(x.a.probe && !x.probing){
           x.probing=true;
-          try{ x.a.probe().then(function(v){ x.probing=false; v=!!v; if(v!==!!x.a._on){ x.a._on=v; x.cb.checked=v; x.cb.setAttribute('data-st', v?'1':'0'); } }, function(){ x.probing=false; }); }catch(e){ x.probing=false; }
+          try{ x.a.probe().then(function(v){ x.probing=false; v=!!v; if(v!==!!x.a._on){ x.a._on=v; x.cb.checked=v; x.cb.setAttribute('data-st', v?'1':'0'); } paintFront(); }, function(){ x.probing=false; }); }catch(e){ x.probing=false; }
         }
       });
     });
     Object.keys(instances).forEach(function(k){ if(window.FGCardOptions) FGCardOptions.applyTo(instances[k]); });   // Nov 24 2026: only the options the card's list has checked
     paintPri();
+    paintFront();
     Object.keys(instances).forEach(function(k){
       var inst=instances[k]; if(!inst.main) return;
       var seen=Array.prototype.filter.call(inst.block.children, function(c){ return c.classList.contains('fg-fixed-row') && !c.classList.contains('fg-opt-off') && c.style.display!=='none'; });
@@ -483,8 +484,35 @@
     });
   }
 
+  // THE CHECK MEANS FRONT (Dec 2 2026, Larry, for ALL features): a row on the OPTIONS list is checked exactly while FRONT is lit in its popup.
+  // The box and the title still only open the popup.
+  function paintFront(){
+    var V=window.FGFeatureView, P=window.FGFeaturePlace; if(!V || !P) return;
+    Object.keys(instances).forEach(function(k){
+      var inst=instances[k]; if(!inst.main) return;
+      var back=inst.block.closest('.fg-back-3x5'); if(!back) return;
+      function mark(cb, key){
+        if(!cb) return;
+        var on=V.level(P.popIdOf(key), back)===3;
+        cb.checked=on; cb.indeterminate=false; cb.setAttribute('data-st', on?'1':'0');
+      }
+      inst.rows.forEach(function(x){ mark(x.cb, x.row.id); });
+      if(inst.pri) mark(inst.pri.cb, 'priority');
+      if(inst.link) mark(inst.link.querySelector('input[type=checkbox]'), 'links');
+      (inst.acts||[]).forEach(function(x){ if(x.a.optKey) mark(x.cb, x.a.optKey); });
+      Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){ mark(d.querySelector('input'), d.getAttribute('data-fg-proxy')); });
+    });
+  }
+  // Other painters (Link arrows, Notes, Priority) set their own box a moment later; the rule has the last word.
+  var frontWait=null;
+  document.addEventListener('click', function(e){
+    if(!(e.target && e.target.closest && e.target.closest('.fg-back-3x5, .fg-opt-popup, .fg-gh-pw'))) return;
+    clearTimeout(frontWait); frontWait=setTimeout(paintFront, 400);
+  }, true);
   // The back is reused card to card, so every card that opens repaints its LINK arrows.
   function refreshLinks(){ Object.keys(instances).forEach(function(k){ var l=instances[k].link; if(l && l.__paint) l.__paint(); }); }
-  window.FGCardBackFixedRows = { build:build, sync:sync, paintPri:paintPri, refreshLinks:refreshLinks, GEAR_ROWS:GEAR_ROWS,
+  // A card opens before its saved words arrive: paint again once they have.
+  function syncSoon(){ sync(); setTimeout(paintFront, 500); setTimeout(paintFront, 1500); }
+  window.FGCardBackFixedRows = { build:build, sync:syncSoon, paintFront:paintFront, paintPri:paintPri, refreshLinks:refreshLinks, GEAR_ROWS:GEAR_ROWS,
     instances:function(){ return instances; }, openSpec:openPopup, subPopup:subPopup, closePopup:closePopup, openId:function(){ return openPop ? openPop.row.id : null; } };
 })();
