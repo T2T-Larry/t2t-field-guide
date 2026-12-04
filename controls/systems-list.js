@@ -13,7 +13,7 @@
   // [card under SYSTEMS LIST, its subject when this was written, the key the code knows it by]. Also the list shown until the board has been read.
   // A system with no key has no choices built yet.
   var BOARD=[
-    ['c10c4f0e-6d2b-4b7a-8f51-1d9a3e5c7b21','Clock','clock'],
+    ['c10c4f0e-6d2b-4b7a-8f51-1d9a3e5c7b21','TIME','clock'],
     ['b4bf5f58-e3be-4b3c-8332-05bac11ddd3b','Draft','draft'],
     ['00373bfb-a3f2-498f-9885-7c71190cd9d8','FILE SEARCH'],
     ['4ad9ede3-d3b6-4b6d-8e81-f51174202114','FINDER'],
@@ -43,7 +43,7 @@
   function draftButton(back){ return back ? (back.querySelector('#bb-d-duplicate, #sb-draft') || document.querySelector(back.querySelector('#bb-d-lock') ? '#bb-d-duplicate' : '#sb-draft')) : null; }
   // What goes in the popup of a system that has no popup elsewhere.
   function popupFor(key, back){
-    if(key==='clock' && window.FGClock) return [FGClock.control()];
+    if(key==='clock' && window.FGTimePopups) return [FGTimePopups.menu(window.FGFeaturePlace.parts.cardIdOf(back))];
     if(key==='draft'){
       var real=draftButton(back), box=line('A draft is a copy of this card to play with.');
       if(!real){ box.firstChild.textContent='This card cannot be drafted.'; return [box]; }

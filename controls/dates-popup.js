@@ -1,23 +1,21 @@
 /* DATES POPUP -- what the Dates feature's popup holds, the same on every card back (Nov 27 2026; VISION: WEBSITE > FEATURES > Dates).
 
-   WHAT YOU SEE (the Nov 28 2026 layout, Larry: two date rows, then Dates, Times and Calendar, each opening its own popup; Show times removed Dec 4 2026)
-   - Start Date and Due Date, one row each: check, date, time, calendar picker. A person may want a Due Date and no Start Date.
-   - A divider midway down: the dates sit centered above it, Clock and Calendar centered below it.
+   WHAT YOU SEE
+   - Start Date and Due Date, one row each: check, date, time, calendar icon. A person may want a Due Date and no Start Date.
+   - A divider midway down: the dates sit centered above it, the buttons centered below it.
    - Every date has its time box. A time is optional: left blank, the date has none (Dec 4 2026, Larry: "TIME = CLOCK. Delete Show Times").
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
-   - Below the divider (Nov 29 2026):
-       Clock       Opens Day, Year and 12 or 24 hour: how this person reads every date and time. The same popup as Settings > SYSTEMS > Clock
-                   (controls/clock-popup.js).
-       Calendar    A check lit while in use; opens Calendar picker on each date (on until unchecked), and Add to Calendar (off until wanted).
+   - Below the divider (Dec 4 2026): DATE, CLOCK and CALENDAR, the same three popups as Settings > SYSTEMS > TIME (controls/time-popups.js),
+     and Add to Calendar (off until wanted), which sends this card's own dates.
    - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on (BACK);
-     a Clock choice is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
+     a TIME choice is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
      Moving a card to DOING still records its start. A date that cannot be read is called out in red.
    The popup shell, and the popups laid over it, are the ones every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields
    themselves are the card's own (card-schedule.js), borrowed while the popup is open, so saving is unchanged.
 
-   HOW IT IS SAVED: the four checks are option words on the card (card-options-list.js: start, due, picker, calendar), so like every feature
-   a choice holds for the card and the cards beneath it. Switching Dates off keeps the checks (off-dates). The Clock choices are controls/date-format.js.
+   HOW IT IS SAVED: the three checks are option words on the card (card-options-list.js: start, due, calendar), so like every feature
+   a choice holds for the card and the cards beneath it. Switching Dates off keeps the checks (off-dates). The TIME choices are controls/time-choices.js.
    Public surface: window.FGDatesPopup  .row(instance, datesRow, calendarButton, cardId) */
 (function(){
   var KEYS=['start','due'];
@@ -45,13 +43,11 @@
       +'.fg-opt-dates .bb-date-row{flex:1 1 auto;min-width:0;gap:4px;margin:0}'
       +'.fg-opt-dates .bb-date-row input[type=text]{box-sizing:border-box;height:19px;min-width:0;padding-top:0;padding-bottom:0}'
       +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:19px;min-height:0}'
-      +'.fg-opt-dates.fg-dates-nopicker .bb-date-row .bb-icon-btn{display:none}'
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
       +'.fg-opt-dates button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
-      +'.fg-dates-step{display:flex;flex-direction:column;align-items:center;gap:7px}'
-      +'.fg-dates-bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 18px}'
+      +'.fg-dates-bottom{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}'
       +'.fg-dates-cal{display:flex;align-items:center;gap:6px}'
       +'.fg-dates-cal .bb-icon-btn{flex:0 0 auto;min-width:30px;height:17px;padding-top:0;padding-bottom:0;margin:0}';
     document.head.appendChild(st);
@@ -71,35 +67,17 @@
     var top=div('fg-dates-top'), more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
     top.appendChild(note); top.appendChild(late); more.appendChild(bottom);
 
-    // What the Calendar popup holds.
-    var calendars=div('fg-dates-step');
-
-    // THE CHECKS. checks[key] = {row, box}; start and due ride on their own date's row, the others in the Calendar popup.
+    // THE CHECKS. checks[key] = {row, box}; start and due ride on their own date's row, Add to Calendar below the divider.
     var checks={
       start:FGPopupParts.check('Start Date', 'Checked: this card uses a Start Date'),
       due:FGPopupParts.check('Due Date', 'Checked: this card uses a Due Date'),
-      picker:FGPopupParts.check('Calendar picker on each date', 'Checked: pick a date from a calendar. Unchecked: type it'),
       calendar:FGPopupParts.check('Add to Calendar', 'Checked: shows the button that sends these dates to a calendar')
     };
 
-    calendars.appendChild(checks.picker.row);
+    // Below the divider: DATE, CLOCK and CALENDAR, then Add to Calendar.
+    bottom.appendChild(FGTimePopups.menu(cardId));
     var calBox=div('fg-dates-cal'), calSlot=div('fg-dates-cal');
-    if(calendar){ calBox.appendChild(checks.calendar.row); calBox.appendChild(calSlot); calendars.appendChild(calBox); }
-
-    // Below the divider: Clock and Calendar each open a popup over this one.
-    var clockStep=FGCardBackFixedRows.subPopup('System', 'Clock', FGClock.control());
-    if(window.FGPopupAbout) FGPopupAbout.band(clockStep.el, 'System', 'Clock');
-    var clock=FGPopupParts.chip('Clock', 'How you read dates and times, on every card');
-    clock.addEventListener('click', function(e){ e.stopPropagation(); clockStep.open(); });
-    bottom.appendChild(clock); more.appendChild(clockStep.el);
-    // The Calendar check is a status light; clicking the check or its word opens its popup.
-    var calStep=FGCardBackFixedRows.subPopup('Feature', 'Calendar', calendars), launch=FGPopupParts.check('Calendar', 'Open Calendar');
-    launch.row.addEventListener('click', function(e){
-      e.preventDefault(); e.stopPropagation();
-      calStep.open();
-      setTimeout(paint,0);   // the browser flips the box back after this handler
-    });
-    bottom.appendChild(launch.row); more.appendChild(calStep.el);
+    if(calendar){ calBox.appendChild(checks.calendar.row); calBox.appendChild(calSlot); bottom.appendChild(calBox); }
 
     var saving=null;   // saving = {key, want} while a check is on its way to the database
     // Dates is working on this card (seen in the Gear at least).
@@ -108,7 +86,6 @@
     function checked(key){
       if(saving && saving.key===key) return saving.want;
       var o=options(); if(!o) return true;
-      if(key==='picker') return !o.isOff(cardId,key);   // on until unchecked
       return o.chosen(cardId,key);
     }
 
@@ -120,7 +97,7 @@
         if(isDate && !want && !o.chosen(cardId, KEYS[1-KEYS.indexOf(key)])) await o.rest(cardId,key);   // no date left checked: Dates is off on this card only
         else{
           await o.set(cardId,key,want);
-          // The picker or Add to Calendar with no date chosen yet: both dates come with it.
+          // Add to Calendar with no date chosen yet: both dates come with it.
           if(!isDate && want && !KEYS.some(function(k){ return o.chosen(cardId,k); })){ await o.set(cardId,'start',true); await o.set(cardId,'due',true); }
           // A choice switches Dates on in the Gear; it never lowers a higher view.
           if(window.FGFeatureView) await (wasOff ? FGFeatureView.setLevel('dates', 2, {here:true}) : FGFeatureView.ensure('dates'));
@@ -156,11 +133,7 @@
       if(face) face.classList.toggle('bb-overdue-active', warn.length>0);
     }
     function paint(){
-      var pop=more.closest('.fg-opt-popup');
       Object.keys(checks).forEach(function(key){ checks[key].box.checked=checked(key); checks[key].box.disabled=!!saving; });
-      if(pop){ pop.classList.toggle('fg-dates-nopicker', !checked('picker')); }
-      KEYS.forEach(function(k){ var f=field(k); if(f) f.dataset.fgNoPicker=checked('picker') ? '' : '1'; });
-      launch.box.checked=live() && (checked('picker') || checked('calendar'));
       calSlot.style.display=(KEYS.some(checked) && checked('calendar')) ? '' : 'none';
       paintLines();
     }

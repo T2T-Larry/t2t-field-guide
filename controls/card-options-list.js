@@ -39,8 +39,8 @@
    VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
    as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
    A box on this list is checked while the feature is seen anywhere.
-   DATES (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date, Times, Calendar picker and Add to Calendar (the 'part' lines
-   below, each saved under its own word and checked one by one in its popups, controls/dates-popup.js; the picker alone is on until unchecked). Dates is on while either date is, unless Dates itself is
+   DATES (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date and Add to Calendar (the 'part' lines
+   below, each saved under its own word and checked one by one in its popups, controls/dates-popup.js). Dates is on while either date is, unless Dates itself is
    switched off (off-dates), which keeps the checks. Draft (once Duplicate) is a FUNCTION, not on this list: its button is on every card back (Nov 28 2026). Account is no longer a feature: My Info and Sign Out open from your name
    (people-team/name-hub.js).
 
@@ -52,7 +52,7 @@
   var OPTIONS=[
     { key:'calendar', label:'Calendar', place:'utility', part:'dates' },
     { key:'color',    label:'Color',  place:'utility' },
-    // DATES is one feature on this list; its popups check Start Date, Due Date, Times, Calendar picker and Add to Calendar one by one (Nov 28 2026).
+    // DATES is one feature on this list; its popup checks Start Date, Due Date and Add to Calendar one by one (Nov 28 2026).
     { key:'dates',    label:'Dates', parts:['start','due'] },
     { key:'due',      label:'Due Date', part:'dates' },
     { key:'image',    label:'Image', fn:true },
@@ -64,7 +64,6 @@
     { key:'paint',    label:'Paintbrush', startsOn:true },
     { key:'order',    label:'Order'},   // A-Z is one of its styles (Dec 2 2026)
     { key:'people',   label:'People'},
-    { key:'picker',   label:'Calendar picker', place:'utility', part:'dates' },
     { key:'priority', label:'Priority'},
     { key:'review',   label:'P&G'},
     { key:'org',      label:'Organization', place:'utility' },

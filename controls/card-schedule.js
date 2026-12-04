@@ -87,7 +87,7 @@
   }
   function renderNext(p, c){
     var e=el(p,'routine-next'); if(!e) return;
-    if(c.routine && c.due){ e.style.display=''; e.textContent='Next due: '+FGDates.show(c.due)+(c.dueTime?(', '+FGDates.showTime(c.dueTime)):''); }
+    if(c.routine && c.due){ e.style.display=''; var d=el(p,'due'), id=d && d.dataset.fgCard; e.textContent='Next due: '+FGDates.show(c.due,id)+(c.dueTime?(', '+FGDates.showTime(c.dueTime,id)):''); }
     else { e.style.display='none'; e.textContent=''; }
   }
   function tint(host, on){ var card=host && host.tint ? host.tint() : null; if(card) card.classList.toggle('bb-routine-active', !!on); }
@@ -213,7 +213,7 @@
     var esc=function(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
     var line=function(cls, text){ return '<div class="bb-date-line '+cls+'">'+esc(text)+'</div>'; };
     var x=extra||{};
-    var on=function(d){ return FGDates.show(d); };
+    var id=x.card||c.id; var on=function(d){ return FGDates.show(d, id); };
     return (c.routine && show('routine') ? line('bb-routine-badge','ROUTINE') : '')
       // Start Date and START DUE never show on a routine card's face, even if a start date is still saved from before it became routine.
       + (c.startDate && !c.routine && show('start') ? line('bb-date', on(c.startDate)) : '')
@@ -224,7 +224,12 @@
   }
 
   // ---- filling and reading the fields --------------------------------------------------------------------------------------
-  function fill(p, c){
+  // card = the id of the card whose back this is: its dates read the way that card is set (controls/time-choices.js).
+  function fill(p, c, card){
+    var id=card||c.id||'';
+    ['due','start','due-time','start-time','routine-time'].forEach(function(k){ var f=el(p,k); if(f) f.dataset.fgCard=id; });
+    if(window.FGTime) FGTime.fresh(id);
+    paintIcons(p);
     putDate(p,'due', c.due); putTime(p,'due-time', c.dueTime||'');
     putDate(p,'start', c.startDate); putTime(p,'start-time', c.startTime||'');
     put(p,'routine', c.routineFreq||'');
@@ -245,6 +250,14 @@
     if(rg) rg.checked=!!c.grow;
     if(rcb) rcb.checked=!!(c.pro||c.grow);
     paintReview(p);
+  }
+  // CALENDAR > Calendar icon off: no icon, and dates are typed.
+  function paintIcons(p){
+    ['due','start'].forEach(function(k){
+      var f=el(p,k), b=el(p,k+'-cal'); if(!f) return;
+      var off=FGDates.style(f.dataset.fgCard).icon==='off';
+      if(b) b.classList.toggle('fg-cal-off', off);
+    });
   }
   // Sept 26 2026: a routine card's DUE is computed by its own controls, so the hidden Due Date and Start Date fields are not read back over it.
   function read(p, c){
@@ -271,14 +284,15 @@
     function render(){
       var now=new Date();
       var selected=_bbParseDue(FGDates.get(input));
-      var firstDow=new Date(viewYear, viewMonth, 1).getDay();
+      var id=input.dataset.fgCard;
+      var firstDow=(new Date(viewYear, viewMonth, 1).getDay()-FGDates.weekStart(id)+7)%7;
       var daysInMonth=new Date(viewYear, viewMonth+1, 0).getDate();
       var html='<div class="bb-dp-head">'
         +'<button type="button" class="bb-dp-nav" data-dp-nav="-1" aria-label="Previous month">&#8249;</button>'
         +'<span class="bb-dp-label">'+FGDates.monthTitle(viewYear, viewMonth)+'</span>'
         +'<button type="button" class="bb-dp-nav" data-dp-nav="1" aria-label="Next month">&#8250;</button>'
         +'</div><div class="bb-dp-grid">';
-      FGDates.weekdays().forEach(function(d){ html+='<span class="bb-dp-dow">'+d+'</span>'; });
+      FGDates.weekdays(id).forEach(function(d){ html+='<span class="bb-dp-dow">'+d+'</span>'; });
       for(var i=0;i<firstDow;i++) html+='<span class="bb-dp-day bb-dp-blank"></span>';
       for(var d=1; d<=daysInMonth; d++){
         var isToday=(viewYear===now.getFullYear() && viewMonth===now.getMonth() && d===now.getDate());
@@ -305,7 +319,7 @@
       });
     }
     function openPop(){
-      if(pop || input.dataset.fgNoPicker==='1') return;   // Dates > Calendar: the picker is unchecked, so dates are typed
+      if(pop || FGDates.style(input.dataset.fgCard).icon==='off') return;   // TIME > CALENDAR: the icon is off, so dates are typed
       var base=_bbParseDue(FGDates.get(input))||new Date();
       viewYear=base.getFullYear(); viewMonth=base.getMonth();
       pop=document.createElement('div');
@@ -372,7 +386,7 @@
     if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:now('start-time', c.startTime)});
     if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:now('due-time', c.dueTime)});
     if(!picks.length){ alert('Add a Due Date or Start Date to this card first \u2014 Add to Calendar builds its events from them.'); return; }
-    if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it like '+FGDates.numberSample().typed+' and try again.'); return; }
+    if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it like '+FGDates.sample({style:'numbers'}, id)+' and try again.'); return; }
     var title=String((info&&info.title)||'').trim()||'(untitled)';
     var notes=String((info&&info.notes)||'').trim();
     var parts=[];
@@ -412,8 +426,9 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('input.bb-date-time'), function(f){ FGDates.putTime(f, FGDates.getTime(f)); });
     ['bb-d','idc'].forEach(function(p){
+      paintIcons(p);
       var n=el(p,'routine-next'), d=el(p,'due');
-      if(n && n.textContent && d){ var t=el(p,'due-time'); n.textContent='Next due: '+FGDates.show(FGDates.get(d))+(t&&t.value ? ', '+FGDates.showTime(getTime(p,'due-time')) : ''); }
+      if(n && n.textContent && d){ var t=el(p,'due-time'), id=d.dataset.fgCard; n.textContent='Next due: '+FGDates.show(FGDates.get(d),id)+(t&&t.value ? ', '+FGDates.showTime(getTime(p,'due-time'),id) : ''); }
     });
   });
 
@@ -421,7 +436,7 @@
   (function(){
     if(document.getElementById('fg-card-schedule-style')) return;
     var st=document.createElement('style'); st.id='fg-card-schedule-style';
-    st.textContent='.fg-review-wrap>.bb-addition-label{display:none}.fg-routine-off{display:none!important}'
+    st.textContent='.bb-icon-btn.fg-cal-off{display:none!important}.fg-review-wrap>.bb-addition-label{display:none}.fg-routine-off{display:none!important}'
       +'.bb-datepicker-pop{z-index:100010!important}'   // above every card popup (it opened behind the Dates popup)
       +'.bb-action-row .bb-pg-band .fg-fixed-row>label{display:flex!important;flex-direction:row;align-items:center;gap:7px;margin:0}';   // box beside its word on every back
     document.head.appendChild(st);

@@ -102,7 +102,7 @@
   function status(text){ var e=document.getElementById('sb-note-status'); if(e) e.textContent=text; }
   function lockFields(on){ CONTROLS.forEach(function(n){ var e=el(n); if(e) e.disabled=on; }); }
   function paint(s){
-    FGCardSchedule.fill(P, s.c);
+    FGCardSchedule.fill(P, s.c, s.id);
     ADDITIONS.forEach(function(a){
       var cb=el('add-'+a.key), body=el(a.key+'-body');
       if(cb) cb.checked=!!s.c[a.flag];
@@ -210,7 +210,7 @@
     var lines=FGCardSchedule.frontLines(fromRow(item.card_fields), function(k){
       if(window.FGCardBackOptions && FGCardBackOptions.isBackOnly(item.front_hidden,k)) return false;
       return !window.FGCardOptions || FGCardOptions.isOnWords(item.features, k, 'idea');
-    });
+    }, { card:item.id });
     if(!lines) return '';
     var plan=(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard && String(item.step_time||'').trim());
     return '<div class="sb-date-stack'+(plan?' sb-above-steptime':'')+'">'+lines+'</div>';

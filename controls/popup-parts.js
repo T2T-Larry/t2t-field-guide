@@ -28,6 +28,10 @@
       +'.fg-pop-check input{margin:0;cursor:pointer}'
       // Green, over the one-look rule for check boxes (style/style.css), which sets size and shape for the whole Field Guide.
       +'input.fg-green-box[type=checkbox]{accent-color:#1e9e4a !important}'
+      +'button.fg-reset-arrow{margin-right:6px;font-size:15px;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
+      +'button.fg-reset-arrow[hidden]{display:none}'
+      +'.fg-gh-ph>.x{position:relative}'
+      +'.fg-reset-say{position:absolute;right:0;top:100%;z-index:5;white-space:nowrap;padding:3px 7px;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:6px;background:#fff;color:#2b2b2b;font-size:calc(10px * var(--fg-text-scale,1));letter-spacing:0;text-transform:none}'
       // The checklist sits in the middle of the popup, its boxes lined up under one another.
       +'.fg-opt-pop-body:has(>.fg-pop-list),.fg-gh-pb:has(>.fg-pop-list){display:flex;flex-direction:column}'
       +'.fg-pop-list{flex:1 0 auto;display:grid;grid-template-columns:auto;justify-content:center;align-content:center;column-gap:26px}'
@@ -76,5 +80,27 @@
     b.setAttribute('aria-pressed','false');
     return b;
   }
-  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box, chip:chip };
+  // ↺ (Dec 4 2026, Larry: a reset icon rather than saying RESET, with a hover that names the source). It shows only on a card with its own choice.
+  // A phone has no hover: press and hold shows the same words, and that press does not reset.
+  function undoArrow(onReset){
+    injectStyle();
+    var b=document.createElement('button'); b.type='button'; b.className='fg-gh-x fg-reset-arrow'; b.textContent='↺'; b.hidden=true;
+    var timer=null, held=false, bubble=null;
+    function clear(){ clearTimeout(timer); timer=null; }
+    function hide(){ if(bubble){ bubble.remove(); bubble=null; } }
+    b.addEventListener('pointerdown', function(e){
+      held=false; if(e.pointerType==='mouse') return;
+      clear(); timer=setTimeout(function(){
+        held=true; hide(); bubble=document.createElement('span'); bubble.className='fg-reset-say'; bubble.textContent=b.title;
+        b.parentNode.appendChild(bubble); setTimeout(hide, 2500);
+      }, 500);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(function(n){ b.addEventListener(n, clear); });
+    b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(held){ held=false; return; } hide(); onReset(); });
+    return { button:b, paint:function(show, from){
+      b.hidden=!show; b.title='Reset: from '+from; b.setAttribute('aria-label', b.title); if(!show) hide();
+    } };
+  }
+  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box, chip:chip, undoArrow:undoArrow };
 })();

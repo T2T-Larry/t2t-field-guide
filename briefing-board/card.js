@@ -1173,7 +1173,7 @@
     }
     list.innerHTML=items.map(function(c){
       return '<div class="bb-archive-row">'
-        +'<div><div class="bb-archive-task">'+_esc(c.task)+'</div><div class="bb-archive-meta">Completed '+_esc(FGDates.show(c.completedDate)||'—')+'</div></div>'
+        +'<div><div class="bb-archive-task">'+_esc(c.task)+'</div><div class="bb-archive-meta">Completed '+_esc(FGDates.show(c.completedDate, c.id)||'—')+'</div></div>'
         +'<button class="bb-flag-btn bb-archive-unarchive" data-id="'+_esc(c.id)+'">Unarchive</button>'
         +'</div>';
     }).join('');
