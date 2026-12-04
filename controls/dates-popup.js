@@ -2,20 +2,21 @@
 
    WHAT YOU SEE
    - Start Date and Due Date, one row each: check, date, time, calendar icon. A person may want a Due Date and no Start Date.
-   - A divider midway down: the dates sit centered above it, the buttons centered below it.
-   - Every date has its time box. A time is optional: left blank, the date has none (Dec 4 2026, Larry: "TIME = CLOCK. Delete Show Times").
+   - A divider midway down: the dates sit centered above it, the format row centered below it.
+   - Every date has its time box. A time is optional: left blank, the date has none. No time on the format row hides the boxes.
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
-   - Below the divider (Dec 4 2026): DATE, CLOCK and CALENDAR, the same three popups as Settings > SYSTEMS > TIME (controls/time-popups.js).
-     Add to Calendar is inside CALENDAR (Dec 4 2026, Larry: "Add to Calendar belongs in CALENDAR").
+   - Below the divider (Dec 4 2026, Larry: "allow the rearranged order right after Start and Due dates"): one row, month, day, year and time,
+     the same as Settings > SYSTEMS > TIME (controls/time-popups.js). The little calendar beside each date is the only popup; week start,
+     Add to Calendar and Create New E-Calendar are at its foot. A routine card has no calendar icon here, so Add to Calendar sits with its note.
    - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on (BACK);
-     a TIME choice is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
+     a format choice is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
      Moving a card to DOING still records its start. A date that cannot be read is called out in red.
    The popup shell, and the popups laid over it, are the ones every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields
    themselves are the card's own (card-schedule.js), borrowed while the popup is open, so saving is unchanged.
 
    HOW IT IS SAVED: the two checks are option words on the card (card-options-list.js: start, due), so like every feature
-   a choice holds for the card and the cards beneath it. Switching Dates off keeps the checks (off-dates). The TIME choices are controls/time-choices.js.
+   a choice holds for the card and the cards beneath it. Switching Dates off keeps the checks (off-dates). The format choices are controls/time-choices.js.
    Public surface: window.FGDatesPopup  .row(instance, datesRow, cardId) */
 (function(){
   var KEYS=['start','due'];
@@ -46,7 +47,6 @@
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
-      +'.fg-opt-dates button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
       +'.fg-dates-bottom{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}';
     document.head.appendChild(st);
   }
@@ -61,7 +61,7 @@
     function dated(name){ return FGDates.get(field(name)); }
     function div(cls){ var d=document.createElement('div'); d.className=cls; return d; }
 
-    // Above the divider: the dates (moved in as the popup opens) and what is said about them. Below it: the three buttons.
+    // Above the divider: the dates (moved in as the popup opens) and what is said about them. Below it: the format row.
     var top=div('fg-dates-top'), more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
     top.appendChild(note); top.appendChild(late); more.appendChild(bottom);
 
@@ -71,8 +71,9 @@
       due:FGPopupParts.check('Due Date', 'Checked: this card uses a Due Date')
     };
 
-    // Below the divider: DATE, CLOCK and CALENDAR.
-    bottom.appendChild(FGTimePopups.menu(cardId));
+    // Below the divider: how the dates and times read.
+    var format=FGTimePopups.row(cardId), routineAdd=null;
+    bottom.appendChild(format);
 
     var saving=null;   // saving = {key, want} while a check is on its way to the database
     // Dates is working on this card (seen in the Gear at least).
@@ -110,6 +111,10 @@
       if(c && c.col==='done' && c.completedDate) said.push('Completed: '+FGDates.show(c.completedDate));
       if(c && c.col==='hangups' && c.hangupSince) said.push('Hang Up since: '+FGDates.show(c.hangupSince));
       note.textContent=said.join(' · ');
+      // A routine card shows no date fields, so no little calendar: Add to Calendar is offered here instead.
+      var body=field('due-body'), real=field('calendar'), routine=!!(body && body.classList.contains('fg-routine-off'));
+      if(routine && real && !routineAdd){ routineAdd=FGTimePopups.addButton(real); routineAdd.style.alignSelf='center'; top.insertBefore(routineAdd, late); }
+      if(routineAdd) routineAdd.hidden=!routine;
       // The same rules that turn a task card pink (briefing-board/operations.js): finished and Hang Up cards are never overdue.
       var closed=!!c && (c.col==='done' || c.col==='hangups' || c.archived || c.trashedAt);
       var due=(c && c.routine) ? c.due : dated('due'), start=dated('start');
@@ -161,6 +166,7 @@
         });
       });
       showFields();
+      format.fgPaint();
       // The dates join what is said about them, above the divider. Closing the popup puts them back on the card.
       datesRow.bodies.forEach(function(id){ var b=document.getElementById(id); if(b) top.insertBefore(b, note); });
       paint();

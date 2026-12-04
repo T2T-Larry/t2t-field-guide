@@ -214,9 +214,9 @@
     var line=function(cls, text){ return '<div class="bb-date-line '+cls+'">'+esc(text)+'</div>'; };
     var x=extra||{};
     var id=x.card||c.id; var on=function(d){ return FGDates.show(d, id); };
-    // TIME > CLOCK > VIEW on Front: a date's time follows it onto the face.
-    var front=FGDates.style(id).times==='front';
-    var at=function(d,t){ return on(d)+(front && t ? ', '+FGDates.showTime(t, id) : ''); };
+    // A date's time follows it onto the face, unless the person chose No time.
+    var timed=FGDates.style(id).times!=='off';
+    var at=function(d,t){ return on(d)+(timed && t ? ', '+FGDates.showTime(t, id) : ''); };
     return (c.routine && show('routine') ? line('bb-routine-badge','ROUTINE') : '')
       // Start Date and START DUE never show on a routine card's face, even if a start date is still saved from before it became routine.
       + (c.startDate && !c.routine && show('start') ? line('bb-date', at(c.startDate, c.startTime)) : '')
@@ -254,15 +254,10 @@
     if(rcb) rcb.checked=!!(c.pro||c.grow);
     paintReview(p);
   }
-  // CALENDAR > Calendar icon off: no icon, and dates are typed. CLOCK > VIEW off: no time boxes (saved times are kept).
+  // No time: no time boxes (saved times are kept).
   function paintIcons(p){
     ['due-time','start-time','routine-time'].forEach(function(k){
       var f=el(p,k); if(f) f.classList.toggle('fg-time-off', FGDates.style(f.dataset.fgCard).times==='off');
-    });
-    ['due','start'].forEach(function(k){
-      var f=el(p,k), b=el(p,k+'-cal'); if(!f) return;
-      var off=FGDates.style(f.dataset.fgCard).icon==='off';
-      if(b) b.classList.toggle('fg-cal-off', off);
     });
   }
   // Sept 26 2026: a routine card's DUE is computed by its own controls, so the hidden Due Date and Start Date fields are not read back over it.
@@ -307,6 +302,9 @@
       }
       html+='</div>';
       pop.innerHTML=html;
+      // At the foot: week start, Add to Calendar and Create New E-Calendar (controls/time-popups.js).
+      if(window.FGTimePopups) pop.appendChild(FGTimePopups.tools(id, { add:document.getElementById(inputId.replace(/-(due|start)$/,'')+'-calendar'),
+        before:closePop, changed:render }));
       pop.querySelectorAll('[data-dp-nav]').forEach(function(btn){
         btn.addEventListener('click', function(e){
           e.stopPropagation();
@@ -325,7 +323,7 @@
       });
     }
     function openPop(){
-      if(pop || FGDates.style(input.dataset.fgCard).icon==='off') return;   // TIME > CALENDAR: the icon is off, so dates are typed
+      if(pop) return;
       var base=_bbParseDue(FGDates.get(input))||new Date();
       viewYear=base.getFullYear(); viewMonth=base.getMonth();
       pop=document.createElement('div');
@@ -442,7 +440,8 @@
   (function(){
     if(document.getElementById('fg-card-schedule-style')) return;
     var st=document.createElement('style'); st.id='fg-card-schedule-style';
-    st.textContent='.bb-icon-btn.fg-cal-off{display:none!important}.fg-review-wrap>.bb-addition-label{display:none}.fg-routine-off,input.fg-time-off{display:none!important}'
+    st.textContent='.fg-review-wrap>.bb-addition-label{display:none}.fg-routine-off,input.fg-time-off{display:none!important}'
+      +'.bb-datepicker-pop .fg-tools{margin-top:6px;padding-top:6px;border-top:1px solid var(--bb-accent,#8a7a4a)}'
       +'.bb-datepicker-pop{z-index:100010!important}'   // above every card popup (it opened behind the Dates popup)
       +'.bb-action-row .bb-pg-band .fg-fixed-row>label{display:flex!important;flex-direction:row;align-items:center;gap:7px;margin:0}';   // box beside its word on every back
     document.head.appendChild(st);

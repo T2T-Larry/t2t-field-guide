@@ -43,7 +43,10 @@
   function draftButton(back){ return back ? (back.querySelector('#bb-d-duplicate, #sb-draft') || document.querySelector(back.querySelector('#bb-d-lock') ? '#bb-d-duplicate' : '#sb-draft')) : null; }
   // What goes in the popup of a system that has no popup elsewhere.
   function popupFor(key, back){
-    if(key==='clock' && window.FGTimePopups) return [FGTimePopups.menu(window.FGFeaturePlace.parts.cardIdOf(back))];
+    if(key==='clock' && window.FGTimePopups){
+      var card=window.FGFeaturePlace.parts.cardIdOf(back), add=back && window.FGFeaturePlace.parts.findOn(back, '#bb-d-calendar, #idc-calendar');
+      return [FGTimePopups.row(card), FGTimePopups.tools(card, { add:add })];
+    }
     if(key==='draft'){
       var real=draftButton(back), box=line('A draft is a copy of this card to play with.');
       if(!real){ box.firstChild.textContent='This card cannot be drafted.'; return [box]; }

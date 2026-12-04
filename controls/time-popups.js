@@ -1,78 +1,51 @@
-/* TIME POPUPS -- DATE, CLOCK and CALENDAR (Dec 4 2026, Larry). One set, opened from Settings > SYSTEMS > TIME and from the Dates popup.
+/* TIME -- how dates and times read, and the calendar choices (Dec 4 2026, Larry: "Calendar is the only popup"). One set, used by the
+   Dates popup, Settings > SYSTEMS > TIME and the little calendar.
 
    WHAT YOU SEE
-   - DATE (Dec 4 2026, Larry: one row): month, day and year as today's date. Drag a part to change the order (arrow keys too). Tap a part to
+   - One row: month, day and year as today's date, then the time. Drag a date part to change the order (arrow keys too). Tap a part to
      change how it reads: month Dec, December or 12; day 4 or 04; year 2026, 26 or "no year". With the month in numbers a mark sits between
      the parts: tap it for / . or -. A year in front always reads 2026.
-   - CLOCK: 6:00 PM or 18:00. VIEW at the foot (Dec 4 2026, Larry: "CLOCK needs VIEW bar"): OFF = no time boxes, BACK = time boxes on the
-     card back, FRONT = a time also follows its date on the card front. Like the other choices it is your own view; saved times are kept.
-   - CALENDAR: the calendar icon (show or hide), the day a week starts, Add to Calendar (sends this card's own dates, once) and Create New E-Calendar
+   - The time is a three-way toggle: 6:00 PM, 18:00, No time (Dec 4 2026, Larry). No time hides the time boxes and takes times off the
+     card front; saved times are kept. Otherwise a time simply follows its date, wherever the Dates VIEW shows it.
+   - At the foot of the little calendar: the day a week starts, Add to Calendar (sends this card's own dates, once) and Create New E-Calendar
      (the Briefing Board's own panel).
    - A choice is for the card whose back is open and the cards beneath it, in your own view only.
    - ↺ beside ✕ shows only on a card with its own choice; hover (press and hold on a phone) names where the card would go back to.
    HOW IT IS SAVED: controls/time-choices.js. HOW DATES ARE DRAWN: controls/date-format.js.
-   Public surface: window.FGTimePopups  .menu(cardId) -> a new element: the three buttons and their popups (put it inside a feature popup) */
+   Public surface: window.FGTimePopups  .row(cardId) -> the row of choices (puts its own ↺ on the popup that holds it; .fgPaint() after it is shown)
+     .tools(cardId, {add, before, changed}) -> the calendar choices  .addButton(real, before) -> an Add to Calendar button */
 (function(){
   function injectStyle(){
     if(document.getElementById('fg-time-style')) return;
     var st=document.createElement('style'); st.id='fg-time-style';
     st.textContent=''
-      +'.fg-time-menu{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}'
       +'.fg-time{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%}'
-      +'.fg-time-picks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px}'
-      +'.fg-time-picks[hidden]{display:none}'
-      +'.fg-time-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
-      +'.fg-time button.fg-pop-chip,.fg-time-menu button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
+      +'.fg-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}'
+      +'.fg-time button.fg-pop-chip,.fg-tools button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
       +'.fg-time-say{font-size:calc(10px * var(--fg-text-scale,1));line-height:1.25;text-align:center}'
-      +'.fg-date-row{display:flex;align-items:center;justify-content:center;gap:4px}'
+      +'.fg-date-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px}'
+      +'.fg-date-parts{display:flex;align-items:center;gap:4px}'
+      +'.fg-time button.fg-pop-chip.fg-time-part{height:calc(24px * var(--fg-text-scale,1));padding:0 8px;font-size:calc(12px * var(--fg-text-scale,1))}'
       +'.fg-time button.fg-pop-chip.fg-date-part{height:calc(24px * var(--fg-text-scale,1));padding:0 8px;font-size:calc(12px * var(--fg-text-scale,1));cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
-      +'.fg-time button.fg-date-part.off{opacity:.5;font-weight:400}'
+      +'.fg-time button.fg-date-part.off,.fg-time button.fg-time-part.off{opacity:.5;font-weight:400}'
       +'.fg-time button.fg-date-part.dragging{position:relative;z-index:2;cursor:grabbing;box-shadow:0 2px 8px rgba(0,0,0,.35)}'
       +'.fg-time button.fg-pop-chip.fg-date-mark{min-width:calc(16px * var(--fg-text-scale,1));padding:0 3px}';
     document.head.appendChild(st);
   }
   function div(cls){ var d=document.createElement('div'); d.className=cls; return d; }
 
-  // The three popups. keys = the choices each one holds, and so what its ↺ puts back.
-  var PARTS=[
-    { name:'DATE', keys:['order','style','day','sep','year'], build:dateBody },
-    { name:'CLOCK', keys:['clock','times'], build:clockBody, foot:timesView },
-    { name:'CALENDAR', keys:['icon','week'], build:calendarBody }
-  ];
-
-  // One line of choice buttons, one lit in each line.
-  function line(ui, title, key, choices){
-    var set=div('fg-time-picks'), name=document.createElement('b'); name.textContent=title; set.appendChild(name);
-    set.setAttribute('role','group'); set.setAttribute('aria-label', title);
-    var buttons=choices.map(function(ch){
-      var b=FGPopupParts.chip('', 'For this card and the cards beneath it');
-      b.addEventListener('click', function(e){
-        e.stopPropagation();
-        if(FGDates.style(ui.card)[key]===ch[0]) return;   // already so: nothing changes
-        var change={}; change[key]=ch[0]; FGTime.set(ui.card, change);
-      });
-      set.appendChild(b);
-      return { value:ch[0], label:ch[1], button:b };
-    });
-    ui.body.appendChild(set);
-    ui.paints.push(function(style){
-      buttons.forEach(function(x){
-        x.button.textContent=typeof x.label==='function' ? x.label() : x.label;
-        x.button.setAttribute('aria-pressed', style[key]===x.value ? 'true' : 'false');
-      });
-    });
-    return set;
-  }
-  function say(ui){ var d=div('fg-time-say'); ui.body.appendChild(d); return d; }
+  // The choices in the row, and so what its ↺ puts back.
+  var KEYS=['order','style','day','sep','year','clock','times','week'];
 
   // The saved word for each left-to-right order of month, day and year (controls/date-format.js).
   var ORDER_OF={ mdy:'md', dmy:'dm', ymd:'ymd', myd:'myd', dym:'dym', ydm:'ydm' };
   var NEXT={ style:{ words:'long', long:'numbers', numbers:'words' }, day:{ d:'dd', dd:'d' }, year:{ none:'4', '4':'2', '2':'none' },
     sep:{ '/':'.', '.':'-', '-':'/' } };
 
-  // One row that reads as the date itself: drag a part to move it, tap it to change how it reads.
+  // One row that reads as a date and time: drag a date part to move it, tap anything to change how it reads.
   function dateBody(ui){
-    var row=div('fg-date-row'); row.setAttribute('role','group'); row.setAttribute('aria-label','Date');
+    var whole=div('fg-date-row'), row=div('fg-date-parts'); row.setAttribute('role','group'); row.setAttribute('aria-label','Date');
+    whole.appendChild(row);
     var current='mdy', parts={}, marks=[];
     function set(key, value){ var change={}; change[key]=value; FGTime.set(ui.card, change); }
     function step(key){ set(key, NEXT[key][FGDates.style(ui.card)[key]]); }
@@ -129,10 +102,22 @@
       b.addEventListener('click', function(e){ e.stopPropagation(); step('sep'); });
       marks.push(b);
     });
-    ui.body.appendChild(row);
-    say(ui).textContent='Drag to reorder. Tap to change.';
+    // The time: 6:00 PM > 18:00 > No time.
+    var time=FGPopupParts.chip('', ''); time.classList.add('fg-time-part'); time.removeAttribute('aria-pressed');
+    time.addEventListener('click', function(e){
+      e.stopPropagation();
+      var style=FGDates.style(ui.card);
+      FGTime.set(ui.card, style.times==='off' ? { times:'back', clock:'12' } : style.clock==='12' ? { clock:'24' } : { times:'off' });
+    });
+    whole.appendChild(time);
+    ui.body.appendChild(whole);
+    var hint=div('fg-time-say'); hint.textContent='Drag to reorder. Tap to change.'; ui.body.appendChild(hint);
 
     ui.paints.push(function(style){
+      var off=style.times==='off';
+      time.textContent=off ? 'No time' : FGDates.clockSample(style.clock);
+      time.classList.toggle('off', off);
+      time.title=off ? 'Times are hidden. Tap to show them' : 'Time: tap for the other clock, or no time';
       current=Object.keys(ORDER_OF).filter(function(l){ return ORDER_OF[l]===style.order; })[0];
       var now=new Date(), numbers=style.style==='numbers', leads=current.charAt(0)==='y';
       function two(n){ return (n<10 ? '0' : '')+n; }
@@ -155,41 +140,6 @@
       }
     });
   }
-  function clockBody(ui){
-    line(ui, 'Time', 'clock', [['12', function(){ return FGDates.clockSample('12'); }], ['24', function(){ return FGDates.clockSample('24'); }]]);
-  }
-  // VIEW: where times are seen. OFF > BACK > FRONT > OFF, the same strip and order as a feature's (controls/feature-view.js).
-  function timesView(ui){
-    var made=FGFeatureView.strip(), next={ off:'back', back:'front', front:'off' };
-    made.button.addEventListener('click', function(e){
-      e.stopPropagation();
-      FGTime.set(ui.card, { times:next[FGDates.style(ui.card).times] });
-    });
-    ui.paints.push(function(style){
-      made.button.textContent={ off:'Off', back:'Back', front:'Front' }[style.times];
-      made.button.setAttribute('aria-pressed', style.times==='off' ? 'false' : 'true');
-      made.button.title=style.times==='off' ? 'Times are hidden. Click to show them on the card back'
-        : style.times==='back' ? 'Times show on the card back. Click to put them on the front too'
-        : 'Times follow their dates on the card front. Click to hide times';
-    });
-    return made.box;
-  }
-  function calendarBody(ui){
-    line(ui, 'Calendar icon', 'icon', [['on','Show'], ['off','Hide']]);
-    line(ui, 'Week starts', 'week', [['sun','Sunday'], ['mon','Monday']]);
-    var row=div('fg-time-picks');
-    // The card's own Add to Calendar button waits out of sight on its back (card-schedule.js); this clicks it.
-    var P=window.FGFeaturePlace, back=P && P.parts.currentBack(), real=back && P.parts.findOn(back, '#bb-d-calendar, #idc-calendar');
-    if(real){
-      var add=FGPopupParts.chip('Add to Calendar', 'Sends this card’s dates to your calendar, once');
-      add.addEventListener('click', function(e){ e.stopPropagation(); real.click(); });
-      row.appendChild(add);
-    }
-    var go=FGPopupParts.chip('Create New E-Calendar', 'Google, Outlook or Apple: opens on your Briefing Board');
-    go.addEventListener('click', function(e){ e.stopPropagation(); connect(); });
-    row.appendChild(go); ui.body.appendChild(row);
-  }
-
   // The subscribe panel belongs to the Briefing Board: there is one setup, so go to it.
   function connect(){
     if(window.FGCardBackFixedRows) FGCardBackFixedRows.closePopup();
@@ -205,46 +155,69 @@
   }
 
   // Where ↺ would take the card.
-  function from(card, keys){
-    var above=FGTime.source(card, keys);
+  function from(card){
+    var above=FGTime.source(card, KEYS);
     if(above) return above;
-    if(FGDates.hasOwnDefault(keys)) return 'your earlier choice';
-    return keys.indexOf('icon')>=0 ? 'the Field Guide' : 'your device';
+    return FGDates.hasOwnDefault(KEYS) ? 'your earlier choice' : 'your device';
   }
 
-  function popup(part, card){
-    var ui={ card:card, body:div('fg-time'), paints:[] };
-    part.build(ui);
-    var step=FGCardBackFixedRows.subPopup('System', part.name, ui.body);
-    if(part.foot) step.el.appendChild(part.foot(ui));
-    var arrow=FGPopupParts.undoArrow(function(){ FGTime.reset(card, part.keys); });
-    var close=step.el.querySelector('.fg-gh-ph>.x'); close.insertBefore(arrow.button, close.firstChild);
+  function row(card){
+    injectStyle();
+    var ui={ card:card, body:div('fg-time'), paints:[] }, box=ui.body;
+    if(!card){ var none=div('fg-time-say'); none.textContent='Open a saved card to choose how its time reads.'; box.appendChild(none); box.fgPaint=function(){}; return box; }
+    FGTime.fresh(card);
+    dateBody(ui);
+    var arrow=FGPopupParts.undoArrow(function(){ FGTime.reset(card, KEYS); });
     function paint(){
       var style=FGDates.style(card), own=FGTime.own(card);
       ui.paints.forEach(function(p){ p(style); });
-      arrow.paint(part.keys.some(function(k){ return own[k]!==undefined; }), from(card, part.keys));
+      // ↺ lives on the title bar of whichever popup holds the row.
+      var pop=box.closest('.fg-opt-popup'), x=pop && pop.querySelector('.fg-gh-ph>.x');
+      if(x && arrow.button.parentNode!==x) x.insertBefore(arrow.button, x.firstChild);
+      arrow.paint(KEYS.some(function(k){ return own[k]!==undefined; }), from(card));
     }
-    var seen=false;
-    document.addEventListener('fg-date-style-changed', function onChange(){
-      if(step.el.isConnected) seen=true; else if(seen){ document.removeEventListener('fg-date-style-changed', onChange); return; }
+    var listening=false;
+    function onChange(){
+      if(box.isConnected) return paint();
+      if(box.dataset.seen){ document.removeEventListener('fg-date-style-changed', onChange); listening=false; }
+    }
+    box.fgPaint=function(){
+      if(!listening){ listening=true; document.addEventListener('fg-date-style-changed', onChange); }
+      if(box.isConnected) box.dataset.seen='1';
       paint();
-    });
-    paint();
-    return { step:step, open:function(){ FGTime.fresh(card); paint(); step.open(); } };
-  }
-
-  function menu(card){
-    injectStyle();
-    var box=div('fg-time-menu');
-    if(!card){ var none=div('fg-time-say'); none.textContent='Open a saved card to choose how its time reads.'; box.appendChild(none); return box; }
-    FGTime.fresh(card);
-    PARTS.forEach(function(part){
-      var p=popup(part, card);
-      var b=FGPopupParts.chip(part.name, 'Open '+part.name);
-      b.addEventListener('click', function(e){ e.stopPropagation(); p.open(); });
-      box.appendChild(b); box.appendChild(p.step.el);
-    });
+    };
+    box.fgPaint(); setTimeout(box.fgPaint, 0); setTimeout(box.fgPaint, 400);
     return box;
   }
-  window.FGTimePopups={ menu:menu };
+
+  // Add to Calendar: the card's own button waits out of sight on its back (card-schedule.js); this clicks it.
+  function addButton(real, before){
+    injectStyle();
+    var add=FGPopupParts.chip('Add to Calendar', 'Sends this card’s dates to your calendar, once'); add.removeAttribute('aria-pressed');
+    add.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(before) before(); real.click(); });
+    return add;
+  }
+  // The calendar choices: the day a week starts, Add to Calendar, Create New E-Calendar.
+  function tools(card, o){
+    injectStyle(); o=o||{};
+    var box=div('fg-tools');
+    if(card){
+      var monday=FGDates.style(card).week==='mon';
+      var week=FGPopupParts.chip('Week starts '+(monday ? 'Monday' : 'Sunday'), 'Tap to change'); week.removeAttribute('aria-pressed');
+      week.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var next=FGDates.style(card).week==='mon' ? 'sun' : 'mon';
+        FGTime.set(card, { week:next });
+        week.textContent='Week starts '+(next==='mon' ? 'Monday' : 'Sunday');
+        if(o.changed) o.changed();
+      });
+      box.appendChild(week);
+    }
+    if(o.add) box.appendChild(addButton(o.add, o.before));
+    var go=FGPopupParts.chip('Create New E-Calendar', 'Google, Outlook or Apple: opens on your Briefing Board'); go.removeAttribute('aria-pressed');
+    go.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(o.before) o.before(); connect(); });
+    box.appendChild(go);
+    return box;
+  }
+  window.FGTimePopups={ row:row, tools:tools, addButton:addButton };
 })();

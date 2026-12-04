@@ -29,8 +29,8 @@
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
   ['controls/card-options-list.js','20261204d'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
-  ['controls/date-format.js','20261204k'],   // how dates look and how typed ones are read
-  ['controls/card-schedule.js','20261204k'],
+  ['controls/date-format.js','20261204m'],   // how dates look and how typed ones are read
+  ['controls/card-schedule.js','20261204m'],
   ['controls/order-numbers.js','20261204h'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
   ['controls/order-control.js','20261202g'],
   ['controls/picture-row.js','20261126i'],
@@ -39,12 +39,12 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261130b'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/time-popups.js','20261204k'],   // DATE, CLOCK and CALENDAR: the TIME system
-  ['controls/dates-popup.js','20261204d'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261204k'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/time-popups.js','20261204m'],   // DATE, CLOCK and CALENDAR: the TIME system
+  ['controls/dates-popup.js','20261204m'],   // what the Dates popup holds
+  ['controls/feature-view.js','20261204m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261204d'],   // each feature's popup, opened from the Gear's list or the card
-  ['controls/systems-list.js','20261204c'],   // the SYSTEMS tab in Settings
-  ['controls/popup-parts.js','20261204c'],
+  ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
+  ['controls/popup-parts.js','20261204m'],
   ['controls/popup-about.js','20261202h'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261201h'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],

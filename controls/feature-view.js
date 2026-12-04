@@ -14,7 +14,7 @@
      initials switch for People.
 
    ADDING A FEATURE'S FRONT LATER: one entry in frontOf().
-   Public surface: window.FGFeatureView  .control(popId) -> element or null  .strip() -> {box, button}  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
+   Public surface: window.FGFeatureView  .control(popId) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
    .watch(element, popId)  .paint() */
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
@@ -228,12 +228,10 @@
     st.textContent='.fg-view{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:5px;background:var(--gh-tint,#f3ecd9);border-top:1px solid var(--bb-accent,#8a7a4a);border-radius:0 0 9px 9px;margin:3px 0 0;padding:3px 0}'
       +'.fg-view>span{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
       +'.fg-view button.fg-pop-chip{min-width:56px;padding:0 7px;letter-spacing:.5px;text-transform:uppercase}'
-      +'.fg-opt-popup .fg-view{margin:2px -12px -3px;padding:2px 0;border-radius:0 0 8px 8px}'
-      // A popup laid over a feature popup (CLOCK) reaches the same bottom edge.
-      +'.fg-opt-popup .fg-opt-sub>.fg-view{margin:2px -12px -6px;padding-left:16px}';
+      +'.fg-opt-popup .fg-view{margin:2px -12px -3px;padding:2px 0;border-radius:0 0 8px 8px}';
     document.head.appendChild(st);
   }
-  // The strip itself, for any popup: {box, button}. CLOCK wears it too (controls/time-popups.js).
+  // The strip itself: {box, button}.
   function strip(){
     injectStyle();
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
@@ -270,5 +268,5 @@
   }
   document.addEventListener('fg-features-changed', function(){ setTimeout(paint, 0); });
 
-  window.FGFeatureView={ control:control, strip:strip, level:level, setLevel:setLevel, ensure:ensure, watch:watch, paint:paint };
+  window.FGFeatureView={ control:control, level:level, setLevel:setLevel, ensure:ensure, watch:watch, paint:paint };
 })();

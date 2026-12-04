@@ -2,8 +2,8 @@
 
    WHAT YOU SEE
    - DATE: the order of month, day and year (all six), the month as Dec, December or 12, the day as 4 or 04, what separates numbers (/ . -)
-     and the year. CLOCK: 6:00 PM or 18:00, and where times are seen (off, card back, card front).
-     CALENDAR: the calendar icon and the day a week starts. The popups are controls/time-popups.js.
+     and the year. The time: 6:00 PM, 18:00 or No time.
+     The calendar: the day a week starts. Where the choices are made: controls/time-popups.js.
    - Each choice belongs to the person, is made on a card and holds for the cards beneath it (controls/time-choices.js).
    - None hides only the current year: a date in any other year still shows its year, so it cannot be mistaken for this year.
      A year in front always shows, as four digits.
@@ -57,7 +57,7 @@
     function take(k, ok){ if(s && ok.indexOf(s[k])>=0) out[k]=s[k]; }
     take('order', Object.keys(ORDERS)); take('style', ['words','long','numbers']); take('day', ['d','dd']); take('sep', ['/','.','-']);
     take('year', ['none','4','2']);
-    take('clock', ['12','24']); take('times', ['off','back','front']); take('icon', ['on','off']); take('week', ['sun','mon']);
+    take('clock', ['12','24']); take('times', ['off','back','front']); take('week', ['sun','mon']);
     return out;
   }
   function readCache(){ try{ return clean(JSON.parse(localStorage.getItem(CACHE)||'{}')); }catch(e){ return {}; } }
@@ -67,7 +67,7 @@
   function style(card){
     load();
     var id=card===undefined || card===null || card==='' ? openCard() : card;
-    var s=Object.assign({ order:NATIVE.yearFirst ? 'ymd' : NATIVE.order, style:'words', day:'d', year:'none', clock:NATIVE_CLOCK, times:'back', icon:'on', week:'sun' },
+    var s=Object.assign({ order:NATIVE.yearFirst ? 'ymd' : NATIVE.order, style:'words', day:'d', year:'none', clock:NATIVE_CLOCK, times:'back', week:'sun' },
       chosen, clean(window.FGTime ? FGTime.effective(id) : {}));
     if(!s.sep){ s.sep=usualSep(s.order); s.usualSep=true; }   // nobody picked one: it follows the order
     return s;

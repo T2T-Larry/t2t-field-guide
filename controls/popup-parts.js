@@ -7,7 +7,7 @@
 //                                    (Dec 1 2026, Larry: "RESET button is default checked. Should be unchecked ... RESET redisplays them only if
 //                                    changed first"): a click puts back what the card above sets, and does nothing where nothing was changed.
 //   .box(input)                  the same green check box anywhere else, e.g. a card's OPTIONS list (Larry: "use same style checkbox ... as on popup")
-//   .chip(label, title)          a small button that lights green when chosen (aria-pressed): the VIEW foot and the DATE popup's parts
+//   .chip(label, title)          a small button that lights green when chosen (aria-pressed): the VIEW foot and the date format row
 (function(){
   function injectStyle(){
     if(document.getElementById('fg-popup-parts-style')) return;
