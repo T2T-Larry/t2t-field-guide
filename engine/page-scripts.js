@@ -27,9 +27,9 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261202y'],
+  ['controls/card-options-list.js','20261204a'],
   ['controls/date-format.js','20261128i'],   // how dates look and how typed ones are read
-  ['controls/card-schedule.js','20261129s'],
+  ['controls/card-schedule.js','20261204a'],
   ['controls/order-numbers.js','20261202g'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
   ['controls/order-control.js','20261202g'],
   ['controls/picture-row.js','20261126i'],
@@ -38,8 +38,8 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261130b'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/clock-popup.js','20261130b'],   // Day, Year and Time choices: the Clock system
-  ['controls/dates-popup.js','20261201h'],   // what the Dates popup holds
+  ['controls/clock-popup.js','20261204a'],   // Day, Year and Time choices: the Clock system
+  ['controls/dates-popup.js','20261204a'],   // what the Dates popup holds
   ['controls/feature-view.js','20261202s'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261202y'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261201b'],   // the SYSTEMS tab in Settings
@@ -126,7 +126,7 @@
   ['briefing-board/card-type-checklists.js','20261024b'],
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261201a'],
-  ['storyboard/idea-card-schedule.js','20261128b'],
+  ['storyboard/idea-card-schedule.js','20261204a'],
   ['storyboard/idea-storyboard-card-detail.js','20261202a'],
   ['storyboard/new-card-door.js','20261201g'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],

@@ -2,7 +2,7 @@
    WHAT YOU SEE
    - DAY (Nov 28 or 28 Nov), YEAR (None, 2026 or 26) and TIME (6:00 PM or 18:00), one lit in each line, and a line saying a date may be typed in numbers.
    - The same choices open from SYSTEMS > Clock and from the Clock button in the Dates popup (controls/dates-popup.js).
-   - Whether a card shows times at all is the card's own choice and stays in the Dates popup.
+   - Every date has an optional time box; there is no separate show-times choice.
    HOW IT IS SAVED: controls/date-format.js (the person's own, in their profile).
    Public surface: window.FGClock  .control() -> a new element holding the choices */
 (function(){

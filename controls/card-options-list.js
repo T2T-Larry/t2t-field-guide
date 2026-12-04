@@ -74,7 +74,6 @@
     { key:'routine',  label:'Routine', place:'utility' },
     { key:'start',    label:'Start Date', part:'dates' },
     { key:'text',     label:'Text',  place:'utility' },
-    { key:'times',    label:'Times', place:'utility', part:'dates' },
     // TIPS & TRIVIA (Nov 27 2026, Larry: "add as feature"): unchecked at the top card removes the flower on the TV frame and the other Trivia buttons.
     { key:'trivia',   label:'Tips & Trivia', place:'utility' }
   ];

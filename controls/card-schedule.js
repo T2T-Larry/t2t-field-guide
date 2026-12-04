@@ -362,16 +362,15 @@
   function calendar(p, c, info){
     if(!c) return;
     function now(name, saved){ return String((el(p,name) ? getTime(p,name) : saved)||'').trim(); }
-    // Only the dates this card uses go to the calendar, and times only while Times is wanted (Dates popup checks).
+    // Only the dates this card uses go to the calendar (Dates popup checks), each with its time if one is typed.
     var o=window.FGCardOptions, id=info && info.id;
     function uses(k){ return !(o && id) || o.isOn(id,k); }
-    var timed=!(o && id && o.isOff(id,'times'));
     function day(name, saved){ return String((el(p,name) ? getDate(p,name) : saved)||'').trim(); }
     var dueVal=uses('due') ? day('due', c.due) : '';
     var startVal=(c.routine || !uses('start')) ? '' : day('start', c.startDate);   // Start Date does not apply to a routine card
     var picks=[];
-    if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:timed ? now('start-time', c.startTime) : ''});
-    if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:timed ? now('due-time', c.dueTime) : ''});
+    if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:now('start-time', c.startTime)});
+    if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:now('due-time', c.dueTime)});
     if(!picks.length){ alert('Add a Due Date or Start Date to this card first \u2014 Add to Calendar builds its events from them.'); return; }
     if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it like '+FGDates.numberSample().typed+' and try again.'); return; }
     var title=String((info&&info.title)||'').trim()||'(untitled)';
