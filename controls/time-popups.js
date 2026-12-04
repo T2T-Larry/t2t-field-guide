@@ -1,8 +1,9 @@
 /* TIME POPUPS -- DATE, CLOCK and CALENDAR (Dec 4 2026, Larry). One set, opened from Settings > SYSTEMS > TIME and from the Dates popup.
 
    WHAT YOU SEE
-   - DATE: the order (Dec 4, 4 Dec or 2026 Dec 4), words or numbers, what separates numbers (/ . -) and the year (none, 2026 or 26).
-     Year-Month-Day always shows its year.
+   - DATE (Dec 4 2026, Larry: one row): month, day and year as today's date. Drag a part to change the order (arrow keys too). Tap a part to
+     change how it reads: month Dec, December or 12; day 4 or 04; year 2026, 26 or "no year". With the month in numbers a mark sits between
+     the parts: tap it for / . or -. A year in front always reads 2026.
    - CLOCK: 6:00 PM or 18:00.
    - CALENDAR: the calendar icon (show or hide), the day a week starts, Add to Calendar (sends this card's own dates, once) and Create New E-Calendar
      (the Briefing Board's own panel).
@@ -21,14 +22,19 @@
       +'.fg-time-picks[hidden]{display:none}'
       +'.fg-time-picks>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:1px}'
       +'.fg-time button.fg-pop-chip,.fg-time-menu button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
-      +'.fg-time-say{font-size:calc(10px * var(--fg-text-scale,1));line-height:1.25;text-align:center}';
+      +'.fg-time-say{font-size:calc(10px * var(--fg-text-scale,1));line-height:1.25;text-align:center}'
+      +'.fg-date-row{display:flex;align-items:center;justify-content:center;gap:4px}'
+      +'.fg-time button.fg-pop-chip.fg-date-part{height:calc(24px * var(--fg-text-scale,1));padding:0 8px;font-size:calc(12px * var(--fg-text-scale,1));cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
+      +'.fg-time button.fg-date-part.off{opacity:.5;font-weight:400}'
+      +'.fg-time button.fg-date-part.dragging{position:relative;z-index:2;cursor:grabbing;box-shadow:0 2px 8px rgba(0,0,0,.35)}'
+      +'.fg-time button.fg-pop-chip.fg-date-mark{min-width:calc(16px * var(--fg-text-scale,1));padding:0 3px}';
     document.head.appendChild(st);
   }
   function div(cls){ var d=document.createElement('div'); d.className=cls; return d; }
 
   // The three popups. keys = the choices each one holds, and so what its ↺ puts back.
   var PARTS=[
-    { name:'DATE', keys:['order','style','sep','year'], build:dateBody },
+    { name:'DATE', keys:['order','style','day','sep','year'], build:dateBody },
     { name:'CLOCK', keys:['clock'], build:clockBody },
     { name:'CALENDAR', keys:['icon','week'], build:calendarBody }
   ];
@@ -58,16 +64,99 @@
   }
   function say(ui){ var d=div('fg-time-say'); ui.body.appendChild(d); return d; }
 
+  // The saved word for each left-to-right order of month, day and year (controls/date-format.js).
+  var ORDER_OF={ mdy:'md', dmy:'dm', ymd:'ymd', myd:'myd', dym:'dym', ydm:'ydm' };
+  var NEXT={ style:{ words:'long', long:'numbers', numbers:'words' }, day:{ d:'dd', dd:'d' }, year:{ none:'4', '4':'2', '2':'none' },
+    sep:{ '/':'.', '.':'-', '-':'/' } };
+
+  // One row that reads as the date itself: drag a part to move it, tap it to change how it reads.
   function dateBody(ui){
-    var thisYear=new Date().getFullYear();
-    function sample(order){ return function(){ return FGDates.sample({ order:order }, ui.card); }; }
-    line(ui, 'Order', 'order', [['md', sample('md')], ['dm', sample('dm')], ['ymd', sample('ymd')]]);
-    line(ui, 'Style', 'style', [['words','Words'], ['numbers','Numbers']]);
-    var sep=line(ui, 'Between', 'sep', [['/','/'], ['.','.'], ['-','-']]);
-    var year=line(ui, 'Year', 'year', [['none','None'], ['4', String(thisYear)], ['2', String(thisYear).slice(-2)]]);
-    var typing=say(ui); typing.textContent='Type a date in words or numbers.';
-    // Year-Month-Day in numbers reads 2026-12-04 until another separator is picked.
-    ui.paints.push(function(style){ sep.hidden=style.style!=='numbers'; year.hidden=style.order==='ymd'; });
+    var row=div('fg-date-row'); row.setAttribute('role','group'); row.setAttribute('aria-label','Date');
+    var current='mdy', parts={}, marks=[];
+    function set(key, value){ var change={}; change[key]=value; FGTime.set(ui.card, change); }
+    function step(key){ set(key, NEXT[key][FGDates.style(ui.card)[key]]); }
+    function move(k, to){
+      var list=current.split(''), from=list.indexOf(k);
+      to=Math.max(0, Math.min(2, to)); if(to===from) return;
+      list.splice(from,1); list.splice(to,0,k);
+      set('order', ORDER_OF[list.join('')]);
+    }
+    function tap(k){
+      if(k==='m') return step('style');
+      var style=FGDates.style(ui.card), front=current.charAt(0)==='y';
+      if(front && (k==='y' || style.style==='numbers')) return;   // a year in front reads 2026-12-04
+      step(k==='d' ? 'day' : 'year');
+    }
+    ['m','d','y'].forEach(function(k){
+      var b=FGPopupParts.chip('', ''); b.classList.add('fg-date-part'); b.removeAttribute('aria-pressed');
+      var start=null, dragged=false;
+      b.addEventListener('pointerdown', function(e){
+        if(e.button!==0) return;
+        e.stopPropagation(); start=e.clientX; dragged=false; b.setPointerCapture(e.pointerId);
+      });
+      b.addEventListener('pointermove', function(e){
+        if(start===null) return;
+        var by=e.clientX-start; if(!dragged && Math.abs(by)<6) return;
+        dragged=true; b.classList.add('dragging'); b.style.transform='translateX('+by+'px)';
+      });
+      function drop(e){
+        if(start===null) return;
+        start=null; b.classList.remove('dragging'); b.style.transform='';
+        if(!dragged || e.type==='pointercancel') return;
+        // Its new place: how many of the other two it was let go to the right of.
+        var to=['m','d','y'].filter(function(o){
+          if(o===k) return false;
+          var r=parts[o].getBoundingClientRect(); return e.clientX>r.left+r.width/2;
+        }).length;
+        move(k, to);
+      }
+      b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop);
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(dragged){ dragged=false; return; }   // the end of a drag is not a tap
+        tap(k);
+      });
+      b.addEventListener('keydown', function(e){
+        dragged=false;
+        if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+        e.preventDefault(); e.stopPropagation(); move(k, current.indexOf(k)+(e.key==='ArrowLeft' ? -1 : 1)); b.focus();
+      });
+      parts[k]=b;
+    });
+    [0,1].forEach(function(){
+      var b=FGPopupParts.chip('', 'Tap for / . or -'); b.classList.add('fg-date-mark'); b.removeAttribute('aria-pressed');
+      b.addEventListener('click', function(e){ e.stopPropagation(); step('sep'); });
+      marks.push(b);
+    });
+    ui.body.appendChild(row);
+    say(ui).textContent='Drag to reorder. Tap to change.';
+    var front=say(ui);
+    say(ui).textContent='Type a date your way.';
+
+    ui.paints.push(function(style){
+      current=Object.keys(ORDER_OF).filter(function(l){ return ORDER_OF[l]===style.order; })[0];
+      var now=new Date(), numbers=style.style==='numbers', leads=current.charAt(0)==='y';
+      function two(n){ return (n<10 ? '0' : '')+n; }
+      var month=numbers ? (leads ? two(now.getMonth()+1) : String(now.getMonth()+1))
+        : new Intl.DateTimeFormat(navigator.language||'en-US', { month:style.style==='long' ? 'long' : 'short' }).format(now);
+      var day=(style.day==='dd' || (leads && numbers)) ? two(now.getDate()) : String(now.getDate());
+      var none=!leads && style.year==='none';
+      var year=none ? 'no year' : (!leads && style.year==='2') ? two(now.getFullYear()%100) : String(now.getFullYear());
+      parts.m.textContent=month; parts.d.textContent=day; parts.y.textContent=year;
+      parts.y.classList.toggle('off', none);
+      parts.m.title='Month: tap to change, drag to move';
+      parts.d.title='Day: tap to change, drag to move';
+      parts.y.title=leads ? 'A year in front always reads '+now.getFullYear()+'. Drag to move.' : 'Year: tap to change, drag to move';
+      marks.forEach(function(m){ m.textContent=style.sep; });
+      var wanted=[];
+      current.split('').forEach(function(k,i){ if(i && numbers) wanted.push(marks[i-1]); wanted.push(parts[k]); });
+      // Only moved when the order changes, so a focused part keeps its focus.
+      if(wanted.length!==row.children.length || wanted.some(function(n,i){ return row.children[i]!==n; })){
+        row.textContent=''; wanted.forEach(function(n){ row.appendChild(n); });
+      }
+      front.textContent=leads ? 'A year in front reads '+now.getFullYear()+'.' : '';
+      front.hidden=!leads;
+    });
   }
   function clockBody(ui){
     line(ui, 'Time', 'clock', [['12', function(){ return FGDates.clockSample('12'); }], ['24', function(){ return FGDates.clockSample('24'); }]]);

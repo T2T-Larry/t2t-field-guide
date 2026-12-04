@@ -1,11 +1,12 @@
 /* DATE FORMAT -- the one place a date or a time is shown to a person and the one place a typed one is read (Nov 28 2026; VISION: WEBSITE > FEATURES > Dates).
 
    WHAT YOU SEE
-   - DATE: order (Dec 4, 4 Dec or 2026 Dec 4), words or numbers, what separates numbers (/ . -) and the year. CLOCK: 6:00 PM or 18:00.
+   - DATE: the order of month, day and year (all six), the month as Dec, December or 12, the day as 4 or 04, what separates numbers (/ . -)
+     and the year. CLOCK: 6:00 PM or 18:00.
      CALENDAR: the calendar icon and the day a week starts. The popups are controls/time-popups.js.
    - Each choice belongs to the person, is made on a card and holds for the cards beneath it (controls/time-choices.js).
    - None hides only the current year: a date in any other year still shows its year, so it cannot be mistaken for this year.
-     Year-Month-Day always shows the year.
+     A year in front always shows, as four digits.
    - Until they pick, the order and the clock follow the language set on their device, dates are in words and the year is None.
    - A time is read from 6pm, 6:30 p.m., 18:00 or 1800. Anything else (EOD, a bare 6 that could be morning or evening) stays as typed.
    - Month names follow the device's language.
@@ -44,12 +45,18 @@
     return (o.hourCycle ? /^h2/.test(o.hourCycle) : o.hour12===false) ? '24' : '12';
   })();
 
+  // Each order's saved word and the parts it reads, left to right.
+  var ORDERS={ md:'mdy', dm:'dmy', ymd:'ymd', myd:'myd', dym:'dym', ydm:'ydm' };
+  function yearLeads(order){ return ORDERS[order].charAt(0)==='y'; }
+  function dayLeads(order){ return ORDERS[order].indexOf('d')<ORDERS[order].indexOf('m'); }
+
   // ---- the person's choice ---------------------------------------------------------------------------------------------------
   var chosen=readCache(), loadedFor=null, loading=false;
   function clean(s){
     var out={};
     function take(k, ok){ if(s && ok.indexOf(s[k])>=0) out[k]=s[k]; }
-    take('order', ['md','dm','ymd']); take('style', ['words','numbers']); take('sep', ['/','.','-']); take('year', ['none','4','2']);
+    take('order', Object.keys(ORDERS)); take('style', ['words','long','numbers']); take('day', ['d','dd']); take('sep', ['/','.','-']);
+    take('year', ['none','4','2']);
     take('clock', ['12','24']); take('icon', ['on','off']); take('week', ['sun','mon']);
     return out;
   }
@@ -60,12 +67,12 @@
   function style(card){
     load();
     var id=card===undefined || card===null || card==='' ? openCard() : card;
-    var s=Object.assign({ order:NATIVE.yearFirst ? 'ymd' : NATIVE.order, style:'words', year:'none', clock:NATIVE_CLOCK, icon:'on', week:'sun' },
+    var s=Object.assign({ order:NATIVE.yearFirst ? 'ymd' : NATIVE.order, style:'words', day:'d', year:'none', clock:NATIVE_CLOCK, icon:'on', week:'sun' },
       chosen, clean(window.FGTime ? FGTime.effective(id) : {}));
     if(!s.sep){ s.sep=usualSep(s.order); s.usualSep=true; }   // nobody picked one: it follows the order
     return s;
   }
-  function usualSep(order){ return order==='ymd' ? '-' : '/'; }
+  function usualSep(order){ return yearLeads(order) ? '-' : '/'; }
   function announce(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); }
   // A date written on the page (not in a field) is redrawn in the new format.
   function write(el, value){
@@ -117,35 +124,41 @@
   }
 
   // ---- showing ---------------------------------------------------------------------------------------------------------------
-  function monthShort(x){
-    var p=formatter({month:'short', day:'numeric'}).formatToParts(x).filter(function(q){ return q.type==='month'; })[0];
-    return p ? p.value : String(x.getMonth()+1);
+  function monthName(x, width){
+    var all=formatter({month:width, day:'numeric'}).formatToParts(x);
+    for(var i=0;i<all.length;i++){
+      if(all[i].type!=='month') continue;
+      // Japanese, Chinese and Korean name a month with a number and a mark: keep the mark, or it reads as a day.
+      var mark=/^\d+$/.test(all[i].value) && all[i+1] && /^[月월]/.test(all[i+1].value) ? all[i+1].value.charAt(0) : '';
+      return all[i].value+mark;
+    }
+    return String(x.getMonth()+1);
   }
   function render(x, st){
-    var order=st.order, yearMode=st.year;
-    var showYear=order==='ymd' || yearMode!=='none' || x.getFullYear()!==new Date().getFullYear();
+    var order=st.order, parts=ORDERS[order].split(''), front=yearLeads(order);
+    var showYear=front || st.year!=='none' || x.getFullYear()!==new Date().getFullYear();
     var yy=('0'+(x.getFullYear()%100)).slice(-2);
-    var two_=yearMode==='2' && order!=='ymd';
+    var two_=st.year==='2' && !front;
+    var dayText=st.day==='dd' ? two(x.getDate()) : String(x.getDate());
+    function line(values, gap){ return parts.filter(function(k){ return k!=='y' || showYear; }).map(function(k){ return values[k]; }).join(gap); }
     if(st.style==='numbers'){
-      var m=x.getMonth()+1, d=x.getDate();
-      if(order==='ymd') return [x.getFullYear(), two(m), two(d)].join(st.sep);
-      var parts=order==='dm' ? [d,m] : [m,d];
-      if(showYear) parts.push(two_ ? yy : x.getFullYear());
-      return parts.join(st.sep);
+      var m=x.getMonth()+1;
+      if(front) return line({ y:x.getFullYear(), m:two(m), d:two(x.getDate()) }, st.sep);
+      return line({ y:two_ ? yy : x.getFullYear(), m:m, d:dayText }, st.sep);
     }
-    if(order==='ymd'){
-      if(NATIVE.yearFirst) return formatter({year:'numeric', month:'short', day:'numeric'}).format(x);
-      return x.getFullYear()+' '+monthShort(x)+' '+x.getDate();
+    var width=st.style==='long' ? 'long' : 'short', dayWidth=st.day==='dd' ? '2-digit' : 'numeric';
+    if(front){
+      if(order==='ymd' && NATIVE.yearFirst) return formatter({year:'numeric', month:width, day:dayWidth}).format(x);
+      return line({ y:x.getFullYear(), m:monthName(x,width), d:dayText }, ' ');
     }
     var short2=two_ && !(NATIVE.yearFirst && !/^(ja|ko|zh)\b/i.test(LOCALE));   // "26. nov. 28." could be read either way
     if(!ENGLISH && order===NATIVE.order){
-      var o={month:'short', day:'numeric'}; if(showYear) o.year=short2 ? '2-digit' : 'numeric';
+      var o={month:width, day:dayWidth}; if(showYear) o.year=short2 ? '2-digit' : 'numeric';
       return formatter(o).format(x);
     }
-    var mon=monthShort(x), day=x.getDate(), out=order==='md' ? mon+' '+day : day+' '+mon;
-    if(!showYear) return out;
-    if(order==='md') return out+(short2 ? ' ’'+yy : ', '+x.getFullYear());
-    return out+' '+(short2 ? yy : x.getFullYear());
+    var mon=monthName(x,width), yearText=short2 ? '’'+yy : String(x.getFullYear());
+    if(order==='md') return mon+' '+dayText+(showYear ? (short2 ? ' ' : ', ')+yearText : '');
+    return line({ y:order==='dm' && short2 ? yy : yearText, m:mon, d:dayText }, ' ');
   }
   // Anything that is not a date comes back as it was.
   function show(value, card){
@@ -190,15 +203,31 @@
   function year(s){ return s===undefined || s===null ? null : (String(s).length<=2 ? 2000+(+s) : +s); }
   function read(text, card){
     var s=String(text||'').trim(); if(!s) return null;
+    var order=style(card).order;
+    // Two numbers that could each be the month, read in the person's order.
+    function pair(y, a, b){
+      var mo=dayLeads(order) ? b : a, da=dayLeads(order) ? a : b;
+      if(mo>12 && da<=12){ var t=mo; mo=da; da=t; }   // 28/11 can only be day first
+      return withYear(y, mo, da);
+    }
     var m=s.match(/^(\d{4})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})$/);
-    if(m) return make(+m[1], +m[2], +m[3]);
+    if(m) return order==='ydm' ? pair(+m[1], +m[2], +m[3]) : make(+m[1], +m[2], +m[3]);
+    // The year in the middle: always when it has four digits, with two only for a person who reads it there.
+    m=s.match(/^(\d{1,2})\s*[\/.\-]\s*(\d{4})\s*[\/.\-]\s*(\d{1,2})$/);
+    if(!m && (order==='myd' || order==='dym')) m=s.match(/^(\d{1,2})\s*[\/.\-]\s*['’]?(\d{2})\s*[\/.\-]\s*(\d{1,2})$/);
+    if(m) return pair(year(m[2]), +m[1], +m[3]);
     m=s.match(/^(?:(\d{2}|\d{4})\s*[年년]\s*)?(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일]?$/);
     if(m) return withYear(year(m[1]), +m[2], +m[3]);
     m=s.match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*['’]?(\d{2}|\d{4}))?\.?$/);
-    if(m){
-      var a=+m[1], b=+m[2], md=style(card).order!=='dm', mo=md ? a : b, da=md ? b : a;
-      if(mo>12 && da<=12){ var t=mo; mo=da; da=t; }   // 28/11 can only be day first
-      return withYear(year(m[3]), mo, da);
+    if(m) return pair(year(m[3]), +m[1], +m[2]);
+    // A numbered month with its mark (12月, 12월) in any order.
+    var marked=s.match(/(\d{1,2})\s*[月월]/);
+    if(marked){
+      var rest=s.replace(marked[0], ' ').match(/\d+/g) || [];
+      if(!rest.length || rest.length>2) return null;
+      var quote=s.match(/['’](\d{2})(?!\d)/);
+      var y=rest.length===2 && (rest[0].length===4 || yearLeads(order) || (quote && quote[1]===rest[0])) ? 0 : 1;
+      return withYear(rest.length===2 ? year(rest[y]) : null, +marked[1], +rest[rest.length===2 ? 1-y : 0]);
     }
     var p=plain(s);
     if(/[^\p{L}\p{M}\d\s,'’\/\-]/u.test(p)) return null;
@@ -211,7 +240,8 @@
     });
     if(!ok || !month || !nums.length || nums.length>2) return null;
     var dayText=nums[0], yearText=nums[1];
-    if(nums.length===2 && (nums[0].length===4 || NATIVE.yearFirst)){ dayText=nums[1]; yearText=nums[0]; }
+    var quoted=p.match(/['’](\d{2})(?!\d)/);   // ’26 is the year wherever it sits
+    if(nums.length===2 && (nums[0].length===4 || NATIVE.yearFirst || (quoted && quoted[1]===nums[0]))){ dayText=nums[1]; yearText=nums[0]; }
     if(dayText.length>2 || (yearText!==undefined && yearText.length!==2 && yearText.length!==4)) return null;
     return withYear(year(yearText), month, +dayText);
   }
