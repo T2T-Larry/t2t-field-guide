@@ -1,19 +1,15 @@
-/* FEATURE VIEW -- where a feature is seen: FRONT · BACK · SETTINGS (the third was GEAR until Nov 29 2026) (Nov 28 2026, Larry: "SOP for all FEATURES!" and "If it could be a separate decision on
-   where to view it, it is a FEATURE.").
+/* FEATURE VIEW -- where a feature is seen: OFF · BACK · FRONT, on one button (Dec 4 2026, Larry: "Click 1 BACK, Click 2 FRONT, Click 3 OFF", replacing the
+   three buttons FRONT · BACK · SETTINGS of Nov 28-29 2026. "Dates are no good unless they are known / visible").
 
    WHAT YOU SEE
-   - Every feature popup ends in a divider line with VIEW: FRONT · BACK · GEAR under it. The popup's choices above it are never faded; they always work.
-   - GEAR lit = the feature is working, seen only in the Gear. BACK lit lights GEAR too. FRONT lit lights all three: a feature on the front of a card is
-     always on the back and in the Gear as well.
-   - Clicking a lit button steps down one: FRONT leaves BACK and GEAR, BACK leaves GEAR, GEAR leaves nothing lit, which is OFF. There is no separate On/Off.
-     Choices are kept while a feature is off.
-   - Any choice made in the popup lights GEAR. A choice never lowers a higher view.
-   - FRONT is unavailable where a feature has nothing of its own to draw on the card front. Color and Paintbrush do not offer it at all (Dec 2026).
-   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) has the same three views (Nov 30 2026, Larry: "Everything has FRONT - BACK - SETTINGS
-     choice... until we make an exception"). It is never OFF: SETTINGS is its lowest. Library starts in SETTINGS; Image and Link start on the card back.
+   - Every feature popup ends in a strip, colored like the popup's ID BAND, with VIEW and one button that reads where the feature is now.
+   - Clicking steps OFF > BACK > FRONT > OFF. A feature that is on is always on the card back; FRONT is the front and the back.
+   - Where a feature has nothing to draw on the card front (Color and Paintbrush never do), the button steps OFF > BACK > OFF.
+   - The popup's choices are never faded, and any choice made while OFF turns the feature to BACK. Choices are kept while a feature is off.
+   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses the same button; OFF takes it off the card back.
 
    HOW IT IS SAVED (nothing new)
-   - On or off, and back or Gear only: the words in ideas.features (controls/card-options-list.js), set for the card and every card beneath it.
+   - On or off: the words in ideas.features (controls/card-options-list.js), set for the card and every card beneath it. A feature that is on is on the back.
    - Front: for this one card, by whatever the card front already reads: the front_hidden words, Order's and the Plan time's own switches, and the
      initials switch for People.
 
@@ -21,8 +17,6 @@
    Public surface: window.FGFeatureView  .control(popId) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
    .watch(element, popId)  .paint() */
 (function(){
-  var NAMES=[[3,'Front'],[2,'Back'],[1,'Settings']];
-  var TITLES={ 3:'On the front of the card, and on the back and in Settings', 2:'On the back of the card, and in Settings', 1:'In Settings only' };
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
   var SELF=['dates','lock','paint'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
@@ -165,7 +159,7 @@
     return r ? { start:r.start_date, due:r.due_date } : {};
   }
 
-  // ---- the level: 0 off, 1 Gear, 2 Back, 3 Front --------------------------------------------------------------------------
+  // ---- the level: 0 off, 1 off for a function, 2 Back, 3 Front --------------------------------------------------------------------------
   var pending={};   // card + feature -> the level on its way to the database
   function levelOf(x){
     var k=x.id+':'+x.popId; if(pending.hasOwnProperty(k)) return pending[k];
@@ -189,8 +183,8 @@
   // Set where the feature is seen. opts.here = a choice made on this card: its place (back or Gear) is written to this card only.
   async function setLevel(popId, n, opts){
     var x=ctx(popId); if(!x) return;
-    if(locked(x) && n===0) n=1;   // a locked card always keeps its Lock
-    if(CO().isFunction(popId) && n<1) n=1;   // a function is never off: Settings is its lowest view
+    if(locked(x) && n===0) n=2;   // a locked card always keeps its Lock
+    if(CO().isFunction(popId) && n<1) n=1;   // a function has no on-off of its own: OFF takes it off the card back
     var k=x.id+':'+popId; if(pending.hasOwnProperty(k)) return;
     var from=levelOf(x), f=frontOf(x);
     pending[k]=n; paint();
@@ -204,13 +198,11 @@
     if(FR()) FR().sync();
     paint();
   }
-  // A choice was made: it lights GEAR. It never lowers a higher view, and never puts anything new on the front.
+  // A choice made while OFF turns the feature to BACK. It never lowers a higher view, and never puts anything new on the front.
   function ensure(popId){
     var x=ctx(popId); if(!x || pending.hasOwnProperty(x.id+':'+popId)) return Promise.resolve();
     var now=levelOf(x);
-    if(now===0) return setLevel(popId, 1, { here:true });
-    var f=frontOf(x);
-    if(now===1 && f.set && f.shown()) return Promise.resolve(f.set(false)).then(paint);
+    if(now===0 || (now===1 && CO().isFunction(popId))) return setLevel(popId, 2, { here:true });
     return Promise.resolve();
   }
   // Any choice in a popup's body counts. Putting the cursor in a field is not yet a choice; changing what it holds is.
@@ -232,11 +224,11 @@
   function injectStyle(){
     if(document.getElementById('fg-feature-view-style')) return;
     var st=document.createElement('style'); st.id='fg-feature-view-style';
-    st.textContent='.fg-view{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:5px;border-top:1.5px solid var(--bb-accent,#8a7a4a);margin:3px 8px 0;padding:3px 0}'
+    // The strip wears the popup's ID BAND color and reaches its edges.
+    st.textContent='.fg-view{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:5px;background:var(--gh-tint,#f3ecd9);border-top:1px solid var(--bb-accent,#8a7a4a);border-radius:0 0 9px 9px;margin:3px 0 0;padding:3px 0}'
       +'.fg-view>span{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
-      +'.fg-view button.fg-pop-chip{min-width:46px;padding:0 7px;letter-spacing:.5px;text-transform:uppercase}'
-      +'.fg-view button[aria-disabled="true"]{border-style:dashed;opacity:.4;cursor:default}'
-      +'.fg-opt-popup .fg-view{margin:2px 0 -3px;padding:3px 0 1px}';
+      +'.fg-view button.fg-pop-chip{min-width:56px;padding:0 7px;letter-spacing:.5px;text-transform:uppercase}'
+      +'.fg-opt-popup .fg-view{margin:2px -12px -3px;padding:2px 0;border-radius:0 0 8px 8px}';
     document.head.appendChild(st);
   }
   function control(popId){
@@ -244,28 +236,24 @@
     injectStyle();
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
     var word=document.createElement('span'); word.textContent='View:'; box.appendChild(word);
-    var never=frontOf(x).never;
-    var buttons=NAMES.filter(function(d){ return !(never && d[0]===3); }).map(function(d){
-      var b=FGPopupParts.chip(d[1]); b.setAttribute('data-level', String(d[0])); box.appendChild(b);
-      b.addEventListener('click', function(e){
-        e.stopPropagation();
-        if(b.getAttribute('aria-disabled')==='true') return;
-        var now=levelOf(x), n=d[0];
-        setLevel(popId, now>=n ? n-1 : n);
-      });
-      return { el:b, n:d[0] };
+    var button=FGPopupParts.chip('Off'); box.appendChild(button);
+    // OFF > BACK > FRONT > OFF, leaving FRONT out where the card front has nothing to show.
+    button.addEventListener('click', function(e){
+      e.stopPropagation();
+      var now=levelOf(x), fn=CO().isFunction(popId);
+      var n=now>=3 ? 0 : (now===0 || (fn && now===1)) ? 2 : frontOf(x).set ? 3 : 0;
+      setLevel(popId, n);
     });
     var seen=false;
     function repaint(){
       if(!box.isConnected) return !seen;   // not on the page yet: keep; taken off the page: drop
       seen=true;
-      var now=levelOf(x), f=frontOf(x);
-      buttons.forEach(function(b){
-        var off=b.n===3 && !f.set;
-        b.el.setAttribute('aria-pressed', (!off && now>=b.n) ? 'true' : 'false');
-        b.el.setAttribute('aria-disabled', off ? 'true' : 'false');
-        b.el.title=off ? f.none : TITLES[b.n];
-      });
+      var now=levelOf(x), f=frontOf(x), off=now===0 || (now===1 && CO().isFunction(popId));
+      var word=off ? 'Off' : now>=3 ? 'Front' : 'Back';
+      if(button.textContent!==word) button.textContent=word;
+      button.setAttribute('aria-pressed', off ? 'false' : 'true');
+      button.title=off ? 'Click to put it on the card back' : now>=3 ? 'On the front and back. Click to turn it off'
+        : f.set ? 'On the card back. Click to put it on the front too' : 'On the card back. Click to turn it off';
       return true;
     }
     live.push(repaint); repaint();

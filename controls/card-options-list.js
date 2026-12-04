@@ -211,11 +211,11 @@
     var o=optOf(key);
     // Dates is on the card when a date that is switched on (or, with none on, either date) is placed there.
     if(o && o.parts){ var live=o.parts.filter(function(k){ return isOn(id,k); }); return (live.length ? live : o.parts).some(function(k){ return placeOf(id,k)==='option'; }) ? 'option' : 'utility'; }
+    // A feature that is on is on the card back (Dec 4 2026: VIEW is OFF · BACK · FRONT). Only a function, and the parts held in a popup, can wait in Settings.
+    if(o && !isFn(o) && !(o.part && o.place==='utility')) return 'option';
     var w=words(id);
     if(w.indexOf(',util-'+key+',')>=0) return 'utility';
     if(w.indexOf(',opt-'+key+',')>=0) return 'option';
-    // Paintbrush is listed on a card back where its colors are in use (controls/paintbrush.js), until a view is chosen for it.
-    if(key==='paint') return (window.FGPaintbrush && window.FGPaintbrush.inEffect(id).length) ? 'option' : 'utility';
     return (o && o.place) || 'option';
   }
   // VIEW: FRONT · BACK · GEAR (Nov 28 2026, controls/feature-view.js). n: 0 = off; 1 = on, opened from the Gear only; 2 or 3 = also listed on the card

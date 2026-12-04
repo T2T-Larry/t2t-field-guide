@@ -10,7 +10,7 @@
        Clock       Opens Day, Year and 12 or 24 hour: how this person reads every date and time. The same popup as Settings > SYSTEMS > Clock
                    (controls/clock-popup.js).
        Calendar    A check lit while in use; opens Calendar picker on each date (on until unchecked), and Add to Calendar (off until wanted).
-   - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on in the Gear;
+   - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on (BACK);
      a Clock choice is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
      Moving a card to DOING still records its start. A date that cannot be read is called out in red.
    The popup shell, and the popups laid over it, are the ones every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields
@@ -123,7 +123,7 @@
           // The picker or Add to Calendar with no date chosen yet: both dates come with it.
           if(!isDate && want && !KEYS.some(function(k){ return o.chosen(cardId,k); })){ await o.set(cardId,'start',true); await o.set(cardId,'due',true); }
           // A choice switches Dates on in the Gear; it never lowers a higher view.
-          if(window.FGFeatureView) await (wasOff ? FGFeatureView.setLevel('dates', 1, {here:true}) : FGFeatureView.ensure('dates'));
+          if(window.FGFeatureView) await (wasOff ? FGFeatureView.setLevel('dates', 2, {here:true}) : FGFeatureView.ensure('dates'));
         }
       }catch(err){ alert('Could not save it: '+err.message); }
       saving=null; paint();

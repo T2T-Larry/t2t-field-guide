@@ -90,7 +90,7 @@
       try{
         // Shelving puts no ribbon anywhere new: the card keeps its view (Settings only, or the back), and the front is chosen with VIEW.
         var first=!!shelf && !cb.checked && !!(window.FGCardOptions && FGCardOptions.isFunction('library'));
-        if(first && window.FGFeatureView) await FGFeatureView.setLevel('library', FGCardOptions.placeOf(it.id,'library')==='option' ? 2 : 1, { here:true });
+        if(first && window.FGFeatureView) await FGFeatureView.setLevel('library', 2, { here:true });
         await R().setShelf(it.id, shelf); it.library_shelf=shelf;
         var now=cur();
         if(first && now && now.id===it.id && !cb.checked){ cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true})); }
