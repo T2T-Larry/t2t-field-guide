@@ -3,16 +3,18 @@
    Larry's decisions:
    - ORDER is a feature chosen in SETTINGS. Not chosen means none.
    - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off.
-   - STYLE, pick one: A-Z, PLAN (1 / 1.1), OUTLINE (A / A.a), ROMAN (I / i), BULLETS (dot / dash).
+   - STYLE (Dec 4 2026): A-Z is its own on / off check box. The labels PLAN (1 / 1.1), OUTLINE (A / A.a), ROMAN (I / i), BULLETS (dot / dash)
+     are pick one: checking one unchecks the other three and leaves A-Z alone. So an A-Z list can be numbered; the numbers follow the alphabet.
    - SCOPE: Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - SCOPE popup also holds Start Number, Range, Skip a card. SCOPE, STYLE and BADGE are three popups, each with its own RESET.
    - BADGE (own popup): Punctuation, Frame, Color, Font, Size. Starts plain, small, in the card's color and font.
    - Done and archived cards are not changed.
 
    SAVED: ideas.order_style (jsonb; database-changes/2026-12-02 order style.sql). Only the keys a card has chosen are in it:
-     style 'az'|'plan'|'outline'|'roman'|'bullets'|''   headers, subbers (true unless false)   start, from, to
+     style 'plan'|'outline'|'roman'|'bullets'|''   headers, subbers (true unless false)   start, from, to
      skip (this card only)   punct '.'|')'|'()'   frame 'circle'|'square'   color '#rrggbb'   font 'serif'|'sans'|'type'   size 'm'|'l'
-   A-Z is a display order, kept where it always was (controls/card-order.js); choosing the A-Z style here sets it.
+   A-Z is a display order, kept where it always was (controls/card-order.js); its check box here sets it. An older save of style 'az' means
+   "A-Z with no label" and is still read that way.
 
    WHO GETS A NUMBER (board = the TOPIC on screen)
    - A header in the board's row follows the nearest choice at or above the TOPIC (its HEADERS scope).
@@ -29,7 +31,7 @@
      styleOf(id), remember(id, orderStyle) */
 (function(){
   'use strict';
-  var STYLES=[['az','A-Z'],['plan','PLAN'],['outline','OUTLINE'],['roman','ROMAN'],['bullets','BULLETS']];
+  var STYLES=[['plan','PLAN'],['outline','OUTLINE'],['roman','ROMAN'],['bullets','BULLETS']];
   var CHOICE=['style','headers','subbers'];
   var FONTS={ serif:'Georgia,serif', sans:'Arial,Helvetica,sans-serif', type:'"Courier New",monospace' };
   var held={};   // id -> order_style for cards the storyboard is not holding (Briefing Board cards), and the newest saves
@@ -219,22 +221,35 @@
     var o=window.T2TCardOrder; if(!o) return { headers:false, subbers:false };
     return { headers:o.sorts(id,'headers'), subbers:o.sorts(id,'subbers') };
   }
+  // What the popup shows: A-Z on or off, the one label (or none), and the SCOPE both of them work in.
   function current(id){
-    var az=azNow(id);
-    if(az.headers || az.subbers) return { style:'az', headers:az.headers, subbers:az.subbers };
-    var style=val(id,'style');
-    return { style:(style && style!=='az') ? style : '', headers:val(id,'headers')!==false, subbers:val(id,'subbers')!==false };
+    var az=azNow(id), azOn=az.headers || az.subbers;
+    var style=val(id,'style'); if(!style || style==='az') style='';
+    function level(k){ return azOn ? (az[k] || (!!style && val(id,k)!==false)) : val(id,k)!==false; }
+    return { az:azOn, style:style, headers:level('headers'), subbers:level('subbers') };
   }
-  function applyAz(id, style, headers, subbers){
-    var o=window.T2TCardOrder; if(!o) return;
-    o.set(id,'headers', style==='az' && headers);
-    o.set(id,'subbers', style==='az' && subbers);
+  function setAz(id, which, on){ var o=window.T2TCardOrder; if(o) o.set(id, which, on); }
+  // A choice here switches Order on for this card and the cards below.
+  async function switchOn(id){ var fo=window.FGCardOptions; if(fo) await fo.set(id,'order',true); }
+  async function toggleAz(id){
+    var turnOn=!current(id).az;
+    await switchOn(id);
+    var h=val(id,'headers')!==false, s=val(id,'subbers')!==false;
+    if(!h && !s) h=s=true;
+    setAz(id,'headers', turnOn && h);
+    setAz(id,'subbers', turnOn && s);
   }
-  async function pick(id, next){
-    var fo=window.FGCardOptions;
-    if(fo) await fo.set(id,'order',true);   // a choice here switches Order on for this card and the cards below
-    await save(id, { style:next.style, headers:next.headers, subbers:next.subbers });
-    applyAz(id, next.style, next.headers, next.subbers);
+  // One label at a time; the checked one again takes it away. A-Z is not touched.
+  async function pickStyle(id, key){
+    var now=current(id);
+    await switchOn(id);
+    await save(id, { style:now.style===key ? '' : key, headers:val(id,'headers')!==false, subbers:val(id,'subbers')!==false });
+  }
+  async function toggleScope(id, level){
+    var now=current(id), on=!now[level], change={}; change[level]=on;
+    await switchOn(id);
+    await save(id, change);
+    if(now.az) setAz(id, level, on);
   }
 
   function injectStyle(){
@@ -245,6 +260,9 @@
       +'.fg-ord-circle{border:1px solid currentColor;border-radius:999px;padding:0 3px}'
       +'.fg-ord-square{border:1px solid currentColor;border-radius:2px;padding:0 3px}'
       +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:5px}'
+      // STYLE: the A-Z box sits apart, above a rule, from the pick-one labels.
+      +'.fg-ord-more>.fg-ord-az{flex:0 0 auto;border-bottom:1px solid var(--bb-accent,#8a7a4a);padding-bottom:2px}'
+      +'.fg-ord-more>.fg-pop-list:not(.fg-ord-az){flex:0 0 auto}'
       +'.fg-ord-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}'
       // The popups keep the standard size with no slider.
       +'.fg-opt-sub .fg-ord-more{margin-top:0;gap:2px}'
@@ -296,7 +314,7 @@
     var scope=line();
     [['headers','Headers'],['subbers','Subbers']].forEach(function(s){
       chip(scope, s[1], function(cid){ return current(cid)[s[0]]; }, function(){
-        run(function(cid){ var now=current(cid); now[s[0]]=!now[s[0]]; return pick(cid, now); });
+        run(function(cid){ return toggleScope(cid, s[0]); });
       });
     });
     scopeBox.appendChild(scope);
@@ -314,20 +332,29 @@
     resetRow(skipLine,
       function(o){ return o.headers!==false && o.subbers!==false && none(o,['start','from','to','skip']); },
       function(cid){
-        if(own(cid).style==='az') applyAz(cid,'az',true,true);
+        if(current(cid).az){ setAz(cid,'headers',true); setAz(cid,'subbers',true); }
         return save(cid, cleared(['headers','subbers','start','from','to','skip']));
       });
 
-    // STYLE: pick one; the lit one again takes it away.
-    var styles=line();
-    STYLES.forEach(function(s){
-      chip(styles, s[1], function(cid){ return current(cid).style===s[0]; }, function(){
-        run(function(cid){ var now=current(cid); return pick(cid, { style:now.style===s[0] ? '' : s[0], headers:now.headers, subbers:now.subbers }); });
+    // STYLE: A-Z on its own, then the labels, pick one (Dec 4 2026, Larry: "A-Z is ON (checked) or OFF (unchecked). That is a separate choice").
+    function tick(parent, text, lit, click){
+      var c=FGPopupParts.check(text); parent.appendChild(c.row);
+      c.box.addEventListener('click', function(e){ e.preventDefault(); click(); });
+      painters.push(function(cid){
+        var on=lit(cid); c.box.checked=on;
+        setTimeout(function(){ c.box.checked=on; }, 0);   // a cancelled click puts the old mark back after the handler
       });
+    }
+    var azList=FGPopupParts.list(); azList.classList.add('fg-ord-az');
+    tick(azList, 'A-Z', function(cid){ return current(cid).az; }, function(){ run(toggleAz); });
+    styleBox.appendChild(azList);
+    var styles=FGPopupParts.list(2);
+    STYLES.forEach(function(s){
+      tick(styles, s[1], function(cid){ return current(cid).style===s[0]; }, function(){ run(function(cid){ return pickStyle(cid, s[0]); }); });
     });
     styleBox.appendChild(styles);
     resetRow(styleBox,
-      function(o){ return !has(o,'style'); },
+      function(o, cid){ var t=window.T2TCardOrder; return !has(o,'style') && (!t || (t.own(cid,'headers')===null && t.own(cid,'subbers')===null)); },
       function(cid){ if(window.T2TCardOrder) T2TCardOrder.reset(cid); return save(cid, cleared(['style'])); });
 
     // BADGE: how the number looks.

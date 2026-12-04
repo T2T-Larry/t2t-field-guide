@@ -200,6 +200,11 @@
   function _sboardOrderBadgeHTML(orderedIds, row, level){
     return window.FGOrderNumbers ? FGOrderNumbers.badge(row, orderedIds, level) : '';
   }
+  // The line a column card is numbered in: the order on screen, so an A-Z column counts down the alphabet (Dec 4 2026).
+  function _sboardNumberLine(parentId){
+    var saved=_sboardCardOrderByParent[parentId]||[], shown=_sboardDisplayOrderByParent[parentId];
+    return (saved.length && shown && shown.length===saved.length) ? shown : saved;
+  }
   function _sboardCornerHTML(orderedIds, row, level){
     var num=_sboardOrderBadgeHTML(orderedIds, row, level);
     var planOnly=_sboardIsPlanBoard && !row.show_order_front && !(window.FGOrderNumbers && FGOrderNumbers.styleOf(row.cluster_id).style);
@@ -513,7 +518,7 @@
     // Person Assigned badge, Aug 9 2026 -- Larry: "look like the BB card
     // with the initials on the front."
     tile.insertAdjacentHTML('beforeend', _sboardAssignedBadgeHTML(item));
-    tile.insertAdjacentHTML('beforeend', _sboardCornerHTML(_sboardCardOrderByParent[groupParentId]||[], item, 'subber'));
+    tile.insertAdjacentHTML('beforeend', _sboardCornerHTML(_sboardNumberLine(groupParentId), item, 'subber'));
     tile.insertAdjacentHTML('beforeend', FGIdeaSchedule.frontHTML(item));
     tile.insertAdjacentHTML('beforeend', _sboardStepTimeBadgeHTML(item));
     // Bottom-left signal cluster: Lock, Signal Flags, Notes, Link --
@@ -852,7 +857,7 @@
     // as of Aug 22 2026), so a Subber's number matches its place in
     // that same interleaved order, not a Subbers-only count.
     front.insertAdjacentHTML('beforeend', _sboardAssignedBadgeHTML(headerRow));
-    front.insertAdjacentHTML('beforeend', _sboardCornerHTML(_sboardCardOrderByParent[headerRow.cluster_id]||[], headerRow, 'subber'));
+    front.insertAdjacentHTML('beforeend', _sboardCornerHTML(_sboardNumberLine(headerRow.cluster_id), headerRow, 'subber'));
     front.insertAdjacentHTML('beforeend', FGIdeaSchedule.frontHTML(headerRow));
     front.insertAdjacentHTML('beforeend', _sboardStepTimeBadgeHTML(headerRow, true));
     // Bottom-left signal cluster: Lock, Signal Flags, Notes -- same
