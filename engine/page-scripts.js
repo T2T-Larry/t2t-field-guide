@@ -31,7 +31,7 @@
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261204c'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261204c'],
-  ['controls/order-numbers.js','20261204e'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
+  ['controls/order-numbers.js','20261204g'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
   ['controls/order-control.js','20261202g'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
@@ -114,7 +114,7 @@
   ['storyboard/story-board-template.js','20261014n'],
   ['storyboard/idea-storyboard-navigation.js','20261201h'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
-  ['storyboard/idea-storyboard-tiles.js','20261204e'],
+  ['storyboard/idea-storyboard-tiles.js','20261204g'],
   ['storyboard/idea-storyboard-header.js','20261202a'],
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
