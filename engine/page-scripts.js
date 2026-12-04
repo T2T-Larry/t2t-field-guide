@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261204c'],
+  ['controls/card-options-list.js','20261204d'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261204c'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261204c'],
@@ -39,10 +39,10 @@
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261130b'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/time-popups.js','20261204c'],   // DATE, CLOCK and CALENDAR: the TIME system
-  ['controls/dates-popup.js','20261204c'],   // what the Dates popup holds
+  ['controls/time-popups.js','20261204d'],   // DATE, CLOCK and CALENDAR: the TIME system
+  ['controls/dates-popup.js','20261204d'],   // what the Dates popup holds
   ['controls/feature-view.js','20261204b'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261202y'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261204d'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204c'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261204c'],
   ['controls/popup-about.js','20261202h'],   // each popup's one-line description, hub and lightbulb, read from the board

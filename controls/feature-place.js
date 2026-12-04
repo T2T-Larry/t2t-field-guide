@@ -202,10 +202,10 @@
       var brushOn=cardIdOf(back); if(!window.FGPaintbrush || !brushOn) return null;
       base.nodes=[stack([FGPaintbrush.chooser(brushOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
-    // DATES: Start, Due, the recorded dates and their checks, Add to Calendar included (controls/dates-popup.js).
+    // DATES: Start, Due, the recorded dates and their checks (controls/dates-popup.js).
     if(popId==='dates'){
       var dates=rowOn(back,'dates'); if(!dates || !window.FGDatesPopup) return null;
-      return { key:dates.key, row:FGDatesPopup.row(dates.inst, dates.row, findOn(back, NODE.calendar), cardIdOf(back)) };
+      return { key:dates.key, row:FGDatesPopup.row(dates.inst, dates.row, cardIdOf(back)) };
     }
     if(ROW_POPS.indexOf(popId)>=0){ var r=rowOn(back,popId); return r ? { key:r.key, row:Object.assign({}, r.row, { label:label }) } : null; }
     if(popId==='links'){

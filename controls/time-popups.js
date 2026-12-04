@@ -4,7 +4,8 @@
    - DATE: the order (Dec 4, 4 Dec or 2026 Dec 4), words or numbers, what separates numbers (/ . -) and the year (none, 2026 or 26).
      Year-Month-Day always shows its year.
    - CLOCK: 6:00 PM or 18:00.
-   - CALENDAR: the calendar icon (show or hide), the day a week starts, and Connect e-calendar (the Briefing Board's own panel).
+   - CALENDAR: the calendar icon (show or hide), the day a week starts, Add to Calendar (sends this card's own dates, once) and Connect e-calendar
+     (the Briefing Board's own panel).
    - A choice is for the card whose back is open and the cards beneath it, in your own view only.
    - ↺ beside ✕ shows only on a card with its own choice; hover (press and hold on a phone) names where the card would go back to.
    HOW IT IS SAVED: controls/time-choices.js. HOW DATES ARE DRAWN: controls/date-format.js.
@@ -74,9 +75,17 @@
   function calendarBody(ui){
     line(ui, 'Calendar icon', 'icon', [['on','Show'], ['off','Hide']]);
     line(ui, 'Week starts', 'week', [['sun','Sunday'], ['mon','Monday']]);
+    var row=div('fg-time-picks');
+    // The card's own Add to Calendar button waits out of sight on its back (card-schedule.js); this clicks it.
+    var P=window.FGFeaturePlace, back=P && P.parts.currentBack(), real=back && P.parts.findOn(back, '#bb-d-calendar, #idc-calendar');
+    if(real){
+      var add=FGPopupParts.chip('Add to Calendar', 'Sends this card’s dates to your calendar, once');
+      add.addEventListener('click', function(e){ e.stopPropagation(); real.click(); });
+      row.appendChild(add);
+    }
     var go=FGPopupParts.chip('Connect e-calendar', 'Google, Outlook or Apple: opens on your Briefing Board');
     go.addEventListener('click', function(e){ e.stopPropagation(); connect(); });
-    ui.body.appendChild(go);
+    row.appendChild(go); ui.body.appendChild(row);
   }
 
   // The subscribe panel belongs to the Briefing Board: there is one setup, so go to it.

@@ -39,7 +39,7 @@
    VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
    as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
    A box on this list is checked while the feature is seen anywhere.
-   DATES (Nov 27-28 2026): Dates is one feature made of Start Date, Due Date and Add to Calendar (the 'part' lines
+   DATES (Nov 27-28 2026): Dates is one feature made of Start Date and Due Date (the 'part' lines
    below, each saved under its own word and checked one by one in its popups, controls/dates-popup.js). Dates is on while either date is, unless Dates itself is
    switched off (off-dates), which keeps the checks. Draft (once Duplicate) is a FUNCTION, not on this list: its button is on every card back (Nov 28 2026). Account is no longer a feature: My Info and Sign Out open from your name
    (people-team/name-hub.js).
@@ -50,9 +50,8 @@
    .isFunction(key)  .loadList() */
 (function(){
   var OPTIONS=[
-    { key:'calendar', label:'Calendar', place:'utility', part:'dates' },
     { key:'color',    label:'Color',  place:'utility' },
-    // DATES is one feature on this list; its popup checks Start Date, Due Date and Add to Calendar one by one (Nov 28 2026).
+    // DATES is one feature on this list; its popup checks Start Date and Due Date one by one (Nov 28 2026).
     { key:'dates',    label:'Dates', parts:['start','due'] },
     { key:'due',      label:'Due Date', part:'dates' },
     { key:'image',    label:'Image', fn:true },
@@ -134,7 +133,7 @@
   var ROW_KEYS={ dates:['start','due'], flags:['flags'], routine:['routine'], budget:['budget'], links:['links'], org:['org'], order:['order'], image:['image'], attach:['attach'] };
   // Plain fields on a back that are options too (found by selector).
   var FIELD_SELECTORS={ plan:'#sb-plan-step',
-    lock:'#bb-d-lock, #sb-lock', calendar:'#bb-d-calendar, #idc-calendar',
+    lock:'#bb-d-lock, #sb-lock',
     // PEOPLE (Nov 25 2026, Larry): unchecked People usually means one person on this board, so the 👥 button AND the PRIMARY head (👤) in the card back's top right hide with it.
     people:'#bb-d-people, #sb-people-btn, #bb-d-primary-cdrop, #sb-primary-trigger',
     image:'#sb-add-image-wrap, #bb-d-pic-row',   // Nov 26 2026 (Larry: "Image button is still on cards with no way to hide it"): the picture button follows the Image option, on both card backs
@@ -166,7 +165,7 @@
     var o=optOf(key);
     return !!(o && o.startsOn) || w.indexOf(',on-'+key+',')>=0 || inCombo(key,kind);
   }
-  // A part's own check (Start Date, Due Date, Times, Add to Calendar), whether or not the whole feature is on.
+  // A part's own check (Start Date, Due Date), whether or not the whole feature is on.
   function chosen(id,key){ return saidChosen(words(id), key, kindOf(id)); }
   function isOn(id,key){
     var o=optOf(key); if(!o || isFn(o)) return true;
