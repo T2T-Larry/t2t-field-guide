@@ -4,7 +4,7 @@
    - DATE: the order (Dec 4, 4 Dec or 2026 Dec 4), words or numbers, what separates numbers (/ . -) and the year (none, 2026 or 26).
      Year-Month-Day always shows its year.
    - CLOCK: 6:00 PM or 18:00.
-   - CALENDAR: the calendar icon (show or hide), the day a week starts, Add to Calendar (sends this card's own dates, once) and Connect e-calendar
+   - CALENDAR: the calendar icon (show or hide), the day a week starts, Add to Calendar (sends this card's own dates, once) and Create New E-Calendar
      (the Briefing Board's own panel).
    - A choice is for the card whose back is open and the cards beneath it, in your own view only.
    - ↺ beside ✕ shows only on a card with its own choice; hover (press and hold on a phone) names where the card would go back to.
@@ -83,7 +83,7 @@
       add.addEventListener('click', function(e){ e.stopPropagation(); real.click(); });
       row.appendChild(add);
     }
-    var go=FGPopupParts.chip('Connect e-calendar', 'Google, Outlook or Apple: opens on your Briefing Board');
+    var go=FGPopupParts.chip('Create New E-Calendar', 'Google, Outlook or Apple: opens on your Briefing Board');
     go.addEventListener('click', function(e){ e.stopPropagation(); connect(); });
     row.appendChild(go); ui.body.appendChild(row);
   }
