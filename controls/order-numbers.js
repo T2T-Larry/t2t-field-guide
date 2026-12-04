@@ -260,9 +260,10 @@
       +'.fg-ord-circle{border:1px solid currentColor;border-radius:999px;padding:0 3px}'
       +'.fg-ord-square{border:1px solid currentColor;border-radius:2px;padding:0 3px}'
       +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:5px}'
-      // STYLE: the A-Z box sits apart, above a rule, from the pick-one labels.
-      +'.fg-ord-more>.fg-ord-az{flex:0 0 auto;border-bottom:1px solid var(--bb-accent,#8a7a4a);padding-bottom:2px}'
-      +'.fg-ord-more>.fg-pop-list:not(.fg-ord-az){flex:0 0 auto}'
+      // STYLE: the A-Z box sits apart, above a rule, from the pick-one labels in one line. Compact, so the popup never scrolls.
+      +'.fg-ord-more .fg-ord-line>label.fg-pop-check{display:flex!important;flex-direction:row;align-items:center;gap:4px;min-height:20px;margin:0 4px!important;padding:0;width:auto;line-height:1}'
+      +'.fg-ord-more .fg-ord-line>label.fg-pop-check>input{margin:0!important;flex:0 0 auto}'
+      +'.fg-ord-line.fg-ord-az{align-self:stretch;border-bottom:1px solid var(--bb-accent,#8a7a4a);padding-bottom:3px}'
       +'.fg-ord-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}'
       // The popups keep the standard size with no slider.
       +'.fg-opt-sub .fg-ord-more{margin-top:0;gap:2px}'
@@ -345,10 +346,10 @@
         setTimeout(function(){ c.box.checked=on; }, 0);   // a cancelled click puts the old mark back after the handler
       });
     }
-    var azList=FGPopupParts.list(); azList.classList.add('fg-ord-az');
+    var azList=line(); azList.classList.add('fg-ord-az');
     tick(azList, 'A-Z', function(cid){ return current(cid).az; }, function(){ run(toggleAz); });
     styleBox.appendChild(azList);
-    var styles=FGPopupParts.list(2);
+    var styles=line();
     STYLES.forEach(function(s){
       tick(styles, s[1], function(cid){ return current(cid).style===s[0]; }, function(){ run(function(cid){ return pickStyle(cid, s[0]); }); });
     });
