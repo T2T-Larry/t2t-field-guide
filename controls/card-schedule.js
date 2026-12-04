@@ -87,7 +87,7 @@
   }
   function renderNext(p, c){
     var e=el(p,'routine-next'); if(!e) return;
-    if(c.routine && c.due){ e.style.display=''; var d=el(p,'due'), id=d && d.dataset.fgCard; e.textContent='Next due: '+FGDates.show(c.due,id)+(c.dueTime?(', '+FGDates.showTime(c.dueTime,id)):''); }
+    if(c.routine && c.due){ e.style.display=''; var d=el(p,'due'), id=d && d.dataset.fgCard; e.textContent='Next due: '+FGDates.show(c.due,id)+(c.dueTime && FGDates.style(id).times!=='off' ?(', '+FGDates.showTime(c.dueTime,id)):''); }
     else { e.style.display='none'; e.textContent=''; }
   }
   function tint(host, on){ var card=host && host.tint ? host.tint() : null; if(card) card.classList.toggle('bb-routine-active', !!on); }
@@ -214,11 +214,14 @@
     var line=function(cls, text){ return '<div class="bb-date-line '+cls+'">'+esc(text)+'</div>'; };
     var x=extra||{};
     var id=x.card||c.id; var on=function(d){ return FGDates.show(d, id); };
+    // TIME > CLOCK > VIEW on Front: a date's time follows it onto the face.
+    var front=FGDates.style(id).times==='front';
+    var at=function(d,t){ return on(d)+(front && t ? ', '+FGDates.showTime(t, id) : ''); };
     return (c.routine && show('routine') ? line('bb-routine-badge','ROUTINE') : '')
       // Start Date and START DUE never show on a routine card's face, even if a start date is still saved from before it became routine.
-      + (c.startDate && !c.routine && show('start') ? line('bb-date', on(c.startDate)) : '')
-      + (x.startOverdue && show('start') ? line('bb-start-due','START DUE: '+on(c.startDate)) : '')
-      + (c.due && show('due') ? line('bb-due','DUE: '+on(c.due)) : '')
+      + (c.startDate && !c.routine && show('start') ? line('bb-date', at(c.startDate, c.startTime)) : '')
+      + (x.startOverdue && show('start') ? line('bb-start-due','START DUE: '+at(c.startDate, c.startTime)) : '')
+      + (c.due && show('due') ? line('bb-due','DUE: '+at(c.due, c.dueTime)) : '')
       // The recorded date follows the others: dates kept backstage (Dates > Visible unchecked) leave nothing on the face.
       + (x.completed && (show('start') || show('due')) ? line('bb-done-date','COMPLETED: '+on(x.completed)) : '');
   }
@@ -251,8 +254,11 @@
     if(rcb) rcb.checked=!!(c.pro||c.grow);
     paintReview(p);
   }
-  // CALENDAR > Calendar icon off: no icon, and dates are typed.
+  // CALENDAR > Calendar icon off: no icon, and dates are typed. CLOCK > VIEW off: no time boxes (saved times are kept).
   function paintIcons(p){
+    ['due-time','start-time','routine-time'].forEach(function(k){
+      var f=el(p,k); if(f) f.classList.toggle('fg-time-off', FGDates.style(f.dataset.fgCard).times==='off');
+    });
     ['due','start'].forEach(function(k){
       var f=el(p,k), b=el(p,k+'-cal'); if(!f) return;
       var off=FGDates.style(f.dataset.fgCard).icon==='off';
@@ -428,7 +434,7 @@
     ['bb-d','idc'].forEach(function(p){
       paintIcons(p);
       var n=el(p,'routine-next'), d=el(p,'due');
-      if(n && n.textContent && d){ var t=el(p,'due-time'), id=d.dataset.fgCard; n.textContent='Next due: '+FGDates.show(FGDates.get(d),id)+(t&&t.value ? ', '+FGDates.showTime(getTime(p,'due-time'),id) : ''); }
+      if(n && n.textContent && d){ var t=el(p,'due-time'), id=d.dataset.fgCard; n.textContent='Next due: '+FGDates.show(FGDates.get(d),id)+(t&&t.value && FGDates.style(id).times!=='off' ? ', '+FGDates.showTime(getTime(p,'due-time'),id) : ''); }
     });
   });
 
@@ -436,7 +442,7 @@
   (function(){
     if(document.getElementById('fg-card-schedule-style')) return;
     var st=document.createElement('style'); st.id='fg-card-schedule-style';
-    st.textContent='.bb-icon-btn.fg-cal-off{display:none!important}.fg-review-wrap>.bb-addition-label{display:none}.fg-routine-off{display:none!important}'
+    st.textContent='.bb-icon-btn.fg-cal-off{display:none!important}.fg-review-wrap>.bb-addition-label{display:none}.fg-routine-off,input.fg-time-off{display:none!important}'
       +'.bb-datepicker-pop{z-index:100010!important}'   // above every card popup (it opened behind the Dates popup)
       +'.bb-action-row .bb-pg-band .fg-fixed-row>label{display:flex!important;flex-direction:row;align-items:center;gap:7px;margin:0}';   // box beside its word on every back
     document.head.appendChild(st);

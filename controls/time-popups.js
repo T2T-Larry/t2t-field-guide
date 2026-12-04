@@ -4,7 +4,8 @@
    - DATE (Dec 4 2026, Larry: one row): month, day and year as today's date. Drag a part to change the order (arrow keys too). Tap a part to
      change how it reads: month Dec, December or 12; day 4 or 04; year 2026, 26 or "no year". With the month in numbers a mark sits between
      the parts: tap it for / . or -. A year in front always reads 2026.
-   - CLOCK: 6:00 PM or 18:00.
+   - CLOCK: 6:00 PM or 18:00. VIEW at the foot (Dec 4 2026, Larry: "CLOCK needs VIEW bar"): OFF = no time boxes, BACK = time boxes on the
+     card back, FRONT = a time also follows its date on the card front. Like the other choices it is your own view; saved times are kept.
    - CALENDAR: the calendar icon (show or hide), the day a week starts, Add to Calendar (sends this card's own dates, once) and Create New E-Calendar
      (the Briefing Board's own panel).
    - A choice is for the card whose back is open and the cards beneath it, in your own view only.
@@ -35,7 +36,7 @@
   // The three popups. keys = the choices each one holds, and so what its ↺ puts back.
   var PARTS=[
     { name:'DATE', keys:['order','style','day','sep','year'], build:dateBody },
-    { name:'CLOCK', keys:['clock'], build:clockBody },
+    { name:'CLOCK', keys:['clock','times'], build:clockBody, foot:timesView },
     { name:'CALENDAR', keys:['icon','week'], build:calendarBody }
   ];
 
@@ -157,6 +158,22 @@
   function clockBody(ui){
     line(ui, 'Time', 'clock', [['12', function(){ return FGDates.clockSample('12'); }], ['24', function(){ return FGDates.clockSample('24'); }]]);
   }
+  // VIEW: where times are seen. OFF > BACK > FRONT > OFF, the same strip and order as a feature's (controls/feature-view.js).
+  function timesView(ui){
+    var made=FGFeatureView.strip(), next={ off:'back', back:'front', front:'off' };
+    made.button.addEventListener('click', function(e){
+      e.stopPropagation();
+      FGTime.set(ui.card, { times:next[FGDates.style(ui.card).times] });
+    });
+    ui.paints.push(function(style){
+      made.button.textContent={ off:'Off', back:'Back', front:'Front' }[style.times];
+      made.button.setAttribute('aria-pressed', style.times==='off' ? 'false' : 'true');
+      made.button.title=style.times==='off' ? 'Times are hidden. Click to show them on the card back'
+        : style.times==='back' ? 'Times show on the card back. Click to put them on the front too'
+        : 'Times follow their dates on the card front. Click to hide times';
+    });
+    return made.box;
+  }
   function calendarBody(ui){
     line(ui, 'Calendar icon', 'icon', [['on','Show'], ['off','Hide']]);
     line(ui, 'Week starts', 'week', [['sun','Sunday'], ['mon','Monday']]);
@@ -199,6 +216,7 @@
     var ui={ card:card, body:div('fg-time'), paints:[] };
     part.build(ui);
     var step=FGCardBackFixedRows.subPopup('System', part.name, ui.body);
+    if(part.foot) step.el.appendChild(part.foot(ui));
     var arrow=FGPopupParts.undoArrow(function(){ FGTime.reset(card, part.keys); });
     var close=step.el.querySelector('.fg-gh-ph>.x'); close.insertBefore(arrow.button, close.firstChild);
     function paint(){

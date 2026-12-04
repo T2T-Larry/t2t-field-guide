@@ -1,5 +1,5 @@
 -- TIME CHOICES (Dec 4 2026, Larry: "Any change made is for this card and default for all children", with a standard RESET).
--- One row per person per card, holding only what that person chose on that card: {"order","style","day","sep","year","clock","icon","week"}.
+-- One row per person per card, holding only what that person chose on that card: {"order","style","day","sep","year","clock","times","icon","week"}.
 -- Each person reads and writes their own rows only, so a choice never changes what anyone else sees.
 -- time_chain() hands back, for each card asked about, the card and the cards above it, as far as the person signed in may already see them.
 -- To undo: drop function public.time_chain(uuid[]); drop table public.time_choices;
