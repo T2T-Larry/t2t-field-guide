@@ -130,8 +130,6 @@
     });
     ui.body.appendChild(row);
     say(ui).textContent='Drag to reorder. Tap to change.';
-    var front=say(ui);
-    say(ui).textContent='Type a date your way.';
 
     ui.paints.push(function(style){
       current=Object.keys(ORDER_OF).filter(function(l){ return ORDER_OF[l]===style.order; })[0];
@@ -154,8 +152,6 @@
       if(wanted.length!==row.children.length || wanted.some(function(n,i){ return row.children[i]!==n; })){
         row.textContent=''; wanted.forEach(function(n){ row.appendChild(n); });
       }
-      front.textContent=leads ? 'A year in front reads '+now.getFullYear()+'.' : '';
-      front.hidden=!leads;
     });
   }
   function clockBody(ui){
