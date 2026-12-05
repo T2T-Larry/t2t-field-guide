@@ -96,11 +96,11 @@
     if(!r.data || !r.data.length) throw new Error('you cannot change this card');
     changed(id, value);
   }
-  function isOff(features){ return (','+(features||'')+',').indexOf(',off-paint,')>=0; }
+  function isOff(features){ var w=','+(features||'')+','; return w.indexOf(',off-paint,')>=0 || w.indexOf(',idle-paint,')>=0; }
   async function pick(id, set){
     var row=await readCard(id);
     // Picking colors on a card where Paintbrush is off switches it on.
-    if(set.length && isOff(row.features) && window.FGCardOptions){ await FGCardOptions.set(id, 'paint', true); row=await readCard(id); }
+    if(set.length && isOff(row.features) && window.FGCardOptions){ await FGCardOptions.activate(id, 'paint'); row=await readCard(id); }
     var colors=Object.assign({}, row.child_colors||{});
     if(set.length) colors.set=set; else delete colors.set;
     await writeColors(id, colors);

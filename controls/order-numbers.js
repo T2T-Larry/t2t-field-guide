@@ -134,7 +134,7 @@
 
   // {text, id} for an idea card's front, or null.
   function work(row, ids, level){
-    if(!row || word(row,'off-order') || own(row.id).skip) return null;
+    if(!row || word(row,'off-order') || word(row,'idle-order') || own(row.id).skip) return null;
     var g=governor(row, level), mine=!!row.show_order_front;
     if(!g && !mine && !planBoard()) return null;
     var style, owner;

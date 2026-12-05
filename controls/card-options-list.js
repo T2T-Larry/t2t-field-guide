@@ -158,7 +158,21 @@
     var o=optOf(key);
     // A feature made of parts (Dates) is switched off as a whole by its own word, so the choice of parts is kept for later.
     if(o && o.part && (','+String(features||'')+',').indexOf(',off-'+o.part+',')>=0) return false;
+    if(idleSaid(features,key)) return false;
     return saidChosen(features,key,kind);
+  }
+  // TWO SWITCHES (Dec 5 2026, Larry: "Only FEATURES checked on the FEATURES list in SETTINGS should be visible on a card. When checked on a card, it is
+  // activated."): SETTINGS puts a feature on the card's list (off- word = not on it); the card's own check activates it (idle- word = listed, box empty).
+  function idleSaid(features,key){
+    var o=optOf(key), w=','+String(features||'')+',';
+    return w.indexOf(',idle-'+key+',')>=0 || !!(o && o.part && w.indexOf(',idle-'+o.part+',')>=0);
+  }
+  // Checked on the FEATURES list in SETTINGS, activated on the card or not.
+  function inSettings(id,key){
+    var o=optOf(key); if(!o || isFn(o) || o.breaker) return isOn(id,key);
+    var w=words(id), kind=kindOf(id);
+    if(o.parts) return w.indexOf(',off-'+key+',')<0 && o.parts.some(function(k){ return saidChosen(w,k,kind); });
+    return saidChosen(w,key,kind) && !(o.part && w.indexOf(',off-'+o.part+',')>=0);
   }
   function saidChosen(features,key,kind){
     var w=','+String(features||'')+',';
@@ -178,6 +192,7 @@
   // Switched off on purpose, as a whole feature.
   function isOffFeature(id,key){
     var o=optOf(key); if(!o) return false;
+    if(idleSaid(words(id),key)) return true;
     if(o.parts) return isOff(id,key) || o.parts.every(function(k){ return isOff(id,k); });
     return isOff(id,key);
   }
@@ -186,13 +201,21 @@
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
     if(isFn(o)) return 0;
     if(o.breaker) return fb.flip(id, key, on);
-    return fb.writeMany(id, on ? onWords(id,o) : wordsFor(o,false));
+    if(!on) return fb.writeMany(id, wordsFor(o,false));
+    // Checked in SETTINGS = on the card's list, waiting for the card's own check.
+    return fb.writeMany(id, onWords(id,o).filter(function(w){ return w.key!=='idle-'+o.key; }).concat([{key:'idle-'+o.key, on:true}]));
+  }
+  // Not activated on the card, still on its list.
+  function idleWords(o){
+    if(o.breaker) return wordsFor(o,false);
+    var kept=o.parts ? [{key:'off-'+o.key, on:false}] : [{key:'on-'+o.key, on:true}, {key:'off-'+o.key, on:false}];
+    return kept.concat([{key:'idle-'+o.key, on:true}]);
   }
   // Switching on: a feature made of parts comes back with the parts last chosen, or all its main parts when none is.
   function onWords(id,o){
     if(!o.parts) return wordsFor(o,true);
     var none=!o.parts.some(function(k){ return chosen(id,k); });
-    return [{key:'off-'+o.key, on:false}].concat(none ? o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),true)); }, []) : []);
+    return [{key:'off-'+o.key, on:false}, {key:'idle-'+o.key, on:false}].concat(none ? o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),true)); }, []) : []);
   }
   // The saved words that make an option on or off. A breaker is saved under its own key; every other option writes its on- or off- word and removes the
   // other, so a choice made above holds the same on every type of card beneath.
@@ -200,10 +223,10 @@
     if(o.breaker) return [{key:o.key, on:on}];
     // A feature made of parts has one word of its own for off; switching it on as a whole sets its main parts.
     if(o.parts){
-      var own=[{key:'off-'+o.key, on:!on}];
+      var own=[{key:'off-'+o.key, on:!on}, {key:'idle-'+o.key, on:false}];
       return on ? o.parts.reduce(function(all,k){ return all.concat(wordsFor(optOf(k),true)); }, own) : own;
     }
-    return [{key:'on-'+o.key, on:on}, {key:'off-'+o.key, on:!on}];
+    return [{key:'on-'+o.key, on:on}, {key:'off-'+o.key, on:!on}, {key:'idle-'+o.key, on:false}];
   }
   // Where a checked feature shows: 'option' (on the card) or 'utility' (only opened from the Gear's list).
   function placeOf(id,key){
@@ -226,7 +249,7 @@
       var where=[{key:'util-'+key, on:n<2}, {key:'opt-'+key, on:n>=2}];
       return here ? fb.writeOne(id, where) : fb.writeMany(id, where);
     }
-    if(n===0) return fb.writeMany(id, wordsFor(o,false));
+    if(n===0) return fb.writeMany(id, idleWords(o));
     var onBack=n>=2, switching=isOn(id,key) ? [] : onWords(id,o);
     var place=(o.parts || [key]).reduce(function(all,k){ return all.concat([{key:'util-'+k, on:!onBack}, {key:'opt-'+k, on:onBack}]); }, []);
     if(!here) return fb.writeMany(id, switching.concat(place));
@@ -244,7 +267,7 @@
   async function rest(id,key){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
     if(isFn(o)) return 0;
-    return fb.writeOne(id, wordsFor(o,false));
+    return fb.writeOne(id, idleWords(o));
   }
   // The options on the checklist: the board's list (a part of a feature is held under that feature, and BUDGET is not on the board's list).
   function listed(){ return LIST.slice(); }
@@ -254,7 +277,11 @@
   // Every listed option on or off together, saved in one pass.
   async function setAll(id,on){
     var fb=FB(); if(!fb) throw new Error('not available here');
-    return fb.writeMany(id, listed().reduce(function(all,o){ return all.concat(wordsFor(o,on)); }, []));
+    return fb.writeMany(id, listed().reduce(function(all,o){
+      // ALL checked lists everything; what a card already has activated stays as it is.
+      if(on) return isOn(id,o.key) ? all : all.concat(wordsFor(o,true), [{key:'idle-'+o.key, on:true}]);
+      return all.concat(wordsFor(o,false));
+    }, []));
   }
 
   function injectStyle(){
@@ -299,10 +326,13 @@
       if(V && P && back && V.level(P.parts.popIdOf(k), back)>=2) return true;
       return on_(k) && placeOf(id,k)==='option';
     }
-    // THE MAIN CHECKLIST LISTS EVERY FEATURE this card can have, in use or not (Dec 5 2026, Larry: "No check means available but not in use").
+    // THE MAIN CHECKLIST LISTS WHAT SETTINGS CHECKS (Dec 5 2026), activated or not; a feature seen on this card is listed too. A function has no
+    // SETTINGS check, so it lists while it is on the card back.
     function listed(k){
       var o=optOf(k);
-      return !!(inst.main && P && back && o && !o.idea && (LIST.indexOf(o)>=0 || isFn(o)) && P.available(k,back));
+      if(!inst.main || !P || !back || !o || o.idea || !P.available(k,back)) return false;
+      if(isFn(o)) return here(k);
+      return LIST.indexOf(o)>=0 && (inSettings(id,k) || here(k));
     }
     function row(k){ return inst.main ? listed(k) : here(k); }
     (inst.rows||[]).forEach(function(x){
@@ -361,7 +391,7 @@
   // ---- the checklist in Gear > Features ----------------------------------------------------------------------
   // Checked = seen somewhere: FRONT, BACK or GEAR (controls/feature-view.js).
   function listChecked(id,key){
-    if(isOn(id,key)) return true;
+    if(inSettings(id,key)) return true;
     var P=window.FGFeaturePlace, V=window.FGFeatureView;
     return !!(P && V && P.parts.openCardId()===id && V.level(key)>0);
   }
@@ -476,6 +506,6 @@
   // A change anywhere repaints every open back.
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
-  window.FGCardOptions={ OPTIONS:OPTIONS, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
+  window.FGCardOptions={ OPTIONS:OPTIONS, inSettings:inSettings, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
     activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, isFunction:isFunction, loadList:loadList };
 })();
