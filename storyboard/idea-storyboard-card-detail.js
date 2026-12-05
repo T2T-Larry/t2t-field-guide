@@ -396,15 +396,7 @@
       // org_name/logo_url/logo_w/logo_h are the same columns that picker
       // used, just given real per-card, inheritable meaning now.
       + '<div class="bb-field bb-addition" id="sb-add-org-wrap"><label class="bb-addition-label" for="sb-add-org"><input type="checkbox" id="sb-add-org"'+(addOrgOpen?' checked':'')+'><span class="bb-addition-eyebrow">Organization</span></label><div class="bb-addition-body" id="sb-org-body" style="display:'+(addOrgOpen?'':'none')+'">'
-      +   '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
-      +     '<input type="text" id="sb-org-name-input" autocomplete="off" placeholder="Organization name" style="flex:1 1 auto;min-width:0" value="'+_sboardEsc(item.org_name||'')+'">'
-      +     '<div id="sb-org-logo-slot" title="Tap to upload a logo" style="flex-shrink:0;width:36px;height:36px;border:1px solid #cfe4f2;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">'
-      +       (item.logo_url ? '<img id="sb-org-logo-img" src="'+_sboardEsc(item.logo_url)+'" style="max-width:100%;max-height:100%;object-fit:contain">' : '<span id="sb-org-logo-plus" style="font-size:calc(8px * var(--fg-text-scale,1));font-weight:600;letter-spacing:0.3px;color:#a3907a">LOGO</span>')
-      +     '</div>'
-      +     '<input type="file" id="sb-org-logo-input" accept="image/*" style="display:none">'
-      +   '</div>'
-      +   '<input type="text" id="sb-org-eyebrow-input" autocomplete="off" placeholder="Descriptor — e.g. A Shine Partner" style="width:100%;box-sizing:border-box" value="'+_sboardEsc(item.org_eyebrow||'')+'">'
-      +   '<div id="sb-org-status" style="font-size:calc(9px * var(--fg-text-scale,1));color:var(--bb-sub);margin-top:4px;min-height:11px"></div>'
+      +   '<div id="sb-org-host"></div>'   // controls/organization-selector.js fills it
       + '</div></div>'
       // Start Date, Due Date, Routine, P&G review (Nov 26 2026, Larry: "one code for all cards") -- the task card's own fields (idea-card-schedule.js).
       + FGIdeaSchedule.html()
@@ -1343,67 +1335,8 @@
       paintFront();
     })();
 
-    // Organization fields -- Sept 26 2026. Same save-on-blur shape as
-    // SUBJECT just above (org_name/org_eyebrow straight onto this card's
-    // own ideas row), plus a plain upload-and-replace for the logo (no
-    // crop/resize/drag -- deliberately simpler than the old retired
-    // T2TLogo interaction; Larry can ask for that back on top of this if
-    // wanted). Any successful save re-renders the ID Band's org display
-    // (_sboardRenderOrgDisplay, idea-storyboard-navigation.js) so a Link
-    // change is visible immediately if this card is (or is an ancestor
-    // of) whatever TOPIC is currently on screen.
-    (function(){
-      var eyebrowInput=document.getElementById('sb-org-eyebrow-input');
-      var nameInput=document.getElementById('sb-org-name-input');
-      var logoSlot=document.getElementById('sb-org-logo-slot');
-      var logoInput=document.getElementById('sb-org-logo-input');
-      var orgStatus=document.getElementById('sb-org-status');
-      if(!eyebrowInput && !nameInput && !logoSlot) return;
-      async function saveOrgFields(fields){
-        try{
-          var upd=await _sb.from('ideas').update(fields).eq('id',item.id);
-          if(upd.error) throw upd.error;
-          for(var k in fields) item[k]=fields[k];
-          _sboardPatchRow(item.id, fields);
-          if(typeof _sboardRenderOrgDisplay==='function') _sboardRenderOrgDisplay();
-        }catch(err){ if(orgStatus) orgStatus.textContent='Could not save: '+err.message; }
-      }
-      if(eyebrowInput) eyebrowInput.addEventListener('blur', function(){
-        var val=eyebrowInput.value.trim();
-        if(val===(item.org_eyebrow||'')) return;
-        saveOrgFields({org_eyebrow:val||null});
-      });
-      if(nameInput) nameInput.addEventListener('blur', function(){
-        var val=nameInput.value.trim();
-        if(val===(item.org_name||'')) return;
-        saveOrgFields({org_name:val||null});
-      });
-      [eyebrowInput,nameInput].forEach(function(inp){
-        if(!inp) return;
-        inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
-      });
-      if(logoSlot && logoInput){
-        logoSlot.addEventListener('click', function(){ logoInput.click(); });
-        logoInput.addEventListener('change', async function(){
-          var file=logoInput.files && logoInput.files[0]; if(!file) return;
-          if(orgStatus) orgStatus.textContent='Uploading…';
-          try{
-            var toUpload=await window.T2TMedia.compressImageFile(file);
-            var user=(await _sb.auth.getUser()).data.user;
-            if(!user) throw new Error('Not signed in.');
-            var path=user.id+'/org-logo-'+item.id+'-'+Date.now()+'.png';
-            var up=await _sb.storage.from('sea-of-ideas').upload(path, toUpload);
-            if(up.error) throw up.error;
-            var pub=_sb.storage.from('sea-of-ideas').getPublicUrl(path);
-            var url=pub.data && pub.data.publicUrl;
-            if(!url) throw new Error('No public URL returned.');
-            await saveOrgFields({logo_url:url});
-            logoSlot.innerHTML='<img id="sb-org-logo-img" src="'+_sboardEsc(url)+'" style="max-width:100%;max-height:100%;object-fit:contain">';
-            if(orgStatus) orgStatus.textContent='';
-          }catch(err){ if(orgStatus) orgStatus.textContent='Logo upload failed: '+err.message; }
-        });
-      }
-    })();
+    // Organization: the one selector every card back uses (controls/organization-selector.js).
+    if(window.FGOrganization) FGOrganization.mount(document.getElementById('sb-org-host'), item.id, 'sb-add-org');
 
     // Priority buttons -- Sept 22 2026. See the HTML
     // comment on .sb-pri-field above.

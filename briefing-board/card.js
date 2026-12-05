@@ -1760,66 +1760,16 @@
   // (like wireBbDetailActions), reads _bbOpenCardId fresh in every
   // handler rather than being re-wired per card-open.
   function wireOrgAddition(){
+    // The check box only; what the row holds is the shared selector (controls/organization-selector.js).
     var cb=document.getElementById('bb-d-add-org');
-    var eyebrowInput=document.getElementById('bb-d-org-eyebrow');
-    var nameInput=document.getElementById('bb-d-org-name');
-    var logoSlot=document.getElementById('bb-d-org-logo-slot');
-    var logoInput=document.getElementById('bb-d-org-logo-input');
-    var orgStatus=document.getElementById('bb-d-org-status');
-    function currentCard(){ return _bbFindCardAnywhere(_bbOpenCardId); }
-    async function persist(c){
-      _bbSaveLocal(_bbCardsList());
-      await _bbPersistMergedCardById(c.id);
-    }
-    if(cb) cb.addEventListener('change', function(){
-      var c=currentCard(); if(!c) return;
+    if(cb) cb.addEventListener('change', async function(){
+      var c=_bbFindCardAnywhere(_bbOpenCardId); if(!c) return;
       c.addOrg=cb.checked;
       var body=document.getElementById('bb-d-org-body');
       if(body) body.style.display=cb.checked?'':'none';
-      persist(c);
+      _bbSaveLocal(_bbCardsList());
+      await _bbPersistMergedCardById(c.id);
     });
-    if(eyebrowInput) eyebrowInput.addEventListener('blur', function(){
-      var c=currentCard(); if(!c) return;
-      var val=eyebrowInput.value.trim();
-      if(val===(c.orgEyebrow||'')) return;
-      c.orgEyebrow=val;
-      persist(c);
-    });
-    if(nameInput) nameInput.addEventListener('blur', function(){
-      var c=currentCard(); if(!c) return;
-      var val=nameInput.value.trim();
-      if(val===(c.orgName||'')) return;
-      c.orgName=val;
-      persist(c);
-    });
-    [eyebrowInput,nameInput].forEach(function(inp){
-      if(!inp) return;
-      inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
-    });
-    if(logoSlot && logoInput){
-      logoSlot.addEventListener('click', function(){ logoInput.click(); });
-      logoInput.addEventListener('change', async function(){
-        var c=currentCard(); if(!c) return;
-        var file=logoInput.files && logoInput.files[0]; logoInput.value=''; if(!file) return;
-        if(orgStatus) orgStatus.textContent='Uploading…';
-        try{
-          var sb=T().sb;
-          var toUpload=await window.T2TMedia.compressImageFile(file);
-          var user=(await sb.auth.getUser()).data.user;
-          if(!user) throw new Error('Not signed in.');
-          var path=user.id+'/org-logo-'+c.id+'-'+Date.now()+'.png';
-          var up=await sb.storage.from('sea-of-ideas').upload(path, toUpload);
-          if(up.error) throw up.error;
-          var pub=sb.storage.from('sea-of-ideas').getPublicUrl(path);
-          var url=pub.data && pub.data.publicUrl;
-          if(!url) throw new Error('No public URL returned.');
-          c.logoUrl=url;
-          await persist(c);
-          logoSlot.innerHTML='<img id="bb-d-org-logo-img" src="'+_esc(url)+'" style="max-width:100%;max-height:100%;object-fit:contain">';
-          if(orgStatus) orgStatus.textContent='';
-        }catch(err){ if(orgStatus) orgStatus.textContent='Logo upload failed: '+err.message; }
-      });
-    }
   }
   // NEEDS PLAN, Oct 15 2026 (Larry: "delete checklist, if card has a checklist now, it obviously needs a plan"; "any card
   // signaled as NEEDS PLAN moves to HANG-UP from which it might be moved into DOING to say it is time to build the plan").

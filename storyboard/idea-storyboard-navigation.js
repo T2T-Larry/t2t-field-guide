@@ -1776,6 +1776,11 @@
     while(cur && guard<60){
       guard++;
       var row=_sboardAllRowsById[cur]; if(!row) break;
+      // An organization chosen from CASTING (controls/organization-selector.js): its own header says the name, tagline and logo.
+      if(row.adds_org && row.org_header_id && window.FGOrganization){
+        var o=FGOrganization.get(row.org_header_id);
+        if(o) return {name:o.name, eyebrow:o.tagline, logoUrl:o.logo};
+      }
       if(row.adds_org) return {name:row.org_name||'', eyebrow:row.org_eyebrow||'', logoUrl:row.logo_url||''};
       cur=row.cluster_id;
     }

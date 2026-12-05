@@ -1808,13 +1808,7 @@
       var open=!!c.addOrg;
       var cb=document.getElementById('bb-d-add-org'); if(cb) cb.checked=open;
       var body=document.getElementById('bb-d-org-body'); if(body) body.style.display=open?'':'none';
-      var eyebrowEl=document.getElementById('bb-d-org-eyebrow'); if(eyebrowEl) eyebrowEl.value=c.orgEyebrow||'';
-      var nameEl=document.getElementById('bb-d-org-name'); if(nameEl) nameEl.value=c.orgName||'';
-      var logoSlot=document.getElementById('bb-d-org-logo-slot');
-      if(logoSlot) logoSlot.innerHTML = c.logoUrl
-        ? '<img id="bb-d-org-logo-img" src="'+_esc(c.logoUrl)+'" style="max-width:100%;max-height:100%;object-fit:contain">'
-        : '<span id="bb-d-org-logo-plus" style="font-size:calc(8px * var(--fg-text-scale,1));font-weight:600;letter-spacing:0.3px;color:var(--bb-sub)">LOGO</span>';
-      var orgStatus=document.getElementById('bb-d-org-status'); if(orgStatus) orgStatus.textContent='';
+      if(window.FGOrganization) FGOrganization.mount(document.getElementById('bb-d-org-host'), c.id, 'bb-d-add-org');
     })();
     // Mirror boards, part 2, Aug 9 2026 -- "Also show on" only makes
     // sense for a card native to a PERSONAL board (tagging it onto a
