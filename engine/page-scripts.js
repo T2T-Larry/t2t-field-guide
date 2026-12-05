@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261204d'],
+  ['controls/card-options-list.js','20261205m'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -43,12 +43,12 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261204m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-view.js','20261205m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261205g'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261204m'],
   ['controls/popup-about.js','20261205a'],   // each popup's one-line description, hub and lightbulb, read from the board
-  ['controls/lock-rules.js','20261205j'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/lock-rules.js','20261205m'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261202p'],
@@ -89,7 +89,7 @@
   ['briefing-board/master-navigation.js','20261129s'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],
-  ['briefing-board/operations.js','20261202p'],
+  ['briefing-board/operations.js','20261205m'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261201g'],
   ['briefing-board/public-api.js','20261201g'],

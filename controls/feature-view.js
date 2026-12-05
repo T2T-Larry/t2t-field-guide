@@ -240,7 +240,7 @@
     return { box:box, button:button };
   }
   function control(popId){
-    var x=ctx(popId); if(!x || x.o.pending) return null;   // not built yet: nothing to view
+    var x=ctx(popId); if(!x || x.o.pending || popId==='lock') return null;   // not built yet: nothing to view
     var made=strip(), box=made.box, button=made.button;
     // OFF > BACK > FRONT > OFF, leaving FRONT out where the card front has nothing to show.
     button.addEventListener('click', function(e){

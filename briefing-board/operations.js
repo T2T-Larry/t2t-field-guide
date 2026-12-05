@@ -1114,7 +1114,7 @@
         // 2026 (Larry: "is the LOCK not just another FLAG?") -- was up
         // top with priority/routine/date; now reads as one more signal
         // alongside Signal Flags/Notes/Link, same corner every time.
-        var lockBadge = (window.FGLockRules && !_bbBO('lock')) ? FGLockRules.badge({id:c.id, locked:c.locked}, 'bb-lock-badge') : '';
+        var lockBadge = window.FGLockRules ? FGLockRules.badge({id:c.id, locked:c.locked}, 'bb-lock-badge') : '';
         // Notes badge moved into the bottom-left corner alongside the
         // Signal Flags, Aug 11 2026 (Larry: move it down "with other
         // signal flags") -- was up top with the other card badges;

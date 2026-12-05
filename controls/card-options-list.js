@@ -313,7 +313,9 @@
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-opt]'), function(d){ show(d, here(d.getAttribute('data-fg-opt'))); });
       // The plain rows for features whose control lives elsewhere (Account, Lock, People, Organization, Routine, Library).
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){
-        var k=d.getAttribute('data-fg-proxy'); show(d, !!P && here(k) && P.available(k,back));
+        var k=d.getAttribute('data-fg-proxy');
+        // READ ONLY (Dec 5 2026, Larry: "If READ ONLY is on, it must be visible on the back of a card and checked"): on shows it, with no VIEW choice.
+        show(d, !!P && ((k==='lock' && P.used(k,back)) || (here(k) && P.available(k,back))));
         var name=d.querySelector('label>span'), o=optOf(k); if(name && o && name.textContent!==o.label) name.textContent=o.label;
         var cb=d.querySelector('input'); if(cb && P){ var u=P.used(k,back); cb.checked=u; cb.setAttribute('data-st', u?'1':'0'); }
       });

@@ -4,9 +4,10 @@
    WHAT YOU SEE
    - Tapping 🔒 on any card opens READ ONLY: the same panel from a card front, a card back and Gear > FEATURES > Lock.
    - One On-Off switch, no checklist. On: the card and the cards under it cannot be edited, moved, trashed or added to. Nothing is ever hidden.
-   - "by" starts as the person's name and can be changed (Acctg Dept, Mktg ...) by whoever set it.
+   - "by", centered over the name, starts as the person's name and can be changed (Acctg Dept, Mktg ...) by whoever set it.
    - Pointing at a lock reads READ ONLY (name). A child wears a faded 🔒. Hovering in the panel says which real person to ask.
    - Whoever set it can turn a child's switch Off to release it, or On again.
+   - On, the card back lists it, checked, and the card front wears 🔒. It is on or off, so its popup has no VIEW (Dec 5 2026).
    - Work flow stays open: columns, Done, a card's order number, checks and flags.
 
    HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql, then 2026-12-05 read only name.sql). The switch sets all
@@ -292,8 +293,8 @@
       +'.fg-lock-panel button.fg-lock-switch{align-self:center;min-width:48px;margin:2px 0 4px}'
       +'.fg-lock-panel button.fg-lock-switch:disabled,.fg-lock-name input:disabled{cursor:default;opacity:.6}'
       +'.fg-lock-wait{opacity:.6;pointer-events:none}'
-      +'.fg-lock-name{display:flex;align-items:center;gap:6px;margin:0}'
-      +'.fg-lock-name input{flex:1 1 auto;min-width:0;box-sizing:border-box;font:inherit;font-weight:700;padding:1px 5px;border:1px solid #8a7a4a;border-radius:4px;background:#fff;color:#2b2b2b}'
+      +'.fg-lock-name{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0}'
+      +'.fg-lock-name input{align-self:stretch;text-align:center;min-width:0;box-sizing:border-box;font:inherit;font-weight:700;padding:1px 5px;border:1px solid #8a7a4a;border-radius:4px;background:#fff;color:#2b2b2b}'
       +'.fg-lock-line{font-weight:700}'
       +'.fg-lock-head{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px}'
       +'.fg-lock-small{font-size:calc(10.5px * var(--fg-text-scale,1));font-style:italic}'
