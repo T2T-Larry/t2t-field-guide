@@ -2,7 +2,7 @@
    Dates popup, Settings > SYSTEMS > TIME and the little calendar.
 
    WHAT YOU SEE
-   - Month, day and year as today's date, with the time on its own line below the instructions. Drag a date part to change the order (arrow keys too). Tap a part to
+   - Month, day and year as today's date, with the time below the instructions, under its own TIME FORMAT band. Drag a date part to change the order (arrow keys too). Tap a part to
      change how it reads: month Dec, December or 12; day 4 or 04; year 2026, 26 or "no year". With the month in numbers a mark sits between
      the parts: tap it for / . or -. A year in front always reads 2026.
    - The time is a three-way toggle: 6:00 PM, 18:00, No time (Dec 4 2026, Larry). No time hides the time boxes and takes times off the
@@ -23,6 +23,8 @@
       +'.fg-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}'
       +'.fg-time button.fg-pop-chip,.fg-tools button.fg-pop-chip{height:calc(17px * var(--fg-text-scale,1))}'
       +'.fg-time-say{font-size:calc(10px * var(--fg-text-scale,1));line-height:1.25;text-align:center}'
+      +'.fg-time-band{align-self:stretch;box-sizing:border-box;margin-top:2px;padding:1px 6px;border-top:1px solid var(--bb-accent,#8a7a4a);border-bottom:1px solid var(--bb-accent,#8a7a4a);background:var(--gh-tint,#f3ecd9);font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;line-height:1.35;text-align:center;text-transform:uppercase;user-select:none}'
+      +'.fg-about-page .fg-time-band{margin-left:-10px;margin-right:-10px}'
       +'.fg-date-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px}'
       +'.fg-date-parts{display:flex;align-items:center;gap:4px}'
       +'.fg-time button.fg-pop-chip.fg-time-part{height:calc(24px * var(--fg-text-scale,1));padding:0 8px;font-size:calc(12px * var(--fg-text-scale,1))}'
@@ -111,7 +113,8 @@
     });
     ui.body.appendChild(whole);
     var hint=div('fg-time-say'); hint.textContent='Drag to reorder. Tap to change.'; ui.body.appendChild(hint);
-    var under=div('fg-date-row'); under.appendChild(time); ui.body.appendChild(under);   // the time sits below the instructions (Dec 5 2026, Larry)
+    var band=div('fg-time-band'); band.textContent='Time Format'; ui.body.appendChild(band);   // a divider like a second ID BAND (Dec 5 2026, Larry)
+    var under=div('fg-date-row'); under.appendChild(time); ui.body.appendChild(under);   // the time sits under its own band
 
     ui.paints.push(function(style){
       var off=style.times==='off';
