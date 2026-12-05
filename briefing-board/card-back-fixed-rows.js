@@ -85,6 +85,7 @@
       +'.fg-fixed-row.fg-pri-row .bb-priorities{display:none}'
       // Beside the SUBJECT: as tall as its box. The field keeps its width while the popup has the buttons, so the SUBJECT does not jump.
       +'.fg-back-toprow>.fg-pri-field{min-width:84px}'
+      +'.fg-back-toprow.bb-toprow-brief{margin-bottom:5px}'
       +'.fg-pri-field>.bb-priorities{min-height:32px;align-items:stretch}'
       +'.fg-pri-field>.bb-priorities .bb-pri-btn{justify-content:center}'
       // Priority off: SUBJECT takes the whole line.
