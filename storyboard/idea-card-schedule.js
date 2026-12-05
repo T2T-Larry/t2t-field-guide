@@ -206,7 +206,7 @@
 
   // ---- the card face ----------------------------------------------------------------------------------------------------------
   function frontHTML(item){
-    if(!item || !item.card_fields || !window.FGCardSchedule) return '';
+    if(!item || !window.FGCardSchedule || !(item.card_fields || (window.FGCustomDates && FGCustomDates.lines(item.id).length))) return '';
     var lines=FGCardSchedule.frontLines(fromRow(item.card_fields), function(k){
       if(window.FGCardBackOptions && FGCardBackOptions.isBackOnly(item.front_hidden,k)) return false;
       return !window.FGCardOptions || FGCardOptions.isOnWords(item.features, k, 'idea');

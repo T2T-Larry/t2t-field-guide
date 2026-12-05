@@ -2,15 +2,17 @@
 
    WHAT YOU SEE
    - Start Date and Due Date, one row each: check, date, time, calendar icon. A person may want a Due Date and no Start Date.
-   - A divider midway down: the dates sit centered above it, the format row centered below it.
+   - Each date is typed in three boxes, month, day and year in the person's order; today shows faintly until one is entered (date-parts.js).
+   - A dashed (+) under Due Date adds a custom date with its own name (custom-dates.js).
    - Every date has its time box. A time is optional: left blank, the date has none. No time on the format row hides the boxes.
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
-   - Below the divider (Dec 4 2026, Larry: "allow the rearranged order right after Start and Due dates"): one row, month, day, year and time,
-     the same as Settings > SYSTEMS > TIME (controls/time-popups.js). The little calendar beside each date is the only popup; week start,
-     Add to Calendar and Create New E-Calendar are at its foot. A routine card has no calendar icon here, so Add to Calendar sits with its note.
+   - THE LIGHT BULB beside the magnifying glass opens FORMAT, a page over the popup (Dec 5 2026, Larry: "Rearranging a format is kind of an idea,
+     a tip. Otherwise, leave it in our default format."): the same row as Settings > SYSTEMS > TIME (controls/time-popups.js). Week start,
+     Add to Calendar and Create New E-Calendar are at the little calendar's foot. A routine card has no calendar icon here, so Add to Calendar
+     sits with its note.
    - The choices are never faded (Nov 28 2026, Larry: "Not faded. Always active choices."). Making one, or typing a date, switches Dates on (BACK);
-     a format choice is the person's own and switches nothing. Where the dates are seen is the VIEW under the divider (feature-view.js).
+     a format choice is the person's own and switches nothing. Where the dates are seen is the VIEW at the foot (feature-view.js).
      Moving a card to DOING still records its start. A date that cannot be read is called out in red.
    The popup shell, and the popups laid over it, are the ones every feature uses (card-back-fixed-rows.js, feature-place.js). The date fields
    themselves are the card's own (card-schedule.js), borrowed while the popup is open, so saving is unchanged.
@@ -26,13 +28,17 @@
     var st=document.createElement('style'); st.id='fg-dates-popup-style';
     st.textContent=''
       +'.fg-opt-popup.fg-opt-dates{padding-bottom:3px}'
-      // Two equal halves between the ID BAND and the VIEW divider, each with its content in the middle.
+      // The dates sit in the middle, between the ID BAND and the VIEW divider.
       +'.fg-opt-popup.fg-opt-dates>.fg-gh-ph{margin-bottom:0}'
       +'.fg-opt-popup.fg-opt-dates>.fg-view{margin-top:0}'
       +'.fg-opt-dates>.fg-opt-pop-body{display:flex;flex-direction:column}'
-      +'.fg-dates-top,.fg-dates-more{flex:1 0 0;min-height:max-content;display:flex;flex-direction:column;justify-content:center;gap:2px}'
-      +'.fg-dates-more{border-top:1px solid var(--bb-accent,#8a7a4a)}'
-      // A warning line tightens the rows, so the divider stays where it is.
+      +'.fg-dates-top{flex:1 0 0;min-height:max-content;display:flex;flex-direction:column;justify-content:center;gap:2px}'
+      // The FORMAT bulb sits beside the magnifying glass, or in its place on a popup without one.
+      +'button.fg-format-bulb{position:absolute;left:3px;bottom:2px;z-index:2;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;font-size:13px;line-height:20px}'
+      +'.fg-has-glass>button.fg-format-bulb{left:25px}'
+      +'.fg-opt-popup.fg-opt-dates>.fg-view{padding-left:18px}'
+      +'.fg-opt-popup.fg-opt-dates.fg-has-glass>.fg-view{padding-left:40px}'
+      // A warning line tightens the rows.
       +'.fg-dates-top:has(.fg-dates-late:not(:empty)){gap:0}'
       +'.fg-opt-dates .fg-dates-top:has(.fg-dates-late:not(:empty)) .bb-date-row :is(input[type=text],.bb-icon-btn){height:17px}'
       +'.fg-opt-dates .bb-field{margin:0;max-width:none}'
@@ -46,8 +52,7 @@
       +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:19px;min-height:0}'
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;font-weight:700;text-align:center;color:#c2255c}'
-      +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}'
-      +'.fg-dates-bottom{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}';
+      +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}';
     document.head.appendChild(st);
   }
 
@@ -61,9 +66,9 @@
     function dated(name){ return FGDates.get(field(name)); }
     function div(cls){ var d=document.createElement('div'); d.className=cls; return d; }
 
-    // Above the divider: the dates (moved in as the popup opens) and what is said about them. Below it: the format row.
-    var top=div('fg-dates-top'), more=div('fg-dates-more'), note=div('fg-dates-note'), late=div('fg-dates-late'), bottom=div('fg-dates-bottom');
-    top.appendChild(note); top.appendChild(late); more.appendChild(bottom);
+    // The dates (moved in as the popup opens) and what is said about them.
+    var top=div('fg-dates-top'), note=div('fg-dates-note'), late=div('fg-dates-late');
+    top.appendChild(note); top.appendChild(late);
 
     // THE CHECKS. checks[key] = {row, box}, each riding on its own date's row.
     var checks={
@@ -71,9 +76,23 @@
       due:FGPopupParts.check('Due Date', 'Checked: this card uses a Due Date')
     };
 
-    // Below the divider: how the dates and times read.
-    var format=FGTimePopups.row(cardId), routineAdd=null;
-    bottom.appendChild(format);
+    var routineAdd=null;
+
+    // FORMAT: how this person's dates and times read, on a page over the popup.
+    function openFormat(pop){
+      if(!window.FGPopupAbout || (pop.__fgSteps && pop.__fgSteps.length)) return;
+      var format=FGTimePopups.row(cardId);
+      FGPopupAbout.page(pop, 'Feature', 'Format', function(body){
+        if(window.FGLockRules && FGLockRules.holds(cardId,'s')) format.inert=true;
+        body.appendChild(format); format.fgPaint();
+      });
+    }
+    function bulb(pop){
+      var b=document.createElement('button'); b.type='button'; b.className='fg-format-bulb'; b.textContent='💡';
+      b.title='Tip: rearrange the date format'; b.setAttribute('aria-label', b.title);
+      b.addEventListener('click', function(e){ e.stopPropagation(); openFormat(pop); });
+      pop.appendChild(b);
+    }
 
     var saving=null;   // saving = {key, want} while a check is on its way to the database
     // Dates is working on this card (seen in the Gear at least).
@@ -151,29 +170,33 @@
     function showFields(){ datesRow.bodies.forEach(function(id){ var b=document.getElementById(id); if(b) b.style.display=''; }); }
     // Runs each time the popup opens.
     function opened(){
-      var pop=more.closest('.fg-opt-popup');
+      var pop=top.closest('.fg-opt-popup');
       if(pop){
         // Before the card takes a new date: Dates seen only in the Gear or on the back keeps it off the front.
         pop.addEventListener('change', function(e){ if(isDateField(e.target) && live() && window.FGFeatureView) FGFeatureView.ensure('dates'); }, true);
-        pop.addEventListener('change', function(e){ if(!more.contains(e.target)) dateChanged(e); });
+        pop.addEventListener('change', dateChanged);
         pop.addEventListener('input', paintLines);
+        bulb(pop);
       }
       ['fg-features-changed','fg-date-style-changed'].forEach(function(name){
         document.addEventListener(name, function onChange(){
-          if(!more.isConnected){ document.removeEventListener(name, onChange); return; }
+          if(!top.isConnected){ document.removeEventListener(name, onChange); return; }
           // After the fields have taken the new format.
           setTimeout(paint,0);
         });
       });
       showFields();
-      format.fgPaint();
-      // The dates join what is said about them, above the divider. Closing the popup puts them back on the card.
-      datesRow.bodies.forEach(function(id){ var b=document.getElementById(id); if(b) top.insertBefore(b, note); });
+      // The dates join what is said about them. Closing the popup puts them back on the card. The custom dates follow Due Date.
+      var custom=window.FGCustomDates ? FGCustomDates.block(cardId, P, function(){
+        if(window.FGFeatureView) FGFeatureView.ensure('dates');
+      }) : null;
+      if(custom) top.insertBefore(custom, note);
+      datesRow.bodies.forEach(function(id){ var b=document.getElementById(id); if(b) top.insertBefore(b, custom||note); });
       paint();
     }
 
     var inside=KEYS.map(function(k){ return { node:checks[k].row, into:document.getElementById(P+'-'+k+'-body') }; }).filter(function(x){ return x.into; });
-    return Object.assign({}, datesRow, { after:[top, more], inside:inside, onOpen:opened });
+    return Object.assign({}, datesRow, { after:[top], inside:inside, onOpen:opened });
   }
 
   window.FGDatesPopup={ row:row };

@@ -24,7 +24,7 @@
   function val(p,name){ var e=el(p,name); return e ? e.value : ''; }
   function put(p,name,v){ var e=el(p,name); if(e) e.value=v; }
   function putDate(p,name,v){ FGDates.put(el(p,name), v); }
-  function getDate(p,name){ return FGDates.get(el(p,name)); }
+  function getDate(p,name){ if(window.FGDateParts) FGDateParts.flush(el(p,name)); return FGDates.get(el(p,name)); }
   function putTime(p,name,v){ FGDates.putTime(el(p,name), v); }
   function getTime(p,name){ return FGDates.getTime(el(p,name)); }
   function reviewers(){ return (typeof REVIEWERS!=='undefined') ? REVIEWERS : ['Larry']; }
@@ -222,6 +222,7 @@
       + (c.startDate && !c.routine && show('start') ? line('bb-date', at(c.startDate, c.startTime)) : '')
       + (x.startOverdue && show('start') ? line('bb-start-due','START DUE: '+at(c.startDate, c.startTime)) : '')
       + (c.due && show('due') ? line('bb-due','DUE: '+at(c.due, c.dueTime)) : '')
+      + (window.FGCustomDates && (show('due') || show('start')) ? FGCustomDates.lines(id).map(function(r){ return line('bb-date', r.name+': '+at(r.date, r.time)); }).join('') : '')
       // The recorded date follows the others: dates kept backstage (Dates > Visible unchecked) leave nothing on the face.
       + (x.completed && (show('start') || show('due')) ? line('bb-done-date','COMPLETED: '+on(x.completed)) : '');
   }
@@ -333,7 +334,7 @@
       var look=getComputedStyle(home||input);
       ['--bb-accent','--bb-ink','--bb-sub','--bb-bg','--bb-body-font'].forEach(function(v){ var x=look.getPropertyValue(v); if(x) pop.style.setProperty(v,x); });
       document.body.appendChild(pop);
-      var r=input.getBoundingClientRect();
+      var r=((input.__parts && input.__parts.wrap) || input).getBoundingClientRect();
       pop.style.left=Math.max(8, Math.min(r.left, window.innerWidth-pop.offsetWidth-8))+'px';
       pop.style.top=(r.bottom+4)+'px';
       render();
@@ -353,7 +354,9 @@
   function wire(p, host){
     // A typed date or time is shown back in the person's format, so they see how it was understood.
     ['due','start'].forEach(function(k){
-      var f=el(p,k); if(f) f.addEventListener('change', function(){ FGDates.put(f, FGDates.get(f)); });
+      var f=el(p,k); if(!f) return;
+      f.addEventListener('change', function(){ FGDates.put(f, FGDates.get(f)); });
+      if(window.FGDateParts) FGDateParts.attach(f);   // three boxes: month, day, year
     });
     ['due-time','start-time','routine-time'].forEach(function(k){
       var f=el(p,k); if(f) f.addEventListener('change', function(){ FGDates.putTime(f, FGDates.getTime(f)); });
@@ -389,6 +392,8 @@
     var picks=[];
     if(startVal) picks.push({word:'Start', dateStr:startVal, timeStr:now('start-time', c.startTime)});
     if(dueVal) picks.push({word:'Due', dateStr:dueVal, timeStr:now('due-time', c.dueTime)});
+    // Custom dates go too (controls/custom-dates.js).
+    if(window.FGCustomDates && id && uses('due')) FGCustomDates.lines(id).forEach(function(x){ picks.push({word:x.name, dateStr:x.date, timeStr:x.time}); });
     if(!picks.length){ alert('Add a Due Date or Start Date to this card first \u2014 Add to Calendar builds its events from them.'); return; }
     if(picks.some(function(x){ x.d=_bbParseDue(x.dateStr); return !x.d; })){ alert('Couldn\u2019t read that date \u2014 try it like '+FGDates.sample({style:'numbers'}, id)+' and try again.'); return; }
     var title=String((info&&info.title)||'').trim()||'(untitled)';
@@ -449,5 +454,5 @@
 
   window.FGCardSchedule={ routineHTML:routineHTML, startHTML:startHTML, dueHTML:dueHTML, reviewHTML:reviewHTML, calendarButtonHTML:calendarButtonHTML,
     fill:fill, read:read, wire:wire, routineToggled:routineToggled, syncRoutine:syncRoutine, renderNext:renderNext, reviewBand:reviewBand,
-    dateRow:dateRow, reviewerToGear:reviewerToGear, frontLines:frontLines, calendar:calendar };
+    dateRow:dateRow, attachPicker:attachPicker, reviewerToGear:reviewerToGear, frontLines:frontLines, calendar:calendar };
 })();

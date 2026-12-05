@@ -172,7 +172,7 @@
       var style=FGDates.style(card), own=FGTime.own(card);
       ui.paints.forEach(function(p){ p(style); });
       // ↺ lives on the title bar of whichever popup holds the row.
-      var pop=box.closest('.fg-opt-popup'), x=pop && pop.querySelector('.fg-gh-ph>.x');
+      var pop=box.closest('.fg-about-step, .fg-opt-popup'), x=pop && pop.querySelector('.fg-gh-ph>.x');
       if(x && arrow.button.parentNode!==x) x.insertBefore(arrow.button, x.firstChild);
       arrow.paint(KEYS.some(function(k){ return own[k]!==undefined; }), from(card));
     }

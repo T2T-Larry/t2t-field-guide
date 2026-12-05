@@ -322,7 +322,7 @@
     if(p.kind==='task'){
       var c=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(p.id) : null;
       if(!c) return await isEmptyTaskInDatabase(p.id);   // not on the loaded board (reload, other page): look at the saved rows instead
-      return !String(c.task||'').trim() && !String(c.subject||'').trim() && !String(c.notes||'').trim() && !c.priority && !c.linkUrl && !c.due && !c.situation;
+      return !String(c.task||'').trim() && !String(c.subject||'').trim() && !String(c.notes||'').trim() && !c.priority && !c.linkUrl && !c.due && !c.situation && !(window.FGCustomDates && FGCustomDates.of(p.id).length);
     }
     var s=sb(); if(!s) return false;
     var r=await s.from('ideas').select('*').eq('id',p.id).maybeSingle();
@@ -331,7 +331,8 @@
     return (row.content_type==='header' || (p.kind!=='header' && row.content_type==='text')) &&   // an empty IDEA flipped to Header is still empty
        !String(row.subject||'').trim() && !String(row.text_content||'').trim() && !row.image_url && !row.link_url
       && !String(row.notes||'').trim() && !(Array.isArray(att) && att.length) && !row.is_gem && !row.source_date && !row.priority
-      && !(window.FGIdeaSchedule && FGIdeaSchedule.hasData(row.card_fields));
+      && !(window.FGIdeaSchedule && FGIdeaSchedule.hasData(row.card_fields))
+      && !(Array.isArray(row.custom_dates) && row.custom_dates.length);
   }
 
   // What is typed in the open back's two main fields right now, saved or not -- it travels with the card to the new kind.
@@ -349,6 +350,7 @@
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(e && String(e.value||'').trim()) return false; }
     var c=(p.kind==='task' && typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(p.id) : null;
     if(c && (c.priority || c.linkUrl)) return false;
+    if(window.FGCustomDates && FGCustomDates.of(p.id).length) return false;
     var row=(p.kind!=='task' && typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
     if(row && (row.priority || row.is_gem || row.image_url || row.link_url || String(row.notes||'').trim() || row.source_date)) return false;
     return true;

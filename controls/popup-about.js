@@ -293,5 +293,5 @@
   }
 
   setTimeout(load, 1500); setTimeout(load, 6000);   // ready before the first popup opens
-  window.FGPopupAbout={ dress:dress, band:band };
+  window.FGPopupAbout={ dress:dress, band:band, page:step };   // page = a page laid over a popup (the Dates FORMAT)
 })();

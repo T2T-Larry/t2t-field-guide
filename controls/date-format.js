@@ -255,6 +255,7 @@
     if(card!==undefined) field.dataset.fgCard=card||'';
     var v=value==null ? '' : String(value), shown=v ? show(v, field.dataset.fgCard) : '';
     field.value=shown; field.dataset.fgDate=canon(fromCanon(v))||v; field.dataset.fgShown=shown;
+    field.dispatchEvent(new Event('fg-date-put'));   // the three boxes over it follow (controls/date-parts.js)
   }
   // The field's date as "M/D/YYYY". Text that cannot be read comes back as typed, so the card can say so.
   function get(field){

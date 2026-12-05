@@ -23,6 +23,8 @@
     if(!window.FGIdeaSchedule) return {};
     var take=await FGIdeaSchedule.carry(src), out={};
     ['card_fields','features','front_hidden'].forEach(function(k){ if(take[k]) out[k]=take[k]; });
+    var custom=window.FGCustomDates && FGCustomDates.of(src.id);
+    if(custom && custom.length) out.custom_dates=custom;
     return out;
   }
 
@@ -113,6 +115,8 @@
       if(take.front_hidden) row.front_hidden=take.front_hidden;
     }
     var ins=await sb.from('briefing_cards').insert(row).select('id').single(); if(ins.error) throw ins.error;
+    var custom=window.FGCustomDates && FGCustomDates.of(src.id);
+    if(custom && custom.length) await FGCustomDates.save(ins.data.id, custom);
     await hooks.retire();
     hooks.done('Moved to the Briefing Board Parking Lot. The Trash keeps the Vision card.');
     return true;
