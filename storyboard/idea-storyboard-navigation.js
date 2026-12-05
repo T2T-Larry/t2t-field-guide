@@ -1776,6 +1776,8 @@
     while(cur && guard<60){
       guard++;
       var row=_sboardAllRowsById[cur]; if(!row) break;
+      // ORGANIZATION unchecked on a card (idle- or off- word) hides its chosen organization; the choice is kept for a re-check.
+      if(row.org_header_id && /,(idle|off)-org,/.test(','+(row.features||'')+',')){ cur=row.cluster_id; continue; }
       // An organization chosen from CASTING (controls/organization-selector.js): its own header says the name, tagline and logo.
       if(row.adds_org && row.org_header_id && window.FGOrganization){
         var o=FGOrganization.get(row.org_header_id);

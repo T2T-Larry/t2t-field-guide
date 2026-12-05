@@ -116,7 +116,7 @@
   ['storyboard/idea-storyboard-people.js','20261129s'],
   ['storyboard/idea-storyboard-cluster.js','20261205z'],
   ['storyboard/story-board-template.js','20261014n'],
-  ['storyboard/idea-storyboard-navigation.js','20261205z'],
+  ['storyboard/idea-storyboard-navigation.js','20261205za'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261204g'],
   ['storyboard/idea-storyboard-header.js','20261205z'],
