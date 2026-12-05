@@ -4,13 +4,14 @@
    WHAT YOU SEE
    - Tapping 🔒 on any card opens READ ONLY: the same panel from a card front, a card back and Gear > FEATURES > Lock.
    - One On-Off switch, no checklist. On: the card and the cards under it cannot be edited, moved, trashed or added to. Nothing is ever hidden.
-   - "by", centered over the name, starts as the person's name and can be changed (Acctg Dept, Mktg ...) by whoever set it.
-   - Pointing at a lock reads READ ONLY (name). A child wears a faded 🔒. Hovering in the panel says which real person to ask.
-   - Whoever set it can turn a child's switch Off to release it, or On again.
+   - "by", centered over the name, is whoever switched it on. Under it "authorized by" is blank unless the switch was an assignment from above.
+   - The person in "by", or anyone above them on the chain of cards, may change it (database-changes/2026-12-05 read only chain.sql).
+   - Pointing at a lock reads READ ONLY (by) or READ ONLY (by, authorized by). A child wears a faded 🔒. Hovering in the panel says who to ask.
+   - Those same people can turn a child's switch Off to release it, or On again.
    - On, the card back lists it, checked, and the card front wears 🔒. It is on or off, so its popup has no VIEW (Dec 5 2026).
    - Work flow stays open: columns, Done, a card's order number, checks and flags.
 
-   HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql, then 2026-12-05 read only name.sql). The switch sets all
+   HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql, then 2026-12-05 read only name.sql and read only chain.sql). The switch sets all
    three of the database's holds (words, features and settings, moving and trashing). This file is the one place the screens ask.
    Public surface: window.FGLockRules  .TITLE  .holds(cardId, 'w'|'s'|'m')  .blocked(cardId, kind)  .blockedMove(cardId, intoId)  .blockedTrash(cardId)
    .blockedAdd(parentId)  .badge(row, className)  .panel(cardId)  .open(cardId, anchor)  .cardOpened()  .guardPopup(popId, popupElement)  .refresh() */
@@ -49,12 +50,13 @@
     return data.sources[hit || c.src] || null;
   }
   function short(name){ name=String(name||'').replace(/\s+/g,' ').trim(); return name.length>40 ? name.slice(0,39)+'…' : name; }
-  // The words on a lock: READ ONLY (name). The name is the one chosen for the lock; "by" stays the real person to ask.
-  function shownAs(s){ return 'READ ONLY ('+(s.label || s.by)+')'; }
+  // The words on a lock: READ ONLY (who switched it on), plus "authorized by" when the switch was an assignment from above.
+  function shownAs(s){ return 'READ ONLY ('+s.by+(s.label ? ', authorized by '+s.label : '')+')'; }
   function why(id, kind){
     var s=holder(id, kind); if(!s) return '';
-    return shownAs(s)+(s.mine ? '. Tap 🔒 to change it.' : '. Ask '+s.by+' to unlock.');
+    return shownAs(s)+(s.mine ? '. Tap 🔒 to change it.' : '. '+ask(s));
   }
+  function ask(s){ return 'Ask '+s.by+' or someone above to unlock.'; }
   var toastAt=0, toastText='';
   function toast(text){
     if(!text || (text===toastText && Date.now()-toastAt<1200)) return;
@@ -138,19 +140,24 @@
       b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); onClick(!on); });
       return b;
     }
-    // The person's name unless they choose another (a department, a team). own: this card's lock. from: a lock on a card above.
-    function nameRow(own, from){
-      var s=own || from, mine=!from && (!own || own.mine);
+    // "by" = whoever switched it on, filled in for them. "authorized by" = blank unless it was an assignment from above.
+    // own: this card's lock. from: a lock on a card above.
+    function field(label, el){
       var row=document.createElement('label'); row.className='fg-lock-name';
-      var title=document.createElement('span'); title.textContent='by';
+      var title=document.createElement('span'); title.textContent=label;
+      row.appendChild(title); row.appendChild(el);
+      return row;
+    }
+    function names(own, from){
+      var s=own || from, mine=!from && (!own || own.mine);
+      var who=document.createElement('strong'); who.textContent=s ? s.by : data.me;
       var input=document.createElement('input'); input.type='text'; input.maxLength=40; input.disabled=!mine;
-      input.value=s ? (s.label || s.by) : (typed!==null ? typed : data.me);
+      input.value=s ? (s.label || '') : (typed||'');
       input.addEventListener('click', function(e){ e.stopPropagation(); });
       input.addEventListener('input', function(){ if(!own) typed=input.value; });
       input.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); input.blur(); } });
       input.addEventListener('change', function(e){ e.stopPropagation(); if(own) setLock(true, input.value.trim()); });
-      row.appendChild(title); row.appendChild(input);
-      return row;
+      return [field('by', who), field('authorized by', input)];
     }
     // Release this card from every lock above it, or put those locks back.
     function release(keys, off){
@@ -169,14 +176,14 @@
       var from=(!own && above.length) ? data.sources[above[0]] : null;
       var foreign=above.map(function(k){ return data.sources[k]; }).filter(function(s){ return !s.mine; })[0];
       var enabled=own ? !!own.mine : !(from && foreign);
-      var tip=!enabled ? 'Ask '+(own || foreign).by+' to unlock.' : from ? 'From “'+short(from.name)+'”' : 'This card and the cards under it';
+      var tip=!enabled ? ask(own || foreign) : from ? 'From “'+short(from.name)+'”' : 'This card and the cards under it';
       box.appendChild(toggle(!!(own || from), enabled, tip, function(on){
         if(own) setLock(on, null);
         else if(from) release(above, true);
         else if(releasedMine.length) release(releasedMine, false);
-        else setLock(on, typed!==null ? typed.trim() : null);
+        else setLock(on, typed ? typed.trim() : null);
       }));
-      var row=nameRow(own, from); row.title=tip; box.appendChild(row);
+      names(own, from).forEach(function(row){ row.title=tip; box.appendChild(row); });
       if(message) box.appendChild(line(message, 'fg-lock-error'));
     }
     draw();
