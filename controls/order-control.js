@@ -114,7 +114,8 @@
         row.appendChild(d);
         line={ el:d, value:d.querySelector('#'+p+'-order-line-value'), up:d.querySelector('#'+p+'-order-line-up'), down:d.querySelector('#'+p+'-order-line-down') };
         listen(line.value, line.up, line.down);
-        if(window.FGFeatureView) FGFeatureView.follow(function(){ if(!d.isConnected) return false; paint(); return true; });
+        var seen=false;   // a back not on the page yet is kept; one taken off the page is dropped
+        if(window.FGFeatureView) FGFeatureView.follow(function(){ if(!d.isConnected) return !seen; seen=true; paint(); return true; });
       }
       var on=!!(window.FGFeatureView && FGFeatureView.level('order', row.closest('.fg-back-3x5'))>0);
       line.el.style.display=on?'':'none';

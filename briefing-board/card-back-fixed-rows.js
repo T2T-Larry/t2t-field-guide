@@ -501,6 +501,7 @@
     Object.keys(instances).forEach(function(k){ if(window.FGCardOptions) FGCardOptions.applyTo(instances[k]); });   // Nov 24 2026: only the options the card's list has checked
     paintPri();
     paintFront();
+    if(window.FGFeatureView) FGFeatureView.paint();   // the saved choices may only now have arrived (the Order arrows on the SUBJECT line follow them)
     Object.keys(instances).forEach(function(k){
       var inst=instances[k]; if(!inst.main) return;
       var seen=Array.prototype.filter.call(inst.block.children, function(c){ return c.classList.contains('fg-fixed-row') && !c.classList.contains('fg-opt-off') && c.style.display!=='none'; });

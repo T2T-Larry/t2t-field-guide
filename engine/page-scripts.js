@@ -34,7 +34,7 @@
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
   ['controls/order-numbers.js','20261204h'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
-  ['controls/order-control.js','20261205t'],
+  ['controls/order-control.js','20261205u'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/linked-words.js','20261129j'],
@@ -124,7 +124,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261205b'],
+  ['briefing-board/card-back-fixed-rows.js','20261205u'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],
