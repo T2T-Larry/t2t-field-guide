@@ -34,7 +34,7 @@
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
   ['controls/order-numbers.js','20261204h'],   // the ORDER feature's numbers: SCOPE, STYLE, BADGE
-  ['controls/order-control.js','20261205u'],
+  ['controls/order-control.js','20261205v'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/linked-words.js','20261129j'],

@@ -110,7 +110,7 @@
         var d=document.createElement('div'); d.className='bb-field fg-order-line';
         var btn=function(name,label,mark){ return '<button id="'+p+'-order-line-'+name+'" class="bb-pri-btn" type="button" aria-label="'+label+'">'+mark+'</button>'; };
         d.innerHTML='<label>Order</label><div class="bb-priorities">'+btn('up','Move earlier','▲')
-          +'<div class="sb-order-num" title="Order #"><span id="'+p+'-order-line-value">—</span></div>'+btn('down','Move later','▼')+'</div>';
+          +'<div class="bb-pri-btn sb-order-num" title="Order #"><span id="'+p+'-order-line-value">—</span></div>'+btn('down','Move later','▼')+'</div>';
         row.appendChild(d);
         line={ el:d, value:d.querySelector('#'+p+'-order-line-value'), up:d.querySelector('#'+p+'-order-line-up'), down:d.querySelector('#'+p+'-order-line-down') };
         listen(line.value, line.up, line.down);
@@ -176,6 +176,8 @@
       +'.fg-back-toprow.fg-has-order-line>.fg-pri-field.fg-opt-off+.bb-field{grid-column:1/3!important}'
       +'.fg-order-line>.bb-priorities{display:flex;align-items:center;gap:3px;min-height:32px;flex-wrap:nowrap}'
       +'.fg-order-line .bb-pri-btn{flex:0 0 auto!important;width:24px!important;min-width:0!important;height:32px;padding:0!important;display:flex;align-items:center;justify-content:center}'
+      // The number is framed, as in the popup (Dec 5 2026, Larry: "Frame 2 of 5 like on the popup").
+      +'.fg-order-line .bb-pri-btn.sb-order-num{width:auto!important;padding:0 6px!important;box-sizing:border-box}'
       +'.fg-order-line .sb-order-num span{display:flex;align-items:center;gap:3px;white-space:nowrap;font-weight:700;font-size:calc(12px * var(--fg-text-scale,1))}'
       +'.fg-order-line .sb-order-num input{width:2em!important;height:24px!important;min-height:0!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important;text-align:right}';
     document.head.appendChild(st);
