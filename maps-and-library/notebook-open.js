@@ -51,6 +51,10 @@
    such a row -- harmless, and out of scope to change (Larry: the
    s-journal* screens stay exactly as they are).
 
+   Dec 5 2026 -- THE NOTEBOOK IS THE JOURNAL (Larry: one JOURNAL for every note). The storage described above is retired: every note
+   is a card, read and written through maps-and-library/journal-data.js (window.FGJournal). The left page lists every note with an
+   "about" box, a date range and Hide / Prune / Trash; the right page is one note: date, SUBJECT, CONTENT.
+
    Exposes: window.NotebookOpen.open({onClosed}), isOpen(), close().
    ============================================================ */
 
@@ -59,7 +63,12 @@
 
   // ── State for whatever's currently open ──
   var _nbOnClosed=null;
-  var _nbEntries=[];        // every journal_notes row for this user, ascending by created_at
+  var _nbEntries=[];        // every note of this user (FGJournal.list), oldest first
+  var _nbHidden={};         // HIDE: note ids set aside for this viewing only; they come back next time the Journal opens
+  var _nbShowHidden=false, _nbShowPruned=false, _nbTrashAsk=null;
+  var _nbFilter={about:'', from:'', to:''};
+  var _nbLoadedSubject='';
+  var _nbSaving=null;
   var _nbActiveRow=null;    // the row currently open on the right page, or null = a fresh/unsaved page
   var _nbLoadedText='';     // snapshot of the right page's text as last loaded/saved -- dirty-check baseline
   var _nbPendingImageFile=null;
@@ -250,30 +259,19 @@
     }
   }
 
+  function _nbSubjectNow(){ var el=document.getElementById('nb-subject'); return el?el.value.trim():''; }
+
   async function _nbCommitText(text){
     try{
-      var _sb=T().sb;
-      var u=await _sb.auth.getUser(); var user=u&&u.data&&u.data.user;
-      if(!user){ _nbShowStatus('Not signed in.', true); return; }
-      if(_nbActiveRow && _nbActiveRow.id){
-        var res=await _sb.from('journal_notes').update({note_text:text}).eq('id',_nbActiveRow.id).select().single();
-        if(res.error) throw res.error;
-        _nbActiveRow=res.data;
-        for(var i=0;i<_nbEntries.length;i++){ if(_nbEntries[i].id===_nbActiveRow.id){ _nbEntries[i]=_nbActiveRow; break; } }
+      var subject=_nbSubjectNow();
+      var row=_nbActiveRow;
+      if(row){
+        await window.FGJournal.save(row.id, {subject:subject, text:text});
+        row.subject=subject; row.text=text;
       } else {
-        var now=new Date();
-        var dateStr=now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-        var ins=await _sb.from('journal_notes').insert({
-          user_id:user.id,
-          note_text:text,
-          topic:null,
-          page_context:'Notebook',
-          entry_date:dateStr,
-          created_at:now.toISOString()
-        }).select().single();
-        if(ins.error) throw ins.error;
-        _nbActiveRow=ins.data;
-        _nbEntries.push(_nbActiveRow);
+        row=await window.FGJournal.add({subject:subject, text:text});
+        _nbEntries.push(row);
+        _nbActiveRow=row;
       }
       _nbPendingImageFile=null; _nbPendingLink=null;
       _nbRenderHistoryList();
@@ -285,7 +283,13 @@
     }
   }
 
-  async function _nbSaveActivePage(){
+  // One save at a time: SAVE and then X pressed quickly must not write the same new note twice.
+  function _nbSaveActivePage(){
+    if(_nbSaving) return _nbSaving;
+    _nbSaving=_nbSavePage().then(function(){ _nbSaving=null; }, function(e){ _nbSaving=null; throw e; });
+    return _nbSaving;
+  }
+  async function _nbSavePage(){
     var ta=document.getElementById('nb-text');
     var text=(ta?ta.value:'').trim();
     if(_nbPendingImageFile){ return _nbSaveImage(_nbPendingImageFile, text); }
@@ -303,14 +307,15 @@
       var combined=(link.title && link.title!==link.url) ? (link.title+'\n'+link.url) : link.url;
       return _nbCommitText(combined);
     }
-    if(!text) return; // nothing to save, matches idea-capture's own "no text, no image, no-op" rule
-    return _nbCommitText(text);
+    if(!text && !_nbSubjectNow() && !_nbActiveRow) return; // nothing to save, matches idea-capture's own "no text, no image, no-op" rule
+    var kept=_nbActiveRow && (_nbExtractImageUrl(_nbActiveRow.text) || _nbExtractBareLinkLine(_nbActiveRow.text));
+    return _nbCommitText(kept ? ((text?text+'\n':'')+kept.url) : text);
   }
 
   function _nbIsDirty(){
     var ta=document.getElementById('nb-text');
     var curText=(ta?ta.value:'').trim();
-    return (curText!==(_nbLoadedText||'').trim()) || !!_nbPendingImageFile || !!_nbPendingLink || !!_nbPendingImageUrl;
+    return (curText!==(_nbLoadedText||'').trim()) || _nbSubjectNow()!==(_nbLoadedSubject||'').trim() || !!_nbPendingImageFile || !!_nbPendingLink || !!_nbPendingImageUrl;
   }
 
   // ── GEM -- Larry, July 29: a highlighted line in an entry can feel
@@ -370,7 +375,7 @@
       if(!user){ _nbShowStatus('Not signed in.', true); return; }
       var dateHdr=document.getElementById('nb-active-date');
       var dateLabel=dateHdr?dateHdr.textContent:_nbTodayLongStr();
-      var entryDateKey=(_nbActiveRow && _nbActiveRow.entry_date) ? _nbActiveRow.entry_date : _nbTodayKey();
+      var entryDateKey=_nbActiveRow ? _nbActiveRow.entry_date : _nbTodayKey();
       await _sb.from('gems').insert({
         user_id:user.id,
         gem_text:picked,
@@ -405,10 +410,21 @@
     }
   }
 
-  function _nbGoToToday(){
-    var key=_nbTodayKey(), row=null;
-    for(var i=_nbEntries.length-1;i>=0;i--){ if(_nbEntries[i].entry_date===key){ row=_nbEntries[i]; break; } }
-    _nbGoToEntry(row);
+  function _nbNewNote(){ _nbGoToEntry(null); var s=document.getElementById('nb-subject'); if(s) s.focus(); }
+
+  function _nbDayOf(iso){   // the note's own local day as YYYY-MM-DD, to compare with the date boxes
+    var d=new Date(iso), m=d.getMonth()+1, n=d.getDate();
+    return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(n<10?'0':'')+n;
+  }
+  // "Show me all notes about ___": every word typed must appear in the note's subject, its words, or the cards it sits on.
+  function _nbMatches(row){
+    var hay=(row.subject+' '+row.text+' '+row.path).toLowerCase();
+    var words=_nbFilter.about.toLowerCase().split(/\s+/).filter(Boolean);
+    if(!words.every(function(w){ return hay.indexOf(w)!==-1; })) return false;
+    var day=_nbDayOf(row.created_at);
+    if(_nbFilter.from && day<_nbFilter.from) return false;
+    if(_nbFilter.to && day>_nbFilter.to) return false;
+    return true;
   }
 
   function _nbHighlightHistorySelection(row){
@@ -418,29 +434,83 @@
     });
   }
 
+  function _nbPreviewLabel(row){
+    var raw=row.text||'';
+    var img=_nbExtractImageUrl(raw);
+    var link=_nbExtractBareLinkLine(raw);
+    var label;
+    if(img) label='🖼 Photo'+(img.rest?(': '+img.rest):'');
+    else if(link) label='🔗 Link'+(link.rest?(': '+link.rest):'');
+    else label=raw.replace(/\n/g,' ').trim();
+    if(!label && (row.attachments.length||row.image_url)) label='📎 Attachment';
+    return label.length>64 ? label.substring(0,64)+'…' : label;
+  }
+
+  function _nbAct(label, title, run){
+    var b=document.createElement('button'); b.type='button'; b.className='nb-act'; b.textContent=label; b.title=title;
+    b.addEventListener('click', function(e){ e.stopPropagation(); run(); });
+    return b;
+  }
+  // Prune and Trash save the open page first, so nothing typed is lost; then the page is cleared if its note just left.
+  async function _nbRemove(row, run){
+    try{
+      if(_nbActiveRow===row && _nbIsDirty()) await _nbSaveActivePage();
+      await run();
+      if(_nbActiveRow===row){ _nbActiveRow=null; _nbClearPending(); _nbRenderActivePage(); }
+      _nbRenderHistoryList();
+    }catch(e){ _nbShowStatus((e&&e.message)||'That did not work', true); }
+  }
+
   function _nbRenderHistoryList(){
     var list=document.getElementById('nb-history-list');
     if(!list) return;
-    if(!_nbEntries.length){
-      list.innerHTML='<div class="nb-empty">No entries yet — today’s page is the first.</div>';
+    var hiddenCount=0, prunedCount=0, shown=[];
+    _nbEntries.forEach(function(row){
+      if(row.off) prunedCount++;
+      else if(_nbHidden[row.id]) hiddenCount++;
+      var wanted=_nbShowPruned ? row.off : (!row.off && (!_nbHidden[row.id] || _nbShowHidden));
+      if(wanted && _nbMatches(row)) shown.push(row);
+    });
+    var hb=document.getElementById('nb-show-hidden'), pb=document.getElementById('nb-show-pruned');
+    if(hb){ hb.style.display=(hiddenCount && !_nbShowPruned)?'':'none'; hb.textContent=_nbShowHidden?'Put hidden away':('Show hidden ('+hiddenCount+')'); }
+    if(pb){ pb.style.display=(prunedCount||_nbShowPruned)?'':'none'; pb.textContent=_nbShowPruned?'← Back to Journal':('Pruned ('+prunedCount+')'); }
+    list.innerHTML='';
+    if(!shown.length){
+      var filtering=_nbFilter.about||_nbFilter.from||_nbFilter.to;
+      list.innerHTML='<div class="nb-empty">'+(filtering?'No notes match.':(_nbShowPruned?'Nothing pruned.':'No notes to show.'))+'</div>';
       return;
     }
-    var sorted=_nbEntries.slice().reverse(); // most recent first
-    list.innerHTML='';
-    sorted.forEach(function(row){
+    shown.reverse().forEach(function(row){   // most recent first
       var div=document.createElement('div');
       div.className='nb-hist-item';
       div.setAttribute('data-id', String(row.id));
-      var raw=row.note_text||'';
-      var img=_nbExtractImageUrl(raw);
-      var link=_nbExtractBareLinkLine(raw);
-      var label;
-      if(img) label='🖼 Photo'+(img.rest?(': '+img.rest):'');
-      else if(link) label='🔗 Link'+(link.rest?(': '+link.rest):'');
-      else label=raw.replace(/\n/g,' ').trim();
-      if(label.length>64) label=label.substring(0,64)+'…';
-      div.innerHTML='<div class="nb-hist-date">'+_nbEsc(row.entry_date||'')+'</div>'
-        +'<div class="nb-hist-preview">'+_nbEsc(label||'(blank)')+'</div>';
+      var preview=_nbPreviewLabel(row);
+      div.innerHTML='<div class="nb-hist-date">'+_nbEsc(row.entry_date)+'</div>'
+        +(row.subject?'<div class="nb-hist-subject">'+_nbEsc(row.subject)+'</div>':'')
+        +(preview?'<div class="nb-hist-preview">'+_nbEsc(preview)+'</div>':'')
+        +(row.parent?'<div class="nb-hist-about">on: '+_nbEsc(row.parent)+'</div>':'');
+      var acts=document.createElement('div'); acts.className='nb-acts';
+      if(row.off){
+        acts.appendChild(_nbAct('Put back','Return this note to the Journal', function(){
+          _nbRemove(row, function(){ return window.FGJournal.prune(row.id,false).then(function(){ row.off=false; }); });
+        }));
+      } else {
+        acts.appendChild(_nbAct(_nbHidden[row.id]?'Unhide':'Hide','Set aside for now; it comes back next time', function(){
+          if(_nbHidden[row.id]) delete _nbHidden[row.id]; else _nbHidden[row.id]=true;
+          _nbRenderHistoryList();
+        }));
+        acts.appendChild(_nbAct('Prune','Take it out of the Journal; the note is kept', function(){
+          _nbRemove(row, function(){ return window.FGJournal.prune(row.id,true).then(function(){ row.off=true; }); });
+        }));
+      }
+      acts.appendChild(_nbAct(_nbTrashAsk===row.id?'Trash it?':'Trash','Move this note to Trash (tap twice)', function(){
+        if(_nbTrashAsk!==row.id){ _nbTrashAsk=row.id; _nbRenderHistoryList(); return; }
+        _nbTrashAsk=null;
+        _nbRemove(row, function(){ return window.FGJournal.trash(row).then(function(){
+          _nbEntries=_nbEntries.filter(function(r){ return r!==row; });
+        }); });
+      }));
+      div.appendChild(acts);
       div.addEventListener('click', function(){ _nbGoToEntry(row); });
       list.appendChild(div);
     });
@@ -449,24 +519,26 @@
 
   function _nbRenderActivePage(){
     var row=_nbActiveRow;
-    var todayKey=_nbTodayKey();
-    var isToday = row ? (row.entry_date===todayKey) : true;
 
     var dateHdr=document.getElementById('nb-active-date');
     if(dateHdr) dateHdr.textContent = row ? row.entry_date : _nbTodayLongStr();
 
-    var todayBtn=document.getElementById('nb-today-btn');
-    if(todayBtn) todayBtn.style.display = isToday ? 'none' : '';
+    var about=document.getElementById('nb-about-line');
+    if(about){ about.textContent=(row && row.parent) ? ('on: '+row.parent) : ''; about.style.display=(row && row.parent)?'':'none'; }
+
+    var subj=document.getElementById('nb-subject');
+    _nbLoadedSubject=row ? row.subject : '';
+    if(subj) subj.value=_nbLoadedSubject;
 
     var preview=document.getElementById('nb-paste-preview');
     var ta=document.getElementById('nb-text');
     if(preview){ preview.innerHTML=''; preview.style.display='none'; }
 
-    var raw = row ? (row.note_text||'') : '';
+    var raw = row ? row.text : '';
     var text = raw;
     var img=_nbExtractImageUrl(raw);
     if(img && preview){
-      preview.innerHTML='<img src="'+img.url+'" style="max-width:100%;max-height:150px;border-radius:8px;'
+      preview.innerHTML='<img src="'+_nbEsc(img.url)+'" style="max-width:100%;max-height:150px;border-radius:8px;'
         +'display:block;margin:0 auto 8px;object-fit:contain">';
       preview.style.display='block';
       text=img.rest;
@@ -478,8 +550,19 @@
         text=link.rest;
       }
     }
+    // Files attached to a note on a card, and its picture, are shown too.
+    if(row && preview){
+      var files=row.attachments.slice();
+      if(row.image_url) files.push({url:row.image_url, name:'Picture'});
+      files.forEach(function(a){
+        if(!/^https?:\/\//i.test(a.url||'')) return;
+        preview.insertAdjacentHTML('beforeend','<div class="nb-link-chip">📎 <a href="'+_nbEsc(a.url)+'" target="_blank" rel="noopener">'+_nbEsc(a.name||'file')+'</a></div>');
+        preview.style.display='block';
+      });
+    }
 
     if(ta) ta.value=text;
+    // An image or link note keeps its address on the last line: leaving it untouched must not count as a change.
     _nbLoadedText=text;
     _nbHighlightHistorySelection(row);
   }
@@ -535,7 +618,8 @@
 
   function _nbTeardown(){
     _nbEntries=[]; _nbActiveRow=null; _nbPendingImageFile=null; _nbPendingLink=null;
-    _nbPendingImageUrl=null; _nbLoadedText='';
+    _nbPendingImageUrl=null; _nbLoadedText=''; _nbLoadedSubject='';
+    _nbHidden={}; _nbShowHidden=false; _nbShowPruned=false; _nbTrashAsk=null; _nbFilter={about:'', from:'', to:''};
   }
 
   function _nbRenderShell(){
@@ -544,18 +628,21 @@
     layer.innerHTML =
       '<div class="nb-pcard" data-notebook-card="1">'
         +'<button class="nb-close" id="nb-close" type="button" title="Close">✕</button>'
-        +'<div class="nb-cover-title">📓 Notebook</div>'
+        +'<div class="nb-cover-title">📓 Journal</div>'
         +'<div class="nb-spread">'
           +'<div class="nb-page nb-page-left">'
-            +'<div class="nb-page-hdr">Past Entries</div>'
+            +'<input type="search" id="nb-about" class="nb-field" autocomplete="off" placeholder="Show me all notes about…" aria-label="Show me all notes about">'
+            +'<div class="nb-range"><label>From<input type="date" id="nb-from" class="nb-field"></label><label>To<input type="date" id="nb-to" class="nb-field"></label></div>'
             +'<div class="nb-history-list" id="nb-history-list"><div class="nb-empty">Loading…</div></div>'
+            +'<div class="nb-range"><button type="button" class="nb-act" id="nb-show-hidden" style="display:none"></button><button type="button" class="nb-act" id="nb-show-pruned" style="display:none"></button></div>'
           +'</div>'
           +'<div class="nb-spine"></div>'
           +'<div class="nb-page nb-page-right">'
-            +'<div class="nb-page-hdr" id="nb-active-date"></div>'
-            +'<button class="nb-today-btn" id="nb-today-btn" type="button" style="display:none">↺ Back to Today</button>'
+            +'<div class="nb-date-row"><div class="nb-page-hdr" id="nb-active-date"></div><button class="nb-add" id="nb-add" type="button" title="New note" aria-label="New note">+</button></div>'
+            +'<div class="nb-hist-about" id="nb-about-line" style="display:none"></div>'
+            +'<input type="text" id="nb-subject" class="nb-field nb-subject" autocomplete="off" placeholder="SUBJECT" aria-label="Subject">'
             +'<div class="nb-paste-preview" id="nb-paste-preview" style="display:none"></div>'
-            +'<textarea id="nb-text" class="nb-textarea" placeholder="What happened today…"></textarea>'
+            +'<textarea id="nb-text" class="nb-textarea" placeholder="CONTENT"></textarea>'
           +'</div>'
         +'</div>'
         +'<div class="nb-toolbar">'
@@ -570,12 +657,19 @@
     document.getElementById('nb-close').onclick=_nbCloseAndSave;
     document.getElementById('nb-save').onclick=function(){ _nbSaveActivePage(); };
     document.getElementById('nb-cancel').onclick=function(){ _nbClearPending(); _nbRenderActivePage(); };
-    document.getElementById('nb-today-btn').onclick=_nbGoToToday;
+    document.getElementById('nb-add').onclick=_nbNewNote;
+    document.getElementById('nb-about').oninput=function(){ _nbFilter.about=this.value; _nbRenderHistoryList(); };
+    document.getElementById('nb-from').onchange=function(){ _nbFilter.from=this.value; _nbRenderHistoryList(); };
+    document.getElementById('nb-to').onchange=function(){ _nbFilter.to=this.value; _nbRenderHistoryList(); };
+    document.getElementById('nb-show-hidden').onclick=function(){ _nbShowHidden=!_nbShowHidden; _nbRenderHistoryList(); };
+    document.getElementById('nb-show-pruned').onclick=function(){ _nbShowPruned=!_nbShowPruned; _nbRenderHistoryList(); };
     document.getElementById('nb-gem').onclick=function(){ _nbSaveSelectionAsGem(); };
 
     var ta=document.getElementById('nb-text');
+    var subj=document.getElementById('nb-subject');
+    if(subj) subj.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); if(ta) ta.focus(); } });
     if(ta){
-      ta.focus();
+      if(subj) subj.focus();
       _nbWirePaste(ta);
     }
 
@@ -603,13 +697,15 @@
         var dateHdr=document.getElementById('nb-active-date'); if(dateHdr) dateHdr.textContent=_nbTodayLongStr();
         return;
       }
-      var res=await _sb.from('journal_notes').select('*').eq('user_id',user.id).order('created_at',{ascending:true});
-      _nbEntries = (!res.error && res.data) ? res.data : [];
+      var found=await window.FGJournal.list();
+      // a note saved while the list was still loading is already in hand
+      _nbEntries=found.filter(function(r){ return !_nbEntries.some(function(x){ return x.id===r.id; }); }).concat(_nbEntries);
     }catch(e){
-      _nbEntries=[];
+      console.error('Journal load', e);
+      if(list) list.innerHTML='<div class="nb-empty">The Journal could not be read. Close it and open it again.</div>';
+      return;
     }
     _nbRenderHistoryList();
-    _nbGoToToday();
   }
 
   // No dimmed backdrop on #nb-layer (see CSS: pointer-events:none on the
@@ -675,6 +771,7 @@
       _nbOnClosed=typeof opts.onClosed==='function' ? opts.onClosed : null;
       _nbTeardown();
       _nbRenderShell();
+      _nbRenderActivePage();
       _nbLoadAndShow();
     },
     isOpen: function(){

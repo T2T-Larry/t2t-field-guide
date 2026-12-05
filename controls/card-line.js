@@ -47,7 +47,7 @@
     var ideaRows=rows.filter(function(r){ return r.content_type==='image'||r.content_type==='text'||r.content_type==='link'; });
     var childrenOfHeader={};
     ideaRows.forEach(function(r){ if(r.cluster_id){ (childrenOfHeader[r.cluster_id]=childrenOfHeader[r.cluster_id]||[]).push(r); } });
-    if(res.lotId && headerById[res.lotId]) childrenOfHeader[res.lotId]=(childrenOfHeader[res.lotId]||[]).concat(ideaRows.filter(function(r){ return !r.cluster_id; }));
+    if(res.lotId && headerById[res.lotId]) childrenOfHeader[res.lotId]=(childrenOfHeader[res.lotId]||[]).concat(ideaRows.filter(function(r){ return !r.cluster_id && !r.is_note; }));
     var subHeadersOf={};
     contentHeaders.forEach(function(h){
       if(h.cluster_id && !T2TPlan.isContainer(h)){ (subHeadersOf[h.cluster_id]=subHeadersOf[h.cluster_id]||[]).push(h); }   // a Topic's plan container is not a column
@@ -201,7 +201,7 @@
     }
     // Cards standing on no card at all show in the open board's Parking Lot.
     var boardLot=board ? lotOf(board.id) : null;
-    if(boardLot) groups.childrenOfHeader[boardLot.id]=(groups.childrenOfHeader[boardLot.id]||[]).concat(groups.ideaRows.filter(function(r){ return !r.cluster_id; }));
+    if(boardLot) groups.childrenOfHeader[boardLot.id]=(groups.childrenOfHeader[boardLot.id]||[]).concat(groups.ideaRows.filter(function(r){ return !r.cluster_id && !r.is_note; }));
 
     function isPlanTopic(topic){
       if(!topic) return false;

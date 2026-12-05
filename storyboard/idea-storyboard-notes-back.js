@@ -41,7 +41,7 @@
       var u=await sb.auth.getUser(); var user=u&&u.data&&u.data.user; if(!user) return;
       var kids=await sb.from('ideas').select('*').eq('cluster_id',parentId).eq('is_note',true).order('created_at',{ascending:false}).limit(100);
       var list=(!kids.error && kids.data) ? kids.data : [];
-      var filled=list.filter(function(r){ return String(r.text_content||'').trim(); });
+      var filled=list.filter(_sboardNoteFilled);
       if(!opts.forceNew && filled.length>=2 && window.FGNoteHub){
         var pr=await sb.from('ideas').select('*').eq('id',parentId).maybeSingle();
         var kindEl=document.getElementById('sc-board-kind-trigger');
@@ -58,7 +58,7 @@
       }
       var row=null;
       if(!opts.forceNew && filled.length===1) row=filled[0];
-      if(!row) row=list.filter(function(r){ return !String(r.text_content||'').trim(); })[0] || null;
+      if(!row) row=list.filter(function(r){ return !_sboardNoteFilled(r); })[0] || null;
       if(!row){
         var par=await sb.from('ideas').select('id,project_id,topic_scope_id,storyboard_kind').eq('id',parentId).single();
         var p=(par && par.data) || {};
@@ -74,6 +74,11 @@
     }catch(e){ console.error('_sboardOpenNoteFor', e); }
   }
 
+  // A note is blank only when it has no words, no SUBJECT and no file (Dec 5 2026: a SUBJECT-only note must not be swept away).
+  function _sboardNoteFilled(n){
+    return !!(String(n.text_content||'').trim() || String(n.subject||'').trim() || _sboardNotesAttachments(n).length);
+  }
+
   // A note was just closed (called from closeSbDetail). Nov 11 2026 (Larry: one kind of note; the front shows only the pencil, and only when the card's
   // Notes check is on): a note left blank is removed, so no empty notes pile up; and the card's own Notes check (adds_notes, which is what the front pencil
   // follows) turns ON when the first note is written and OFF when the last one is gone. With two or more notes the check is left as the person set it.
@@ -83,10 +88,10 @@
       await new Promise(function(res){ setTimeout(res, 1200); });   // a note's words are saved as the card closes; read the saved truth, not a guess
       var sb=T().sb; if(!sb) return;
       var parentId=note.cluster_id;
-      var r=await sb.from('ideas').select('id,text_content').eq('cluster_id',parentId).eq('is_note',true);
+      var r=await sb.from('ideas').select('id,text_content,subject,attachments').eq('cluster_id',parentId).eq('is_note',true);
       if(r.error) return;
       var rows=r.data||[], blanks=[], filled=0;
-      rows.forEach(function(n){ if(String(n.text_content||'').trim()) filled++; else blanks.push(n.id); });
+      rows.forEach(function(n){ if(_sboardNoteFilled(n)) filled++; else blanks.push(n.id); });
       if(typeof _sboardActiveId!=='undefined' && _sboardActiveId) blanks=blanks.filter(function(id){ return id!==_sboardActiveId; });   // a note is open again right now: leave it
       if(blanks.length){
         var d=await sb.from('ideas').delete().in('id',blanks);
@@ -108,8 +113,8 @@
   async function _sboardCardHasNotes(parentId){
     try{
       var sb=T().sb; if(!sb || !parentId) return false;
-      var r=await sb.from('ideas').select('id,text_content').eq('cluster_id',parentId).eq('is_note',true).limit(20);
-      return !!(r && r.data && r.data.some(function(n){ return String(n.text_content||'').trim(); }));
+      var r=await sb.from('ideas').select('id,text_content,subject,attachments').eq('cluster_id',parentId).eq('is_note',true).limit(20);
+      return !!(r && r.data && r.data.some(_sboardNoteFilled));
     }catch(e){ return false; }
   }
 
@@ -203,6 +208,14 @@
       ['idea','plan'].forEach(function(n){ card.classList.remove('fg-type-'+n); });
       card.classList.add('fg-type-journey');
       var ttl=card.querySelector('#sb-details-eyebrow') || card.querySelector('.fg-back-title'); if(ttl) ttl.textContent='NOTES';
+    }
+    // Dec 5 2026 (Larry: "Every note gets today's date"): the date it was written, above its SUBJECT.
+    var subjIn=card.querySelector('#sb-subject-input');
+    if(subjIn && item.is_note && item.created_at && !card.querySelector('.fg-note-date')){
+      var when=document.createElement('div'); when.className='fg-note-date';
+      when.textContent=new Date(item.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      when.style.cssText='font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;color:var(--bb-ink);text-align:right';
+      subjIn.parentNode.insertBefore(when, subjIn);
     }
     // TOPIC on the band (Oct 25 2026, Larry: Notes was missing the TOPIC selector): when the board's own band had no topic name to copy, name the card's own topic.
     var topicBtn=card.querySelector('#sb-d-topic-btn');

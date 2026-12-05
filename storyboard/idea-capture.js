@@ -490,20 +490,14 @@
       var u=await _sb.auth.getUser(); var user=u&&u.data&&u.data.user;
       if(!user){ saveErr='Not signed in.'; }
       else{
-        var now=new Date();
-        var dateStr=now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-        var ins=await _sb.from('journal_notes').insert({
-          user_id:user.id, note_text:text, topic:null,
-          page_context:'Idea Board', entry_date:dateStr, created_at:now.toISOString()
-        });
-        if(ins.error){ saveErr=ins.error.message||String(ins.error); console.error('_icSaveNotebookCard insert error:', ins.error); }
-        else savedOk=true;
+        await window.FGJournal.add({text:text});   // Dec 5 2026: one JOURNAL (maps-and-library/journal-data.js)
+        savedOk=true;
       }
     }catch(e){ saveErr=(e&&e.message)?e.message:String(e); console.error('_icSaveNotebookCard exception:', e); }
 
     if(savedOk){
       _icCastPersonId=null; _icCastPersonName=''; _icCastFromAbove=false;
-      _icResetIdeaPanelForNext(false, 'Sent to Notebook');
+      _icResetIdeaPanelForNext(false, 'Sent to Journal');
     } else {
       var errBox=document.querySelector('#isx-popup-layer .isx-pcard');
       if(errBox){

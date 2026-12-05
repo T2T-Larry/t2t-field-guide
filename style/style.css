@@ -890,7 +890,7 @@ body.t2t-bare-screen{background:#d0d0d0!important}
      anywhere, including on top of the TV, without losing the ability
      to write in it. Added July 29, 2026, reworked same day once Larry
      clarified it must float over the TV, not block it. ── */
-  .nb-pcard{width:min(495px,94%);max-height:66vh;background:linear-gradient(180deg,#4a3018,#2a1a0e);
+  .nb-pcard{width:min(620px,94%);max-height:86vh;background:linear-gradient(180deg,#4a3018,#2a1a0e);
     border-radius:14px;border:2px solid #241608;box-shadow:0 10px 34px rgba(0,0,0,.4);
     padding:16px 16px 8px;box-sizing:border-box;display:flex;flex-direction:column;
     position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:auto}
@@ -900,7 +900,7 @@ body.t2t-bare-screen{background:#d0d0d0!important}
     color:var(--brand-gold);margin:0 40px 12px 4px;cursor:grab;-webkit-user-select:none;user-select:none}
   .nb-cover-title:active{cursor:grabbing}
   .nb-spread{flex:1;display:flex;background:var(--brand-cream);border-radius:8px;overflow:hidden;
-    box-shadow:inset 0 0 24px rgba(0,0,0,.18);min-height:285px;max-height:54vh}
+    box-shadow:inset 0 0 24px rgba(0,0,0,.18);min-height:340px;max-height:68vh}
   .nb-page{flex:1;display:flex;flex-direction:column;padding:20px 18px;overflow-y:auto;
     background-image:repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(139,94,42,.12) 27px,rgba(139,94,42,.12) 28px)}
   .nb-page-left{border-right:1px dashed rgba(139,94,42,.4)}
@@ -943,6 +943,22 @@ body.t2t-bare-screen{background:#d0d0d0!important}
     background:var(--brand-cream);color:var(--brand-brown-dark);font-family:'Playfair Display',serif;
     font-weight:700;font-size:calc(12px * var(--fg-text-scale,1));cursor:pointer}
   .nb-gem:hover{background:#f3e6cf}
+  .nb-page{min-width:0;padding:14px 14px}
+  .nb-field{width:100%;min-width:0;box-sizing:border-box;border:1.5px solid var(--brand-gold);border-radius:6px;background:var(--brand-white);
+    color:var(--brand-brown-dark);font-family:'Playfair Display',serif;font-size:calc(12px * var(--fg-text-scale,1));padding:4px 6px}
+  .nb-subject{font-weight:700;margin:4px 0 8px;flex-shrink:0}
+  .nb-range{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+  .nb-range label{flex:1 1 110px;min-width:0;font-size:calc(10px * var(--fg-text-scale,1));color:var(--brand-brown-mid);font-family:'Playfair Display',serif}
+  .nb-history-list .nb-hist-item{flex-shrink:0}
+  .nb-hist-subject{font-family:'Playfair Display',serif;font-weight:700;font-size:calc(13px * var(--fg-text-scale,1));color:var(--brand-brown-dark);overflow-wrap:break-word}
+  .nb-hist-about{font-size:calc(10px * var(--fg-text-scale,1));color:#7A5C3A;margin-top:2px;overflow-wrap:break-word}
+  .nb-acts{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
+  .nb-act{border:1px solid var(--brand-gold);border-radius:5px;background:var(--brand-white);color:var(--brand-brown-dark);
+    font-size:calc(10px * var(--fg-text-scale,1));padding:2px 6px;cursor:pointer}
+  .nb-date-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .nb-date-row .nb-page-hdr{margin-bottom:2px}
+  .nb-add{width:26px;height:26px;flex-shrink:0;border:2px dashed var(--brand-brown-dark);border-radius:6px;background:transparent;
+    color:var(--brand-brown-dark);font-weight:700;cursor:pointer}
   .nb-status{font-size:calc(11px * var(--fg-text-scale,1));text-align:center;margin-top:2px;min-height:10px;font-family:'Playfair Display',serif}
 
   /* Universal input card, round 3 (Sept 28 2026, Larry): wider, to the

@@ -58,7 +58,7 @@
   function buildNotebook(){
     var nb = document.createElement('div');
     nb.id = 'sz-notebook';
-    nb.title = 'Notebook (double-click to open)';
+    nb.title = 'Journal (double-click to open)';
     nb.innerHTML = '<div id="sz-notebook-label"><span>Notes</span></div>';
     // Larry, July 29 2026: double-click opens the same kind of popup
     // overlay card idea-capture.js uses (see notebook-open.js), sitting

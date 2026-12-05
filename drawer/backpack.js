@@ -1188,44 +1188,17 @@
   /* ── JOURNAL ── */
   var _jeEntries=[],_jeIndex=0;
 
+  // Dec 5 2026: one JOURNAL. These older screens read and write the same notes as the Journal (maps-and-library/journal-data.js).
   async function loadEntriesFromSupabase() {
     try {
-      var user=await _sb.auth.getUser();
-      if(!user||!user.data||!user.data.user) return null;
-      var res=await _sb.from('journal_notes').select('*').eq('user_id',user.data.user.id).order('created_at',{ascending:true});
-      if(res.error) return null;
-      return res.data||[];
+      var notes=await window.FGJournal.list();
+      return notes.filter(function(n){ return !n.off; }).map(function(n){
+        return { id:n.id, note_text:n.text, topic:n.subject, entry_date:n.entry_date, page_context:n.parent };
+      });
     } catch(e){ return null; }
   }
   async function saveEntryToSupabase(text,pageCtx,topic) {
-    try {
-      var user=await _sb.auth.getUser();
-      if(!user||!user.data||!user.data.user) return null;
-      var now=new Date();
-      var dateStr=now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-      var res=await _sb.from('journal_notes').insert({
-        user_id:user.data.user.id,note_text:text,topic:topic||null,
-        page_context:pageCtx,entry_date:dateStr,created_at:now.toISOString()
-      }).select('id').single();
-      if(res.error) return null;
-      return res.data.id;
-    } catch(e){ return null; }
-  }
-  async function suggestTopic(noteId,text) {
-    try {
-      var response=await fetch('https://api.anthropic.com/v1/messages',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          model:'claude-sonnet-4-20250514',max_tokens:40,
-          system:'You are a journal assistant. Reply with ONLY a short topic label — 3 to 5 words, title case, no punctuation. Nothing else.',
-          messages:[{role:'user',content:'Suggest a topic for this journal note: '+text}]
-        })
-      });
-      var data=await response.json();
-      var suggested=(data.content&&data.content[0]&&data.content[0].text||'').trim();
-      if(!suggested) return;
-      await _sb.from('journal_notes').update({suggested_topic:suggested}).eq('id',noteId);
-    } catch(e){}
+    try { return (await window.FGJournal.add({subject:topic, text:text})).id; } catch(e){ return null; }
   }
   function loadEntriesLocal(){ try{ var r=sessionStorage.getItem('jentries'); return r?JSON.parse(r):[]; }catch(e){ return []; } }
   function saveEntryLocal(e){ try{ var a=loadEntriesLocal(); a.push(e); sessionStorage.setItem('jentries',JSON.stringify(a)); }catch(e){} }
@@ -1511,7 +1484,7 @@
         var b=document.getElementById('b-save-journal');if(b)b.classList.remove('active');
       },50);
     });
-    wire('b-view-journal',openJournalView);
+    wire('b-view-journal',function(){ if(window.NotebookOpen) window.NotebookOpen.open(); else openJournalView(); });
     wire('b-jcap-back',function(){nav('s-journal-landing');}); wire('b-jcap-mg',goMG);
     wire('b-jcov-back',function(){nav('s-journal-landing');}); wire('b-jcov-mg',goMG);
     wire('b-jcov-next',function(){if(_jeEntries.length>0){showEntryAt(_jeEntries,0);nav('s-journal-entry');}});
