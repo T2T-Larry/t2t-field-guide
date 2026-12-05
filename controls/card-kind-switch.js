@@ -22,14 +22,16 @@
     if(!el || !opts) return false;
     injectStyle();
     el.__kindSwitch=opts;
-    if(!el.getAttribute('data-fg-kind-wired')){
+    if(!el.__kindSwitchWired){
+      el.__kindSwitchWired=true;
       el.setAttribute('data-fg-kind-wired','2');
       if(!(el.closest && el.closest('.fg-kind-toggle'))) el.classList.add('fg-kind-caret');   // a new card's own switch already draws the caret
       el.style.cursor='pointer';
       el.addEventListener('mousedown', function(e){ e.stopPropagation(); });   // the label doubles as a drag handle; a plain click must not start a drag
       el.addEventListener('click', function(e){
         e.stopPropagation();
-        var o=el.__kindSwitch; if(!o || el.getAttribute('data-fg-kind-wired')!=='2') return;
+        if(window.FGNewCardDoor && FGNewCardDoor.ownsLabel && FGNewCardDoor.ownsLabel(el)) return;   // a new card's own switch answers (new-card-door.js)
+        var o=el.__kindSwitch; if(!o) return;
         var cur=o.getCurrent ? o.getCurrent() : null; if(!cur || !window.FGCardBack) return;
         FGCardBack.openKindMenu(el, {theme:o.theme||'idea', current:cur, kinds:KINDS, onPick:function(k){ if(o.onPick) o.onPick(k.value); }});
       });

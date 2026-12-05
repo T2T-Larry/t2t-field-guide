@@ -296,15 +296,21 @@
         if(!pending || pending.id!==p.id) return;
         wireSuggest(p);
         var el=titleEl(p.kind);
-        if(!el || el.getAttribute('data-fg-kind-wired')) return;
-        el.setAttribute('data-fg-kind-wired','1');
+        if(!el) return;
+        el.__fgNewCardId=p.id;   // this label belongs to the new card for as long as that card is pending (ownsLabel)
         el.classList.add('fg-kind-toggle');
         el.title='Kind of card: click to change it to IDEA, TASK or NOTES';
+        if(el.__fgDoorWired) return;
+        el.__fgDoorWired=true;
         el.addEventListener('mousedown', function(e){ e.stopPropagation(); });   // the title doubles as a drag handle; a plain click must not start a drag
-        el.addEventListener('click', function(e){ e.stopPropagation(); openKindMenu(el); });
+        el.addEventListener('click', function(e){ if(!ownsLabel(el)) return; e.stopPropagation(); openKindMenu(el); });
       }, ms);
     });
   }
+
+  // Dec 5 2026 (Larry: "I just tried to open a New Notes card and nothing happened"): the back also wires the existing-card switch on the same label,
+  // and it used to win, so picking NOTES on a new card only closed it. While the card is new, this switch is the one that answers.
+  function ownsLabel(el){ return !!(pending && el && el.__fgNewCardId===pending.id); }
 
   // ---------- empty or not ----------
   // A saved task is empty only when the card, its task_fields row and everything a person can fill in are all blank.
@@ -504,5 +510,5 @@
     }finally{ busy=false; }
   }
 
-  window.FGNewCardDoor={ open:open, next:next, backClosed:backClosed, whenReady:whenReady, isPending:function(id){ return !!pending && pending.id===id; } };
+  window.FGNewCardDoor={ ownsLabel:ownsLabel, open:open, next:next, backClosed:backClosed, whenReady:whenReady, isPending:function(id){ return !!pending && pending.id===id; } };
 })();
