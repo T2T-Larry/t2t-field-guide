@@ -7,7 +7,7 @@
    - Every date has its time box. A time is optional: left blank, the date has none. No time on the format row hides the boxes.
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
-   - THE LIGHT BULB beside the magnifying glass opens FORMAT, a page over the popup (Dec 5 2026, Larry: "Rearranging a format is kind of an idea,
+   - THE LIGHT BULB beside the magnifying glass opens DATE FORMAT, a page over the popup (Dec 5 2026, Larry: "Rearranging a format is kind of an idea,
      a tip. Otherwise, leave it in our default format."): the same row as Settings > SYSTEMS > TIME (controls/time-popups.js). Week start,
      Add to Calendar and Create New E-Calendar are at the little calendar's foot. A routine card has no calendar icon here, so Add to Calendar
      sits with its note.
@@ -45,11 +45,16 @@
       // One date per line: its check and name, then the date, time and calendar picker.
       +'.fg-opt-dates .fg-opt-pop-body .bb-addition-body{display:flex;align-items:center;gap:6px;margin:0}'
       +'.fg-opt-dates .fg-back-opt-title{display:none}'   // the check carries the date's name here
-      +'.fg-opt-dates .bb-addition-body>.fg-pop-check{flex:0 0 84px;white-space:nowrap}'
+      +'.fg-opt-dates .bb-addition-body>.fg-pop-check{flex:0 0 80px;white-space:nowrap}'
       +'.fg-opt-dates .fg-pop-check{margin:0;min-height:17px;gap:4px;font-size:calc(10.5px * var(--fg-text-scale,1));font-weight:700}'
       +'.fg-opt-dates .bb-date-row{flex:1 1 auto;min-width:0;gap:4px;margin:0}'
       +'.fg-opt-dates .bb-date-row input[type=text]{box-sizing:border-box;height:19px;min-width:0;padding-top:0;padding-bottom:0}'
       +'.fg-opt-dates .bb-date-row .bb-icon-btn{height:19px;min-height:0}'
+      // Each date sits right after its title, and the time keeps its place beside it (Dec 5 2026, Larry: "Move actual dates closer to titles.
+      // Leave space for TIME if formatted"). With No time the place stays empty, so nothing shifts.
+      +'.fg-opt-dates .fg-date-parts3{flex:0 0 auto;justify-content:flex-start;min-width:calc(104px * var(--fg-text-scale,1))}'
+      +'.fg-opt-dates .bb-date-row input.bb-date-time[type=text]{flex:0 0 calc(58px * var(--fg-text-scale,1));width:calc(58px * var(--fg-text-scale,1))}'
+      +'.fg-opt-dates .bb-date-row input.bb-date-time.fg-time-off[type=text]{display:block!important;visibility:hidden}'
       +'.fg-dates-note{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;text-align:center}'
       +'.fg-dates-late{font-size:calc(10.5px * var(--fg-text-scale,1));line-height:1.15;font-weight:700;text-align:center;color:#c2255c}'
       +'.fg-dates-note:empty,.fg-dates-late:empty{display:none}';
@@ -78,11 +83,11 @@
 
     var routineAdd=null;
 
-    // FORMAT: how this person's dates and times read, on a page over the popup.
+    // DATE FORMAT: how this person's dates and times read, on a page over the popup.
     function openFormat(pop){
       if(!window.FGPopupAbout || (pop.__fgSteps && pop.__fgSteps.length)) return;
       var format=FGTimePopups.row(cardId);
-      FGPopupAbout.page(pop, 'Feature', 'Format', function(body){
+      FGPopupAbout.page(pop, 'Feature', 'Date Format', function(body){
         if(window.FGLockRules && FGLockRules.holds(cardId,'s')) format.inert=true;
         body.appendChild(format); format.fgPaint();
       });
