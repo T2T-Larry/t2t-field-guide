@@ -124,7 +124,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261205w'],
+  ['briefing-board/card-back-fixed-rows.js','20261205x'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

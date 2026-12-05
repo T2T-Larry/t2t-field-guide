@@ -80,6 +80,8 @@
       +'@media (min-width:640px){'
       +'.fg-back-split>.fg-back-fixed.fg-two-col{display:block;column-count:2;column-gap:6px;padding-right:4px}'
       +'.fg-two-col>.fg-fixed-eyebrow{column-span:all}'
+      // Every feature is listed now (Dec 5 2026), so two columns get room for the longest name (ORGANIZATION).
+      +'.fg-back-split:has(>.fg-two-col){grid-template-columns:minmax(min(236px,60%),38%) minmax(0,1fr)}'
       +'.fg-two-col>.fg-fixed-row{break-inside:avoid;gap:3px;min-height:19px!important}'
       +'.fg-back-split>.fg-two-col .fg-fixed-row label{gap:4px;letter-spacing:0;line-height:1.15;font-size:calc(10.5px * var(--fg-text-scale,1))}}'
       +'.fg-fixed-row.fg-pri-row .bb-priorities{display:none}'
