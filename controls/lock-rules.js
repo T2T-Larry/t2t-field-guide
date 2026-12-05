@@ -3,10 +3,10 @@
 
    WHAT YOU SEE
    - Tapping 🔒 on any card opens READ ONLY: the same panel from a card front, a card back and Gear > FEATURES > Lock.
-   - One switch. On: the card and the cards under it cannot be edited, moved, trashed or added to. Nothing is ever hidden.
-   - "Shown as" starts as the person's name and can be changed (Acctg Dept, Mktg ...) by whoever set it.
-   - Pointing at a lock reads READ ONLY (name). A child wears a faded 🔒. The panel says which real person to ask.
-   - Whoever set it can release a child, or lock that child again.
+   - One On-Off switch, no checklist. On: the card and the cards under it cannot be edited, moved, trashed or added to. Nothing is ever hidden.
+   - "by" starts as the person's name and can be changed (Acctg Dept, Mktg ...) by whoever set it.
+   - Pointing at a lock reads READ ONLY (name). A child wears a faded 🔒. Hovering in the panel says which real person to ask.
+   - Whoever set it can turn a child's switch Off to release it, or On again.
    - Work flow stays open: columns, Done, a card's order number, checks and flags.
 
    HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql, then 2026-12-05 read only name.sql). The switch sets all
@@ -130,18 +130,20 @@
         return r;
       });
     }
-    function check(label, checked, enabled, onChange, title){
-      var c=FGPopupParts.check(label, title);
-      c.box.checked=checked; c.box.disabled=!enabled;
-      c.box.addEventListener('change', function(e){ e.stopPropagation(); onChange(c.box.checked); });
-      return c.row;
+    // One On-Off switch, and "by" beside the name (Dec 5 2026, Larry: "On-Off toggle. no checklist needed ... no extra words").
+    function toggle(on, enabled, title, onClick){
+      var b=FGPopupParts.chip(on ? 'On' : 'Off', title);
+      b.classList.add('fg-lock-switch'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled=!enabled;
+      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); onClick(!on); });
+      return b;
     }
-    // "Shown as": the person's name unless they choose another (a department, a team).
-    function nameRow(own){
+    // The person's name unless they choose another (a department, a team). own: this card's lock. from: a lock on a card above.
+    function nameRow(own, from){
+      var s=own || from, mine=!from && (!own || own.mine);
       var row=document.createElement('label'); row.className='fg-lock-name';
-      var title=document.createElement('span'); title.textContent='Shown as';
-      var input=document.createElement('input'); input.type='text'; input.maxLength=40;
-      input.value=own ? (own.label || own.by) : (typed!==null ? typed : data.me);
+      var title=document.createElement('span'); title.textContent='by';
+      var input=document.createElement('input'); input.type='text'; input.maxLength=40; input.disabled=!mine;
+      input.value=s ? (s.label || s.by) : (typed!==null ? typed : data.me);
       input.addEventListener('click', function(e){ e.stopPropagation(); });
       input.addEventListener('input', function(){ if(!own) typed=input.value; });
       input.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); input.blur(); } });
@@ -149,37 +151,31 @@
       row.appendChild(title); row.appendChild(input);
       return row;
     }
+    // Release this card from every lock above it, or put those locks back.
+    function release(keys, off){
+      run(async function(db){
+        var r={};
+        for(var i=0;i<keys.length && !r.error;i++) r=await db.rpc('release_card_lock', { p_source:keys[i], p_child:id, p_release:off });
+        return r;
+      });
+    }
     function draw(){
       box.textContent='';
       if(!loaded){ box.appendChild(line('Reading…')); return; }
       var own=data.sources[id] || null, c=info(id);
-      var above=((c && c.chain) || []).filter(function(s){ return String(s)!==id && data.sources[s]; });
-      var releasedFrom=Object.keys(data.sources).filter(function(k){ return (data.sources[k].released||[]).some(function(r){ return String(r.id)===id; }); });
-      // Read only that comes from a card above, and releases from it.
-      above.forEach(function(k){
-        var s=data.sources[k];
-        box.appendChild(line(shownAs(s)+' from “'+short(s.name)+'”'));
-        if(s.mine) box.appendChild(check('Release this card', false, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:true }); }); }, 'This card, and the cards under it, can be changed again'));
-        else box.appendChild(line('Ask '+s.by+' to unlock.', 'fg-lock-small'));
-      });
-      releasedFrom.forEach(function(k){
-        var s=data.sources[k];
-        box.appendChild(line('Released from '+shownAs(s)+' on “'+short(s.name)+'”.'));
-        if(s.mine) box.appendChild(check('Released', true, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:false }); }); }, 'Uncheck to lock this card again'));
-      });
-      // This card's own switch.
-      var mine=!own || own.mine;
-      box.appendChild(check('Read only', !!own, mine, function(on){ setLock(on, on && typed!==null ? typed.trim() : null); }, 'This card and the cards under it'));
-      if(mine) box.appendChild(nameRow(own));
-      if(own) box.appendChild(line(shownAs(own)));
-      else box.appendChild(line('This card and the cards under it.', 'fg-lock-small'));
-      if(own && !own.mine) box.appendChild(line('Ask '+own.by+' to unlock.', 'fg-lock-small'));
-      if(own && (own.released||[]).length){
-        box.appendChild(line('Released cards', 'fg-lock-head'));
-        own.released.forEach(function(r){
-          box.appendChild(check(short(r.name), true, own.mine, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:id, p_child:r.id, p_release:false }); }); }, 'Uncheck to lock this card again'));
-        });
-      }
+      var above=((c && c.chain) || []).map(String).filter(function(s){ return s!==id && data.sources[s]; });
+      var releasedMine=Object.keys(data.sources).filter(function(k){ var s=data.sources[k]; return s.mine && (s.released||[]).some(function(r){ return String(r.id)===id; }); });
+      var from=(!own && above.length) ? data.sources[above[0]] : null;
+      var foreign=above.map(function(k){ return data.sources[k]; }).filter(function(s){ return !s.mine; })[0];
+      var enabled=own ? !!own.mine : !(from && foreign);
+      var tip=!enabled ? 'Ask '+(own || foreign).by+' to unlock.' : from ? 'From “'+short(from.name)+'”' : 'This card and the cards under it';
+      box.appendChild(toggle(!!(own || from), enabled, tip, function(on){
+        if(own) setLock(on, null);
+        else if(from) release(above, true);
+        else if(releasedMine.length) release(releasedMine, false);
+        else setLock(on, typed!==null ? typed.trim() : null);
+      }));
+      var row=nameRow(own, from); row.title=tip; box.appendChild(row);
       if(message) box.appendChild(line(message, 'fg-lock-error'));
     }
     draw();
@@ -293,10 +289,10 @@
       +'.fg-lock-faded{opacity:.5}'
       +'#fg-lock-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(440px,92vw);box-sizing:border-box;background:#fff8e6;border:2px solid #8a7a4a;border-radius:8px;color:#2b2b2b;padding:7px 12px;z-index:100050;font-size:calc(12px * var(--fg-text-scale,1));font-weight:700;line-height:1.35;box-shadow:0 3px 10px rgba(0,0,0,.2);pointer-events:none}'
       +'.fg-lock-panel{display:flex;flex-direction:column;gap:2px;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.3}'
-      +'.fg-lock-panel .fg-pop-check{min-height:18px;margin:0;white-space:nowrap}'
-      +'.fg-lock-panel .fg-pop-check input:disabled{cursor:default}'
+      +'.fg-lock-panel button.fg-lock-switch{align-self:center;min-width:48px;margin:2px 0 4px}'
+      +'.fg-lock-panel button.fg-lock-switch:disabled,.fg-lock-name input:disabled{cursor:default;opacity:.6}'
       +'.fg-lock-wait{opacity:.6;pointer-events:none}'
-      +'.fg-lock-name{display:flex;align-items:center;gap:6px;padding-left:20px;margin:0}'
+      +'.fg-lock-name{display:flex;align-items:center;gap:6px;margin:0}'
       +'.fg-lock-name input{flex:1 1 auto;min-width:0;box-sizing:border-box;font:inherit;font-weight:700;padding:1px 5px;border:1px solid #8a7a4a;border-radius:4px;background:#fff;color:#2b2b2b}'
       +'.fg-lock-line{font-weight:700}'
       +'.fg-lock-head{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px}'
