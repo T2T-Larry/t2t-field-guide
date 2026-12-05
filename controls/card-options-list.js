@@ -323,6 +323,7 @@
     }
     // Priority and the LINK arrows (which follow the one LINK option) are built into the main checklist by the card back itself.
     if(inst.pri && inst.pri.d) show(inst.pri.d, here('priority'));
+    if(inst.pri && inst.pri.field) show(inst.pri.field, on_('priority') || here('priority'));   // H M L beside the SUBJECT
     if(inst.link){ show(inst.link, here('links')); if(inst.link.__body) show(inst.link.__body, on_('links') || !!inst.link.__body.closest('.fg-opt-popup')); }   // Nov 25 2026 (Larry): LINK is one feature; its arrows are part of it, not a separate option
     Object.keys(FIELD_SELECTORS).forEach(function(k){
       Array.prototype.forEach.call(document.querySelectorAll(FIELD_SELECTORS[k]), function(el){

@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261205p'],
+  ['controls/card-options-list.js','20261205q'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -124,7 +124,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261129s'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261202t'],
+  ['briefing-board/card-back-fixed-rows.js','20261205a'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

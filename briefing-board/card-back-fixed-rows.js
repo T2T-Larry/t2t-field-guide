@@ -83,6 +83,13 @@
       +'.fg-two-col>.fg-fixed-row{break-inside:avoid;gap:3px;min-height:19px!important}'
       +'.fg-back-split>.fg-two-col .fg-fixed-row label{gap:4px;letter-spacing:0;line-height:1.15;font-size:calc(10.5px * var(--fg-text-scale,1))}}'
       +'.fg-fixed-row.fg-pri-row .bb-priorities{display:none}'
+      // Beside the SUBJECT: as tall as its box. The field keeps its width while the popup has the buttons, so the SUBJECT does not jump.
+      +'.fg-back-toprow>.fg-pri-field{min-width:84px}'
+      +'.fg-pri-field>.bb-priorities{min-height:32px;align-items:stretch}'
+      +'.fg-pri-field>.bb-priorities .bb-pri-btn{justify-content:center}'
+      // Priority off: SUBJECT takes the whole line.
+      +'.fg-back-toprow>.fg-pri-field.fg-opt-off{display:none!important}'
+      +'.fg-back-toprow>.fg-pri-field.fg-opt-off+.bb-field{grid-column:1/-1!important}'
       // In the Priority popup the H M L buttons look like buttons (a chosen one wears its priority color, set on the button itself).
       +'.fg-opt-popup .fg-opt-pop-body>.bb-priorities{display:flex;justify-content:center;gap:12px;margin:4px 0 8px}'
       +'.fg-opt-popup .fg-opt-pop-body>.bb-priorities .bb-pri-btn{flex:0 0 auto;min-width:40px;height:28px;padding:0 10px;border:1.5px solid var(--bb-ink,#555);border-radius:6px;background:#fff;color:inherit;font-family:inherit;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;cursor:pointer}'
@@ -140,6 +147,22 @@
     });
   }
 
+  // THE CHOICE SITS BY THE SUBJECT (Dec 5 2026, Larry: "When visible on the BACK of a card, the Priority choice (like on the TASK) should be
+  // immediately to the left of the SUBJECT"): H M L stand in their own narrow field before SUBJECT on every card back. The Priority popup still
+  // borrows them and puts them back. A back with no SUBJECT field keeps them waiting in the OPTIONS row.
+  function placeLeftOfSubject(bbw, node, row){
+    var input=bbw.querySelector('#bb-d-subject, #sb-subject-input'), subF=input && input.closest('.bb-field');
+    if(!subF || !window.FGCardBack){ row.appendChild(node); return null; }
+    var old=bbw.querySelector('.fg-pri-field'); if(old) old.parentNode.removeChild(old);
+    var field=document.createElement('div'); field.className='bb-field fg-pri-field';
+    var label=document.createElement('label'); label.textContent='Priority';
+    field.appendChild(label); field.appendChild(node);
+    subF.parentNode.insertBefore(field, subF);
+    if(!subF.parentNode.classList.contains('fg-back-toprow')) FGCardBack.topBand(bbw, field, subF);
+    else subF.parentNode.classList.add('bb-toprow-brief');
+    return field;
+  }
+
   function build(bbw, cfg){
     var key=cfg.key||'main', rowsDef=(cfg.rows||ROWS).slice();
     // Nov 11 2026 (Larry: "put all options in alphabetical order for ease of finding"): every checklist is in A-Z order. Review's own PRO - GROW pair keeps its order.
@@ -165,10 +188,10 @@
       var ptx=document.createElement('span'); ptx.textContent='Priority';
       plab.appendChild(pcb); plab.appendChild(ptx); pd.appendChild(plab);
       var pf=cfg.priority.node.closest ? cfg.priority.node.closest('.bb-field') : null;
-      pd.appendChild(cfg.priority.node);
+      var band=placeLeftOfSubject(bbw, cfg.priority.node, pd);
       if(pf && pf.parentNode && !pf.querySelector('.bb-priorities')) pf.parentNode.removeChild(pf);   // the old Priority field is empty now
       block.appendChild(pd);
-      priRow={d:pd, cb:pcb, cfg:cfg.priority};
+      priRow={d:pd, cb:pcb, cfg:cfg.priority, field:band};
       pcb.addEventListener('click', function(e){
         e.preventDefault(); e.stopPropagation();
         if(window.FGFeaturePlace) FGFeaturePlace.open('priority', 1);
