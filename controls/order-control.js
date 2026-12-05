@@ -6,6 +6,9 @@
      order number also change the order").
    - A card with no place in an order shows a dash. A locked card shows its number but does not move.
 
+   ON THE CARD BACK (Dec 5 2026, Larry: "The back of a card is the workspace. Order should show the up and down arrows as well as the current position
+   of the total number of cards"): while ORDER is in use (VIEW says Back or Front) the same ▲ 3 of 7 ▼ stands at the right end of the SUBJECT line.
+
    THE CHECK MARK (Nov 26 2026, Larry: "keep the Order check mark green when a card is reopened"): turning Order on is saved on that one card
    (the word use-order in ideas.features), so its check on the OPTIONS list is still green next time. A card whose number shows on its front counts as on.
    Turning Order off takes the number off the front too (unchecked = nothing showing).
@@ -36,6 +39,7 @@
     var busy=false;
     var value=el(p,'value'), up=el(p,'up'), down=el(p,'down'), eye=el(p,'front'), eyeRow=el(p,'front-row');
     if(!value) return { paint:function(){}, reset:function(){} };
+    var line=null;   // the copy of the mover at the right end of the SUBJECT line
     var box=document.getElementById(p+'-add-order'), body=el(p,'body'), saving=Promise.resolve();
     // SCOPE, STYLE and BADGE popups (controls/order-numbers.js), under the mover.
     var spot=el(p,'more'), more=null;
@@ -55,6 +59,8 @@
       paint();
       if(more) more.paint();
       if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+      // The card's saved choices may still be loading.
+      setTimeout(paint, 0); setTimeout(paint, 600);
     }
     // Saves run one after another, each for the card that was open at the click.
     function keep(){
@@ -75,23 +81,50 @@
     }
     function paint(){
       var at=host.place(), live=!!at;
-      if(!live) value.textContent='—';
-      else {
-        var inp=value.querySelector('input');
-        if(!inp){
-          value.innerHTML='<input id="'+p+'-order-input" type="number" min="1" aria-label="Order number"> of <span></span>';
-          inp=value.querySelector('input');
-        }
-        inp.max=at.count; inp.value=at.idx+1; inp.disabled=!at.editable;
-        value.querySelector('span').textContent=at.count;
-      }
-      setArrow(up, live && at.editable && at.idx>at.min);
-      setArrow(down, live && at.editable && at.idx<at.max);
+      show(value, up, down, p+'-order-input', at);
+      if(onLine()) show(line.value, line.up, line.down, p+'-order-line-input', at);
       if(eye){ eye.checked=!!host.front.get(); eye.disabled=!live; eyeRow.classList.toggle('bb-disabled', !live); tip(live); }
+    }
+    function show(val, back, on, inputId, at){
+      var live=!!at;
+      if(!live) val.textContent='—';
+      else {
+        var inp=val.querySelector('input');
+        if(!inp){
+          val.innerHTML='<input id="'+inputId+'" type="number" min="1" aria-label="Order number"> of <span></span>';
+          inp=val.querySelector('input');
+        }
+        inp.max=at.count; inp.disabled=!at.editable;
+        if(document.activeElement!==inp) inp.value=at.idx+1;
+        val.querySelector('span').textContent=at.count;
+      }
+      setArrow(back, live && at.editable && at.idx>at.min);
+      setArrow(on, live && at.editable && at.idx<at.max);
+    }
+    // The line is made once per card back, beside SUBJECT, and shows only while ORDER is in use on the open card.
+    function onLine(){
+      var subject=document.getElementById(p+'-subject') || document.getElementById(p+'-subject-input');
+      var field=subject && subject.closest('.bb-field'), row=field && field.parentNode;
+      if(!row || !row.classList.contains('fg-back-toprow')) return false;
+      if(!line || !line.el.isConnected){
+        var d=document.createElement('div'); d.className='bb-field fg-order-line';
+        var btn=function(name,label,mark){ return '<button id="'+p+'-order-line-'+name+'" class="bb-pri-btn" type="button" aria-label="'+label+'">'+mark+'</button>'; };
+        d.innerHTML='<label>Order</label><div class="bb-priorities">'+btn('up','Move earlier','▲')
+          +'<div class="sb-order-num" title="Order #"><span id="'+p+'-order-line-value">—</span></div>'+btn('down','Move later','▼')+'</div>';
+        row.appendChild(d);
+        line={ el:d, value:d.querySelector('#'+p+'-order-line-value'), up:d.querySelector('#'+p+'-order-line-up'), down:d.querySelector('#'+p+'-order-line-down') };
+        listen(line.value, line.up, line.down);
+        if(window.FGFeatureView) FGFeatureView.follow(function(){ if(!d.isConnected) return false; paint(); return true; });
+      }
+      var on=!!(window.FGFeatureView && FGFeatureView.level('order', row.closest('.fg-back-3x5'))>0);
+      line.el.style.display=on?'':'none';
+      row.classList.toggle('fg-has-order-line', on);
+      return on;
     }
     // One move for everything: the arrows and the typed number both land here.
     async function go(to){
       var at=host.place();
+      var typed=document.activeElement; if(typed && /-order(-line)?-input$/.test(typed.id)) typed.blur();
       if(busy || !at || !at.editable || isNaN(to)){ paint(); return; }
       to=Math.max(at.min, Math.min(at.max, to));
       if(to===at.idx){ paint(); return; }
@@ -100,16 +133,19 @@
       catch(err){ console.error('Card order not saved', err); alert('The new order was not saved: '+((err&&err.message)||err)); }
       busy=false; paint();
     }
-    if(up) up.addEventListener('click', function(e){ e.stopPropagation(); var at=host.place(); if(at) go(at.idx-1); });
-    if(down) down.addEventListener('click', function(e){ e.stopPropagation(); var at=host.place(); if(at) go(at.idx+1); });
-    value.addEventListener('click', function(e){ e.stopPropagation(); });
-    value.addEventListener('keydown', function(e){
-      var inp=e.target; if(inp.tagName!=='INPUT') return;
-      e.stopPropagation();
-      if(e.key==='Enter'){ e.preventDefault(); inp.blur(); }
-      else if(e.key==='Escape'){ paint(); inp.blur(); }
-    });
-    value.addEventListener('change', function(e){ if(e.target.tagName==='INPUT') go(parseInt(e.target.value,10)-1); });
+    function listen(val, back, on){
+      if(back) back.addEventListener('click', function(e){ e.stopPropagation(); var at=host.place(); if(at) go(at.idx-1); });
+      if(on) on.addEventListener('click', function(e){ e.stopPropagation(); var at=host.place(); if(at) go(at.idx+1); });
+      val.addEventListener('click', function(e){ e.stopPropagation(); });
+      val.addEventListener('keydown', function(e){
+        var inp=e.target; if(inp.tagName!=='INPUT') return;
+        e.stopPropagation();
+        if(e.key==='Enter'){ e.preventDefault(); inp.blur(); }
+        else if(e.key==='Escape'){ var at=host.place(); if(at) inp.value=at.idx+1; inp.blur(); }
+      });
+      val.addEventListener('change', function(e){ if(e.target.tagName==='INPUT') go(parseInt(e.target.value,10)-1); });
+    }
+    listen(value, up, down);
     if(eye) eye.addEventListener('change', async function(){
       var want=eye.checked; tip(true);
       try{ await host.front.set(want); }
@@ -132,7 +168,15 @@
       +'.fg-opt-popup .sb-order-top .bb-priorities{display:flex;align-items:center;justify-content:center;gap:8px}'
       +'.fg-opt-popup .sb-order-top .bb-pri-btn{flex:0 0 auto!important;width:auto!important;display:flex;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;min-width:30px;height:28px;padding:0 10px;border:1.5px solid var(--bb-ink,#555);border-radius:4px;background:#fff;color:inherit;font:inherit;font-size:calc(12px * var(--fg-text-scale,1));font-weight:700;white-space:nowrap}'
       +'.fg-opt-popup .sb-order-num span{display:flex;align-items:center;gap:4px;white-space:nowrap}'
-      +'.fg-opt-popup .sb-order-num input{width:2.4em!important;height:20px!important;min-height:0!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important}';
+      +'.fg-opt-popup .sb-order-num input{width:2.4em!important;height:20px!important;min-height:0!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important}'
+      // On the SUBJECT line: its own narrow column at the right, as tall as the SUBJECT box.
+      +'.fg-back-toprow.fg-has-order-line{grid-template-columns:auto minmax(0,1fr) auto!important;column-gap:8px}'
+      +'.fg-back-toprow>.bb-field.fg-order-line{grid-column:3!important;width:auto!important;justify-self:end;min-width:0}'
+      +'.fg-back-toprow.fg-has-order-line>.fg-pri-field.fg-opt-off+.bb-field{grid-column:1/3!important}'
+      +'.fg-order-line>.bb-priorities{display:flex;align-items:center;gap:3px;min-height:32px;flex-wrap:nowrap}'
+      +'.fg-order-line .bb-pri-btn{flex:0 0 auto!important;width:24px!important;min-width:0!important;height:32px;padding:0!important;display:flex;align-items:center;justify-content:center}'
+      +'.fg-order-line .sb-order-num span{display:flex;align-items:center;gap:3px;white-space:nowrap;font-weight:700;font-size:calc(12px * var(--fg-text-scale,1))}'
+      +'.fg-order-line .sb-order-num input{width:2em!important;height:24px!important;min-height:0!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important;text-align:right}';
     document.head.appendChild(st);
   })();
   window.FGOrderControl={ html:html, wire:wire };

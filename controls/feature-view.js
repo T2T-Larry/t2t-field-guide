@@ -15,7 +15,7 @@
 
    ADDING A FEATURE'S FRONT LATER: one entry in frontOf().
    Public surface: window.FGFeatureView  .control(popId) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
-   .watch(element, popId)  .paint() */
+   .watch(element, popId)  .paint()  .follow(fn) */
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
@@ -221,6 +221,8 @@
   // ---- the control under the divider --------------------------------------------------------------------------------------
   var live=[];   // controls on screen: functions that repaint them
   function paint(){ live=live.filter(function(p){ return p(); }); }
+  // Anything else on the card back that follows a feature's view: repainted with the VIEW buttons; return false to be dropped.
+  function follow(fn){ live.push(fn); }
   function injectStyle(){
     if(document.getElementById('fg-feature-view-style')) return;
     var st=document.createElement('style'); st.id='fg-feature-view-style';
@@ -268,5 +270,5 @@
   }
   document.addEventListener('fg-features-changed', function(){ setTimeout(paint, 0); });
 
-  window.FGFeatureView={ control:control, level:level, setLevel:setLevel, ensure:ensure, watch:watch, paint:paint };
+  window.FGFeatureView={ follow:follow, control:control, level:level, setLevel:setLevel, ensure:ensure, watch:watch, paint:paint };
 })();
