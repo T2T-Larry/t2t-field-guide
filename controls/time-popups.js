@@ -2,7 +2,7 @@
    Dates popup, Settings > SYSTEMS > TIME and the little calendar.
 
    WHAT YOU SEE
-   - Month, day and year as today's date, with the time on its own line below. Drag a date part to change the order (arrow keys too). Tap a part to
+   - Month, day and year as today's date, with the time on its own line below the instructions. Drag a date part to change the order (arrow keys too). Tap a part to
      change how it reads: month Dec, December or 12; day 4 or 04; year 2026, 26 or "no year". With the month in numbers a mark sits between
      the parts: tap it for / . or -. A year in front always reads 2026.
    - The time is a three-way toggle: 6:00 PM, 18:00, No time (Dec 4 2026, Larry). No time hides the time boxes and takes times off the
@@ -110,8 +110,8 @@
       FGTime.set(ui.card, style.times==='off' ? { times:'back', clock:'12' } : style.clock==='12' ? { clock:'24' } : { times:'off' });
     });
     ui.body.appendChild(whole);
-    var under=div('fg-date-row'); under.appendChild(time); ui.body.appendChild(under);   // the time sits below the date (Dec 5 2026, Larry)
     var hint=div('fg-time-say'); hint.textContent='Drag to reorder. Tap to change.'; ui.body.appendChild(hint);
+    var under=div('fg-date-row'); under.appendChild(time); ui.body.appendChild(under);   // the time sits below the instructions (Dec 5 2026, Larry)
 
     ui.paints.push(function(style){
       var off=style.times==='off';
