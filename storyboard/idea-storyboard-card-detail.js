@@ -423,7 +423,7 @@
       + '<div id="sb-note-status" style="font-size:calc(9px * var(--fg-text-scale,1));color:var(--bb-sub);margin-bottom:4px;min-height:11px"></div>'
       + '<input type="file" id="sb-img-input" accept="image/*" style="display:none">'
       + '<div class="bb-doors-row bb-action-row fg-utilities-band" aria-label="UTILITIES BAND">'
-      + '<button class="bb-icon-btn" id="sb-lock" title="Lock rules">'+(item.locked?'🔒':'🔓')+'</button>'
+      + '<button class="bb-icon-btn" id="sb-lock" title="Read only">'+(item.locked?'🔒':'🔓')+'</button>'
       + '<button class="bb-icon-btn" id="sb-people-btn" title="Who\'s on this card">👥</button>'
       + '<div class="sc-cdrop-menu" id="sb-people-menu" hidden></div>'
       + '<button class="bb-icon-btn" id="sb-gear" title="Settings">⚙️</button>'

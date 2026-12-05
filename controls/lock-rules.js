@@ -1,22 +1,20 @@
-/* LOCK RULES (Nov 29 2026, Larry: "Lock is a FEATURE" ... "A lock works for a card and all its children" ... "Might we want a LOCK DESCRIPTION or LOCK
-   RULES which might release a child from the lock or describe exactly what is locked?").
+/* READ ONLY (Dec 5 2026, Larry: "focus on READ ONLY. We still use LOCK as the icon" ... "READ ONLY (Larry)" ... "one switch for now"). The feature is still
+   named Lock on the FEATURES list; its popup is titled READ ONLY.
 
    WHAT YOU SEE
-   - Tapping 🔒 on any card opens LOCK RULES: the same panel from a card front, a card back and Gear > FEATURES > Lock.
-   - Three checks, all checked to start: Words · Features and settings · Moving and trashing. Uncheck what stays open.
-   - A lock covers the card and all its children. A child wears a faded 🔒 that says who set the lock and where.
-   - Whoever applied a lock can release a child from it, or lock that child again. Everyone else is told whom to ask.
+   - Tapping 🔒 on any card opens READ ONLY: the same panel from a card front, a card back and Gear > FEATURES > Lock.
+   - One switch. On: the card and the cards under it cannot be edited, moved, trashed or added to. Nothing is ever hidden.
+   - "Shown as" starts as the person's name and can be changed (Acctg Dept, Mktg ...) by whoever set it.
+   - Pointing at a lock reads READ ONLY (name). A child wears a faded 🔒. The panel says which real person to ask.
+   - Whoever set it can release a child, or lock that child again.
    - Work flow stays open: columns, Done, a card's order number, checks and flags.
 
-   HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql). This file is the one place the screens ask: it reads the
-   locks (card_locks), draws the badges and the panel, and stops a change on screen before it is tried, saying why.
-   Public surface: window.FGLockRules  .holds(cardId, 'w'|'s'|'m')  .blocked(cardId, kind)  .blockedMove(cardId, intoId)  .blockedTrash(cardId)
+   HOW IT HOLDS: the database keeps every lock (database-changes/2026-11-29 lock rules.sql, then 2026-12-05 read only name.sql). The switch sets all
+   three of the database's holds (words, features and settings, moving and trashing). This file is the one place the screens ask.
+   Public surface: window.FGLockRules  .TITLE  .holds(cardId, 'w'|'s'|'m')  .blocked(cardId, kind)  .blockedMove(cardId, intoId)  .blockedTrash(cardId)
    .blockedAdd(parentId)  .badge(row, className)  .panel(cardId)  .open(cardId, anchor)  .cardOpened()  .guardPopup(popId, popupElement)  .refresh() */
 (function(){
-  var data={ sources:{}, cards:{} }, seen=JSON.stringify(data), loaded=false, busy=null, again=false, last=0;
-  var KINDS=[ {k:'w', field:'words', label:'Words', locked:'The words are locked'},
-    {k:'s', field:'settings', label:'Features and settings', locked:'Features and settings are locked'},
-    {k:'m', field:'moves', label:'Moving and trashing', locked:'Moving and trashing are locked'} ];
+  var TITLE='Read Only', data={ sources:{}, cards:{}, me:'' }, seen=JSON.stringify(data), loaded=false, busy=null, again=false, last=0;
   function client(){ return window.T2T && window.T2T.sb; }
 
   // ---- reading the locks ------------------------------------------------------------------------------------------------------
@@ -24,7 +22,7 @@
     var c=client(); if(!c) return;
     var r=await c.rpc('card_locks');
     if(r.error || !r.data) return;
-    data={ sources:r.data.sources||{}, cards:r.data.cards||{} }; loaded=true; last=Date.now();
+    data={ sources:r.data.sources||{}, cards:r.data.cards||{}, me:r.data.me||'' }; loaded=true; last=Date.now();
     var now=JSON.stringify(data);
     if(now!==seen){ seen=now; repaint(); }
   }
@@ -45,16 +43,16 @@
   // The nearest lock that holds this kind of thing on this card.
   function holder(id, kind){
     var c=info(id); if(!c) return null;
-    var field=KINDS.filter(function(x){ return x.k===kind; })[0].field;
+    var field={ w:'words', s:'settings', m:'moves' }[kind];
     var hit=(c.chain||[c.src]).filter(function(s){ return data.sources[s] && data.sources[s][field]; })[0];
     return data.sources[hit || c.src] || null;
   }
   function short(name){ name=String(name||'').replace(/\s+/g,' ').trim(); return name.length>40 ? name.slice(0,39)+'…' : name; }
+  // The words on a lock: READ ONLY (name). The name is the one chosen for the lock; "by" stays the real person to ask.
+  function shownAs(s){ return 'READ ONLY ('+(s.label || s.by)+')'; }
   function why(id, kind){
     var s=holder(id, kind); if(!s) return '';
-    var words=KINDS.filter(function(x){ return x.k===kind; })[0].locked;
-    if(s.mine) return words+' by your lock on “'+short(s.name)+'”. Tap 🔒 to change it.';
-    return words+' by '+s.by+' on “'+short(s.name)+'”. Ask '+s.by+' to change it.';
+    return shownAs(s)+(s.mine ? '. Tap 🔒 to change it.' : '. Ask '+s.by+' to unlock.');
   }
   var toastAt=0, toastText='';
   function toast(text){
@@ -74,7 +72,7 @@
   function blockedTrash(id){
     if(blocked(id,'m')) return true;
     if(!branchHolds(id)) return false;
-    toast('A card inside this one is locked against moving or trashing.'); return true;
+    toast('A card inside this one is read only.'); return true;
   }
   function blockedAdd(parentId){
     if(!holds(parentId,'m')) return false;
@@ -100,7 +98,7 @@
     if(!on) return '';
     injectStyle();
     var s=data.sources[id] || data.sources[(info(id)||{}).src];
-    var tip=s ? (own ? 'Locked by '+s.by : 'Locked by '+s.by+' on “'+short(s.name)+'”')+'. Click for the lock rules.' : 'Locked. Click for the lock rules.';
+    var tip=s ? shownAs(s) : 'READ ONLY';
     return '<span class="'+(className||'')+' fg-lock-badge'+((loaded && !own) ? ' fg-lock-faded' : '')+'" data-lock-card="'+id+'" title="'+tip.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">🔒</span>';
   }
 
@@ -116,20 +114,19 @@
     try{ var card=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(id) : null; if(card){ card.locked=on; card.lockReason=''; } }catch(e){}
   }
   function line(text, cls){ var d=document.createElement('div'); d.className=cls||'fg-lock-line'; d.textContent=text; return d; }
-  function listed(s){ return KINDS.filter(function(x){ return s[x.field]; }).map(function(x){ return x.label.toLowerCase(); }).join(', ') || 'nothing'; }
   function panel(cardId){
     injectStyle();
     var id=String(cardId), box=document.createElement('div'); box.className='fg-lock-panel';
-    var draft={ w:true, s:true, m:true }, message='', waiting=false, shown=false;
+    var typed=null, message='', waiting=false, shown=false;   // typed: a name being chosen before the switch is on
     function run(fn){
       if(waiting) return; waiting=true; message='';
       box.classList.add('fg-lock-wait');
-      save(fn).catch(function(e){ message=(e && e.message) || 'Could not save the lock.'; }).then(function(){ waiting=false; box.classList.remove('fg-lock-wait'); draw(); });
+      save(fn).catch(function(e){ message=(e && e.message) || 'Could not save.'; }).then(function(){ waiting=false; box.classList.remove('fg-lock-wait'); draw(); });
     }
-    function setLock(on, pick){
+    function setLock(on, label){
       run(async function(c){
-        var r=await c.rpc('set_card_lock', { p_id:id, p_locked:on, p_words:pick.w, p_settings:pick.s, p_moves:pick.m });
-        if(!r.error) noteRow(id, on && (pick.w || pick.s || pick.m));
+        var r=await c.rpc('set_card_lock', { p_id:id, p_locked:on, p_words:on, p_settings:on, p_moves:on, p_label:label });
+        if(!r.error){ noteRow(id, on); typed=null; }
         return r;
       });
     }
@@ -139,39 +136,44 @@
       c.box.addEventListener('change', function(e){ e.stopPropagation(); onChange(c.box.checked); });
       return c.row;
     }
+    // "Shown as": the person's name unless they choose another (a department, a team).
+    function nameRow(own){
+      var row=document.createElement('label'); row.className='fg-lock-name';
+      var title=document.createElement('span'); title.textContent='Shown as';
+      var input=document.createElement('input'); input.type='text'; input.maxLength=40;
+      input.value=own ? (own.label || own.by) : (typed!==null ? typed : data.me);
+      input.addEventListener('click', function(e){ e.stopPropagation(); });
+      input.addEventListener('input', function(){ if(!own) typed=input.value; });
+      input.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); input.blur(); } });
+      input.addEventListener('change', function(e){ e.stopPropagation(); if(own) setLock(true, input.value.trim()); });
+      row.appendChild(title); row.appendChild(input);
+      return row;
+    }
     function draw(){
       box.textContent='';
-      if(!loaded){ box.appendChild(line('Reading the lock…')); return; }
+      if(!loaded){ box.appendChild(line('Reading…')); return; }
       var own=data.sources[id] || null, c=info(id);
       var above=((c && c.chain) || []).filter(function(s){ return String(s)!==id && data.sources[s]; });
       var releasedFrom=Object.keys(data.sources).filter(function(k){ return (data.sources[k].released||[]).some(function(r){ return String(r.id)===id; }); });
-      // Locks that come from a card above, and releases from them.
+      // Read only that comes from a card above, and releases from it.
       above.forEach(function(k){
         var s=data.sources[k];
-        box.appendChild(line('Locked by '+s.by+' on “'+short(s.name)+'”: '+listed(s)+'.'));
-        if(s.mine) box.appendChild(check('Release this card', false, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:true }); }); }, 'This card, and the cards under it, leave that lock'));
-        else box.appendChild(line('Ask '+s.by+' to change it.', 'fg-lock-small'));
+        box.appendChild(line(shownAs(s)+' from “'+short(s.name)+'”'));
+        if(s.mine) box.appendChild(check('Release this card', false, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:true }); }); }, 'This card, and the cards under it, can be changed again'));
+        else box.appendChild(line('Ask '+s.by+' to unlock.', 'fg-lock-small'));
       });
       releasedFrom.forEach(function(k){
         var s=data.sources[k];
-        box.appendChild(line('Released from '+s.by+'’s lock on “'+short(s.name)+'”.'));
+        box.appendChild(line('Released from '+shownAs(s)+' on “'+short(s.name)+'”.'));
         if(s.mine) box.appendChild(check('Released', true, true, function(){ run(function(db){ return db.rpc('release_card_lock', { p_source:k, p_child:id, p_release:false }); }); }, 'Uncheck to lock this card again'));
       });
-      // This card's own lock.
+      // This card's own switch.
       var mine=!own || own.mine;
-      box.appendChild(check('Lock this card and its children', !!own, mine, function(on){ setLock(on, on ? draft : { w:false, s:false, m:false }); }));
-      var what=document.createElement('div'); what.className='fg-lock-what';
-      // One heading says who and what, so the three checks fit the standard popup without scrolling.
-      what.appendChild(line(own ? 'Locked by '+own.by+' \u00b7 What is locked' : 'What is locked', 'fg-lock-head'));
-      KINDS.forEach(function(x){
-        what.appendChild(check(x.label, own ? !!own[x.field] : draft[x.k], mine, function(on){
-          if(!own){ draft[x.k]=on; return; }
-          var pick={ w:!!own.words, s:!!own.settings, m:!!own.moves }; pick[x.k]=on;
-          setLock(true, pick);
-        }, x.k==='m' ? 'Moving, trashing and adding cards' : ''));
-      });
-      box.appendChild(what);
-      if(own && !own.mine) box.appendChild(line('Ask '+own.by+' to change it.', 'fg-lock-small'));
+      box.appendChild(check('Read only', !!own, mine, function(on){ setLock(on, on && typed!==null ? typed.trim() : null); }, 'This card and the cards under it'));
+      if(mine) box.appendChild(nameRow(own));
+      if(own) box.appendChild(line(shownAs(own)));
+      else box.appendChild(line('This card and the cards under it.', 'fg-lock-small'));
+      if(own && !own.mine) box.appendChild(line('Ask '+own.by+' to unlock.', 'fg-lock-small'));
       if(own && (own.released||[]).length){
         box.appendChild(line('Released cards', 'fg-lock-head'));
         own.released.forEach(function(r){
@@ -181,14 +183,15 @@
       if(message) box.appendChild(line(message, 'fg-lock-error'));
     }
     draw();
-    panels.push(function(){ if(!box.isConnected) return !shown; shown=true; if(!waiting) draw(); return true; });
+    // A name being typed is never redrawn out from under the person.
+    panels.push(function(){ if(!box.isConnected) return !shown; shown=true; if(!waiting && !(box.contains(document.activeElement) && document.activeElement.type==='text')) draw(); return true; });
     load().then(function(){ if(!waiting) draw(); });
     return box;
   }
   // From a card front: the panel in the standard popup.
   function open(cardId, anchor){
     if(!window.FGGearHub || !FGGearHub.showPopup) return;
-    FGGearHub.showPopup(1, 'Feature', 'Lock Rules', function(body){ body.appendChild(panel(cardId)); }, anchor||null);
+    FGGearHub.showPopup(1, 'Feature', TITLE, function(body){ body.appendChild(panel(cardId)); }, anchor||null);
   }
 
   // ---- the card back that is open ----------------------------------------------------------------------------------------------
@@ -207,7 +210,7 @@
     var on=covered(id) || !!data.sources[id];
     ['bb-d-lock','sb-lock'].forEach(function(bid){
       var b=document.getElementById(bid); if(!b || !loaded) return;
-      b.textContent=on ? '🔒' : '🔓'; b.title='Lock rules'; b.classList.toggle('bb-lock-active', on);
+      b.textContent=on ? '🔒' : '🔓'; b.title=on ? (why(id,'w') || why(id,'m') || 'READ ONLY') : 'Read only'; b.classList.toggle('bb-lock-active', on);
     });
     var title=back.querySelector('.fg-back-title'), chip=back.querySelector('.fg-lock-chip');
     if(!on){ if(chip) chip.remove(); }
@@ -218,7 +221,7 @@
         title.insertAdjacentElement('afterend', chip);
       }
       chip.classList.toggle('fg-lock-faded', !data.sources[id]);
-      chip.title=(why(id,'w') || why(id,'s') || why(id,'m') || 'Lock rules');
+      var s=holder(id,'w') || holder(id,'s') || holder(id,'m'); chip.title=s ? shownAs(s) : 'READ ONLY';
     }
     [[TYPED,'w'],[SET_TYPED,'s']].forEach(function(p){
       Array.prototype.forEach.call(document.querySelectorAll(p[0]), function(el){
@@ -293,8 +296,8 @@
       +'.fg-lock-panel .fg-pop-check{min-height:18px;margin:0;white-space:nowrap}'
       +'.fg-lock-panel .fg-pop-check input:disabled{cursor:default}'
       +'.fg-lock-wait{opacity:.6;pointer-events:none}'
-      +'.fg-lock-what{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:1px;padding-left:20px}'
-      +'.fg-lock-what>.fg-lock-head{flex:0 0 100%;margin-top:0}'
+      +'.fg-lock-name{display:flex;align-items:center;gap:6px;padding-left:20px;margin:0}'
+      +'.fg-lock-name input{flex:1 1 auto;min-width:0;box-sizing:border-box;font:inherit;font-weight:700;padding:1px 5px;border:1px solid #8a7a4a;border-radius:4px;background:#fff;color:#2b2b2b}'
       +'.fg-lock-line{font-weight:700}'
       +'.fg-lock-head{font-size:calc(9.5px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px}'
       +'.fg-lock-small{font-size:calc(10.5px * var(--fg-text-scale,1));font-style:italic}'
@@ -314,6 +317,6 @@
   })();
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) load(); });
 
-  window.FGLockRules={ holds:holds, covered:covered, blocked:blocked, blockedMove:blockedMove, blockedTrash:blockedTrash, blockedAdd:blockedAdd, why:why,
+  window.FGLockRules={ TITLE:TITLE, holds:holds, covered:covered, blocked:blocked, blockedMove:blockedMove, blockedTrash:blockedTrash, blockedAdd:blockedAdd, why:why,
     badge:badge, panel:panel, open:open, cardOpened:cardOpened, paintBack:paintBack, guardPopup:guardPopup, load:load, refresh:refresh };
 })();

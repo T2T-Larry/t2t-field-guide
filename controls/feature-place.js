@@ -30,7 +30,11 @@
   function optionOf(key){ var c=CO(); return c ? c.OPTIONS.filter(function(o){ return o.key===key; })[0] : null; }
   function labelOf(popId){ var o=optionOf(popId); return o ? o.label : popId; }   // the name on the board's FEATURES LIST
   // The name on the popup's ID band, where it is longer than the name on the list.
-  function titleOf(popId){ return (popId==='color' && window.T2TColorLook) ? T2TColorLook.TITLE : labelOf(popId); }
+  function titleOf(popId){
+    if(popId==='color' && window.T2TColorLook) return T2TColorLook.TITLE;
+    if(popId==='lock' && window.FGLockRules) return FGLockRules.TITLE;
+    return labelOf(popId);
+  }
 
   // The card back that is on screen.
   function currentBack(){
@@ -181,7 +185,7 @@
   }
   function stack(nodes){ var d=document.createElement('div'); d.className='fg-place-stack'; nodes.forEach(function(n){ d.appendChild(n); }); return d; }
   function specFor(popId, back, m){
-    var label=labelOf(popId), base={ id:popId, label:label, nodes:[], boxes:[], eyeKeys:[], bodies:[] };
+    var label=popId==='lock' ? titleOf(popId) : labelOf(popId), base={ id:popId, label:label, nodes:[], boxes:[], eyeKeys:[], bodies:[] };
     // PRIORITY: the card's own H M L buttons ride in the popup (and go back to their OPTIONS row on close).
     if(popId==='priority'){
       if(!m.inst.pri) return null;

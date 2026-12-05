@@ -44,11 +44,11 @@
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
   ['controls/feature-view.js','20261204m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261204d'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261205g'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261204m'],
   ['controls/popup-about.js','20261205a'],   // each popup's one-line description, hub and lightbulb, read from the board
-  ['controls/lock-rules.js','20261201h'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/lock-rules.js','20261205g'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261201d'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261202p'],
@@ -130,7 +130,7 @@
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261201a'],
   ['storyboard/idea-card-schedule.js','20261205a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261202a'],
+  ['storyboard/idea-storyboard-card-detail.js','20261205g'],
   ['storyboard/new-card-door.js','20261205a'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261127a',['index', 'dream']],
