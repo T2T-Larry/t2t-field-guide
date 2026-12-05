@@ -299,10 +299,17 @@
       if(V && P && back && V.level(P.parts.popIdOf(k), back)>=2) return true;
       return on_(k) && placeOf(id,k)==='option';
     }
+    // THE MAIN CHECKLIST LISTS EVERY FEATURE this card can have, in use or not (Dec 5 2026, Larry: "No check means available but not in use").
+    function listed(k){
+      var o=optOf(k);
+      return !!(inst.main && P && back && o && !o.idea && (LIST.indexOf(o)>=0 || isFn(o)) && P.available(k,back));
+    }
+    function row(k){ return inst.main ? listed(k) : here(k); }
     (inst.rows||[]).forEach(function(x){
       var keys=ROW_KEYS[x.row.id]; if(!keys) return;
       var on=keys.some(on_);
-      if(x.row.d) show(x.row.d, keys.some(here));
+      // (The older video / PDF line is held in the one Link row, so it adds no second row.)
+      if(x.row.d) show(x.row.d, (inst.main && !(x.row.id==='links' && inst.link)) ? listed(x.row.id) : keys.some(here));
       (x.row.bodies||[]).forEach(function(bid){
         var b=document.getElementById(bid); if(!b) return;
         // A popup shows everything it holds, on or off: its choices always work.
@@ -311,20 +318,21 @@
       });
     });
     if(inst.block){
-      Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-opt]'), function(d){ show(d, here(d.getAttribute('data-fg-opt'))); });
+      Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-opt]'), function(d){ show(d, row(d.getAttribute('data-fg-opt'))); });
       // The plain rows for features whose control lives elsewhere (Account, Lock, People, Organization, Routine, Library).
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){
         var k=d.getAttribute('data-fg-proxy');
         // READ ONLY (Dec 5 2026, Larry: "If READ ONLY is on, it must be visible on the back of a card and checked"): on shows it, with no VIEW choice.
-        show(d, !!P && ((k==='lock' && P.used(k,back)) || (here(k) && P.available(k,back))));
+        var twice=(inst.rows||[]).some(function(x){ return x.row.id===k; });
+        show(d, !!P && !twice && ((k==='lock' && P.used(k,back)) || (inst.main ? listed(k) : (here(k) && P.available(k,back)))));
         var name=d.querySelector('label>span'), o=optOf(k); if(name && o && name.textContent!==o.label) name.textContent=o.label;
         var cb=d.querySelector('input'); if(cb && P){ var u=P.used(k,back); cb.checked=u; cb.setAttribute('data-st', u?'1':'0'); }
       });
     }
     // Priority and the LINK arrows (which follow the one LINK option) are built into the main checklist by the card back itself.
-    if(inst.pri && inst.pri.d) show(inst.pri.d, here('priority'));
+    if(inst.pri && inst.pri.d) show(inst.pri.d, row('priority'));
     if(inst.pri && inst.pri.field) show(inst.pri.field, on_('priority') || here('priority'));   // H M L beside the SUBJECT
-    if(inst.link){ show(inst.link, here('links')); if(inst.link.__body) show(inst.link.__body, on_('links') || !!inst.link.__body.closest('.fg-opt-popup')); }   // Nov 25 2026 (Larry): LINK is one feature; its arrows are part of it, not a separate option
+    if(inst.link){ show(inst.link, row('links')); if(inst.link.__body) show(inst.link.__body, on_('links') || !!inst.link.__body.closest('.fg-opt-popup')); }   // Nov 25 2026 (Larry): LINK is one feature; its arrows are part of it, not a separate option
     Object.keys(FIELD_SELECTORS).forEach(function(k){
       Array.prototype.forEach.call(document.querySelectorAll(FIELD_SELECTORS[k]), function(el){
         // A control a popup is holding always shows, wherever the feature is seen.

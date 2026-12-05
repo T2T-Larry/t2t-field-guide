@@ -28,6 +28,8 @@
       +'.fg-pop-check input{margin:0;cursor:pointer}'
       // Green, over the one-look rule for check boxes (style/style.css), which sets size and shape for the whole Field Guide.
       +'input.fg-green-box[type=checkbox]{accent-color:#1e9e4a !important}'
+      // Gray: in use, on the back only (the three checks of a card's OPTIONS list).
+      +'input.fg-green-box[type=checkbox][data-fg-three="gray"]{accent-color:#8c8c8c !important}'
       +'button.fg-reset-arrow{margin-right:6px;font-size:15px;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
       +'button.fg-reset-arrow[hidden]{display:none}'
       +'.fg-gh-ph>.x{position:relative}'

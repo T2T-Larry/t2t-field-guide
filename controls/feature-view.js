@@ -180,6 +180,10 @@
     if(x.popId==='links'){ var l=x.m.inst.link; if(l && l.__api) l.__api.mark(on); }
   }
 
+  // For the three checks on the OPTIONS list (briefing-board/card-back-fixed-rows.js).
+  function canFront(popId, back){ var x=ctx(popId, back); return !!(x && frontOf(x).set); }
+  function canStep(popId, back){ var x=ctx(popId, back); return !!(x && !x.o.pending); }
+
   // Set where the feature is seen. opts.here = a choice made on this card: its place (back or Gear) is written to this card only.
   async function setLevel(popId, n, opts){
     var x=ctx(popId); if(!x) return;
@@ -270,5 +274,5 @@
   }
   document.addEventListener('fg-features-changed', function(){ setTimeout(paint, 0); });
 
-  window.FGFeatureView={ follow:follow, control:control, level:level, setLevel:setLevel, ensure:ensure, watch:watch, paint:paint };
+  window.FGFeatureView={ canFront:canFront, canStep:canStep, follow:follow, control:control, level:level, setLevel:setLevel, ensure:ensure, watch:watch, paint:paint };
 })();

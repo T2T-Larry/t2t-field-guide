@@ -288,6 +288,7 @@
       } else bbw.appendChild(block);
     }
     if(linkRow && linkRow.__body){ if(isOptions) linkRow.__body.classList.add('fg-opt-parked'); (linkHost||block).appendChild(linkRow.__body); }
+    if(isMain) threeChecks(block);
     instances[key]={rows:rows, cfg:cfg, block:block, acts:acts, pri:priRow, link:linkRow, isOptions:isOptions, main:isMain};
     // Any change to a real box (from here, from older code, or from a card opening) re-reads the rows.
     rowsDef.forEach(function(r){ r.boxes.forEach(function(id){ var b=real(id); if(b) b.addEventListener('change', sync); }); });
@@ -509,8 +510,21 @@
     });
   }
 
-  // THE CHECK MEANS FRONT (Dec 2 2026, Larry, for ALL features): a row on the OPTIONS list is checked exactly while FRONT is lit in its popup.
-  // The box and the title still only open the popup.
+  // THE THREE CHECKS (Dec 5 2026, Larry: "GREEN check always means IN USE and ON FRONT (if applicable)"; "GRAY means on back only but in use"):
+  // empty = available, not in use; gray = in use, on the back only; green = in use, and on the front where the feature has something to show there.
+  // They are the popup's VIEW button (OFF, BACK, FRONT). A click on the box steps through them; a click on the name opens the popup.
+  var BY_POPUP=['lock','color','text','paint'];   // in use or not is a choice made inside the popup, so their box opens it
+  function inUseInPopup(inst, key, back){
+    if(key==='color' || key==='text') return (inst.acts||[]).some(function(x){ return x.a.optKey===key && x.a.isOn && x.a.isOn(); });
+    return !!window.FGFeaturePlace.used(key, back);
+  }
+  function stateOf(inst, key, back){   // 0 empty, 1 gray, 2 green
+    var V=window.FGFeatureView, P=window.FGFeaturePlace;
+    if(BY_POPUP.indexOf(key)>=0) return inUseInPopup(inst, key, back) ? 2 : 0;
+    var level=V.level(P.popIdOf(key), back);
+    if(level<2) return 0;
+    return (level===2 && V.canFront(P.popIdOf(key), back)) ? 1 : 2;
+  }
   function paintFront(){
     var V=window.FGFeatureView, P=window.FGFeaturePlace; if(!V || !P) return;
     Object.keys(instances).forEach(function(k){
@@ -518,9 +532,12 @@
       var back=inst.block.closest('.fg-back-3x5'); if(!back) return;
       function mark(cb, key){
         if(!cb) return;
-        // Paintbrush has no FRONT to light: its check means its colors are in use on this card (Dec 2 2026, Larry: "When active ... a checked OPTION").
-        var on=key==='paint' ? P.used(key, back) : V.level(P.popIdOf(key), back)===3;
-        cb.checked=on; cb.indeterminate=false; cb.setAttribute('data-st', on?'1':'0');
+        var st=stateOf(inst, key, back);
+        cb.checked=st>0; cb.indeterminate=false; cb.setAttribute('data-st', st?'1':'0');
+        cb.setAttribute('data-fg-three', st===1?'gray':(st===2?'green':'empty'));
+        cb.setAttribute('data-fg-key', key);
+        cb.title = BY_POPUP.indexOf(key)>=0 ? 'Click to open or close its popup'
+          : st===0 ? 'Not in use. Click to use it' : st===1 ? 'In use, on the back only. Click to change' : 'In use. Click to turn it off';
       }
       inst.rows.forEach(function(x){ mark(x.cb, x.row.id); });
       if(inst.pri) mark(inst.pri.cb, 'priority');
@@ -528,6 +545,27 @@
       (inst.acts||[]).forEach(function(x){ if(x.a.optKey) mark(x.cb, x.a.optKey); });
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){ mark(d.querySelector('input'), d.getAttribute('data-fg-proxy')); });
     });
+  }
+  // One step: empty > gray > green > empty (gray is left out where the front has nothing to show). False = not ours: the row's popup opens instead.
+  function stepBox(cb){
+    var V=window.FGFeatureView, P=window.FGFeaturePlace, key=cb.getAttribute('data-fg-key');
+    if(!V || !P || !key || BY_POPUP.indexOf(key)>=0) return false;
+    var back=cb.closest('.fg-back-3x5'), popId=P.popIdOf(key);
+    if(!back || P.parts.locked(back) || !P.available(popId, back) || !V.canStep(popId, back)) return false;   // READ ONLY: the popup, which is guarded
+    var level=V.level(popId, back);
+    V.setLevel(popId, level<2 ? 2 : (level===2 && V.canFront(popId, back)) ? 3 : 0);
+    setTimeout(paintFront, 0);
+    return true;
+  }
+  // The box and the name are two buttons. A click on the name reaches the box too (it is its label), so it is noted first and let through.
+  function threeChecks(block){
+    block.addEventListener('click', function(e){
+      var t=e.target, label=t && t.closest && t.closest('.fg-fixed-row label'); if(!label) return;
+      var cb=label.querySelector('input[type=checkbox]'); if(!cb) return;
+      if(t!==cb){ cb.__byName=true; return; }
+      if(cb.__byName){ cb.__byName=false; return; }
+      if(stepBox(cb)){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
   }
   // Other painters (Link arrows, Notes, Priority) set their own box a moment later; the rule has the last word.
   var frontWait=null;
