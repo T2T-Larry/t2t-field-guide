@@ -37,7 +37,7 @@
   ['controls/order-control.js','20261205v'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
-  ['controls/organization-selector.js','20261205z'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
+  ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
   ['controls/linked-words.js','20261129j'],
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261130b'],
@@ -64,7 +64,7 @@
   ['controls/card-order.js','20261202a'],
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
-  ['people-team/id-band-controls.js','20261206a'],
+  ['people-team/id-band-controls.js','20261206b'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261205a'],
@@ -123,7 +123,7 @@
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
   ['maps-and-library/document-decomposition.js','20261129t'],
-  ['briefing-board/card-back-style.js','20261129s'],
+  ['briefing-board/card-back-style.js','20261206b'],
   ['briefing-board/card-back-options.js','20261129s'],
   ['briefing-board/card-back-fixed-rows.js','20261205x'],
   ['briefing-board/card-go-there.js','20261111a'],

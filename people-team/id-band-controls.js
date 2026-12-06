@@ -116,7 +116,21 @@
     if(!window.TopicPyramid) return null;
     var t=null;
     try{ if(opts.topicId) t=await treeTopic(opts.topicId); }catch(e){}
-    if(!t && opts.fallback){ try{ t=await opts.fallback(); }catch(e){} }
+    if(!t && opts.fallback && !opts.scopeRootId){ try{ t=await opts.fallback(); }catch(e){} }
+    /* Dec 6 2026 (Larry: the Organization Chooser works exactly like the TOPIC selector): scopeRootId makes one header the top of the list,
+       so a list can be the member's own collection (organizations) instead of the whole tree. scopeLabel is what that top reads (the member's label). */
+    if(opts.scopeRootId){
+      var sid=String(opts.scopeRootId), nodes=t ? (t.ancestors||[]).concat([t.current]) : [], at=-1;
+      nodes.forEach(function(n,i){ if(String(n.id)===sid) at=i; });
+      if(at<0){
+        var sr=null; try{ sr=await treeRow(sid); }catch(e){}
+        t=sr ? {ancestors:[], current:treeNode(sr)} : null;
+      } else {
+        var kept=nodes.slice(at);
+        t={ancestors:kept.slice(0,-1), current:kept[kept.length-1]};
+      }
+      if(t){ var topNode=t.ancestors.length ? t.ancestors[0] : t.current; if(opts.scopeLabel) topNode.name=opts.scopeLabel; }
+    }
     if(!t){
       // No topic to stand on (or it did not load): start at the one tree's top row.
       var sb=treeSb(), root=null;
@@ -169,7 +183,7 @@
         var isRoot=String(id)===rootId;
         if(opts.noRootPick && isRoot) return;
         var r=treeRows[id];
-        var nm=isRoot ? (window.IDBand ? IDBand.rootLabel() : 'MASTER') : (treeLabel(r) || (String(id)===String(t.current.id) ? t.current.name : '') || '(untitled)');
+        var nm=isRoot ? (opts.scopeLabel || (window.IDBand ? IDBand.rootLabel() : 'MASTER')) : (treeLabel(r) || (String(id)===String(t.current.id) ? t.current.name : '') || '(untitled)');
         if(opts.onNavigate) opts.onNavigate(id, isRoot, nm);
       }
     });

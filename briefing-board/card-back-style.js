@@ -478,6 +478,7 @@
     // except the path down to where this card lives. One shared routine (id-band-controls.js), no list of its own.
     await IDBand.renderTopicTree(menu, {
       topicId: opts.hereId || null,
+      scopeRootId: opts.scopeRootId, scopeLabel: opts.scopeLabel,
       excludeId: opts.excludeId,
       hereId: opts.hereId || null,
       // Nov 13 2026 (Larry: "Any card should change its location from the ID BAND"; moving LIBRARY from BACKSTAGE to MASTER did nothing because the

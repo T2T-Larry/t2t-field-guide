@@ -2,7 +2,9 @@
    CONTENTS the way we use it for HEADERS").
 
    WHAT YOU SEE (the Organization popup)
-   - A list of the organizations, which are the headers under CASTING > ORGANIZATIONS. A dashed (+) adds a new one.
+   - The chooser is the TOPIC selector (Dec 6 2026, Larry: "exactly like TOPIC Selector"): the same list code, with the member's own label at the top
+     and their organizations under it, nested as deep as they go (a branch sits inside its organization). It opens on the one chosen, else the one
+     used last. The dashed (+) at the bottom adds a new organization under the one you are standing on.
    - The chosen one's logo, name and tagline. Name = the header's SUBJECT, tagline = its CONTENTS, logo = its picture; click the logo box to add or change it.
    - OPEN goes to that organization's header. Choosing an organization also switches PEOPLE on for the card.
    A card holds only the LINK (ideas.org_header_id), so a change to the organization shows on every card that uses it.
@@ -12,6 +14,8 @@
   var LIST_ID='e75e3ee3-806a-42e0-afe3-9980a7035eae';   // CASTING > ORGANIZATIONS on the MASTER board
   var cache={}, order=[], loading=null, loaded=false;
   function sb(){ return window.T2T && T2T.sb; }
+  function lastUsed(){ try{ return window.localStorage.getItem('fg-org-last') || null; }catch(e){ return null; } }
+  function rememberLast(id){ try{ if(id) window.localStorage.setItem('fg-org-last', id); }catch(e){} }
   function read(r){
     var name=String(r.subject||'').trim(), text=String(r.text_content||r.idea_text||'').trim();
     if(!name){ name=text; text=''; }
@@ -20,13 +24,19 @@
   function load(){
     if(loading) return loading;
     var c=sb(); if(!c) return Promise.resolve();
-    loading=c.from('ideas').select('id,subject,text_content,idea_text,image_url,content_type').eq('cluster_id', LIST_ID).eq('content_type','header').then(function(r){
-      loading=null;
-      if(r.error) throw r.error;
-      cache={}; order=(r.data||[]).map(function(x){ var o=read(x); cache[o.id]=o; return o; })
+    // Every level under CASTING > ORGANIZATIONS: a branch is an organization inside an organization, so a card can point at any of them.
+    loading=(async function(){
+      var all=[], level=[LIST_ID], depth=0;
+      while(level.length && depth++<8){
+        var r=await c.from('ideas').select('id,subject,text_content,idea_text,image_url,content_type,cluster_id').in('cluster_id', level).eq('content_type','header');
+        if(r.error) throw r.error;
+        all=all.concat(r.data||[]); level=(r.data||[]).map(function(x){ return x.id; });
+      }
+      cache={}; order=all.map(function(x){ var o=read(x); cache[o.id]=o; return o; })
         .sort(function(a,b){ return a.name.localeCompare(b.name); });
       loaded=true;
-    });
+      loading=null;
+    })().catch(function(e){ loading=null; throw e; });
     return loading;
   }
   function repaintBands(){
@@ -44,7 +54,8 @@
     st.textContent=''
       +'.fg-org{display:flex;flex-direction:column;gap:6px;width:100%}'
       +'.fg-org-pick{display:flex;align-items:center;gap:6px}'
-      +'.fg-org-pick select{flex:1 1 auto;min-width:0;font:inherit;padding:3px}'
+      +'.fg-org-pick-btn{flex:1 1 auto;min-width:0;text-align:left;font:inherit;padding:4px 8px;border:1px solid var(--bb-ink,#555);border-radius:5px;background:transparent;color:var(--bb-ink,#333);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      +'.fg-org-clear{flex:0 0 auto;width:22px;height:22px;padding:0;border:none;background:transparent;color:var(--bb-ink,#555);cursor:pointer;font-size:15px;line-height:1}'
       +'.fg-org-add{flex:0 0 auto;width:24px;height:24px;padding:0;border:1.5px dashed var(--bb-ink,#555);border-radius:50%;background:transparent;color:var(--bb-ink,#333);cursor:pointer;line-height:1}'
       +'.fg-org-show{display:flex;align-items:center;gap:8px}'
       +'.fg-org-logo{flex:0 0 44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--bb-accent,#ccc);border-radius:6px;background:#fff;color:#8a7a66;font-size:9px;font-weight:600;cursor:pointer}'
@@ -61,22 +72,21 @@
     if(!host || !cardId) return;
     injectStyle();
     host.__orgCard=cardId; host.innerHTML='';
-    var root=el('div','fg-org'), pick=el('div','fg-org-pick'), sel=el('select'), add=el('button','fg-org-add','+'),
+    var root=el('div','fg-org'), pick=el('div','fg-org-pick'), sel=el('button','fg-org-pick-btn'), clear=el('button','fg-org-clear','\u00D7'),
         show=el('div','fg-org-show'), logo=el('button','fg-org-logo'), text=el('div','fg-org-text'), name=el('div','fg-org-name'), tag=el('div','fg-org-tag'),
         open=el('button','fg-org-open','OPEN'), file=el('input'), status=el('div','fg-org-status');
-    sel.setAttribute('aria-label','Organization'); add.title='New organization'; add.setAttribute('aria-label', add.title);
+    sel.setAttribute('aria-label','Organization'); clear.title='No organization'; clear.setAttribute('aria-label', clear.title);
     open.title='Go to this organization'; file.type='file'; file.accept='image/*'; file.style.display='none';
-    pick.appendChild(sel); pick.appendChild(add); text.appendChild(name); text.appendChild(tag);
+    pick.appendChild(sel); pick.appendChild(clear); text.appendChild(name); text.appendChild(tag);
     show.appendChild(logo); show.appendChild(text); show.appendChild(open);
     root.appendChild(pick); root.appendChild(show); root.appendChild(file); root.appendChild(status); host.appendChild(root);
     var chosen=null;
     function current(){ return host.__orgCard===cardId && root.parentNode===host; }
     function fail(what, err){ status.textContent=what+': '+((err && err.message) || err); }
     function paint(){
-      sel.innerHTML=''; sel.appendChild(new Option('Choose…',''));
-      order.forEach(function(o){ sel.appendChild(new Option(o.name, o.id)); });
       var o=chosen ? cache[chosen] : null;
-      sel.value=o ? o.id : '';
+      sel.textContent=o ? o.name : 'Choose\u2026';
+      clear.style.display=o ? '' : 'none';
       show.style.display=o ? '' : 'none';
       if(!o) return;
       name.textContent=o.name; tag.textContent=o.tagline; tag.style.display=o.tagline ? '' : 'none';
@@ -84,7 +94,7 @@
       if(o.logo){ var img=el('img'); img.src=o.logo; img.alt=''; logo.appendChild(img); } else logo.textContent='LOGO';
     }
     async function choose(id){
-      var prev=chosen; chosen=id; status.textContent=''; paint();
+      var prev=chosen; chosen=id; status.textContent=''; paint(); rememberLast(id);
       try{
         var patch={ org_header_id:id, adds_org:!!id };
         var r=await sb().from('ideas').update(patch).eq('id', cardId);
@@ -100,16 +110,24 @@
         if(id && co && !co.isOn(cardId,'people')) await co.setLevel(cardId,'people',2,true);
       }catch(err){ fail('Could not switch PEOPLE on', err); }
     }
-    sel.addEventListener('change', function(){ choose(sel.value || null); });
-    add.addEventListener('click', async function(e){
+    // The chooser IS the TOPIC selector's list (card-back-style.js openTopicMenu -> id-band-controls.js renderTopicTree), scoped to the organizations.
+    sel.addEventListener('click', function(e){
       e.stopPropagation();
-      var n=(window.prompt('Name of the organization')||'').trim(); if(!n) return;
-      try{
-        var made=await T2TData.createHeader(n, LIST_ID);
-        if(!made || !made.id) throw new Error('it was not added');
-        await load(); await choose(made.id);
-      }catch(err){ fail('Could not add it', err); }
+      if(!window.FGCardBack || !FGCardBack.openTopicMenu){ fail('The list is not ready', 'try again in a moment'); return; }
+      var standing=chosen || lastUsed();
+      if(standing && !cache[standing]) standing=null;
+      FGCardBack.openTopicMenu(sel, {
+        theme: checkboxId.indexOf('bb-')===0 ? 'bb' : 'idea',
+        hereId: standing,
+        scopeRootId: LIST_ID,
+        scopeLabel: (window.IDBand && IDBand.rootLabel) ? IDBand.rootLabel() : 'MASTER',
+        allowRoot: false,
+        addParentId: function(){ return standing || LIST_ID; },
+        onPick: function(id){ choose(id); },
+        onAdded: async function(row){ try{ await load(); await choose(row.id); }catch(err){ fail('Could not add it', err); } }
+      });
     });
+    clear.addEventListener('click', function(e){ e.stopPropagation(); choose(null); });
     logo.addEventListener('click', function(e){ e.stopPropagation(); file.click(); });
     file.addEventListener('change', async function(){
       var f=file.files && file.files[0]; file.value=''; var id=chosen; if(!f || !id) return;
