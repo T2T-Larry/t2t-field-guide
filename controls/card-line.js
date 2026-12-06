@@ -50,7 +50,7 @@
     if(res.lotId && headerById[res.lotId]) childrenOfHeader[res.lotId]=(childrenOfHeader[res.lotId]||[]).concat(ideaRows.filter(function(r){ return !r.cluster_id && !r.is_note; }));
     var subHeadersOf={};
     contentHeaders.forEach(function(h){
-      if(h.cluster_id && !T2TPlan.isContainer(h)){ (subHeadersOf[h.cluster_id]=subHeadersOf[h.cluster_id]||[]).push(h); }   // a Topic's plan container is not a column
+      if(h.cluster_id && !_sboardSameId(h.cluster_id, h.id) && !T2TPlan.isContainer(h)){ (subHeadersOf[h.cluster_id]=subHeadersOf[h.cluster_id]||[]).push(h); }   // a Topic's plan container is not a column
     });
     if(borrow && borrow.id){
       var b=contentHeaders.find(function(h){ return _sboardSameId(h.id, borrow.id); });

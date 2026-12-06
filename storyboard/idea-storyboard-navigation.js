@@ -783,7 +783,7 @@
     // case-insensitive localeCompare every other project picker uses.
     return Object.keys(_sboardAllRowsById)
       .map(function(k){ return _sboardAllRowsById[k]; })
-      .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(rootId) && !RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
+      .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(rootId) && String(r.id)!==String(rootId) && !RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
       .sort(function(a,b){ return (IDBand.rowName(a)||'').toLowerCase().localeCompare((IDBand.rowName(b)||'').toLowerCase()); });
   }
   function _sboardWireProjectHeaderDropdown(){
@@ -997,7 +997,7 @@
     if(!topicId) return [];
     return Object.keys(_sboardAllRowsById)
       .map(function(k){ return _sboardAllRowsById[k]; })
-      .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(topicId) && !SBOARD_TOPIC_CHILD_RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
+      .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(topicId) && String(r.id)!==String(topicId) && !SBOARD_TOPIC_CHILD_RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
       .sort(_sboardBySortOrder);
   }
   function _sboardWireTopicChildDropdown(){
@@ -1082,7 +1082,7 @@
       total++;
       var children=Object.keys(_sboardAllRowsById)
         .map(function(k){ return _sboardAllRowsById[k]; })
-        .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(id) && !SBOARD_TOPIC_CHILD_RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
+        .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(id) && String(r.id)!==String(id) && !SBOARD_TOPIC_CHILD_RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
         .sort(_sboardBySortOrder);
       children.forEach(function(c){ walk(c.id, depth+1); });
     })(rootId, 0);
@@ -1161,7 +1161,7 @@
   function _sboardPyramidChildren(parentId){
     return Object.keys(_sboardAllRowsById)
       .map(function(k){ return _sboardAllRowsById[k]; })
-      .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(parentId) && !SBOARD_TOPIC_CHILD_RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
+      .filter(function(r){ return r && r.content_type==='header' && String(r.cluster_id)===String(parentId) && String(r.id)!==String(parentId) && !SBOARD_TOPIC_CHILD_RESERVED[IDBand.rowName(r)] && !T2TPlan.isContainer(r); })
       .sort(_sboardBySortOrder)
       .map(function(r){ return {id:r.id, name:IDBand.rowName(r)||'(untitled)', priority:r.priority||''}; });
   }
