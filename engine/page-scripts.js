@@ -86,7 +86,7 @@
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
   ['briefing-board/master.js','20261206a'],
-  ['maps-and-library/topic-pyramid.js','20261115c'],
+  ['maps-and-library/topic-pyramid.js','20261206d'],
   ['briefing-board/master-navigation.js','20261206a'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],

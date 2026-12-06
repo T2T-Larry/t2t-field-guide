@@ -279,6 +279,7 @@
         childWrap.appendChild(loadingRow);
         parentRow.insertAdjacentElement('afterend', childWrap);
         Promise.resolve(opts.getChildren(node.id)).then(function(kids){
+          kids=(kids||[]).filter(function(k){ return String(k.id)!==String(node.id); });   // a header that is its own parent (the top card) is never listed inside itself
           childWrap.innerHTML='';
           if(!kids || !kids.length){
             arrowEl.classList.add('tp-none');
@@ -727,6 +728,7 @@
     menuEl.appendChild(loadingRow);
 
     Promise.resolve(opts.getChildren(opts.current.id)).then(function(kids){
+      kids=(kids||[]).filter(function(k){ return String(k.id)!==String(opts.current.id); });
       loadingRow.remove();
       kids=T2TPriority.sort(kids||[], function(k){ return k.priority; });
       kids.forEach(function(kid){
