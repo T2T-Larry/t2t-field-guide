@@ -234,8 +234,10 @@
   async function toggleAz(id){
     var turnOn=!current(id).az;
     await switchOn(id);
+    // Dec 6 2026: checking A-Z is an explicit "sort this" -- it must show. A scope left unchecked from earlier (headers:false)
+    // made the box read checked while the board's headers stayed unsorted, so turning A-Z on now brings both levels with it.
     var h=val(id,'headers')!==false, s=val(id,'subbers')!==false;
-    if(!h && !s) h=s=true;
+    if(turnOn && (!h || !s)){ await save(id, { headers:true, subbers:true }); h=s=true; }
     setAz(id,'headers', turnOn && h);
     setAz(id,'subbers', turnOn && s);
   }
