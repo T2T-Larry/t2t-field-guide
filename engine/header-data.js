@@ -185,7 +185,7 @@
       // project, not picked from PROJECT -- filtered out here so a
       // traveler's project list doesn't grow a second, easy-to-confuse
       // entry every time PLAN gets built out for one of their projects.
-      return (res.data||[]).filter(function(r){ return RESERVED_HEADERS.indexOf(IDBand.rowName(r))===-1 && (r.storyboard_kind||'IDEA')==='IDEA'; });
+      return (res.data||[]).filter(function(r){ return String(r.id)!==String(rootId) && RESERVED_HEADERS.indexOf(IDBand.rowName(r))===-1 && (r.storyboard_kind||'IDEA')==='IDEA'; });   // Dec 6 2026: the top card is its own child; found by id, never by its name, so renaming it (Larry) cannot list it inside itself
     }catch(e){ console.warn('topLevelBoards exception:', e); return []; }
   }
 
@@ -1008,7 +1008,7 @@
       try{
         var all=await fetchAllHeaders();
         headerDescendants(all, _scopeKey).forEach(function(h){
-          if(RESERVED_HEADERS.indexOf(IDBand.rowName(h))===-1) _scopeDescIds[h.id]=true;
+          if(String(h.id)!==String(rootHeaderId) && RESERVED_HEADERS.indexOf(IDBand.rowName(h))===-1) _scopeDescIds[h.id]=true;
         });
       }catch(e){ console.warn('T2TData: could not load descendant topics for the scope filter', e); }
     }

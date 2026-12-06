@@ -72,7 +72,7 @@
   ['controls/subject-look.js','20261127a'],
   ['controls/header-rule.js','20261114a'],
   ['controls/header-subber-toggle.js','20261121a'],
-  ['engine/header-data.js','20261206c'],
+  ['engine/header-data.js','20261206d'],
   ['controls/text-fit.js','20261120a'],
   ['controls/auto-grow-field.js','20261106a'],
   ['controls/subject-contents-keys.js','20261129a'],
