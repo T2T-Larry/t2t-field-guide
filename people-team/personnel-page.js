@@ -16,6 +16,9 @@
      cfg.saveContact (uid, phone, email) -> Promise
      cfg.assignPrimary (row, uid) -> Promise<{ok,msg}>
      cfg.onChanged () -> void   the team changed; redraw
+   Dec 6 2026 (Larry): titled PERSONAL INFORMATION. TEAMS is a button that opens its own popup. On yourself (cfg.saveName given) the name is
+   editable in parts (Prefix, First, Middle, Last, Suffix, Also known as) plus one Display name, which is what shows in the upper left and in team lists.
+     cfg.saveName (parts) -> Promise<string>  saves the parts and returns the display name
    NEWS is stored in card_roles (needs, expectations, desires = Wants, strong_opinions) on the person's
    "home" row: their oldest PRIMARY seat, else their oldest seat. No new tables or columns. */
 (function(){
@@ -75,15 +78,30 @@
       }).join('') : '<div style="opacity:.6;font-size:14px">Not on any card yet.</div>';
       if(unseen) teamsHtml+='<div style="opacity:.6;font-size:13px;padding:5px 0">'+unseen+(listed.length?' more':'')+(unseen===1?' is on a card':' are on cards')+' that can\u2019t be opened here.</div>';
 
+      var N=P.nameParts||{}, canName=!!cfg.saveName;
+      var nameHtml=canName
+        ? '<label style="'+LBL+'">Name</label>'
+          +'<div style="display:grid;grid-template-columns:70px 1fr 1fr;gap:6px">'
+          +'<input id="pp-n-pre" placeholder="Prefix" aria-label="Prefix" style="'+FIELD+'" value="'+esc(N.prefix||'')+'">'
+          +'<input id="pp-n-first" placeholder="First" aria-label="First name" style="'+FIELD+'" value="'+esc(N.first||'')+'">'
+          +'<input id="pp-n-mid" placeholder="Middle" aria-label="Middle name" style="'+FIELD+'" value="'+esc(N.middle||'')+'"></div>'
+          +'<div style="display:grid;grid-template-columns:1fr 90px;gap:6px;margin-top:6px">'
+          +'<input id="pp-n-last" placeholder="Last" aria-label="Last name" style="'+FIELD+'" value="'+esc(N.last||'')+'">'
+          +'<input id="pp-n-suf" placeholder="Suffix" aria-label="Suffix" style="'+FIELD+'" value="'+esc(N.suffix||'')+'"></div>'
+          +'<label style="'+LBL+'">Display name (shows in the upper left)</label><input id="pp-n-disp" style="'+FIELD+'" value="'+esc(P.name||'')+'">'
+          +'<label style="'+LBL+'">Also known as</label><input id="pp-n-aka" placeholder="Former name, nickname" style="'+FIELD+'" value="'+esc(N.aka||'')+'">'
+        : '';
+
       box.innerHTML=
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'
-        +'<div><div style="font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.6">PERSONAL CARD</div>'
-        +'<div style="font-size:22px;font-weight:800">'+esc(P.name||P.email||'(unnamed)')+'</div>'
+        +'<div><div style="font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.6">PERSONAL INFORMATION</div>'
+        +'<div id="pp-title" style="font-size:22px;font-weight:800">'+esc(P.name||P.email||'(unnamed)')+'</div>'
         +'<div style="font-size:12px;opacity:.65">'+(primaries.length?('PRIMARY on '+primaries.length+' card'+(primaries.length>1?'s':'')+' · '):'')+'on '+seats.length+' card'+(seats.length===1?'':'s')+'</div></div>'
         +'<button type="button" id="pp-x" style="border:0;background:none;font-size:22px;cursor:pointer;color:#555" aria-label="Close">×</button></div>'
+        +nameHtml
         +'<label style="'+LBL+'">Phone</label><input id="pp-phone" style="'+FIELD+'" value="'+esc(P.phone||'')+'">'
         +'<label style="'+LBL+'">Email</label><input id="pp-email" style="'+FIELD+'" value="'+esc(P.email||'')+'">'
-        +'<label style="'+LBL+'">Teams</label>'+teamsHtml
+        +'<div style="margin-top:12px"><button type="button" id="pp-teams" style="border:1.5px solid #1a3a5c;color:#1a3a5c;background:#fff;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer">TEAMS ('+listed.length+')</button></div>'
         +'<div style="margin-top:14px;font-size:13px;font-weight:800;letter-spacing:.1em">NEWS</div>'
         +'<label style="'+LBL+'">Needs</label><textarea id="pp-needs" rows="2" style="'+FIELD+'">'+esc(home&&home.needs||'')+'</textarea>'
         +'<label style="'+LBL+'">Expectations</label><textarea id="pp-exp" rows="2" style="'+FIELD+'">'+esc(home&&home.expectations||'')+'</textarea>'
@@ -99,8 +117,34 @@
       function say(t,bad){ var m=$('pp-msg'); m.style.display=t?'block':'none'; m.textContent=t||''; m.style.background=bad?'#a3372b':'#2d6a4f'; m.style.color='#fff'; }
       $('pp-x').onclick=close;
 
+      // TEAMS: its own popup, on top of this page.
+      $('pp-teams').onclick=function(){
+        var tov=document.createElement('div');
+        tov.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:12px';
+        var tb=document.createElement('div');
+        tb.style.cssText='background:#fff;color:#1c1c1c;border-radius:12px;max-width:460px;width:100%;max-height:80vh;overflow-y:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit';
+        tb.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:800;letter-spacing:.12em">TEAMS</div>'
+          +'<button type="button" id="pp-tx" style="border:0;background:none;font-size:22px;cursor:pointer;color:#555" aria-label="Close">×</button></div>'+teamsHtml;
+        tov.appendChild(tb);
+        function tclose(){ tov.remove(); document.removeEventListener('keydown',tkey,true); }
+        function tkey(e){ if(e.key==='Escape'){ e.stopPropagation(); tclose(); } }
+        document.addEventListener('keydown',tkey,true);
+        tov.addEventListener('click',function(e){ e.stopPropagation(); if(e.target===tov) tclose(); });
+        tb.querySelector('#pp-tx').onclick=tclose;
+        document.body.appendChild(tov);
+      };
+
       $('pp-save').onclick=async function(){
         try{
+          if(canName){
+            var parts={ prefix:$('pp-n-pre').value, first:$('pp-n-first').value, middle:$('pp-n-mid').value, last:$('pp-n-last').value,
+                        suffix:$('pp-n-suf').value, display:$('pp-n-disp').value, aka:$('pp-n-aka').value };
+            // Typing parts without touching Display name rebuilds it; a Display name you typed yourself is kept.
+            if($('pp-n-disp').value.trim()===String(P.name||'').trim() && partsChanged(parts)) parts.display='';
+            var shown=await cfg.saveName(parts);
+            P.name=shown; P.nameParts={ prefix:parts.prefix.trim(), first:parts.first.trim(), middle:parts.middle.trim(), last:parts.last.trim(), suffix:parts.suffix.trim(), aka:parts.aka.trim() };
+            $('pp-title').textContent=shown; $('pp-n-disp').value=shown;
+          }
           var ph=$('pp-phone').value.trim(), em=$('pp-email').value.trim();
           if(ph!==(P.phone||'') || em!==(P.email||'')){
             await cfg.saveContact(P.user_id, ph, em); P.phone=ph; P.email=em;
@@ -114,6 +158,10 @@
           say('Saved.',false);
         }catch(e){ say('Could not save: '+((e&&e.message)||'something went wrong'),true); }
       };
+
+      function partsChanged(n){
+        return ['prefix','first','middle','last','suffix'].some(function(k){ return String(n[k]||'').trim()!==String(N[k]||'').trim(); });
+      }
 
       if($('pp-remove')) $('pp-remove').onclick=async function(){
         // Headers on screen where this person is PRIMARY need a replacement first.

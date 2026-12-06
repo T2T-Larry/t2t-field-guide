@@ -94,7 +94,7 @@
     var box=make('div','nh-box');
     var x=make('button','nh-x','×'); x.type='button'; x.setAttribute('aria-label','Close'); x.onclick=close;
     box.appendChild(x);
-    box.appendChild(make('div','nh-eyebrow','PERSONAL CARD'));
+    box.appendChild(make('div','nh-eyebrow','PERSONAL INFORMATION'));
     box.appendChild(make('div','nh-name', m.display_name || 'You'));
     var grid=make('div','nh-grid');
     DOORS.forEach(function(d){
@@ -117,6 +117,17 @@
 
   // ---- the doors --------------------------------------------------------------------------------------------------------------
   function openInfo(){ if(window.T2TMemberIdentity) window.T2TMemberIdentity.openEditor(); }
+  // One save for the name: the database keeps the parts and the display name (members + profile); then every name on screen follows.
+  var LABELS='#jcov-member-name, #bb-traveler-name, .sc-traveler-eyebrow, .bb-traveler-eyebrow, #sz-member-watermark';
+  async function saveName(p){
+    var r=await sb().rpc('update_member_name', { p_prefix:p.prefix, p_first:p.first, p_middle:p.middle, p_last:p.last, p_suffix:p.suffix, p_display:p.display, p_aka:p.aka });
+    if(r.error) throw r.error;
+    var shown=r.data, m=member();
+    m.display_name=shown;
+    try{ localStorage.setItem('t2t_display_name', shown); }catch(e){}
+    document.querySelectorAll(LABELS).forEach(function(el){ if(String(el.textContent||'').trim()) el.textContent=shown.toUpperCase(); });
+    return shown;
+  }
   var _opening=false;
   async function openCard(){
     if(_opening || !window.T2TPersonnel || !sb()) return;
@@ -124,12 +135,14 @@
     try{
       var u=(await sb().auth.getUser()).data.user;
       if(!u) throw new Error('Not signed in.');
-      var r=await sb().from('members').select('user_id,name,email,phone').eq('user_id', u.id).maybeSingle();
+      var r=await sb().from('members').select('user_id,name,email,phone,name_prefix,name_first,name_middle,name_last,name_suffix,name_aka').eq('user_id', u.id).maybeSingle();
       if(r.error) throw r.error;
       var me=r.data || {};
       window.T2TPersonnel.open({
-        person:{ user_id:u.id, name:me.name || member().display_name, email:me.email || u.email, phone:me.phone, is_member:true },
+        person:{ user_id:u.id, name:me.name || member().display_name, email:me.email || u.email, phone:me.phone, is_member:true,
+                 nameParts:{ prefix:me.name_prefix, first:me.name_first, middle:me.name_middle, last:me.name_last, suffix:me.name_suffix, aka:me.name_aka } },
         sb:sb(),
+        saveName:saveName,
         saveContact:async function(uid, phone, email){
           if(typeof _csSaveContact==='function') return _csSaveContact(uid, phone, email);   // the one contact save (storyboard/idea-storyboard-people.js)
           var s=await sb().rpc('update_member_contact', { p_user_id:uid, p_phone:phone, p_email:email });

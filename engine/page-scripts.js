@@ -55,8 +55,8 @@
   ['controls/color-selector.js','20261202p'],
   ['controls/paintbrush.js','20261205y'],
   ['people-team/team-button.js','20261112b'],
-  ['people-team/personnel-page.js','20261129s'],
-  ['people-team/name-hub.js','20261129s'],   // double-click your name: Personal Card hub and Sign Out
+  ['people-team/personnel-page.js','20261206a'],
+  ['people-team/name-hub.js','20261206a'],   // double-click your name: Personal Card hub and Sign Out
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261129s'],
   ['controls/shortcuts-list.js','20261127c'],
