@@ -152,7 +152,7 @@
      one-level-at-a-time TOPIC navigation in FOCUS. */
   async function activeChildHeaders(parentId){
     var kids=await childHeaders(parentId);
-    return kids.filter(function(r){ return RESERVED_HEADERS.indexOf(IDBand.rowName(r))===-1; })
+    return kids.filter(function(r){ return String(r.id)!==String(parentId) && RESERVED_HEADERS.indexOf(IDBand.rowName(r))===-1; })   // the top card is its own parent: never list it inside itself
       .sort(function(a,b){ return IDBand.rowName(a).localeCompare(IDBand.rowName(b)); });
   }
 
