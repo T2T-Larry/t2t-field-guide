@@ -1287,6 +1287,8 @@
           if(upd.error) throw upd.error;
           for(var k in fields) item[k]=fields[k];
           _sboardPatchRow(item.id, fields);
+          // The top card's SUBJECT is the top-level label: show the new one everywhere at once, no reload.
+          if(window.IDBand && ('subject' in fields) && typeof _sboardIdeaStoryboardsRootId!=='undefined' && _sboardIdeaStoryboardsRootId && String(item.id)===String(_sboardIdeaStoryboardsRootId)) IDBand.setRootLabel(fields.subject);
           (function(){
             var itemId=item.id, after=fields;
             _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, after); }});

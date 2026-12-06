@@ -880,7 +880,7 @@
     if(_bbSingleBoardMode()){
       // No project = MASTER (Sept 22 2026), shown as the pinned MASTER
       // entry rather than a blank field.
-      if(!c.projectHeaderId) return {value:_bbIdeaStoryboardsRootId?('hdr:'+_bbIdeaStoryboardsRootId):null, pendingHeaderId:null, fallbackName:_bbIdeaStoryboardsRootId?'MASTER':null};
+      if(!c.projectHeaderId) return {value:_bbIdeaStoryboardsRootId?('hdr:'+_bbIdeaStoryboardsRootId):null, pendingHeaderId:null, fallbackName:_bbIdeaStoryboardsRootId?(window.IDBand ? IDBand.rootLabel() : 'MASTER'):null};
       return {value:'hdr:'+c.projectHeaderId, pendingHeaderId:null, fallbackName:_bbProjectNameById[c.projectHeaderId]||null};
     }
     if(c.sourceHeaderId){

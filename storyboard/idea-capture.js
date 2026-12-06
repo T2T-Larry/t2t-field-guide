@@ -1309,7 +1309,7 @@
     if(!topicEl) return;
     function pick(id, isRoot, nm){
       var isMaster=!!isRoot;
-      var label=isMaster ? 'MASTER' : (nm||'(untitled)');
+      var label=isMaster ? (window.IDBand ? IDBand.rootLabel() : 'MASTER') : (nm||'(untitled)');
       _icBoardId=isMaster?null:id; _icProjectId=isMaster?null:id; _icHeaderId=null;
       _icTopicLabel=label; _icProjectLabel=label;
       var tt=document.getElementById('isx-p-topic-txt'); if(tt) tt.textContent=label;
@@ -1787,7 +1787,7 @@
       _icHeaderId=opts.headerId||null;
       _icHeaderLabel=opts.headerLabel||'New';
       _icBoardId=opts.boardId||null;
-      _icProjectLabel=window.IDBand ? IDBand.projectLabel(opts.projectLabel) : (opts.projectLabel||'MASTER');
+      _icProjectLabel=window.IDBand ? IDBand.projectLabel(opts.projectLabel) : (opts.projectLabel||(window.IDBand ? IDBand.rootLabel() : 'MASTER'));
       _icTopicLabel=opts.topicLabel ? (window.IDBand ? IDBand.projectLabel(opts.topicLabel) : opts.topicLabel) : '-';
       _icProjectId=opts.projectId||null;
       _icMode=opts.mode==='bb'?'bb':'idea';

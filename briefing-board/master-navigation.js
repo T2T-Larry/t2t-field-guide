@@ -334,7 +334,7 @@
     // now (see idea-storyboard-9710.js's own root PROJECT label), not a
     // board-specific name. TOPIC (bb-topic-hit) still reads PROJECTS at
     // this same root, same as the Idea Board.
-    if(_bbIdeaStoryboardsRootId) opts.unshift({value:'hdr:'+_bbIdeaStoryboardsRootId, label:'MASTER'});
+    if(_bbIdeaStoryboardsRootId) opts.unshift({value:'hdr:'+_bbIdeaStoryboardsRootId, label:(window.IDBand ? IDBand.rootLabel() : 'MASTER')});
     // Sept 22 2026 -- a board named PROJECTS is the shared MASTER board
     // itself, never a project of its own (MASTER, pinned above, already
     // is that entry); same for anything named Parking Lot.

@@ -313,10 +313,20 @@
     var n=String(name==null?'':name).trim().toLowerCase();
     return n==='projects' || n==='parking lot' || n==='-' || n==='\u2013' || n==='master';
   };
+  /* TOP-LEVEL LABEL, Dec 6 2026 -- Larry: "MASTER is the label"; he renamed his top card's SUBJECT to Larry and the board kept saying MASTER.
+     The top level reads its own card's SUBJECT; with no SUBJECT it reads MASTER. One place holds it, every board asks it. */
+  var _rootLabel='MASTER';
+  window.IDBand.rootLabel = function(){ return _rootLabel; };
+  window.IDBand.setRootLabel = function(subject){
+    var v=String(subject==null?'':subject).trim() || 'MASTER';
+    if(v===_rootLabel) return;
+    _rootLabel=v;
+    try{ document.dispatchEvent(new CustomEvent('fg-root-label', {detail:{label:v}})); }catch(e){}
+  };
   window.IDBand.projectLabel = function(name, id, rootId){
-    if(id && rootId && String(id)===String(rootId)) return 'MASTER';
+    if(id && rootId && String(id)===String(rootId)) return window.IDBand.rootLabel();
     var n=String(name==null?'':name).trim();
-    if(!n || window.IDBand.isNonProjectName(n)) return 'MASTER';
+    if(!n || window.IDBand.isNonProjectName(n)) return window.IDBand.rootLabel();
     return n;
   };
 
@@ -347,9 +357,9 @@
   window.IDBand.nameInFilter = function(names){ var v=(names||[]).map(_nmQ).join(','); return 'subject.in.('+v+'),text_content.in.('+v+')'; };
   window.IDBand.nameIlikeFilter = function(name){ var v=_nmQ(name); return 'subject.ilike.'+v+',text_content.ilike.'+v; };
   window.IDBand.topicLabel = function(name, id, rootId){
-    if(id && rootId && String(id)===String(rootId)) return 'MASTER';
+    if(id && rootId && String(id)===String(rootId)) return window.IDBand.rootLabel();
     var n=String(name==null?'':name).trim();
-    if(!n) return 'MASTER';
+    if(!n) return window.IDBand.rootLabel();
     return n;
   };
 

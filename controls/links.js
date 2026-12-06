@@ -524,7 +524,7 @@
         // orange: the subject's own header, because that header holds the subject's PLAN board.
         var homeId=cfg.cardTopic && cfg.cardTopic();
         tb.classList.toggle('fg-empty', dflt ? (sl===2 && !subj) : !(v&&v.topic)); kb.classList.toggle('fg-empty', !(v&&v.kind));
-        tb.textContent=(v&&v.topic)?'…':(dflt ? (sl===1 ? (homeId?'…':'MASTER') : (subj||'SUBJECT')) : 'TOPIC'); kb.textContent=(v&&v.kind)?kindLabel(v.kind):'BOARD';
+        tb.textContent=(v&&v.topic)?'…':(dflt ? (sl===1 ? (homeId?'…':(window.IDBand ? IDBand.rootLabel() : 'MASTER')) : (subj||'SUBJECT')) : 'TOPIC'); kb.textContent=(v&&v.kind)?kindLabel(v.kind):'BOARD';
         tb.title=dflt
           ? (sl===1 ? 'Opens this card’s topic on its VISION board, with the SUBJECT’s header there as a glowing column (made if there is none yet). Click here to point the link somewhere else.'
                     : 'Opens the SUBJECT’s own PLAN board (its header is made if there is none yet). Click here to point the link somewhere else.')

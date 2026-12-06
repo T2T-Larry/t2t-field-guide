@@ -35,7 +35,7 @@
   function path(){ return (window.T2TShared && window.T2TShared.isxPath) || []; }
   function cur(){ var p = path(); return p.length ? p[p.length-1] : null; }
   function label(entry){ return hooks.labelFor ? hooks.labelFor(entry) : (entry ? entry.text : ''); }
-  function atMaster(){ var p = path(); return p.length === 1 && label(p[0]) === 'MASTER'; }
+  function atMaster(){ var p = path(); return p.length === 1 && label(p[0]) === (window.IDBand ? IDBand.rootLabel() : 'MASTER'); }
 
   // TOPIC's text and its card color -- the one part of the band that is this
   // board's own content.
@@ -43,7 +43,7 @@
     var box = $('isx-topic-box'), text = $('isx-topic-text');
     if (!box || !text) return;
     var e = cur();
-    text.textContent = e ? label(e) : 'MASTER';
+    text.textContent = e ? label(e) : (window.IDBand ? IDBand.rootLabel() : 'MASTER');
     box.style.background = '';
     if (e && e.id && hooks.fetchRow){
       var wanted = e.id;
@@ -120,5 +120,6 @@
     });
   }
 
+  document.addEventListener('fg-root-label', function(){ try{ render(); }catch(e){} });
   window.T2TSeaIdBand = { init: init, render: render, position: function(){ if (ctl) ctl.position(); } };
 })();

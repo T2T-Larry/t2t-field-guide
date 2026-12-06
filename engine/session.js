@@ -587,8 +587,8 @@
   var _isxRootId=null;
   function _isxLabel(entry){
     if(!entry) return '';
-    if(_isxRootId && entry.id!=null && String(entry.id)===String(_isxRootId)) return 'MASTER';
-    if(String(entry.text==null?'':entry.text).trim().toLowerCase()==='projects') return 'MASTER';
+    if(_isxRootId && entry.id!=null && String(entry.id)===String(_isxRootId)) return (window.IDBand ? IDBand.rootLabel() : 'MASTER');
+    if(String(entry.text==null?'':entry.text).trim().toLowerCase()==='projects') return (window.IDBand ? IDBand.rootLabel() : 'MASTER');
     return entry.text;
   }
 

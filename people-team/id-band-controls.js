@@ -169,7 +169,7 @@
         var isRoot=String(id)===rootId;
         if(opts.noRootPick && isRoot) return;
         var r=treeRows[id];
-        var nm=isRoot ? 'MASTER' : (treeLabel(r) || (String(id)===String(t.current.id) ? t.current.name : '') || '(untitled)');
+        var nm=isRoot ? (window.IDBand ? IDBand.rootLabel() : 'MASTER') : (treeLabel(r) || (String(id)===String(t.current.id) ? t.current.name : '') || '(untitled)');
         if(opts.onNavigate) opts.onNavigate(id, isRoot, nm);
       }
     });

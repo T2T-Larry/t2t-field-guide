@@ -92,7 +92,7 @@
   // TOPIC/PARENT breadcrumb that falls back to it reads as the real
   // destination name, never a placeholder question.
   function _sboardGetRootPrompt(){
-    return 'MASTER';
+    return window.IDBand ? IDBand.rootLabel() : 'MASTER';
   }
   function _sboardApplyBoardBg(){
     var c=_sboardGetBoardBg();
@@ -813,7 +813,7 @@
         var pinned=document.createElement('div');
         pinned.className='sc-cdrop-row';
         pinned.style.fontWeight='700';
-        pinned.textContent='MASTER';
+        pinned.textContent=window.IDBand ? IDBand.rootLabel() : 'MASTER';
         // Ensure-root-then-drill-in, Sept 19 2026 -- carried over from the
         // old direct-click handler this dropdown replaced (see the boot
         // wiring's own note, idea-storyboard-screens.js): this is also

@@ -231,18 +231,31 @@
       // name so an account that still has the old row self-heals onto
       // the new one instead of spawning a second root; the insert path
       // below only ever creates 'PROJECTS' going forward.
-      var existing=await sb.from('ideas').select('id,text_content,subject').eq('user_id',u.id).eq('content_type','header').or(IDBand.nameInFilter(['MASTER','Idea Storyboards'])).is('cluster_id',null).limit(1);
-      if(existing.error){ console.warn('ensureIdeaStoryboardsRoot select error:', existing.error); return null; }
+      /* Dec 6 2026: the top card is found by its own marker (ideas.is_account_root), not by its words, so renaming its SUBJECT or editing its
+         CONTENTS can never lose it or spawn a second one. The old name match stays as the first-time fallback and then sets the marker. */
+      var existing=await sb.from('ideas').select('id,text_content,subject').eq('user_id',u.id).eq('content_type','header').eq('is_account_root',true).limit(1);
+      if(existing.error){ existing={data:[]}; }   // marker column not there yet -- fall through to the name match
+      var viaName=false;
+      if(!(existing.data && existing.data.length)){
+        existing=await sb.from('ideas').select('id,text_content,subject').eq('user_id',u.id).eq('content_type','header').or(IDBand.nameInFilter(['MASTER','Idea Storyboards'])).is('cluster_id',null).limit(1);
+        if(existing.error){ console.warn('ensureIdeaStoryboardsRoot select error:', existing.error); return null; }
+        viaName=true;
+      }
       var rootId;
       if(existing.data && existing.data.length){
         rootId=existing.data[0].id;
-        if(IDBand.rowName(existing.data[0])!=='MASTER'){
-          try{ await sb.from('ideas').update({text_content:'MASTER'}).eq('id',rootId); }catch(e){}
+        if(viaName){
+          if(!String(existing.data[0].subject||'').trim() && String(existing.data[0].text_content||'').trim()!=='MASTER'){
+            try{ await sb.from('ideas').update({text_content:'MASTER'}).eq('id',rootId); }catch(e){}
+          }
+          try{ await sb.from('ideas').update({is_account_root:true}).eq('id',rootId); }catch(e){}
         }
+        try{ IDBand.setRootLabel(existing.data[0].subject); }catch(e){}
       } else {
         var ins=await insertHeaderRow('MASTER', null, {client:sb, userId:u.id});
         if(ins.error || !ins.data){ console.warn('ensureIdeaStoryboardsRoot insert error:', ins.error); return null; }
         rootId=ins.data.id;
+        try{ await sb.from('ideas').update({is_account_root:true}).eq('id',rootId); }catch(e){}
       }
       var candidates=await sb.from('ideas').select('id,text_content,subject,storyboard_kind')
         .eq('user_id',u.id).eq('content_type','header').is('cluster_id',null).neq('id',rootId);

@@ -1075,7 +1075,7 @@
           if(k) unhookDotHTML=h; else dotHTML=h;
         });
         // A home board named PROJECTS is that traveler's MASTER board (Sept 22 2026 rule).
-        var _bbHomeLbl = (window.IDBand && IDBand.isNonProjectName(c._homeBoardName)) ? 'MASTER' : (c._homeBoardName||'');
+        var _bbHomeLbl = (window.IDBand && IDBand.isNonProjectName(c._homeBoardName)) ? IDBand.rootLabel() : (c._homeBoardName||'');
         var foreignBadge = c._foreign ? ('<span class="bb-foreign-badge" title="From '+_esc(_bbHomeLbl)+' — open it there to edit. Priority here is independent; moving it into or out of Doing/Done/Hang-Ups updates both boards.">'+_esc(_bbHomeLbl)+'</span>') : '';
         var priBadge = (c.priority && _bbFeatureOn(c,'priority') && !(window.FGCardBackOptions && FGCardBackOptions.isBackOnly(c.frontHidden,'priority'))) ? '<span class="bb-pri-badge" style="background:'+PRI_COLOR[c.priority]+';color:'+PRI_TEXT[c.priority]+'">'+c.priority+'</span>' : '';
         // Oct 12 2026 -- PLAN marker: this card is one step of a plan (plan-step-marker.js fills in "n/m" and the tooltip).
@@ -1203,7 +1203,7 @@
         // still on MASTER); show no eyebrow until the name is known.
         var _bbProjLbl = c.projectHeaderId
           ? ((!_bbProjectNameById[c.projectHeaderId] && c.projectHeaderId!==_bbRootIdForLbl) ? '' : window.IDBand ? IDBand.projectLabel(_bbProjectNameById[c.projectHeaderId], c.projectHeaderId, _bbRootIdForLbl) : (_bbProjectNameById[c.projectHeaderId]||''))
-          : (c._foreign ? '' : 'MASTER');
+          : (c._foreign ? '' : (window.IDBand ? IDBand.rootLabel() : 'MASTER'));
         var topicEyebrowText = _bbTopicLbl || _bbProjLbl;
         // SUBJECT, Sept 22 2026 (Larry) -- the card's optional headline
         // rides right under the PROJECT eyebrow. The task text below it
