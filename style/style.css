@@ -192,7 +192,7 @@ body.t2t-bare-screen{background:#d0d0d0!important}
    div outright the first time it runs, for ANY destination (Sign In
    included), so it never lingers once a real decision has been made. */
 #fg-boot-loader{position:fixed;inset:0;z-index:999997;display:flex;align-items:center;justify-content:center;background:#d0d0d0;pointer-events:none}
-#fg-boot-loader-name{font-family:'Playfair Display',Georgia,serif;font-size:15px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:var(--brand-brown-mid);text-align:center;padding:0 24px;opacity:.85}
+#fg-boot-loader-name{font-family:'Playfair Display',Georgia,serif;font-size:15px;font-weight:700;letter-spacing:5px;color:var(--brand-brown-mid);text-align:center;padding:0 24px;opacity:.85}
 .card{min-height:520px;max-height:520px;border-radius:12px 12px 0 0;overflow-x:hidden;overflow-y:auto;flex:1;display:flex;flex-direction:column} /* Larry, Aug 4 2026: reverted the across-the-board 480px trim -- sign-in wasn't actually the problem, so a blanket shrink wasn't the right lever. Back to 520px default; Cover (0100) gets its own shorter override below since that's the screen that's actually too tall (sparse content, lots of empty space). */
 #s-cover.card{min-height:400px;max-height:400px} /* Larry, Aug 4 2026: Cover (0100) content is just the T2T mark, tagline and byline -- 520px left a lot of dead air under the TV frame. Scoped to this screen only. */
 /* Phase tray buttons (0105) -- Larry, Aug 4 2026: sized to match the Create hub's own compact list-item scale, not the bigger Blue Sky door tiles. */
@@ -372,7 +372,7 @@ body.t2t-bare-screen{background:#d0d0d0!important}
 .jcard-suggested{font-family:'Playfair Display',serif;font-size:calc(13px * var(--fg-text-scale,1));font-style:italic;color:#B09070;margin-bottom:4px}
 .je-topic{font-family:'Playfair Display',serif;font-size:calc(20px * var(--fg-text-scale,1));font-weight:700;color:var(--brand-brown-dark);margin-bottom:10px;line-height:1.3}
 .jcov{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px 24px;background:var(--brand-cream);background-image:repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(139,94,42,.12) 27px,rgba(139,94,42,.12) 28px),repeating-linear-gradient(90deg,transparent,transparent 27px,rgba(139,94,42,.08) 27px,rgba(139,94,42,.08) 28px)}
-.jcov-name{font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;letter-spacing:5px;text-transform:uppercase;color:var(--brand-brown-mid);margin-bottom:16px;text-align:center}
+.jcov-name{font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;letter-spacing:5px;color:var(--brand-brown-mid);margin-bottom:16px;text-align:center}
 .jcov-frame{border:2px solid var(--brand-ink);background:var(--brand-white);width:100%;max-width:260px;padding:22px 24px;text-align:center;margin-bottom:16px}
 .jcov-title{font-family:'Playfair Display',serif;font-size:calc(20px * var(--fg-text-scale,1));font-weight:700;color:var(--brand-ink);letter-spacing:1px;margin-bottom:8px}
 .jcov-proj{font-size:calc(16px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;color:var(--brand-ink);margin-bottom:12px}

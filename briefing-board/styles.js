@@ -191,7 +191,7 @@
       // independent of _bbPositionIdBandRow's PROJECT-TOPIC-STORYBOARD-
       // VIEW chain (briefing-board-master-nav.js), which no longer
       // measures or moves this element at all.
-      +'.bb-traveler-eyebrow{position:absolute;top:0;left:0;font-size:calc(15px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--bb-sub);white-space:nowrap}'
+      +'.bb-traveler-eyebrow{position:absolute;top:0;left:0;font-size:calc(15px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;color:var(--bb-sub);white-space:nowrap}'
       // ID Band identity block, Sept 19 2026 (Larry, ID Band redesign):
       // organization name (large) with its logo to the right, and the
       // member's own name (smaller) underneath. Pinned to the header's
@@ -300,7 +300,7 @@
       // see T2TLogo.render) -- once real artwork exists, the traveling
       // on-logo copy is the only one that matters, since it's the one
       // guaranteed to be wherever the logo currently sits.
-      +'.bb-logo-eyebrow-onlogo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:-1;font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--bb-sub);white-space:nowrap;pointer-events:none}'
+      +'.bb-logo-eyebrow-onlogo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:-1;font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;color:var(--bb-sub);white-space:nowrap;pointer-events:none}'
       // Negative z-index (above) is what keeps it tucked behind the
       // image at rest -- non-positioned content (the plain <img>) always
       // paints above a negative-z-index layer. Hovering the slot (see
@@ -878,13 +878,13 @@
       +'.bb-overlay-card.bb-hangup-active{border-top-color:#a3372b;background:#FFF4F2}'
       +'.bb-overlay-card.bb-hangup-active .fg-back-fixed,.bb-overlay-card.bb-hangup-active .fg-back-selected,.bb-overlay-card.bb-hangup-active .fg-back-region,.bb-overlay-card.bb-hangup-active .fg-back-daterow{display:none!important}'
       +'.bb-overlay-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;cursor:grab;user-select:none}'
-      +'.bb-overlay-title{font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--bb-sub)}'
+      +'.bb-overlay-title{font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;color:var(--bb-sub)}'
       +'.bb-overlay-card.bb-hangup-active .bb-overlay-title{color:#a3372b}'
       +'.bb-overlay-card.bb-overdue-active{border-top-color:#c2255c;background:#FDE7EF}'
       +'.bb-overlay-card.bb-overdue-active .bb-overlay-title{color:#c2255c}'
       +'.bb-close{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#fff;border:1px solid var(--bb-accent);cursor:pointer;font-size:calc(13px * var(--fg-text-scale,1));color:var(--bb-ink)}'
       +'.tm-groupname{font-family:var(--bb-head-font);font-size:calc(16px * var(--fg-text-scale,1));font-weight:700;color:var(--bb-ink);text-align:center;border:none;border-bottom:1px dashed var(--bb-accent);background:transparent;width:90%;padding:2px 0;display:block;margin:0 auto 2px}'
-      +'.tm-cap{text-align:center;font-size:calc(10px * var(--fg-text-scale,1));letter-spacing:2px;text-transform:uppercase;color:var(--bb-sub);margin-bottom:10px}'
+      +'.tm-cap{text-align:center;font-size:calc(10px * var(--fg-text-scale,1));letter-spacing:2px;color:var(--bb-sub);margin-bottom:10px}'
       +'.tm-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(59,37,16,0.12)}'
       +'.tm-sym{width:22px;text-align:center;font-size:calc(15px * var(--fg-text-scale,1));padding-top:1px;flex-shrink:0}'
       +'.tm-sym.tm-clickable{cursor:pointer}'

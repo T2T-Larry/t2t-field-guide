@@ -331,7 +331,7 @@
         // briefing-board.js's .bb-mh-eyebrow, and this file's own larger
         // .sc-traveler-eyebrow just below, both font-weight:700). Color
         // stays its own per-board thing, untouched.
-        +'.sc-hdr-eyebrow{font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#a9cce3;margin-bottom:3px}'
+        +'.sc-hdr-eyebrow{font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:2px;color:#a9cce3;margin-bottom:3px}'
         // Traveler name, Sept 5 2026 -- Larry: retire the gold nameplate
         // (kept in the DOM, hidden, not deleted -- see the sc-member-name
         // block further down) in favor of the same plain ice-blue eyebrow
@@ -348,7 +348,7 @@
         // (still noticeably bigger than the standard 9px eyebrow, just
         // not double) and tightened the gap above PROJECT (5px to 3px)
         // to buy back a little vertical room.
-        +'.sc-traveler-eyebrow{font-size:calc(15px * var(--fg-text-scale,1));letter-spacing:2px;text-transform:uppercase;color:#a9cce3;margin-bottom:3px;font-weight:700;white-space:nowrap}'
+        +'.sc-traveler-eyebrow{font-size:calc(15px * var(--fg-text-scale,1));letter-spacing:2px;color:#a9cce3;margin-bottom:3px;font-weight:700;white-space:nowrap}'
         // On-logo LOGO eyebrow, Aug 30 2026 -- same shared T2TLogo
         // treatment as the Briefing Board's own bb-logo-eyebrow-onlogo
         // (see that file's own comment for the full reasoning): tucked

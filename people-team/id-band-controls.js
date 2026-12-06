@@ -473,7 +473,7 @@
       }
       var m = (window.T2T && window.T2T.getMember) ? window.T2T.getMember() : null;
       var n = $(ids.name);
-      if(n && m && m.display_name) n.textContent = m.display_name.toUpperCase();
+      if(n && m && m.display_name) n.textContent = m.display_name;
     }
 
     // ---- row layout --------------------------------------------------------

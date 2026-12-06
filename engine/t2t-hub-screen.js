@@ -200,7 +200,7 @@
     var idn = document.createElement('div'); idn.className = 'sc-idn';
     var who = document.createElement('div'); who.className = 'sc-traveler-eyebrow';
     var member = (window.T2T && window.T2T.getMember) ? window.T2T.getMember() : null;
-    who.textContent = member && member.display_name ? member.display_name.toUpperCase() : '';
+    who.textContent = member && member.display_name ? member.display_name : '';
     idn.appendChild(who);
     var mid = document.createElement('div');
     mid.style.cssText = 'position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px';

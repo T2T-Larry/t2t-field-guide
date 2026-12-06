@@ -233,7 +233,7 @@
         _member.logo_dx          = res.data.logo_dx           || 0;
         _member.logo_dy          = res.data.logo_dy           || 0;
         var nameEl = document.getElementById('jcov-member-name');
-        if (nameEl && _member.display_name) nameEl.textContent = _member.display_name.toUpperCase();
+        if (nameEl && _member.display_name) nameEl.textContent = _member.display_name;
         // Sept 13 2026 (Master BB): cache the display name locally so
         // the very next boot's #fg-boot-loader (see index.html etc.
         // and style.css) can paint it immediately, before this same

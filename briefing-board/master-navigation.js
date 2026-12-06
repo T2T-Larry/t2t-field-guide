@@ -1331,7 +1331,7 @@
     }
     var m=T().getMember && T().getMember();
     var el=document.getElementById('bb-traveler-name');
-    if(el && m && m.display_name) el.textContent=m.display_name.toUpperCase();
+    if(el && m && m.display_name) el.textContent=m.display_name;
   }
 
   async function _bbRenderRelations(){

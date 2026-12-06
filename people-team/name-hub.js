@@ -69,7 +69,7 @@
     var shown=r.data, m=member();
     m.display_name=shown;
     try{ localStorage.setItem('t2t_display_name', shown); }catch(e){}
-    document.querySelectorAll(LABELS).forEach(function(el){ if(String(el.textContent||'').trim()) el.textContent=shown.toUpperCase(); });
+    document.querySelectorAll(LABELS).forEach(function(el){ if(String(el.textContent||'').trim()) el.textContent=shown; });
     return shown;
   }
   var _opening=false;

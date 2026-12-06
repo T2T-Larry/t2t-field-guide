@@ -66,7 +66,7 @@
     // opts.orgName (or paints it itself afterward, as Blue Sky/BB do).
     var org = opts.hideOrg ? '' : String(opts.orgName || '').trim();
     var logo = (m.logo_url || '').trim();
-    if(nameEl && m.display_name) nameEl.textContent = m.display_name.toUpperCase();
+    if(nameEl && m.display_name) nameEl.textContent = m.display_name;
     if(orgEl){
       orgEl.textContent = org;
       orgEl.style.display = org ? '' : 'none';

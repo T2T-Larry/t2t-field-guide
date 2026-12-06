@@ -582,7 +582,7 @@
     // if it's ever switched back on.
     var m=(window.T2T && window.T2T.getMember) ? window.T2T.getMember() : null;
     var el=document.getElementById('sc-member-name-text');
-    if(el && m && m.display_name) el.textContent=m.display_name.toUpperCase();
+    if(el && m && m.display_name) el.textContent=m.display_name;
     // ID Band identity block, Sept 19 2026 (Larry: "make the Idea Board's
     // ID Band exactly like BB's") -- mirrors BB's own _bbRenderTravelerName
     // (briefing-board-master-nav.js): paints the whole top-left identity
@@ -601,7 +601,7 @@
       return;
     }
     var travelerEl=document.getElementById('sc-traveler-name');
-    if(travelerEl && m && m.display_name) travelerEl.textContent=m.display_name.toUpperCase();
+    if(travelerEl && m && m.display_name) travelerEl.textContent=m.display_name;
   }
 
   // PROJECT label, Sept 5 2026 -- Larry: "Field Guide is a project but the
