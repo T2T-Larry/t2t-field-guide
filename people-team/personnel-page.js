@@ -19,6 +19,8 @@
    Dec 6 2026 (Larry): titled PERSONAL INFORMATION. TEAMS is a button that opens its own popup. On yourself (cfg.saveName given) the name is
    editable in parts (Prefix, First, Middle, Last, Suffix, Also known as) plus one Display name, which is what shows in the upper left and in team lists.
      cfg.saveName (parts) -> Promise<string>  saves the parts and returns the display name
+   Dec 6 2026 (Larry): "Consolidate Contact, Teams & NEWS with My Info into PERSONAL INFORMATION, leaving sign out at the bottom." On yourself this one page
+   also holds Organization + Logo (people-team/member-identity.js) and Sign Out set apart at the bottom; the hub in between is gone (name-hub.js opens this directly).
    NEWS is stored in card_roles (needs, expectations, desires = Wants, strong_opinions) on the person's
    "home" row: their oldest PRIMARY seat, else their oldest seat. No new tables or columns. */
 (function(){
@@ -92,6 +94,21 @@
           +'<label style="'+LBL+'">Also known as</label><input id="pp-n-aka" placeholder="Former name, nickname" style="'+FIELD+'" value="'+esc(N.aka||'')+'">'
         : '';
 
+      var MI=window.T2TMemberIdentity, mem=(MI&&window.T2T&&window.T2T.getMember&&window.T2T.getMember())||{};
+      var canOrg=canName && !!MI;
+      var orgHtml=canOrg
+        ? '<label style="'+LBL+'">Organization (optional)</label><input id="pp-org" maxlength="80" placeholder="e.g. Thoughts to Things" style="'+FIELD+'" value="'+esc(mem.org_name||'')+'">'
+          +'<label style="'+LBL+'">Logo (optional)</label>'
+          +'<div style="display:flex;align-items:center;gap:10px"><div style="width:56px;height:56px;border:1.5px dashed #c9c9c9;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fafafa;overflow:hidden;flex-shrink:0">'
+          +(mem.logo_url?'<img src="'+esc(mem.logo_url)+'" alt="" style="max-width:100%;max-height:100%">':'<span style="font-size:11px;color:#aaa">none</span>')+'</div>'
+          +'<div style="display:flex;flex-direction:column;gap:4px"><button type="button" id="pp-logo-pick" style="padding:6px 12px;border:1.5px solid #999;border-radius:8px;background:#fff;cursor:pointer;font-size:13px">Choose logo…</button>'
+          +(mem.logo_url?'<button type="button" id="pp-logo-rm" style="padding:2px 12px;border:none;background:none;cursor:pointer;font-size:12px;color:#a8332a;text-align:left">Remove logo</button>':'')+'</div>'
+          +'<input type="file" id="pp-logo-file" accept="image/*" style="display:none"></div>'
+        : '';
+      var footHtml=canName
+        ? '<div style="border-top:1.5px solid #ddd;margin-top:18px;padding-top:12px;text-align:center"><button type="button" id="pp-signout" style="border:1.5px solid #b8544a;color:#a8332a;background:#fff;border-radius:8px;padding:8px 22px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Sign Out</button></div>'
+        : '';
+
       box.innerHTML=
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'
         +'<div><div style="font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.6">PERSONAL INFORMATION</div>'
@@ -101,6 +118,7 @@
         +nameHtml
         +'<label style="'+LBL+'">Phone</label><input id="pp-phone" style="'+FIELD+'" value="'+esc(P.phone||'')+'">'
         +'<label style="'+LBL+'">Email</label><input id="pp-email" style="'+FIELD+'" value="'+esc(P.email||'')+'">'
+        +orgHtml
         +'<div style="margin-top:12px"><button type="button" id="pp-teams" style="border:1.5px solid #1a3a5c;color:#1a3a5c;background:#fff;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer">TEAMS ('+listed.length+')</button></div>'
         +'<div style="margin-top:14px;font-size:13px;font-weight:800;letter-spacing:.1em">NEWS</div>'
         +'<label style="'+LBL+'">Needs</label><textarea id="pp-needs" rows="2" style="'+FIELD+'">'+esc(home&&home.needs||'')+'</textarea>'
@@ -111,11 +129,25 @@
         +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px">'
         +(cfg.topicId?'<button type="button" id="pp-remove" title="Remove from team" style="border:1px solid #a3372b;color:#a3372b;background:#fff;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer">(−) Remove from team</button>':'<span></span>')
         +'<button type="button" id="pp-save" style="border:0;background:#2d6a4f;color:#fff;border-radius:6px;padding:7px 18px;font-weight:700;cursor:pointer">Save</button></div>'
-        +'<div id="pp-replace"></div>';
+        +'<div id="pp-replace"></div>'+footHtml;
 
       var $=function(id){ return box.querySelector('#'+id); };
       function say(t,bad){ var m=$('pp-msg'); m.style.display=t?'block':'none'; m.textContent=t||''; m.style.background=bad?'#a3372b':'#2d6a4f'; m.style.color='#fff'; }
       $('pp-x').onclick=close;
+
+      if($('pp-signout')) $('pp-signout').onclick=function(){ if(window.T2TSettingsMenu) window.T2TSettingsMenu.confirmSignOut(close); };
+      if($('pp-logo-pick')){
+        $('pp-logo-pick').onclick=function(){ $('pp-logo-file').click(); };
+        $('pp-logo-file').onchange=async function(e){
+          var f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
+          try{ say('Uploading logo…',false); await MI.uploadLogoFile(f); await draw(); say('Logo saved.',false); }
+          catch(err){ say('Couldn\u2019t save the logo: '+((err&&err.message)||err),true); }
+        };
+      }
+      if($('pp-logo-rm')) $('pp-logo-rm').onclick=async function(){
+        try{ await MI.removeLogo(); await draw(); say('Logo removed.',false); }
+        catch(err){ say('Couldn\u2019t remove the logo: '+((err&&err.message)||err),true); }
+      };
 
       // TEAMS: its own popup, on top of this page.
       $('pp-teams').onclick=function(){
@@ -145,6 +177,7 @@
             P.name=shown; P.nameParts={ prefix:parts.prefix.trim(), first:parts.first.trim(), middle:parts.middle.trim(), last:parts.last.trim(), suffix:parts.suffix.trim(), aka:parts.aka.trim() };
             $('pp-title').textContent=shown; $('pp-n-disp').value=shown;
           }
+          if($('pp-org') && $('pp-org').value.trim()!==String(mem.org_name||'').trim()) await MI.saveOrgName($('pp-org').value);
           var ph=$('pp-phone').value.trim(), em=$('pp-email').value.trim();
           if(ph!==(P.phone||'') || em!==(P.email||'')){
             await cfg.saveContact(P.user_id, ph, em); P.phone=ph; P.email=em;
