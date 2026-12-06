@@ -23,7 +23,7 @@
   ['controls/flag-counts.js','20261028a'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261120a'],
-  ['controls/links.js','20261206a'],
+  ['controls/links.js','20261206b'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261202a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
@@ -64,7 +64,7 @@
   ['controls/card-order.js','20261202a'],
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
-  ['people-team/id-band-controls.js','20261206c'],
+  ['people-team/id-band-controls.js','20261206d'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261205a'],

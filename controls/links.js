@@ -332,7 +332,7 @@
     }
     return rows.map(function(x){
       var parts=[], pid=x.cluster_id, guard=0;
-      while(pid && byId[pid] && guard++<8){ parts.unshift(titleOf(byId[pid]).toUpperCase()); pid=byId[pid].cluster_id; }
+      while(pid && byId[pid] && guard++<8){ parts.unshift(titleOf(byId[pid]).toUpperCase()); if(String(byId[pid].cluster_id)===String(pid)) break; pid=byId[pid].cluster_id; }   // Dec 6 2026: the top card is its own parent -- list it once, not eight times
       return {id:x.id, title:x.title||titleOf(x), kind:isTask[x.id]?'TASK':(x.content_type==='header'?'HEADER':'CARD'), path:parts.join(' › ')};
     });
   }

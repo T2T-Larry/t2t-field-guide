@@ -78,6 +78,8 @@
       var p=await treeRow(pid);
       if(!p) break;
       chain.unshift(treeNode(p));
+      /* Dec 6 2026 (Larry: Library sat "inside many repetitions of Dr. Larry"): the top card is its own parent, so climbing must stop the moment a card points at itself. */
+      if(String(p.cluster_id)===String(p.id)) break;
       pid=p.cluster_id;
     }
     return {ancestors:chain, current:treeNode(cur)};
@@ -250,7 +252,7 @@
     var words=wantW.filter(function(w){ return w.length>2; });
     var out=[];
     rows.forEach(function(r){
-      if(!r.cluster_id) return;                                    // the MASTER row itself is not a topic to pick
+      if(!r.cluster_id || String(r.cluster_id)===String(r.id)) return;   // the MASTER row itself (no parent, or its own parent) is not a topic to pick
       // Nov 14 2026 (Larry: "Magnifying glass shows only the home"): the search finds HOMES only. Where a subject is USED (its links) is the telescope's
       // job (findUses below). A caller that really wants the links too can pass includeLinks.
       if(!opts.includeLinks && (r.home_id || r.subject_italic===true)) return;
@@ -268,7 +270,7 @@
       if(!score) return;
       // Nov 2 2026 (Larry: matches looked identical): the WHOLE way down from the top, MASTER > topic > header > header > ... so every match says where it lives.
       var path=[], p=byId[r.cluster_id], g=0;
-      while(p && g++<30){ if(p.cluster_id) path.unshift(treeLabel(p)); p=byId[p.cluster_id]; }   // starts at the MASTER TOPIC (Larry: forget MASTER itself)
+      while(p && g++<30){ if(p.cluster_id && String(p.cluster_id)!==String(p.id)) path.unshift(treeLabel(p)); if(String(p.cluster_id)===String(p.id)) break; p=byId[p.cluster_id]; }   // the top card is its own parent: never listed, and the climb stops there   // starts at the MASTER TOPIC (Larry: forget MASTER itself)
       out.push({id:r.id, name:treeLabel(r), path:path.join(' > '), score:score, subject_bold:r.subject_bold, subject_italic:r.subject_italic, home_id:r.home_id||null});   // Nov 4 2026: the name keeps its look in the results (MAIN bold, a LINK italic)
     });
     // Nov 13 2026 (Larry: "one tree home with multiple links possible"): a HOME always comes before the LINKS to it, and a master header leads; both survive the cut to 8.
@@ -352,7 +354,9 @@
       while(pid && g++<40){
         var p=await treeRow(pid); if(!p) break;
         if(TREE_RESERVED[IDBand.rowName(p)] || /^(trash|archive|archives|archived)$/.test(_normName(treeLabel(p))) || (window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(p))) return null;
-        if(p.cluster_id) parts.unshift(treeLabel(p));
+        var selfTop=String(p.cluster_id)===String(p.id);   // Dec 6 2026: the top card is its own parent -- left off, and the climb ends
+        if(p.cluster_id && !selfTop) parts.unshift(treeLabel(p));
+        if(selfTop) break;
         pid=p.cluster_id;
       }
       return parts.join(' > ');
