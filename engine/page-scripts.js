@@ -61,7 +61,7 @@
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261206a'],
-  ['controls/card-order.js','20261202a'],
+  ['controls/card-order.js','20261206a'],
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261206d'],

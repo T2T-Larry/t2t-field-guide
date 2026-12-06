@@ -147,6 +147,16 @@
       if(mine !== null) return { on: mine, card: String(headerId), which: 'headers' };
     }
     if(loose && own(topicId, 'headers') === true) return { on: true, card: String(topicId), which: 'headers' };
+    // Dec 6 2026 (Larry): "when we set A-Z at one level, it defaults that way until you change it." A header nested inside other headers
+    // follows the nearest card ABOVE it that made a SUBBERS choice, not only the TOPIC's. Cards between the header and the TOPIC are checked first.
+    var all = rows(), id = (headerId && all && all[headerId]) ? all[headerId].cluster_id : null, guard = 0;
+    while(id && String(id) !== String(topicId) && guard++ < 60){
+      if(switchedOff(id)) break;
+      var mid = own(id, 'subbers');
+      if(mid !== null) return { on: mid, card: String(id), which: 'subbers' };
+      var up = all[id];
+      id = up ? up.cluster_id : null;
+    }
     return { on: sorts(topicId, 'subbers'), card: String(topicId), which: 'subbers' };
   }
 
