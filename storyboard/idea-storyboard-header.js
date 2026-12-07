@@ -1287,9 +1287,9 @@
       var ctx={
         HEADER_W:Math.round(152*_m), HEADER_H:Math.round(84*_m),
         SUBBER_W:Math.round(114*_m), SUBBER_H:Math.round(64*_m),
-        _tsMult:_m, childrenOfHeader:childrenOfHeader, subHeadersOf:subHeadersOf,
-        // Looking inside a card shows its cards the way its own board would (A-Z: that card's HEADERS choice).
-        azOn:function(r){ return !!(window.T2TCardOrder && T2TCardOrder.sorts(r.id,'headers')); }
+        _tsMult:_m, childrenOfHeader:childrenOfHeader, subHeadersOf:subHeadersOf
+        // Dec 7 2026 (Larry: "We must be able to change the order of card at any time unless locked"): no A-Z rule of its own here. The popup
+        // used one, so it re-sorted a list the board showed in hand order and a drag could never show. It now orders like the board column.
       };
       var col=document.createElement('div');
       col.style.cssText='display:flex;justify-content:center;font-style:normal;color:inherit';

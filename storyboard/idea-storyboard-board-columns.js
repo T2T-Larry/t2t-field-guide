@@ -287,8 +287,8 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
       }
       // A-Z (card-order.js column()): this header's own ALL headers choice, else the TOPIC's SUBBERS choice, orders its cards
       // for DISPLAY only. `combined` -- the real order the ORDER # badges and drag-reorder read from -- is never
-      // touched. Purpose, NEW and Trash are left alone. A view of one card's inside passes its own test (ctx.azOn).
-      var _azOn=ctx.azOn ? ctx.azOn(headerRow) : !!(window.T2TCardOrder && T2TCardOrder.column(headerRow.id, T2TShared.currentTopicId).on);
+      // touched. Purpose, NEW and Trash are left alone. The Inside popup uses this same rule, so a drag there and here agree.
+      var _azOn=!!(window.T2TCardOrder && T2TCardOrder.column(headerRow.id, T2TShared.currentTopicId).on);
       var displayCombined=(_azOn && name!=='Trash' && name!=='Purpose' && name!=='NEW') ? T2TCardOrder.sorted(combined) : combined;
       _sboardDisplayOrderByParent[headerRow.id]=displayCombined.map(function(r){ return r.id; });
       displayCombined.forEach(function(r){
