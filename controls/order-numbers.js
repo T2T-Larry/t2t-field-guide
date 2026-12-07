@@ -230,7 +230,7 @@
   }
   function setAz(id, which, on){ var o=window.T2TCardOrder; if(o) o.set(id, which, on); }
   // A choice here switches Order on for this card and the cards below.
-  async function switchOn(id){ var fo=window.FGCardOptions; if(fo) await fo.set(id,'order',true); }
+  async function switchOn(id){ var fo=window.FGCardOptions; if(fo) await fo.use(id,'order'); }
   async function toggleAz(id){
     var turnOn=!current(id).az;
     await switchOn(id);

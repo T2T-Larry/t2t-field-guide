@@ -46,7 +46,7 @@
 
    ADDING AN OPTION LATER: one line in OPTIONS, and its board card in BOARD. If it is a checklist row, add its row id to ROW_KEYS; if it is a plain button row, give the action an optKey.
    Public surface: window.FGCardOptions  .OPTIONS  .isOn(id,key)  .isOff(id,key)  .isOffFeature(id,key)  .chosen(id,key)  .isOnWords(features,key,kind)
-   .set(id,key,on)  .setLevel(id,key,n,here)  .activate(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)  .applyTo(instance)  .panel(item,box)  .actions(getItem)
+   .set(id,key,on)  .setLevel(id,key,n,here)  .activate(id,key)  .use(id,key)  .rest(id,key)  .setAll(id,on)  .placeOf(id,key)  .applyTo(instance)  .panel(item,box)  .actions(getItem)
    .isFunction(key)  .loadList() */
 (function(){
   var OPTIONS=[
@@ -262,6 +262,13 @@
     if(isFn(o)) return 0;
     await fb.writeOne(id, [{key:'util-'+key, on:true}, {key:'opt-'+key, on:false}]);
     return fb.writeMany(id, wordsFor(o,true));
+  }
+  // USED FROM ITS OWN POPUP (Dec 7 2026, a STYLE picked in Order showed no numbers): checked on this card and the cards below, VIEW left where it is.
+  // set(id,key,true) is the SETTINGS box only: it lists the feature and leaves the card's own check empty.
+  async function use(id,key){
+    var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
+    if(isFn(o)) return 0;
+    return fb.writeMany(id, onWords(id,o));
   }
   // Nothing left checked: off on this card only, nothing beneath it is touched.
   async function rest(id,key){
@@ -507,5 +514,5 @@
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
   window.FGCardOptions={ OPTIONS:OPTIONS, inSettings:inSettings, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
-    activate:activate, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, isFunction:isFunction, loadList:loadList };
+    activate:activate, use:use, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, isFunction:isFunction, loadList:loadList };
 })();
