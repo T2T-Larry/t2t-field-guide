@@ -461,14 +461,18 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   var dragging=false, bar=null;
   function hideBar(){ if(bar){ bar.remove(); bar=null; } }
   function columnBelow(e){
-    var wrap=document.getElementById('sc-groups-wrap'), t=e.target;
-    if(!dragging || !wrap || !t || !t.closest) return null;
+    var t=e.target;
+    if(!dragging || !t || !t.closest) return null;
+    // The Inside popup holds one column of its own; the space under it inside the popup is that column's bottom too.
+    var peek=t.closest('.sc-peek-card');
+    var wrap=peek ? peek.querySelector('#sb-peek-body') : document.getElementById('sc-groups-wrap');
+    if(!wrap) return null;
     // Only the bare board or a column's own empty parts. Cards, popups, the trash and the like keep their own drops.
-    if(!(t.contains(wrap) || t===wrap || (wrap.contains(t) && t.closest('[data-col-id]')))) return null;
+    if(!(t.contains(wrap) || t===wrap || (wrap.contains(t) && (peek || t.closest('[data-col-id]'))))) return null;
     var cols=wrap.querySelectorAll('[data-col-id]');
     for(var i=0;i<cols.length;i++){
       var r=cols[i].getBoundingClientRect();
-      if(e.clientX<r.left || e.clientX>r.right) continue;
+      if(!peek && (e.clientX<r.left || e.clientX>r.right)) continue;
       var tiles=cols[i].querySelectorAll('.sc-tile, .sc-stack-tile');
       var bottom=tiles.length ? tiles[tiles.length-1].getBoundingClientRect().bottom
         : cols[i].firstElementChild.getBoundingClientRect().bottom+56*(r.width/(cols[i].offsetWidth||r.width));
@@ -476,7 +480,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     }
     return null;
   }
-  document.addEventListener('dragstart', function(e){ var t=e.target; dragging=!!(t && t.closest && t.closest('#sc-groups-wrap')); }, true);
+  document.addEventListener('dragstart', function(e){ var t=e.target; dragging=!!(t && t.closest && t.closest('#sc-groups-wrap, #sb-peek-body')); }, true);
   document.addEventListener('dragend', function(){ dragging=false; hideBar(); }, true);
   document.addEventListener('dragover', function(e){
     var col=columnBelow(e);
