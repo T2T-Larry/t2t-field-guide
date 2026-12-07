@@ -358,6 +358,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     [parentIdForDrop, newRow && newRow.id].forEach(function(key){ if(key) _sboardDisplayOrderByParent[key]=_lnaCards.map(function(r){ return r.id; }); });
     var block=document.createElement('div');
     block.style.cssText='flex:0 0 auto;display:flex;flex-direction:column;width:'+HEADER_W+'px';
+    // The same bottom-of-column drop as every other column (end of this file). The Parking Lot's cards hang from either of two ids.
+    if(parentIdForDrop) block.setAttribute('data-col-id', parentIdForDrop);
+    if(newRow) block.setAttribute('data-col-lot', newRow.id);
     var hd=document.createElement('div');
     var _lnaApex=!!(newRow && _sboardIdeaStoryboardsRootId && String(newRow.cluster_id)===String(_sboardIdeaStoryboardsRootId));
     hd.className='sc-pill named'+(_lnaApex?' apex-topic':'');
@@ -476,7 +479,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var tiles=cols[i].querySelectorAll('.sc-tile, .sc-stack-tile');
       var bottom=tiles.length ? tiles[tiles.length-1].getBoundingClientRect().bottom
         : cols[i].firstElementChild.getBoundingClientRect().bottom+56*(r.width/(cols[i].offsetWidth||r.width));
-      if(e.clientY>bottom) return {id:cols[i].getAttribute('data-col-id'), left:r.left, width:r.width, bottom:bottom};
+      if(e.clientY>bottom) return {id:cols[i].getAttribute('data-col-id'), lot:cols[i].getAttribute('data-col-lot'), left:r.left, width:r.width, bottom:bottom};
     }
     return null;
   }
@@ -495,10 +498,13 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var raw=e.dataTransfer.getData('text/plain');
     if(!raw || raw==='sb-goup') return;
     var id=raw.indexOf('header:')===0 ? raw.slice(7) : raw;
+    // In the Parking Lot a header, and any card already filed under the lot's own header, stays filed there.
+    var into=col.id;
+    if(col.lot && (raw.indexOf('header:')===0 || String((_sboardAllRowsById[id]||{}).cluster_id)===String(col.lot))) into=col.lot;
     // A header never goes into its own column or into one of its own children.
-    var up=col.id, guard=0;
+    var up=into, guard=0;
     while(up && guard++<200){ if(String(up)===String(id)) return; up=(_sboardAllRowsById[up]||{}).cluster_id; }
     e.preventDefault(); e.stopPropagation(); dragging=false;
-    _sboardReorderOrMoveColumnItem(id, null, col.id, true);
+    _sboardReorderOrMoveColumnItem(id, null, into, true);
   }, true);
 })();
