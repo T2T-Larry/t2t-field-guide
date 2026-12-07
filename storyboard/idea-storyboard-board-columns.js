@@ -59,6 +59,7 @@ function _sboardRenderGroup(ctx, headerRow, depth){
     _sboardCardOrderByParent[headerRow.id]=combined.map(function(r){ return r.id; });
     var block=document.createElement('div');
     block.style.cssText='flex:0 0 auto;display:flex;flex-direction:column;width:'+HEADER_W+'px';
+    block.setAttribute('data-col-id', headerRow.id);   // the open space below this column is its bottom (end of this file)
     var hd=document.createElement('button');
     // MASTER-level = a real top-level Topic, i.e. a direct child of the
     // hidden PROJECTS_ROOT row (_sboardIdeaStoryboardsRootId) -- NOT
@@ -453,3 +454,47 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     }
     return block;
 }
+
+// Dec 7 2026 (Larry: "tried to move CUSTOM to bottom of a column but it would not move"): a column ends right under its last card, so the open
+// space below it took no drop. A card or header dragged from the board and released there now lands at the bottom of that column.
+(function(){
+  var dragging=false, bar=null;
+  function hideBar(){ if(bar){ bar.remove(); bar=null; } }
+  function columnBelow(e){
+    var wrap=document.getElementById('sc-groups-wrap'), t=e.target;
+    if(!dragging || !wrap || !t || !t.closest) return null;
+    // Only the bare board or a column's own empty parts. Cards, popups, the trash and the like keep their own drops.
+    if(!(t.contains(wrap) || t===wrap || (wrap.contains(t) && t.closest('[data-col-id]')))) return null;
+    var cols=wrap.querySelectorAll('[data-col-id]');
+    for(var i=0;i<cols.length;i++){
+      var r=cols[i].getBoundingClientRect();
+      if(e.clientX<r.left || e.clientX>r.right) continue;
+      var tiles=cols[i].querySelectorAll('.sc-tile, .sc-stack-tile');
+      var bottom=tiles.length ? tiles[tiles.length-1].getBoundingClientRect().bottom
+        : cols[i].firstElementChild.getBoundingClientRect().bottom+56*(r.width/(cols[i].offsetWidth||r.width));
+      if(e.clientY>bottom) return {id:cols[i].getAttribute('data-col-id'), left:r.left, width:r.width, bottom:bottom};
+    }
+    return null;
+  }
+  document.addEventListener('dragstart', function(e){ var t=e.target; dragging=!!(t && t.closest && t.closest('#sc-groups-wrap')); }, true);
+  document.addEventListener('dragend', function(){ dragging=false; hideBar(); }, true);
+  document.addEventListener('dragover', function(e){
+    var col=columnBelow(e);
+    if(!col){ hideBar(); return; }
+    e.preventDefault();
+    if(!bar){ bar=document.createElement('div'); bar.style.cssText='position:fixed;height:7px;background:#22c55e;pointer-events:none;z-index:9999'; document.body.appendChild(bar); }
+    bar.style.left=col.left+'px'; bar.style.width=col.width+'px'; bar.style.top=col.bottom+'px';
+  }, true);
+  document.addEventListener('drop', function(e){
+    var col=columnBelow(e); hideBar();
+    if(!col) return;
+    var raw=e.dataTransfer.getData('text/plain');
+    if(!raw || raw==='sb-goup') return;
+    var id=raw.indexOf('header:')===0 ? raw.slice(7) : raw;
+    // A header never goes into its own column or into one of its own children.
+    var up=col.id, guard=0;
+    while(up && guard++<200){ if(String(up)===String(id)) return; up=(_sboardAllRowsById[up]||{}).cluster_id; }
+    e.preventDefault(); e.stopPropagation(); dragging=false;
+    _sboardReorderOrMoveColumnItem(id, null, col.id, true);
+  }, true);
+})();

@@ -109,7 +109,7 @@
   ['storyboard/idea-storyboard-screens.js','20261205z'],
   ['storyboard/idea-storyboard-screen-markup.js','20261206c'],
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
-  ['storyboard/idea-storyboard-board-columns.js','20261202a'],
+  ['storyboard/idea-storyboard-board-columns.js','20261207c'],
   ['controls/card-line.js','20261206a'],
   ['storyboard/idea-storyboard-shared.js','20261129j'],
   ['storyboard/idea-storyboard-signal-flags.js','20261120b'],
