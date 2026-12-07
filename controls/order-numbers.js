@@ -8,11 +8,13 @@
    - SCOPE: Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - SCOPE popup also holds Start Number, Range, Skip a card. SCOPE, STYLE and BADGE are three popups, each with its own RESET.
    - BADGE (own popup): Punctuation, Frame, Color, Font, Size. Starts plain, small, in the card's color and font.
+   - BADGE COLOR (Dec 7 2026, like the Paintbrush): choice 1 is always the card's color; pick up to two more for choices 2 and 3. A click on the
+     number steps 1, 2, 3 and round again. Cards beneath get the same choices until one picks its own; which one shows is each card's own.
    - Done and archived cards are not changed.
 
    SAVED: ideas.order_style (jsonb; database-changes/2026-12-02 order style.sql). Only the keys a card has chosen are in it:
      style 'plan'|'outline'|'roman'|'bullets'|''   headers, subbers (true unless false)   start, from, to
-     skip (this card only)   punct '.'|')'|'()'   frame 'circle'|'square'   color '#rrggbb'   font 'serif'|'sans'|'type'   size 'm'|'l'
+     skip (this card only)   punct '.'|')'|'()'   frame 'circle'|'square'   colors ['#rrggbb', up to 2]   paint '#rrggbb' (this card only)   font 'serif'|'sans'|'type'   size 'm'|'l'
    A-Z is a display order, kept where it always was (controls/card-order.js); its check box here sets it. An older save of style 'az' means
    "A-Z with no label" and is still read that way.
 
@@ -35,6 +37,8 @@
   var STYLES=[['plan','PLAN'],['outline','OUTLINE'],['roman','ROMAN'],['bullets','BULLETS']];
   var CHOICE=['style','headers','subbers'];
   var FONTS={ serif:'Georgia,serif', sans:'Arial,Helvetica,sans-serif', type:'"Courier New",monospace' };
+  // Badge colors: darker than the card colors so a small number stays readable.
+  var INKS=[['#1f6fb2','Blue'],['#1e7d46','Green'],['#9a7400','Gold'],['#c62828','Red'],['#6f42a8','Purple'],['#c75a12','Orange'],['#0f7c78','Teal'],['#7a5a36','Brown'],['#222222','Black']];
   var held={};   // id -> order_style for cards the storyboard is not holding (Briefing Board cards), and the newest saves
 
   function allRows(){ try{ return (typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById : (window._sboardAllRowsById||{}); }catch(e){ return {}; } }
@@ -156,9 +160,13 @@
     return { text:punctuate(label(style, g ? level : 'header', n, head), style, val(row.id,'punct')) };
   }
 
+  // The extra colors in force on a card (its own or from above), and the one its number shows ('' = the card's color).
+  function inks(id){ var v=val(id,'colors'); return (Array.isArray(v) ? v : []).filter(function(c){ return /^#[0-9a-f]{6}$/i.test(c); }).slice(0,2); }
+  var showing={};   // id -> color clicked to, while its save is on the way
+  function paintOf(id){ var v=(id in showing) ? showing[id] : own(id).paint; return inks(id).indexOf(v)>=0 ? v : ''; }
   function css(id){
-    var s='', color=val(id,'color'), font=val(id,'font'), size=val(id,'size');
-    if(/^#[0-9a-f]{6}$/i.test(String(color||''))) s+='color:'+color+';';
+    var s='', color=paintOf(id), font=val(id,'font'), size=val(id,'size');
+    if(color) s+='color:'+color+';';
     if(FONTS[font]) s+='font-family:'+FONTS[font].replace(/"/g,"'")+';';
     if(size==='m') s+='font-size:calc(12px * var(--fg-text-scale,1));';
     if(size==='l') s+='font-size:calc(15px * var(--fg-text-scale,1));';
@@ -168,7 +176,8 @@
   function html(id, text, cls){
     injectStyle();
     var frame=val(id,'frame');
-    return '<span class="fg-ord '+cls+(frame==='circle'?' fg-ord-circle':frame==='square'?' fg-ord-square':'')+'" style="'+css(id)+'">'+esc(text)+'</span>';
+    var tap=inks(id).length ? ' fg-ord-tap" data-ord-id="'+esc(id)+'" title="Click to change the number\'s color' : '';
+    return '<span class="fg-ord '+cls+(frame==='circle'?' fg-ord-circle':frame==='square'?' fg-ord-square':'')+tap+'" style="'+css(id)+'">'+esc(text)+'</span>';
   }
   function badge(row, ids, level){
     var w=work(row, ids, level);
@@ -221,6 +230,32 @@
     redraw();
   }
 
+  // ---- a click on the number: the next color, round and round ----
+  function locked(id){ return !!(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')); }
+  function say(text){
+    try{ if(document.querySelector('.bb-card') && typeof _bbShowToast==='function') _bbShowToast(text); else if(typeof _sboardShowToast==='function') _sboardShowToast(text); }catch(e){}
+  }
+  function showOn(id){
+    var color=paintOf(id);
+    Array.prototype.forEach.call(document.querySelectorAll('.fg-ord-tap[data-ord-id="'+id+'"]'), function(el){ el.style.color=color; });
+  }
+  function step(id){
+    var list=[''].concat(inks(id)); if(list.length<2 || locked(id)) return;
+    var to=list[(list.indexOf(paintOf(id))+1)%list.length];
+    showing[id]=to; showOn(id);
+    save(id, { paint:to || null }).then(function(){ if(showing[id]===to){ delete showing[id]; showOn(id); } })
+      .catch(function(e){ console.error('Order: badge color not saved', e); delete showing[id]; showOn(id); say('Could not save the color: '+((e&&e.message)||e)); });
+  }
+  // The number takes its own presses, so the card under it does not open, move or get selected.
+  ['pointerdown','mousedown','touchstart','click','dblclick'].forEach(function(type){
+    document.addEventListener(type, function(e){
+      var t=e.target && e.target.closest && e.target.closest('.fg-ord-tap'); if(!t) return;
+      if(document.body.classList.contains('sb-move-arming')) return;   // the click is choosing where a card moves to
+      e.stopPropagation();
+      if(type==='click'){ e.preventDefault(); step(t.getAttribute('data-ord-id')); }
+    }, type==='touchstart' ? { capture:true, passive:true } : true);
+  });
+
   // ---- what the popup shows ----
   function azNow(id){
     var o=window.T2TCardOrder; if(!o) return { headers:false, subbers:false };
@@ -270,6 +305,14 @@
       +'.fg-ord-corner{position:absolute;top:2px;left:3px;z-index:6}'
       +'.fg-ord-circle{border:1px solid currentColor;border-radius:999px;padding:0 3px}'
       +'.fg-ord-square{border:1px solid currentColor;border-radius:2px;padding:0 3px}'
+      // A number that changes color: it takes the click, with a wider area around it than it shows (for fingers).
+      +'.fg-ord.fg-ord-tap{pointer-events:auto;cursor:pointer;user-select:none}'
+      +'.fg-ord-inline.fg-ord-tap{position:relative}'
+      +'.fg-ord-tap::after{content:"";position:absolute;inset:-5px -6px -8px}'
+      // BADGE colors: the card's color (always 1) and nine inks, in one line.
+      +'.fg-ord-line.fg-ord-inks{flex-wrap:nowrap;gap:2px}'
+      +'.fg-ord-ink{flex:0 0 auto;width:15px;height:18px;padding:0;margin:0;border:1px solid rgba(0,0,0,.35);border-radius:4px;cursor:pointer;font:700 11px Georgia,serif;line-height:1;color:#fff}'
+      +'.fg-ord-ink[aria-pressed="true"]{box-shadow:0 0 0 1.5px #1a3a5c}'
       +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:5px}'
       // STYLE: the A-Z box sits apart, above a rule, from the pick-one labels in one line. Compact, so the popup never scrolls.
       +'.fg-ord-more .fg-ord-line>label.fg-pop-check{display:flex!important;flex-direction:row;align-items:center;gap:4px;min-height:20px;margin:0 4px!important;padding:0;width:auto;line-height:1}'
@@ -284,8 +327,7 @@
       +'.fg-ord-line>b{font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:1px;text-transform:uppercase;margin-right:2px}'
       +'.fg-ord-line input[type=number]{width:3.6em!important;height:20px!important;min-height:0!important;margin:0!important;padding:0 3px!important;box-sizing:border-box;border:1.5px solid var(--bb-accent,#8a7a4a)!important;border-radius:5px;font:inherit;font-size:calc(11px * var(--fg-text-scale,1));text-align:center;-moz-appearance:textfield}'
       // No little up / down arrows: they filled the box, so a click to type changed the number (found on the live test, Dec 2 2026).
-      +'.fg-ord-line input::-webkit-outer-spin-button,.fg-ord-line input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'
-      +'.fg-ord-line input[type=color]{width:26px!important;height:18px!important;padding:0!important;margin:0!important;border:1px solid var(--bb-accent,#8a7a4a);background:#fff;cursor:pointer}';
+      +'.fg-ord-line input::-webkit-outer-spin-button,.fg-ord-line input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}';
     document.head.appendChild(st);
   }
 
@@ -312,7 +354,7 @@
     // in front and each of these is its own popup, with its own RESET.
     var scopeBox=document.createElement('div'), styleBox=document.createElement('div'), badgeBox=document.createElement('div');
     scopeBox.className=styleBox.className=badgeBox.className='fg-ord-more';
-    var BADGE_KEYS=['punct','frame','color','font','size'];
+    var BADGE_KEYS=['punct','frame','colors','paint','color','font','size'];
     // RESET follows the card above again, for this popup's own choices only.
     function resetRow(parent, atDefault, work){
       var r=FGPopupParts.reset(function(){ run(work); }, 'Follow the card above again');
@@ -383,11 +425,27 @@
     }
     choices('Punct', 'punct', [['','None'],['.','1.'],[')','1)'],['()','(1)']]);
     choices('Frame', 'frame', [['','None'],['circle','Circle'],['square','Square']]);
-    var colorLine=line('Color');
-    chip(colorLine, 'Card', function(cid){ return !/^#/.test(String(val(cid,'color')||'')); }, function(){ run(function(cid){ return save(cid,{color:'plain'}); }); });
-    var color=document.createElement('input'); color.type='color'; color.setAttribute('aria-label','Badge color'); colorLine.appendChild(color);
-    color.addEventListener('change', function(){ var v=color.value; run(function(cid){ return save(cid,{color:v}); }); });
-    painters.push(function(cid){ var v=val(cid,'color'); color.value=/^#[0-9a-f]{6}$/i.test(String(v||'')) ? v : '#000000'; });
+    var colorLine=line('Color'); colorLine.classList.add('fg-ord-inks');
+    function swatch(color, name){
+      var b=document.createElement('button'); b.type='button'; b.className='fg-ord-ink'; b.style.background=color;
+      b.title=name; b.setAttribute('aria-label','Badge color '+name); colorLine.appendChild(b);
+      return b;
+    }
+    var first=swatch('#fff', 'Card color');
+    first.textContent='1'; first.style.color='#1a3a5c'; first.setAttribute('aria-pressed','true');
+    first.addEventListener('click', function(e){ e.stopPropagation(); });
+    INKS.forEach(function(ink){
+      var b=swatch(ink[0], ink[1]);
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        var cid=id(); if(!cid || locked(cid)) return;
+        var set=inks(cid), at=set.indexOf(ink[0]);
+        if(at<0 && set.length>=2){ say('Three at most. Unpick one first.'); return; }
+        if(at<0) set.push(ink[0]); else set.splice(at,1);
+        run(function(c){ return save(c, { colors:set.length ? set : null, color:null }); });
+      });
+      painters.push(function(cid){ var at=inks(cid).indexOf(ink[0]); b.textContent=at<0 ? '' : String(at+2); b.setAttribute('aria-pressed', at<0 ? 'false' : 'true'); });
+    });
     badgeBox.appendChild(colorLine);
     choices('Font', 'font', [['','Card'],['serif','Serif'],['sans','Sans'],['type','Type']]);
     var sizeLine=choices('Size', 'size', [['','Small'],['m','Medium'],['l','Large']]);

@@ -18,7 +18,7 @@
    Event: 'fg-card-painted' {detail:{id, childColors}} so a board that keeps its own copy can follow. */
 (function(){
   var CARD='.bb-card[data-id], .sc-tile[data-idea-id], [data-header-id]';
-  var LEAVE='input, textarea, select, button, a, label, .fg-lw:not(.fg-lw-off), .fg-flag-front-tap, [data-bb-who], .fg-lock-badge';   // things on a face that do their own job
+  var LEAVE='input, textarea, select, button, a, label, .fg-lw:not(.fg-lw-off), .fg-flag-front-tap, .fg-ord-tap, [data-bb-who], .fg-lock-badge';   // things on a face that do their own job
   var MOST=3;
   var WAIT=350;   // long enough to hear a second click: a double-click opens the card and paints nothing
   var queue={}, pending={};
