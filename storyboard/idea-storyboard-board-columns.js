@@ -161,71 +161,12 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
     // Locked no longer blocks dragging, Aug 25 2026 -- see the note
     // on _sboardMakeTile above. depth===0 stays: only the top-level
     // pill drags to reorder among its siblings here.
-    if(depth===0){
-      hd.draggable=true;
-      hd.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain','header:'+headerRow.id); _sboardDraggingHeaderId=headerRow.id; });
-      hd.addEventListener('dragend', function(){ _sboardDraggingHeaderId=null; });
-    }
-    // Three drop zones, Aug 3 2026 -- left/right edges reorder this
-    // Header among its top-level siblings (unchanged); the middle
-    // band now nests the dragged Header/Subber under THIS Header
-    // instead of doing nothing, matching the reorder-vs-nest zoning
-    // idea tiles already use. A plain idea dropped anywhere on this
-    // pill still just files under this Header, same as before --
-    // ideas don't have a "top level" to reorder into here.
-    // Bright green, Aug 3 2026 -- Larry: "Make it a bright green to
-    // saw it is OK to release header here." Was the same blue
-    // (#2d7dff) used for the reorder line itself, which didn't read
-    // as a go/no-go signal -- green is the conventional "this is a
-    // valid drop, safe to let go" color (matching, e.g., a traffic
-    // light) the same way red reads as "stop/danger," so it was the
-    // more effective choice here over red.
-    // Named (not anonymous) so the enlarged promote zone below can call
-    // the exact same logic directly -- see the note there.
-    function hdDragOver(e){
-      e.preventDefault();
-      var rect=hd.getBoundingClientRect();
-      var frac=rect.width?(e.clientX-rect.left)/rect.width:0.5;
-      // Oct 16 2026 (Larry: dragging the red headers into GOALS "would not
-      // go"): the drops landed on the left/right thirds, which only reorder
-      // -- the NEEDS PLAN headers just shuffled next to GOALS. The nest
-      // zone was only the middle 40% with a thin 2px outline, easy to
-      // miss. Edges are now 20% each (nest = middle 60%) and the nest cue
-      // matches the thick green used on the card tiles, so "this will go
-      // INSIDE" reads differently from the thin reorder line.
-      if(frac<0.2){ hd.style.outline='none'; hd.style.boxShadow='inset 4px 0 0 0 #22c55e'; hd._dropSide='before'; }
-      else if(frac>0.8){ hd.style.outline='none'; hd.style.boxShadow='inset -4px 0 0 0 #22c55e'; hd._dropSide='after'; }
-      else { hd.style.boxShadow='0 0 0 9px rgba(34,197,94,.28)'; hd.style.outline='4px solid #22c55e'; hd._dropSide='nest'; }
-    }
-    function hdDragLeave(){ hd.style.boxShadow='none'; hd.style.outline='none'; hd._dropSide=null; }
-    function hdDrop(e){
-      e.preventDefault();
-      var side=hd._dropSide||'before';
-      hd.style.boxShadow='none'; hd.style.outline='none'; hd._dropSide=null;
-      var raw=e.dataTransfer.getData('text/plain');
-      if(!raw || raw==='sb-goup') return;
-      if(raw.indexOf('header:')===0){
-        var draggedHeaderId=raw.slice(7);
-        if(String(draggedHeaderId)===String(headerRow.id)) return;
-        if(side==='nest'){ _sboardMoveIntoHeader(raw, headerRow.id); }
-        // Larry, Aug 3 2026: "unless this happens faster, we need the
-        // clock to feedback that action is happening" -- a header
-        // reorder rewrites sort_order on every visible header
-        // sequentially (see _sboardReorderHeader), which is fast with
-        // a handful of headers but genuinely takes a beat with a
-        // full row of them, and the small #sc-status text alone was
-        // easy to miss. Wrapping with the same pocket-watch spinner
-        // every screen change already shows (_sboardSpinWhile) gives
-        // it the same unmistakable "still working" feedback, with no
-        // new UI to build.
-        else { _sboardSpinWhile(_sboardReorderHeader(draggedHeaderId, headerRow.id, side==='after')); }
-      } else {
-        _sboardMoveIntoHeader(raw, headerRow.id);
-      }
-    }
-    hd.addEventListener('dragover', hdDragOver);
-    hd.addEventListener('dragleave', hdDragLeave);
-    hd.addEventListener('drop', hdDrop);
+    if(depth===0) FGCardDrag.carry(hd, headerRow.id, true);
+    // Left / right edges set a header or sub header beside this one in the row of headers; the middle puts it inside. A card goes inside.
+    var hdZone=FGCardDrag.zone(hd, {axis:'x', edge:0.2, self:headerRow.id, cardsGoIn:true, drop:function(d){
+      if(d.isHeader && d.side!=='into') _sboardSpinWhile(FGCardDrag.place({id:d.id, targetId:headerRow.id, after:d.side==='after', headers:true}));
+      else _sboardMoveIntoHeader(d.raw, headerRow.id);
+    }});
     // Enlarged "promote to Header" target, Aug 26 2026 -- Larry:
     // dragging a Subber up towards the header row showed the correct
     // green "safe to release" cue, then it landed inside a
@@ -256,14 +197,14 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
       return (e.clientY - rect.top) <= PROMOTE_ZONE_H * (_sboardCam ? _sboardCam.getScale() : 1);
     }
     block.addEventListener('dragover', function(e){
-      if(inPromoteZone(e)){ e.stopPropagation(); hdDragOver(e); }
-      else if(hd._dropSide){ hdDragLeave(); }
+      if(inPromoteZone(e)){ e.stopPropagation(); hdZone.over(e); }
+      else if(hdZone.aiming()){ hdZone.leave(); }
     }, true);
     block.addEventListener('dragleave', function(e){
-      if(hd._dropSide && !block.contains(e.relatedTarget)) hdDragLeave();
+      if(hdZone.aiming() && !block.contains(e.relatedTarget)) hdZone.leave();
     }, true);
     block.addEventListener('drop', function(e){
-      if(inPromoteZone(e)){ e.stopPropagation(); hdDrop(e); }
+      if(inPromoteZone(e)){ e.stopPropagation(); hdZone.drop(e); }
     }, true);
     block.appendChild(hd);
     if(directItems.length || subs.length || !blocksNewSubbers){
@@ -394,37 +335,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       // double click to open cards.").
       hd.addEventListener('dblclick', function(e){ e.stopPropagation(); openSbDetailToColor(newRow); });
     }
-    // Locked no longer blocks dragging, Aug 25 2026 -- see the note
-    // on _sboardMakeTile above.
-    if(newRow){
-      hd.draggable=true;
-      hd.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain','header:'+newRow.id); _sboardDraggingHeaderId=newRow.id; });
-      hd.addEventListener('dragend', function(){ _sboardDraggingHeaderId=null; });
-    }
-    // Same bright green as the main header drop zones above, Aug 3
-    // 2026 -- keeps NEW's own reorder feedback consistent with every
-    // other header pill's.
-    hd.addEventListener('dragover', function(e){
-      e.preventDefault();
-      var rect=hd.getBoundingClientRect();
-      var frac=rect.width?(e.clientX-rect.left)/rect.width:0.5;
-      hd.style.outline='none';
-      hd.style.boxShadow = (frac<0.5) ? 'inset 4px 0 0 0 #22c55e' : 'inset -4px 0 0 0 #22c55e';
-      hd._dropSide = (frac<0.5) ? 'before' : 'after';
-    });
-    hd.addEventListener('dragleave', function(){ hd.style.boxShadow='none'; hd._dropSide=null; });
-    hd.addEventListener('drop', function(e){
-      e.preventDefault();
-      var side=hd._dropSide||'before';
-      hd.style.boxShadow='none'; hd._dropSide=null;
-      var raw=e.dataTransfer.getData('text/plain');
-      if(!raw||raw==='sb-goup') return;
-      if(raw.indexOf('header:')===0){
-        if(newRow) _sboardSpinWhile(_sboardReorderHeader(raw.slice(7), newRow.id, side==='after'));
-      } else {
-        _sboardMoveCard(raw, parentIdForDrop);
-      }
-    });
+    if(newRow) FGCardDrag.carry(hd, newRow.id, true);
+    FGCardDrag.zone(hd, {axis:'x', edge:0.5, self:newRow && newRow.id, drop:function(d){
+      if(!d.isHeader) _sboardMoveIntoHeader(d.raw, parentIdForDrop);
+      else if(newRow) _sboardSpinWhile(FGCardDrag.place({id:d.id, targetId:newRow.id, after:d.side==='after', headers:true}));
+    }});
     block.appendChild(hd);
     // Oct 15 2026: NEEDS PLAN cards are the GOALs of this plan; shown first in the Parking Lot (see needs-plan-goals.js).
     if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard && window.T2TNeedsPlanGoals){
@@ -457,54 +372,3 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     }
     return block;
 }
-
-// Dec 7 2026 (Larry: "tried to move CUSTOM to bottom of a column but it would not move"): a column ends right under its last card, so the open
-// space below it took no drop. A card or header dragged from the board and released there now lands at the bottom of that column.
-(function(){
-  var dragging=false, bar=null;
-  function hideBar(){ if(bar){ bar.remove(); bar=null; } }
-  function columnBelow(e){
-    var t=e.target;
-    if(!dragging || !t || !t.closest) return null;
-    // The Inside popup holds one column of its own; the space under it inside the popup is that column's bottom too.
-    var peek=t.closest('.sc-peek-card');
-    var wrap=peek ? peek.querySelector('#sb-peek-body') : document.getElementById('sc-groups-wrap');
-    if(!wrap) return null;
-    // Only the bare board or a column's own empty parts. Cards, popups, the trash and the like keep their own drops.
-    if(!(t.contains(wrap) || t===wrap || (wrap.contains(t) && (peek || t.closest('[data-col-id]'))))) return null;
-    var cols=wrap.querySelectorAll('[data-col-id]');
-    for(var i=0;i<cols.length;i++){
-      var r=cols[i].getBoundingClientRect();
-      if(!peek && (e.clientX<r.left || e.clientX>r.right)) continue;
-      var tiles=cols[i].querySelectorAll('.sc-tile, .sc-stack-tile');
-      var bottom=tiles.length ? tiles[tiles.length-1].getBoundingClientRect().bottom
-        : cols[i].firstElementChild.getBoundingClientRect().bottom+56*(r.width/(cols[i].offsetWidth||r.width));
-      if(e.clientY>bottom) return {id:cols[i].getAttribute('data-col-id'), lot:cols[i].getAttribute('data-col-lot'), left:r.left, width:r.width, bottom:bottom};
-    }
-    return null;
-  }
-  document.addEventListener('dragstart', function(e){ var t=e.target; dragging=!!(t && t.closest && t.closest('#sc-groups-wrap, #sb-peek-body')); }, true);
-  document.addEventListener('dragend', function(){ dragging=false; hideBar(); }, true);
-  document.addEventListener('dragover', function(e){
-    var col=columnBelow(e);
-    if(!col){ hideBar(); return; }
-    e.preventDefault();
-    if(!bar){ bar=document.createElement('div'); bar.style.cssText='position:fixed;height:7px;background:#22c55e;pointer-events:none;z-index:9999'; document.body.appendChild(bar); }
-    bar.style.left=col.left+'px'; bar.style.width=col.width+'px'; bar.style.top=col.bottom+'px';
-  }, true);
-  document.addEventListener('drop', function(e){
-    var col=columnBelow(e); hideBar();
-    if(!col) return;
-    var raw=e.dataTransfer.getData('text/plain');
-    if(!raw || raw==='sb-goup') return;
-    var id=raw.indexOf('header:')===0 ? raw.slice(7) : raw;
-    // In the Parking Lot a header, and any card already filed under the lot's own header, stays filed there.
-    var into=col.id;
-    if(col.lot && (raw.indexOf('header:')===0 || String((_sboardAllRowsById[id]||{}).cluster_id)===String(col.lot))) into=col.lot;
-    // A header never goes into its own column or into one of its own children.
-    var up=into, guard=0;
-    while(up && guard++<200){ if(String(up)===String(id)) return; up=(_sboardAllRowsById[up]||{}).cluster_id; }
-    e.preventDefault(); e.stopPropagation(); dragging=false;
-    _sboardReorderOrMoveColumnItem(id, null, into, true);
-  }, true);
-})();

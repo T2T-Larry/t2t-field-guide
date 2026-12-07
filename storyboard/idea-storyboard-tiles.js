@@ -359,8 +359,7 @@
     // Idea Cards and Briefing Cards to drag") -- Lock still keeps a
     // card's text read-only (see the sb-lock button below), but a
     // locked card can now be picked up and moved like any other.
-    tile.draggable=true;
-    tile.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain', String(item.id)); });
+    FGCardDrag.carry(tile, item.id);
     tile.style.cssText='position:relative;flex-shrink:0;width:'+width+'px;height:'+height+'px;border-radius:0;cursor:pointer;transform:rotate('+rot+'deg);transition:transform .15s'+((_sboardLibraryItemBg(item)||T2TColorLook.effective(item))?';background:'+(_sboardLibraryItemBg(item)||T2TColorLook.effective(item)):'');
     tile.addEventListener('mouseenter', function(){ tile.style.transform='rotate(0deg) scale(1.05)'; tile.style.zIndex='10'; });
     tile.addEventListener('mouseleave', function(){ tile.style.transform='rotate('+rot+'deg)'; tile.style.zIndex='1'; });
@@ -530,71 +529,11 @@
     // together with no dead space for whichever of the four aren't
     // present on this particular card.
     tile.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(item, {lock:true, flags:true, notes:true, link:true}));
-    // Reorder-vs-stack zoning, added July 12, 2026. The middle band of the
-    // tile nests (stacks the dragged card under this one, promoting this
-    // one to a header if it wasn't already — same "first card placed stays
-    // the header" rule CLUSTER already uses). The top/bottom edges keep the
-    // plain reorder/move behavior that was already here. Splitting the same
-    // drop target into zones, rather than adding new DOM between tiles,
-    // resolves the reorder-vs-nest ambiguity flagged July 7 without
-    // restructuring the column layout.
-    //
-    // Colors/weight, Aug 16 2026 -- Larry: "make slot availability more
-    // obvious" when moving a card, then "bright green is fine but can it
-    // be larger?" as a same-day follow-up. This target was still on the
-    // original thin blue (#5b9bd5) cue from July 12 -- the same header
-    // drop zones got upgraded to a thicker bright green on Aug 3 (Larry,
-    // then: blue "didn't read as a go/no-go signal," green is the
-    // conventional "safe to let go" color), but that fix never made it
-    // back to plain card tiles. Sized well past that first pass now:
-    // insert lines are a 7px inset border, nest zone is a 5px outline plus
-    // an 11px soft green halo (box-shadow glow) around the whole card so
-    // the valid-nest target reads as a clearly highlighted slot on a busy
-    // board, not a thin ring. dragleave restores the tile's real resting
-    // shadow (.sc-tile's own 0 3px 10px) instead of dropping it to 'none'.
-    tile.addEventListener('dragover', function(e){
-      e.preventDefault();
-      var rect=tile.getBoundingClientRect();
-      var frac=rect.height?(e.clientY-rect.top)/rect.height:0.5;
-      if(frac<0.3){ tile.style.outline='none'; tile.style.boxShadow='inset 0 7px 0 0 #22c55e'; }
-      else if(frac>0.7){ tile.style.outline='none'; tile.style.boxShadow='inset 0 -7px 0 0 #22c55e'; }
-      else { tile.style.outline='5px solid #22c55e'; tile.style.boxShadow='0 0 0 11px rgba(34,197,94,.28)'; }
-    });
-    tile.addEventListener('dragleave', function(){ tile.style.outline='none'; tile.style.boxShadow='0 3px 10px rgba(0,0,0,0.28)'; });
-    tile.addEventListener('drop', function(e){
-      e.preventDefault();
-      var rect=tile.getBoundingClientRect();
-      var frac=rect.height?(e.clientY-rect.top)/rect.height:0.5;
-      tile.style.outline='none'; tile.style.boxShadow='0 3px 10px rgba(0,0,0,0.28)';
-      var raw=e.dataTransfer.getData('text/plain');
-      if(!raw || raw==='sb-goup') return;
-      var parentId=groupParentId!==undefined?groupParentId:(item.cluster_id||null);
-      if(raw.indexOf('header:')===0){
-        // A Header or Subber dropped onto a plain card -- Sept 19 2026
-        // (Larry: "drag & drop header or subber onto any card to drop it
-        // into that card... if subber, make the card instantly a
-        // header"). Used to always reorder here, on the reasoning that
-        // the middle "stack" zone specifically promotes the TARGET card
-        // to a header, which an Aug 22 2026 pass here treated as not what
-        // dragging an EXISTING Header/Subber onto a plain card should
-        // trigger. Larry's since asked for the direct gesture, matching
-        // what the header-stack tile's own bucket zone already does
-        // (see _sboardMakeHeaderStackTile's drop handler, updated the
-        // same day for header-onto-header nesting): the middle third now
-        // stacks -- promoting the target to a header if it isn't one
-        // already and filing the dragged Header/Subber under it -- same
-        // 3-zone split (edges reorder, middle nests) every tile on this
-        // board now shares.
-        var draggedHeaderId=raw.slice(7);
-        if(String(draggedHeaderId)===String(item.id)) return;
-        if(frac>=0.3 && frac<=0.7){ _sboardStackIntoHeader(draggedHeaderId, item); }
-        else{ _sboardReorderOrMoveColumnItem(draggedHeaderId, item.id, parentId, frac>0.7); }
-      } else if(frac>=0.3 && frac<=0.7){
-        _sboardStackIntoHeader(raw, item);
-      } else {
-        _sboardReorderOrMoveColumnItem(raw, item.id, parentId, frac>0.7);
-      }
-    });
+    // Top / bottom edges set the dragged card or header just above / below; the middle puts it inside (this card becomes a header).
+    FGCardDrag.zone(tile, {axis:'y', edge:0.3, self:item.id, rest:'0 3px 10px rgba(0,0,0,0.28)', drop:function(d){
+      if(d.side==='into') _sboardStackIntoHeader(d.id, item);
+      else FGCardDrag.place({id:d.id, targetId:item.id, parentId:groupParentId!==undefined?groupParentId:(item.cluster_id||null), after:d.side==='after'});
+    }});
     return tile;
   }
 
@@ -815,9 +754,7 @@
     wrap.setAttribute('data-header-id', String(headerRow.id));
     // Locked no longer blocks dragging, Aug 25 2026 -- see the matching
     // note on _sboardMakeTile above.
-    wrap.draggable=true;
-    wrap.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain','header:'+headerRow.id); _sboardDraggingHeaderId=headerRow.id; });
-    wrap.addEventListener('dragend', function(){ _sboardDraggingHeaderId=null; });
+    FGCardDrag.carry(wrap, headerRow.id, true);
     wrap.style.cssText='position:relative;flex-shrink:0;width:'+width+'px;height:'+height+'px;cursor:pointer;transform:rotate('+rot+'deg)';
     var bg=T2TColorLook.effective(headerRow)||'#fff';
     var _libLook=_sboardLibraryLook(headerRow);
@@ -961,65 +898,11 @@
     wrap.addEventListener('touchend', stackCancelHold);
     wrap.addEventListener('touchmove', stackCancelHold);
     wrap.addEventListener('dragstart', stackCancelHold);
-    // Reorder/move/bucket zoning, Aug 3 2026, reworked Aug 22 2026 (Larry:
-    // "Sub-headers are still buckets. Dropping a card into a sub-header
-    // should still be possible") -- Subbers are real containers, same as
-    // any Header: a card filed under one is meant to be found by drilling
-    // into that Subber (making it the Topic), not by staying on this
-    // board and expecting it to show as a tile here. That's how the
-    // Topic/Header/Subber system already works everywhere else (see
-    // Ctrl+Up/Ctrl+Down), not a trap. So this now gets the SAME 3-zone
-    // split the plain idea tile already uses (top/bottom edge = reorder,
-    // middle = bucket) instead of the top/bottom-half-only split a
-    // same-day-earlier pass had narrowed it to:
-    //  - top/bottom edge: sibling reorder, same as before -- the dropped
-    //    card or Subber lands right next to this Subber, in this same
-    //    visible column.
-    //  - middle: a plain card files IN UNDER this Subber (the restored
-    //    "bucket" gesture); a Subber dropped in the middle of another
-    //    Subber just reorders too (no drag gesture nests one Subber
-    //    under another -- that stays Tab/Shift+Tab/DETAILS-panel-only).
-    // Colors/weight, Aug 16 2026 -- Larry: "make slot availability more
-    // obvious." Matches the same green/thicker upgrade applied to the
-    // plain idea tile's own drop zones the same day (was thin blue,
-    // matching what the header drop zones moved off of back on Aug 3).
-    wrap.addEventListener('dragover', function(e){
-      e.preventDefault();
-      var rect=wrap.getBoundingClientRect();
-      var frac=rect.height?(e.clientY-rect.top)/rect.height:0.5;
-      if(frac<0.3){ front.style.outline='none'; front.style.boxShadow='inset 0 7px 0 0 #22c55e'; wrap._dropSide='before'; }
-      else if(frac>0.7){ front.style.outline='none'; front.style.boxShadow='inset 0 -7px 0 0 #22c55e'; wrap._dropSide='after'; }
-      else { front.style.outline='5px solid #22c55e'; front.style.boxShadow='0 0 0 11px rgba(34,197,94,.28)'; wrap._dropSide='bucket'; }
-    });
-    wrap.addEventListener('dragleave', function(){ front.style.outline='none'; front.style.boxShadow='0 3px 10px rgba(0,0,0,0.28)'; wrap._dropSide=null; });
-    wrap.addEventListener('drop', function(e){
-      e.preventDefault(); front.style.outline='none'; front.style.boxShadow='0 3px 10px rgba(0,0,0,0.28)';
-      var side=wrap._dropSide||'before'; wrap._dropSide=null;
-      var raw=e.dataTransfer.getData('text/plain');
-      if(!raw||raw==='sb-goup') return;
-      if(raw.indexOf('header:')===0){
-        var draggedHeaderId=raw.slice(7);
-        if(String(draggedHeaderId)===String(headerRow.id)) return;
-        // Nesting a Subber/Header under another Subber/Header by drag,
-        // Sept 19 2026 (Master BB card do-h: "Cannot drop a subber or a
-        // header into another header!") -- Larry wants the middle
-        // "bucket" zone to do here exactly what it already does for a
-        // plain card dropped on a header (_sboardMoveCard, the 'else if'
-        // branch just below): file it IN UNDER the target. The Aug 22
-        // 2026 decision this replaces (see the removed comment) had
-        // deliberately kept a dragged Subber/Header to reorder-only, on
-        // the reasoning that nesting was Tab/Shift+Tab/DETAILS-panel-only
-        // -- Larry's since asked for the direct drag gesture too, so the
-        // top/bottom edges still just reorder, but the middle third now
-        // nests, same 3-zone split every other tile on this board uses.
-        if(side==='bucket'){ _sboardMoveIntoHeader(raw, headerRow.id); }
-        else{ _sboardReorderOrMoveColumnItem(draggedHeaderId, headerRow.id, headerRow.cluster_id||null, side==='after'); }
-      } else if(side==='bucket'){
-        _sboardMoveIntoHeader(raw, headerRow.id);
-      } else {
-        _sboardReorderOrMoveColumnItem(raw, headerRow.id, headerRow.cluster_id||null, side==='after');
-      }
-    });
+    // The same three places as a card: above, inside, below.
+    FGCardDrag.zone(wrap, {axis:'y', edge:0.3, self:headerRow.id, face:front, rest:'0 3px 10px rgba(0,0,0,0.28)', drop:function(d){
+      if(d.side==='into') _sboardMoveIntoHeader(d.raw, headerRow.id);
+      else FGCardDrag.place({id:d.id, targetId:headerRow.id, parentId:headerRow.cluster_id||null, after:d.side==='after'});
+    }});
     return wrap;
   }
 
