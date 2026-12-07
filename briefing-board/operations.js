@@ -1218,7 +1218,7 @@
         var topicEyebrow = (topicEyebrowText && (_bbTopicLbl ? topicEyebrowText.toLowerCase()!==_bbHeadline : true))
           ? ('<div class="bb-card-eyebrow">'+_esc(topicEyebrowText)+'</div>') : '';
         // Oct 31 2026 (Larry): the SUBJECT's weight and letter case come from the one shared look (controls/subject-look.js): this card's own
-        // Bold / CAPS choice first (c.subjectBold / c.subjectCaps, once saved on the card), then the screen's.
+        // Bold choice first (c.subjectBold, once saved on the card), then the screen's.
         var _bbSubjLook = window.T2TSubjectLook ? (function(){ var t=window._sboardAllRowsById && _sboardAllRowsById[c.id], r=Object.assign({id:c.id, features:_bbWordsById[c.id], cluster_id:t ? t.cluster_id : null}, _bbLookById[c.id]); return ' style="'+T2TSubjectLook.css(r)+'"'; })() : '';
         var subjectHTML = _bbSubject ? ('<div class="bb-card-subject"'+_bbSubjLook+'>'+_esc(_bbSubject)+'</div>') : '';
         var taskHTML = _bbShowTask ? ('<div class="bb-task">'+_esc(c.task)+'</div>') : '';
@@ -2034,18 +2034,12 @@
         +'<div class="bb-field"><label>Master Briefing Board depth (layers rolled up into the top level)</label>'
           +'<input type="number" min="0" step="1" id="bb-master-rollup-depth" style="width:80px">'
         +'</div>'
-        // Oct 31 2026 (Larry: "Screen toggle for bold and for CAPS") -- how every SUBJECT looks on every board, just for you. A card can
-        // override either one from its own Gear.
+        // Oct 31 2026 (Larry: "Screen toggle for bold") -- how every SUBJECT looks on every board, just for you. A card can
+        // override it from its own Gear.
         +'<div class="bb-field"><label>Subject: Bold</label>'
           +'<div class="bb-flags">'
             +'<button class="bb-flag-btn" data-subj-bold="1" style="flex:1">ON</button>'
             +'<button class="bb-flag-btn" data-subj-bold="0" style="flex:1">OFF</button>'
-          +'</div>'
-        +'</div>'
-        +'<div class="bb-field"><label>Subject: CAPS</label>'
-          +'<div class="bb-flags">'
-            +'<button class="bb-flag-btn" data-subj-caps="1" style="flex:1">ON</button>'
-            +'<button class="bb-flag-btn" data-subj-caps="0" style="flex:1">OFF</button>'
           +'</div>'
         +'</div>';
       var sw=document.getElementById('bb-start-warn-days'); if(sw) sw.value=_bbStartWarnDays();
@@ -2057,8 +2051,8 @@
         _bbSetMasterRollupDepth(mrd.value); mrd.value=_bbMasterRollupDepth();
         if(_bbCurrentTopicIsRoot) _bbLoadMasterRollupCards().then(function(){ _bbSyncMasterSubtitle(true); renderBoard(); });
       });
-      // Oct 31 2026 -- screen-level SUBJECT Bold and CAPS (controls/subject-look.js, shared with every board).
-      [['bold','data-subj-bold','screenBold','setScreenBold'],['caps','data-subj-caps','screenCaps','setScreenCaps']].forEach(function(def){
+      // Oct 31 2026 -- screen-level SUBJECT Bold (controls/subject-look.js, shared with every board).
+      [['bold','data-subj-bold','screenBold','setScreenBold']].forEach(function(def){
         var L=window.T2TSubjectLook; if(!L) return;
         var btns=document.querySelectorAll('#bb-settings-body ['+def[1]+']');
         function paint(){ btns.forEach(function(b){ b.classList.toggle('bb-flag-active', (b.getAttribute(def[1])==='1')===L[def[2]]()); }); }

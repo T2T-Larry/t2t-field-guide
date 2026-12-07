@@ -721,7 +721,7 @@
       +'.bb-front-check.bb-disabled,.bb-field .bb-front-check.bb-disabled{opacity:.3;cursor:default}'
       +'.bb-front-check.bb-disabled input{cursor:default}'
       +'.bb-front-toggle-note{font-size:calc(10px * var(--fg-text-scale,1));color:var(--bb-sub);margin-top:3px;opacity:.8}'
-      +'.bb-card-eyebrow{font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--bb-sub);margin:1px 0 2px}'
+      +'.bb-card-eyebrow{font-size:calc(9px * var(--fg-text-scale,1));font-weight:700;letter-spacing:1.5px;color:var(--bb-sub);margin:1px 0 2px}'
       +'.bb-card .bb-bottom{display:flex;justify-content:space-between;align-items:flex-end;font-family:"Caveat",cursive;font-size:calc(12px * var(--fg-text-scale,1));color:var(--bb-sub);min-height:12px}'
       // Date stack, Sept 2026 (Larry: "Move all date references to the
       // lower right corner of a card") -- Start Date, START DUE, DUE,

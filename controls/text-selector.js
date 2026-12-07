@@ -1,5 +1,5 @@
 // text-selector.js -- Nov 26 2026 (Larry: "One card code"). ONE Gear popup for how a card's SUBJECT looks, used by every kind of card back.
-// It replaces the block that only the idea card built (Subject Bold, CAPS, Colon, Italic); the look itself stays in controls/subject-look.js.
+// It replaces the block that only the idea card built (Subject Bold, Colon, Italic); the look itself stays in controls/subject-look.js.
 //
 // WHAT YOU SEE: Gear > Text opens check boxes showing the look this card has right now (its own choice, else the one it inherits).
 // TEXT SIZE, lower left, sets how large text reads on the whole screen.
@@ -20,7 +20,7 @@
     var list=FGPopupParts.list(2); box.appendChild(list);
     var reset=FGPopupParts.reset(function(){ save(L.clear()); });
     var status=document.createElement('div'); status.className='fg-gh-status'; box.appendChild(status);
-    var defs=[['bold','Bold','isBold'],['caps','CAPS','isCaps']];
+    var defs=[['bold','Bold','isBold']];
     if(item.content_type==='header') defs.push(['colon','Colon','isColon']);   // headers show a colon automatically; off here leaves it only implied
     defs.push(['italic','Italic','isItalic']);
     var boxes=[];

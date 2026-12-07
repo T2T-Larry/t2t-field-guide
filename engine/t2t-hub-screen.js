@@ -58,7 +58,7 @@
       + '#t2t-hub-screen .hub-symbol{font-size:40px;line-height:1;display:flex;align-items:center;justify-content:center;height:44px}'
       + '#t2t-hub-screen .hub-move{touch-action:none;cursor:grab}'
       + '#t2t-hub-screen .hub-dragging{cursor:grabbing;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:none!important}'
-      + '#t2t-hub-screen .hub-name{font-size:15px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase}'
+      + '#t2t-hub-screen .hub-name{font-size:15px;font-weight:700;letter-spacing:0.06em}'
       + '#t2t-hub-screen .hub-questions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}'
       + '#t2t-hub-screen .hub-question{padding:10px 18px;background:rgba(255,255,255,.55);'
       +   'border:1.5px dashed rgba(0,0,0,.28);border-radius:999px;cursor:pointer;font-family:inherit;'
