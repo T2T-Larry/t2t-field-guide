@@ -18,7 +18,8 @@
 
    WHO GETS A NUMBER (board = the TOPIC on screen)
    - A header in the board's row follows the nearest choice at or above the TOPIC (its HEADERS scope).
-   - A card in a column follows its column header's own choice if it made one, else the TOPIC's (its SUBBERS scope).
+   - A card in a column follows its column header's own choice if it made one, else the TOPIC's. Either way the SUBBERS scope decides.
+   - A header set to SUBBERS only wears no number, and its subbers count 1, 2, 3.
    - A card whose own FRONT is lit (show_order_front) shows its number whatever the scope says.
    - Purpose, the Parking Lot and skipped cards carry no number and use none up.
 
@@ -83,9 +84,12 @@
     if(topic && String(topic)===String(row.id)){ topic=row.cluster_id; level='header'; if(!topic) return null; }
     if(level==='header') return choice(topic || row.cluster_id, 'header');
     var column=row.cluster_id;
-    if(column && String(column)!==String(topic) && madeChoice(column)) return choice(column, 'header');
+    if(column && String(column)!==String(topic) && madeChoice(column)) return choice(column, 'subber');
     return choice(topic || column, 'subber');
   }
+
+  // SUBBERS ONLY (Dec 7 2026, Larry: "number only the subbers under a single header"): a header set to Subbers and not Headers wears no number itself.
+  function subbersOnly(id){ var o=own(id); return o.headers===false && o.subbers!==false; }
 
   function planBoard(){ return typeof _sboardIsPlanBoard!=='undefined' && !!_sboardIsPlanBoard; }
   function systemName(id){
@@ -135,6 +139,7 @@
   // {text, id} for an idea card's front, or null.
   function work(row, ids, level){
     if(!row || word(row,'off-order') || word(row,'idle-order') || own(row.id).skip) return null;
+    if(level==='header' && subbersOnly(row.id)) return null;
     var g=governor(row, level), mine=!!row.show_order_front;
     if(!g && !mine && !planBoard()) return null;
     var style, owner;
@@ -146,7 +151,7 @@
     if(g && level==='subber' && (style==='plan' || style==='outline') && typeof _sboardTopLevelOrder!=='undefined'){
       // A header that shows no number of its own lends none: its subbers count 1, 2, 3.
       var top=choice(boardId(),'header'), column=rowOf(row.cluster_id);
-      if(top || (column && column.show_order_front)) head=numberIn(_sboardTopLevelOrder, row.cluster_id, top ? top.owner : null);
+      if(!subbersOnly(row.cluster_id) && (top || (column && column.show_order_front))) head=numberIn(_sboardTopLevelOrder, row.cluster_id, top ? top.owner : null);
     }
     return { text:punctuate(label(style, g ? level : 'header', n, head), style, val(row.id,'punct')) };
   }
@@ -225,7 +230,9 @@
   function current(id){
     var az=azNow(id), azOn=az.headers || az.subbers;
     var style=val(id,'style'); if(!style || style==='az') style='';
-    function level(k){ return azOn ? (az[k] || (!!style && val(id,k)!==false)) : val(id,k)!==false; }
+    // With nothing numbered or sorted yet, neither SCOPE button is lit, so the one clicked is the one that gets numbers.
+    var numbered=!!val(id,'style');
+    function level(k){ return azOn ? (az[k] || (!!style && val(id,k)!==false)) : (numbered && val(id,k)!==false); }
     return { az:azOn, style:style, headers:level('headers'), subbers:level('subbers') };
   }
   function setAz(id, which, on){ var o=window.T2TCardOrder; if(o) o.set(id, which, on); }
@@ -249,6 +256,8 @@
   }
   async function toggleScope(id, level){
     var now=current(id), on=!now[level], change={}; change[level]=on;
+    // The first SCOPE click starts plain numbers (PLAN) on that level alone.
+    if(!now.az && !val(id,'style')){ change.style='plan'; change[level==='headers' ? 'subbers' : 'headers']=false; }
     await switchOn(id);
     await save(id, change);
     if(now.az) setAz(id, level, on);
