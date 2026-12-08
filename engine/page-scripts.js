@@ -33,8 +33,8 @@
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208c'],   // the ORDER feature's numbers: LEVEL, FORMAT, BADGE
-  ['controls/order-control.js','20261208a'],
+  ['controls/order-numbers.js','20261208d'],   // the ORDER feature's numbers: Headers / Subbers
+  ['controls/order-control.js','20261208d'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
