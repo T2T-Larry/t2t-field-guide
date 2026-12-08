@@ -4,7 +4,8 @@
    - SIMPLIFIED Dec 8 2026 ("A card is a 'bullet' unless numbered"; other list styles are word-processor shortcuts, "Not really a T2T feature"):
      the Order popup holds only the mover (controls/order-control.js), Headers / Subbers, and VIEW (number on the card front or not).
    - ORDER is a feature chosen in SETTINGS. Not chosen means none.
-   - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off. The number is the card's own font and color.
+   - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off. The number is the card's own font, always black on white so it
+     reads on any card color or picture (Dec 8 2026).
    - One kind of number: headers 1, 2. Their subbers 1.1, 1.2; under a header with no number of its own, 1, 2.
    - DECIMALS (1.1) is an ON / OFF button under Headers / Subbers, there only while both are picked (Dec 8 2026). Off: subbers count 1, 2.
    - Headers, Subbers or both. Applies to cards below until one makes its own choice.
@@ -215,7 +216,7 @@
   function injectStyle(){
     if(document.getElementById('fg-order-numbers-style')) return;
     var st=document.createElement('style'); st.id='fg-order-numbers-style';
-    st.textContent='.fg-ord{display:inline-block;box-sizing:border-box;min-width:1.5em;line-height:1.2;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;text-align:center;white-space:nowrap;text-transform:none;letter-spacing:0;padding:0 1px;pointer-events:none}'
+    st.textContent='.fg-ord{display:inline-block;box-sizing:border-box;min-width:1.5em;line-height:1.2;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;text-align:center;white-space:nowrap;text-transform:none;letter-spacing:0;padding:0 3px;border-radius:3px;background:#fff;color:#000;pointer-events:none}'
       +'.fg-ord-corner{position:absolute;top:2px;left:3px;z-index:6}'
       +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:5px}'
       +'.fg-ord-levels{display:flex;justify-content:center;gap:4px}'
