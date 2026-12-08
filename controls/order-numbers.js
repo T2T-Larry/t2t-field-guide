@@ -409,8 +409,8 @@
     function paint(){
       var cid=id(); if(!cid) return;
       painters.forEach(function(p){ p(cid); });
-      // Hidden, not removed, so the popup keeps its size.
-      levels.style.visibility=el.style.visibility=viewOff() ? 'hidden' : '';
+      // Headers / Subbers are always there to pick; the rest waits for VIEW. Hidden, not removed, so they stay put.
+      el.style.visibility=viewOff() ? 'hidden' : '';
     }
     // A card back that has not met this card's saved choices yet reads them once.
     function load(){
