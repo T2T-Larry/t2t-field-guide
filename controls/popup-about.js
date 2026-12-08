@@ -8,8 +8,8 @@
      there is none, the TITLE is the SUBJECT of the feature's or system's own card. Rename it on the board and the popup follows. (Settings keeps its two
      folder tabs there.)
    - THE ELEVATOR LINE: on a Feature popup it shows on hovering the ID BAND's TITLE (Dec 2 2026, Larry); on a System or Settings popup it is one line
-     under the title bar, above the choices. It is the CONTENTS of that card under FEATURES LIST or SYSTEMS LIST (Settings:
-     the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
+     under the title bar, above the choices. For a Feature it is the CONTENTS of the DESCRIPTION header under its card (Dec 8 2026; the card's own CONTENTS
+     where that is empty); for a System, the CONTENTS of its card under SYSTEMS LIST (Settings: the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
      popup as a LINK to the VISION board and return arrow related to the popup"): lower left, only when the card holds more than the line. It opens that
      card's VISION board; the board's RETURN arrow turns gold and brings you back to the card with the same popup open.
@@ -98,14 +98,14 @@
       var subject=String(h.subject||'').trim(), text=String(h.text_content||h.idea_text||'').trim();
       if(k.content_type==='header'){
         var name=subject || firstLine(text); if(!name) return;
-        out.headers.push({ id:h.id, name:name, line:subject ? text : '', empty:!(subject && text) });
+        out.headers.push({ id:h.id, name:name, line:subject ? text : '', empty:!(subject && text), full:false });
       } else if(subject || text) out.cards.push({ subject:subject, text:text });
     });
     // Which headers have something under them.
     if(out.headers.length){
       var full={};
       (await select('cluster_id', out.headers.map(function(h){ return h.id; }))).filter(readable).forEach(function(x){ full[x.cluster_id]=true; });
-      out.headers.forEach(function(h){ if(full[h.id]) h.empty=false; });
+      out.headers.forEach(function(h){ if(full[h.id]){ h.empty=false; h.full=true; } });
     }
     return out;
   }
@@ -258,7 +258,9 @@
         tips=found.headers.filter(function(h){ return isTips(h) && !h.empty; })[0] || null;
         bulb.hidden=!tips || triviaOff();
         top.hidden=words.hidden && bulb.hidden;
-        var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty; });
+        // A DESCRIPTION header holding only the line already shown is nothing more to read.
+        var shownAlready=function(h){ return !h.full && /description$/.test(low(h.name)) && h.line===a.line; };
+        var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty && !shownAlready(h); });
         if(kind!=='settings' && more && popup.isConnected && !popup.querySelector(':scope>.fg-about-glass')){ glass(popup, title, a.hub, again); refit(); }
       }).catch(function(e){ asked=null; console.warn('Popup descriptions: could not read the cards under '+a.name, e); });
     }
@@ -293,5 +295,7 @@
   }
 
   setTimeout(load, 1500); setTimeout(load, 6000);   // ready before the first popup opens
-  window.FGPopupAbout={ dress:dress, band:band, page:step };   // page = a page laid over a popup (the Dates FORMAT)
+  // A feature's line by its name on the board: the checklist's hover and ⓘ (controls/card-options-list.js).
+  function lineOf(name){ var a=find('feature', name); return (a && a.line) || ''; }
+  window.FGPopupAbout={ dress:dress, band:band, page:step, load:load, lineOf:lineOf };   // page = a page laid over a popup (the Dates FORMAT)
 })();

@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261208t'],
+  ['controls/card-options-list.js','20261208v'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -49,7 +49,7 @@
   ['controls/feature-place.js','20261208t'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261205w'],
-  ['controls/popup-about.js','20261205a'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/popup-about.js','20261208v'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261207h'],
   ['controls/board-color-selector.js','20261201h'],

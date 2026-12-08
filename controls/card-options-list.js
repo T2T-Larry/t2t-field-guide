@@ -324,7 +324,9 @@
       +'.fg-co-sys::before{content:"\\2022";flex:0 0 12px;text-align:center;font-weight:700;font-size:calc(10.5px * var(--fg-text-scale,1))}'
       +'.fg-co-sys .fg-co-lab{text-transform:uppercase}'
       +'button.fg-co-lab{padding:0;border:0;background:transparent;color:inherit;font-family:inherit;line-height:inherit;text-align:left;cursor:pointer}'
-      +'button.fg-co-lab:hover{text-decoration:underline}';
+      +'button.fg-co-lab:hover{text-decoration:underline}'
+      +'button.fg-co-info{flex:0 0 auto;min-width:0;min-height:0;margin:0;padding:0 2px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:calc(12px * var(--fg-text-scale,1));line-height:1}'
+      +'button.fg-co-info[hidden]{display:none}';
     document.head.appendChild(st);
   }
 
@@ -456,13 +458,39 @@
       var title=document.createElement('button'); title.type='button'; title.className='fg-co-lab'; title.textContent=o.label; title.title='Open '+o.label;
       title.addEventListener('click', function(e){ e.stopPropagation(); if(window.FGFeaturePlace) FGFeaturePlace.open(o.key, 2); });
       row.appendChild(cb); row.appendChild(title);
+      // THE DESCRIPTION (Dec 8 2026): hovering the name shows it; a screen that cannot hover gets an ⓘ to tap instead.
+      var info=null;
+      if(noHover()){
+        info=document.createElement('button'); info.type='button'; info.className='fg-co-info'; info.textContent='\u24D8'; info.hidden=true;
+        info.setAttribute('aria-label', 'About '+o.label);
+        info.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); describe(o.label); });
+        row.appendChild(info);
+      }
       list.appendChild(row); holder.push(row);
       cb.addEventListener('change', function(){
         var want=cb.checked;
         save(function(){ return set(item.id, o.key, want); });
       });
       cb.disabled=busy;
-      rows.push({o:o, cb:cb});
+      rows.push({o:o, cb:cb, title:title, info:info});
+      });
+      words();
+    }
+    function noHover(){ return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
+    function lineOf(name){ return window.FGPopupAbout ? FGPopupAbout.lineOf(name) : ''; }
+    // The words are the same ones the popup shows (controls/popup-about.js), read from the board.
+    function words(){
+      rows.forEach(function(x){
+        var line=lineOf(x.o.label);
+        x.title.title=line || ('Open '+x.o.label);
+        if(x.info) x.info.hidden=!line;
+      });
+    }
+    // The ⓘ's page, laid over the Settings popup; its ✕ steps back to the list.
+    function describe(name){
+      var popup=box.closest('.fg-gh-pc'); if(!popup || !window.FGPopupAbout) return;
+      FGPopupAbout.page(popup, 'Feature', name, function(body){
+        var p=document.createElement('p'); p.className='fg-about-lead'; p.textContent=lineOf(name); body.appendChild(p);
       });
     }
     function lock(v){ all.cb.disabled=v; rows.forEach(function(x){ x.cb.disabled=v; }); }
@@ -473,6 +501,7 @@
       all.cb.indeterminate=n>0 && n<rows.length;
     }
     fill(); paint();
+    if(window.FGPopupAbout) FGPopupAbout.load().then(words);
     // The board is read again every time the list opens, so a change made there shows here.
     document.addEventListener('fg-feature-list-changed', function onList(){
       if(!list.isConnected){ document.removeEventListener('fg-feature-list-changed', onList); return; }
