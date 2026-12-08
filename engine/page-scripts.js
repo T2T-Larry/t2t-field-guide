@@ -34,7 +34,7 @@
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
   ['controls/order-numbers.js','20261208t'],   // the PLAN and COUNT numbers on card fronts
-  ['controls/order-shortcut.js','20261208s'],   // ALT-O: the pointed-at card's number off or on
+  ['controls/order-shortcut.js','20261208y'],   // ALT-O: a card's number off or on; ALT-A: A-Z off or on
   ['controls/order-control.js','20261208t'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],

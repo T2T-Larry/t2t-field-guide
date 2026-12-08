@@ -1,9 +1,16 @@
-/* order-shortcut.js -- ALT-O turns a card's number off or on (Dec 8 2026, Larry: "Should we have a SHORTCUT KEY to toggle a card Order on /off?").
+/* order-shortcut.js -- the ORDER keys: ALT-O turns a card's number off or on (Dec 8 2026, Larry: "Should we have a SHORTCUT KEY to toggle a card
+   Order on /off?"), and ALT-A turns A-Z off or on (Dec 8 2026, Larry: "Should we have an A-Z shortcut?").
+
+   ALT-A
+   - Point at a header (or click it) and press ALT-A: the cards under it go A-Z; again, your own order. At the TOPIC: the headers across the board.
+   - A subber has no A-Z (headers only). The choice itself is the A-Z feature's own (controls/card-order.js), so its popup shows the same checks.
+
+   ALT-O
 
    - Point at a card (or click it) and press ALT-O. A lassoed set goes together. Pointing matters where the Paintbrush is on: a click paints.
    - Not on the Briefing Board: task cards carry no front number (Dec 8 2026).
    - A set with any number showing is skipped; a set with none showing gets its skips undone.
-   The numbers themselves are controls/order-numbers.js. This file only listens and says which cards. Its card is in LIBRARY > Shortcuts List.
+   The numbers themselves are controls/order-numbers.js. This file only listens and says which cards. Both keys have a card in LIBRARY > Shortcuts List.
    e.code, not e.key: on a Mac, Option-O types a different character. */
 (function(){
   'use strict';
@@ -53,17 +60,37 @@
     if(results.indexOf('none')>=0) say('This card does not carry a number.');
   }
 
+  // ---- A-Z ----
+  async function alphabet(){
+    if(typeof _sboardIsReadOnly==='function' && _sboardIsReadOnly()) return;
+    var topic=(window.T2TShared && T2TShared.currentTopicId) || null;
+    var id=pointed('#s-sea-of-ideas-cluster [data-header-id], #s-sea-of-ideas-cluster [data-idea-id]', ['data-header-id','data-idea-id']) || _sboardSelectedHeaderId;
+    if(!id || !topic){ say('Point at a header or the TOPIC, then Alt+A.'); return; }
+    var isTopic=id===_SBOARD_TOPIC_SENTINEL || id==='__topic__' || String(id)===String(topic);
+    if(isTopic) id=topic;
+    else {
+      var row=_sboardAllRowsById[id];
+      if(!row || (window.FGCardOptions && !FGCardOptions.allowed(id,'az'))){ say('A-Z is for headers. Point at a header or the TOPIC.'); return; }
+    }
+    var on=!(isTopic ? T2TCardOrder.sorts(id,'headers') : T2TCardOrder.column(id, topic).on);
+    if(on && window.FGCardOptions) await FGCardOptions.use(id,'az');   // switches A-Z on for this card, as a check in its popup does
+    T2TCardOrder.set(id,'headers',on);
+    if(typeof renderSeaBoard==='function') renderSeaBoard(true);
+    say(on ? 'A-Z is on.' : 'A-Z is off. Your own order shows.');
+  }
+
   document.addEventListener('keydown', function(e){
-    if(!(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code==='KeyO')) return;
-    if(!active('s-sea-of-ideas-cluster') || !window.FGOrderNumbers) return;
+    if(!(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code==='KeyO' || e.code==='KeyA'))) return;
+    var az=e.code==='KeyA';
+    if(!active('s-sea-of-ideas-cluster') || !(az ? window.T2TCardOrder : window.FGOrderNumbers)) return;
     var t=e.target, tag=t && t.tagName;
     if(tag==='INPUT' || tag==='TEXTAREA' || (t && t.isContentEditable)) return;
     if(document.querySelector('#sb-detail-overlay.active')) return;   // a card back is open
     e.preventDefault();
     if(busy || e.repeat) return;
     busy=true;
-    ideaCards()
-      .catch(function(err){ console.error('ALT-O: the number was not saved', err); alert('The card number setting was not saved: '+((err&&err.message)||err)); })
+    (az ? alphabet() : ideaCards())
+      .catch(function(err){ console.error('Order key: the change was not saved', err); alert((az ? 'The A-Z choice' : 'The card number setting')+' was not saved: '+((err&&err.message)||err)); })
       .then(function(){ busy=false; });
   });
 })();
