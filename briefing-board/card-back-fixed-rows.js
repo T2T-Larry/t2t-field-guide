@@ -515,7 +515,7 @@
   // THE THREE CHECKS (Dec 5 2026, Larry: "GREEN check always means IN USE and ON FRONT (if applicable)"; "GRAY means on back only but in use"):
   // empty = available, not in use; gray = in use, on the back only; green = in use, and on the front where the feature has something to show there.
   // They are the popup's VIEW button (OFF, BACK, FRONT). A click on the box steps through them; a click on the name opens the popup.
-  var BY_POPUP=['lock','color','text','paint'];   // in use or not is a choice made inside the popup, so their box opens it
+  var BY_POPUP=['lock','color','text','paint','az'];   // in use or not is a choice made inside the popup, so their box opens it
   function inUseInPopup(inst, key, back){
     if(key==='color' || key==='text') return (inst.acts||[]).some(function(x){ return x.a.optKey===key && x.a.isOn && x.a.isOn(); });
     return !!window.FGFeaturePlace.used(key, back);
