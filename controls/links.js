@@ -482,6 +482,7 @@
       if(any && !isOpen && !touched){ isOpen=true; body.style.display=''; }   // a card with links opens its LINK row, like any row that holds something
       paintState();
       if(isOpen) drawBody(l);
+      if(window.FGCardBackFixedRows && FGCardBackFixedRows.paintFront) FGCardBackFixedRows.paintFront();   // VIEW has the last word on the check
     }
     row.__paint=function(){ draft={}; isOpen=false; touched=false; body.style.display='none'; paint(); };
 

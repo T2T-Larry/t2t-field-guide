@@ -148,6 +148,7 @@
       var p=instances[k].pri; if(!p) return;   // p = {d, cb, cfg}
       p.cb.checked=!!(p.cfg.getValue && p.cfg.getValue()); p.cb.setAttribute('data-st', p.cb.checked?'1':'0');
     });
+    paintFront();   // VIEW has the last word on the check
   }
 
   // THE CHOICE SITS BY THE SUBJECT (Dec 5 2026, Larry: "When visible on the BACK of a card, the Priority choice (like on the TASK) should be
@@ -522,9 +523,12 @@
   }
   function stateOf(inst, key, back){   // 0 empty, 1 gray, 2 green
     var V=window.FGFeatureView, P=window.FGFeaturePlace;
-    if(BY_POPUP.indexOf(key)>=0) return inUseInPopup(inst, key, back) ? 2 : 0;
+    // VIEW OFF = NO CHECK, for every feature (Dec 8 2026, Larry: "Any FEATURE VIEW turned off should not remain checked in OPTIONS list"), whatever the
+    // card still holds. Lock has no VIEW button: its check is the lock itself.
+    if(key==='lock') return inUseInPopup(inst, key, back) ? 2 : 0;
     var level=V.level(P.popIdOf(key), back);
     if(level<2) return 0;
+    if(BY_POPUP.indexOf(key)>=0) return inUseInPopup(inst, key, back) ? 2 : 0;
     return (level===2 && V.canFront(P.popIdOf(key), back)) ? 1 : 2;
   }
   function paintFront(){
