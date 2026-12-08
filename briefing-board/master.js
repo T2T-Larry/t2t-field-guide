@@ -503,7 +503,7 @@
     order.forEach(function(cid, idx){
       var nc=_bbCardsList().filter(function(x){ return x.id===cid; })[0];
       if(nc){
-        if(cid===draggedId){ var ncWas=nc.col; nc.col=newCol; _bbNumberFollowsColumn(nc, ncWas); }
+        if(cid===draggedId)nc.col=newCol;
         nc.sortOrder=idx;
         nativeTouched=true;
         return;

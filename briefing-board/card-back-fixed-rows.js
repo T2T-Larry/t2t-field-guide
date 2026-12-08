@@ -28,7 +28,6 @@
    ============================================================ */
 (function(){
   var ROWS = [
-    { id:'order',  label:'Order',        boxes:['bb-d-add-order'],                eyeKeys:[],              bodies:['bb-d-order-body'] },
     { id:'dates',  label:'Dates',        boxes:['bb-d-add-start','bb-d-add-due'], eyeKeys:['start','due'], bodies:['bb-d-start-body','bb-d-due-body'] },
     { id:'flags',  label:'Signal Flags', boxes:['bb-d-add-flags'],                eyeKeys:['flags'],       bodies:['bb-d-flags-body'] }
     // Nov 12 2026 (Larry: "trash REVIEW from OPTIONS checklist"): the REVIEW row is gone. PRO - GROW sit left of DONE and VERIFIED sits between DONE and the Gear, in the bottom band.

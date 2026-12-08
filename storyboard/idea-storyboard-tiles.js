@@ -190,7 +190,9 @@
   // right=true puts it in the upper right (Oct 3 2026, Larry: eye on the card back -> card number on the face, for using a board as a presentation script).
   // Oct 17 2026 (Larry): on a PLAN board the Parking Lot, the GOAL and everything from ETC on (ETC, CONTINGENCIES, the ALIGNs, RESOURCE PLAN) are not steps -- they carry no number and the steps count from 1.
   function _sboardIsNonStepName(id){
-    var r=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null;
+    return _sboardIsNonStepRow((typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null);
+  }
+  function _sboardIsNonStepRow(r){
     var n=r ? String(r.text_content||r.subject||'').trim().toUpperCase() : '';
     var sj=r ? String(r.subject||'').trim().toUpperCase() : '';   // a GOAL keeps its name in subject and the goal sentence in text_content
     return n==='PARKING LOT' || n==='GOAL' || sj==='GOAL' || n==='ETC' || n==='CONTINGENCIES' || n==='PLAN ALIGN' || n==='RESOURCE PLAN' || n==='RESOURCE ALIGN';

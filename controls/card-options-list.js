@@ -153,7 +153,11 @@
     var r=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null;
     return !!r && ['text','image','link'].indexOf(r.content_type)>=0;
   }
-  function allowed(id,key){ return !(HEADERS_ONLY.indexOf(key)>=0 && isSubber(id)); }
+  // A task card carries no front number either: it is numbered only as a step of a PLAN (Dec 8 2026).
+  function allowed(id,key){
+    if(key==='order' && kindOf(id)==='task') return false;
+    return !(HEADERS_ONLY.indexOf(key)>=0 && isSubber(id));
+  }
   function inCombo(key,kind){ return !!COMBOS[kind] && COMBOS[kind].indexOf(key)>=0; }
   // The answer from a card's saved words (a card front has them on its row already).
   function isOnWords(features,key,kind){

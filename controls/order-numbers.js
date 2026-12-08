@@ -35,7 +35,6 @@
      shows(row, ids, level)      true when that badge would show
      setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
      toggle(row, ids, level)     the card's number off or on, whichever it is not now (ALT-O)
-     taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
      panel(host)                 the Order popup's choices: {top, el, paint}
      moved(id)                   a card has just changed lists: give it the new list's numbering
      styleOf(id), remember(id, orderStyle) */
@@ -196,12 +195,6 @@
     return text===null ? '' : html(text, 'fg-ord-corner');
   }
   function shows(row, ids, level){ return work(row, ids, level)!==null; }
-  function taskBadge(row, ids){
-    if(own(row.id).skip) return '';
-    var n=numberIn(ids, row.id);
-    return n===null ? '' : html(String(n), 'fg-ord-inline');
-  }
-
   // ---- saving ----
   function client(){ return (window.T2T && window.T2T.sb) || null; }
   var saving=Promise.resolve();
@@ -420,6 +413,6 @@
     return { top:levels, el:el, paint:load };
   }
 
-  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, toggle:toggle, taskBadge:taskBadge, panel:panel, moved:moved,
+  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, toggle:toggle, panel:panel, moved:moved,
     styleOf:own, remember:remember };
 })();

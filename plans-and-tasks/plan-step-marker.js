@@ -1,66 +1,52 @@
-// plan-step-marker.js -- Oct 12 2026 (Master BB card: plan step -> BB handoff).
-// A Briefing Board card that carries out one step of a PLAN wears a small "PLAN n/m" marker
-// on its face. The link is task_fields.plan_step_id (exposed on the briefing_cards view),
-// which points at the plan's step header. This file only READS: it looks up the step, counts
-// the plan's timed steps (a step with a time estimate is a real work step), and paints the
-// marker. The next step arriving on the BB after a step is finished is done by the database
-// (trigger task_fields_plan_advance), so it works however a card is moved to Done.
+// plan-step-marker.js -- a task that carries out one step of a PLAN says so on its BACK, read only (Dec 8 2026, Larry: "yes! Read Only!"):
+// "PLAN  <plan name> · step 3 of 7", at the right of the TASK label. Nothing on the card front; the step order is changed on the PLAN board.
+// The link is task_fields.plan_step_id (planStepId on the card), which points at the plan's step header. This file only READS.
+// Steps are counted as the PLAN board numbers them: High priority first, then saved order, leaving out the cards that are not steps.
+// The next step arriving on the Briefing Board after one is finished is done by the database (trigger task_fields_plan_advance).
 //
-// Public surface: window.T2TPlanStep
-//   .paintAll(root) -> fills every [data-plan-step] marker under root (default: document)
+// Public surface: window.T2TPlanStep  .showOn(planStepId)   the open task card back; no id = no line
 (function(){
-  var _info={};      // stepId -> {n, m, label, planLabel}
-  var _pending=null;
+  var asked=0;   // the newest request wins when cards are opened quickly
 
-  function _sb(){ return window.T2T && window.T2T.sb; }
-  function _lbl(r){ return String((r && (r.subject || r.text_content || r.idea_text)) || '').trim(); }
+  function label(r){ return String((r && (r.subject || r.text_content || r.idea_text)) || '').trim(); }
 
-  async function _load(stepIds){
-    var sb=_sb(); if(!sb || !stepIds.length) return;
+  function line(){
+    var old=document.getElementById('bb-d-planstep'); if(old) return old;
+    var task=document.getElementById('bb-d-task');
+    var field=task && task.closest('.bb-field'), lab=field && field.querySelector('label:not(.bb-front-check)');
+    if(!lab) return null;
+    var el=document.createElement('span'); el.id='bb-d-planstep';
+    el.style.cssText='float:right;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;text-transform:none;letter-spacing:0';
+    lab.appendChild(el);
+    return el;
+  }
+
+  async function read(stepId){
+    var sb=window.T2T && window.T2T.sb; if(!sb) return null;
+    var step=await sb.from('ideas').select('id,cluster_id').eq('id', stepId).maybeSingle();
+    if(step.error) throw step.error;
+    var planId=step.data && step.data.cluster_id; if(!planId) return null;
+    var plan=await sb.from('ideas').select('id,subject,text_content').eq('id', planId).maybeSingle();
+    if(plan.error) throw plan.error;
+    var all=await sb.from('ideas').select('id,subject,text_content,sort_order,priority,created_at').eq('content_type','header').eq('cluster_id', planId)
+      .order('sort_order',{ascending:true}).order('created_at',{ascending:true});
+    if(all.error) throw all.error;
+    var steps=_sboardPlanRowOrder(all.data||[], null, null).filter(function(r){ return !_sboardIsNonStepRow(r); });
+    var at=steps.map(function(r){ return String(r.id); }).indexOf(String(stepId));
+    return { plan:label(plan.data), n:at+1, m:steps.length };
+  }
+
+  async function showOn(stepId){
+    var mine=++asked, el=line(); if(!el) return;
+    el.textContent=''; el.title='';
+    if(!stepId) return;
     try{
-      var steps=await sb.from('ideas').select('id,cluster_id,sort_order,text_content,subject').in('id', stepIds);
-      if(steps.error || !steps.data) return;
-      var byCluster={};
-      steps.data.forEach(function(s){ if(s.cluster_id) byCluster[s.cluster_id]=true; });
-      var clusterIds=Object.keys(byCluster);
-      if(!clusterIds.length) return;
-      var sibs=await sb.from('ideas').select('id,cluster_id,sort_order,step_time')
-        .eq('content_type','header').in('cluster_id', clusterIds).order('sort_order',{ascending:true});
-      var plans=await sb.from('ideas').select('id,text_content,subject').in('id', clusterIds);
-      var planName={};
-      if(!plans.error && plans.data) plans.data.forEach(function(p){ planName[p.id]=_lbl(p); });
-      var timed={};
-      if(!sibs.error && sibs.data) sibs.data.forEach(function(s){
-        if(String(s.step_time||'').trim()) (timed[s.cluster_id]=timed[s.cluster_id]||[]).push(s.id);
-      });
-      steps.data.forEach(function(s){
-        var list=timed[s.cluster_id]||[];
-        var idx=list.indexOf(s.id);
-        _info[s.id]={ n: idx>=0?idx+1:0, m: list.length, label:_lbl(s), planLabel:planName[s.cluster_id]||'' };
-      });
-    }catch(e){ console.error('T2TPlanStep: could not load plan steps', e); }
+      var i=await read(stepId);
+      if(mine!==asked || !i) return;
+      el.textContent='PLAN: '+i.plan+(i.n ? ' \u00B7 step '+i.n+' of '+i.m : '');
+      el.title=el.textContent+' (change the order on the PLAN board)';
+    }catch(e){ console.error('T2TPlanStep: could not load the plan step', e); }
   }
 
-  function _paintEl(el){
-    var id=el.getAttribute('data-plan-step');
-    var i=_info[id];
-    if(!i) return;
-    el.textContent='▣ PLAN'+(i.n&&i.m ? ' '+i.n+'/'+i.m : '');
-    el.title='Part of a plan'+(i.planLabel?(': '+i.planLabel):'')+(i.n&&i.m?(' — step '+i.n+' of '+i.m):'')
-      +(i.label?(' ('+i.label+')'):'')+'. Finishing this card puts the next step on the board.';
-  }
-
-  async function paintAll(root){
-    var els=Array.prototype.slice.call((root||document).querySelectorAll('[data-plan-step]'));
-    if(!els.length) return;
-    var need=[];
-    els.forEach(function(el){ var id=el.getAttribute('data-plan-step'); if(!_info[id] && need.indexOf(id)<0) need.push(id); });
-    if(need.length){
-      if(!_pending){ _pending=_load(need).then(function(){ _pending=null; }, function(){ _pending=null; }); }
-      await _pending;
-    }
-    els.forEach(_paintEl);
-  }
-
-  window.T2TPlanStep={ paintAll: paintAll };
+  window.T2TPlanStep={ showOn:showOn };
 })();

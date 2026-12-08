@@ -108,7 +108,7 @@
     if(p==='links') return words(x, function(){ return ['link','links']; });
     if(p==='image') return x.task ? words(x, function(){ return ['image']; }) : nothing('The picture is the front of this card');
     if(p==='people') return people(x);
-    if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, x.task ? '#bb-d-order-front' : '#sb-order-front');
+    if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, '#sb-order-front');
     if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
     if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');

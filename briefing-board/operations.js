@@ -1225,20 +1225,13 @@
         // Nov 21 2026 (Larry: Contents fields take pictures too): a task card's picture rides above its words wherever the contents show.
         if(_bbShowTask && _bbPicById[c.id] && !_bbBO('image') && !_bbOffW('image')) taskHTML = '<img class="bb-card-pic" src="'+_esc(_bbPicById[c.id])+'" alt="" style="display:block;max-width:100%;max-height:70px;object-fit:contain;margin:0 auto 4px;border-radius:4px">' + taskHTML;
         if(!_bbFeatureOn(c,'people')){ dotHTML=''; unhookDotHTML=''; }   // Nov 26 2026: People off = no initials on the card
-        // ORDER on the front: the card's number in its column, top left, in place of H-M-L (controls/order-numbers.js).
-        var numbered=!!(_bbOrderFrontById[c.id] && _bbFeatureOn(c,'order'));
-        var doneNumber=numbered && (c.col==='done' || c.archived);
-        var orderNum=(numbered && !doneNumber && window.FGOrderNumbers) ? FGOrderNumbers.taskBadge(c, colCards.map(function(x){ return x.id; })) : '';
-        el.innerHTML='<div class="bb-top"><span class="bb-top-left">'+(orderNum||priBadge)+cycleBadgeHTML+visionBadge+needsPlanBadge+planBadge+'</span>'+dotHTML+unhookDotHTML+'</div>'
+        el.innerHTML='<div class="bb-top"><span class="bb-top-left">'+priBadge+cycleBadgeHTML+visionBadge+needsPlanBadge+planBadge+'</span>'+dotHTML+unhookDotHTML+'</div>'
           +(foreignBadge ? ('<div class="bb-foreign-row">'+foreignBadge+'</div>') : '')
           +topicEyebrow
           +subjectHTML
           +taskHTML
           +'<div class="bb-bottom"><span>'+_esc(c.budget||'')+'</span><span class="bb-date-stack">'+dateStackHTML+'</span></div>'
-          +((lockBadge || notesBadge || linkBadge || keyBadgesHTML) ? ('<div class="bb-key-badges">'+lockBadge+keyBadgesHTML+notesBadge+linkBadge+'</div>') : '')
-          // ORDER on the front (the eye in the Order popup): the card's number in its column, upper right.
-          // A DONE card is history: its number stays as it was (Dec 2 2026).
-          +((doneNumber) ? ('<div class="bb-order-badge">'+(colIdx+1)+'</div>') : '');
+          +((lockBadge || notesBadge || linkBadge || keyBadgesHTML) ? ('<div class="bb-key-badges">'+lockBadge+keyBadgesHTML+notesBadge+linkBadge+'</div>') : '');
         el.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain', String(c.id)); });
         // Double-click opens the card (Aug 11 2026, Larry). Used to be a
         // second, faster way in alongside a corner-flip triangle; the
@@ -1249,7 +1242,6 @@
         target.appendChild(el);
       });
     });
-    if(window.T2TPlanStep) T2TPlanStep.paintAll();
     _bbPaintCardOrder();   // an open card back shows its new place
     // July 22, 2026, Larry: dragging a card should be able to land it at
     // a specific spot within a column, not just change which column it's
@@ -1719,7 +1711,8 @@
     _bbRenderCardProjectField(c);
     _bbRenderCardPrimaryField(c);
     if(window.__bbPaintCardPic) window.__bbPaintCardPic();   // IMAGE option (screens.js): this card's picture row
-    _bbResetCardOrder();   // ORDER option (card.js): this card's number
+    _bbResetCardOrder();   // the Control Panel (card.js): this card's place
+    if(window.T2TPlanStep) T2TPlanStep.showOn(c.planStepId);   // PLAN name and step, read only
     if(window.__bbLibrary) window.__bbLibrary.refresh();   // LIBRARY (controls/library-selector.js): this card's shelf
     if(window.FGCardBackFixedRows && FGCardBackFixedRows.refreshLinks) FGCardBackFixedRows.refreshLinks();   // LINK arrows for this card (Nov 1 2026)
     document.getElementById('bb-d-situation').value=c.situation||'';

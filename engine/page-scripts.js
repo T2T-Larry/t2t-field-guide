@@ -27,15 +27,15 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261208o'],
+  ['controls/card-options-list.js','20261208q'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208p'],   // the ORDER feature's numbers: Headers / Subbers
-  ['controls/order-shortcut.js','20261208b'],   // ALT-O: the pointed-at card's number off or on
-  ['controls/order-control.js','20261208o'],
+  ['controls/order-numbers.js','20261208q'],   // the ORDER feature's numbers: Headers / Subbers
+  ['controls/order-shortcut.js','20261208q'],   // ALT-O: the pointed-at card's number off or on
+  ['controls/order-control.js','20261208q'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
@@ -45,7 +45,7 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261208o'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-view.js','20261208q'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261208o'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261205w'],
@@ -81,17 +81,17 @@
   ['controls/glow.js','20261106c'],
   ['drawer/backpack.js','20261206c'],
   ['people-team/invitations.js','20261129s'],
-  ['briefing-board/styles.js','20261207h'],
-  ['briefing-board/screens.js','20261205z'],
-  ['briefing-board/card.js','20261208o'],
+  ['briefing-board/styles.js','20261208q'],
+  ['briefing-board/screens.js','20261208q'],
+  ['briefing-board/card.js','20261208q'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
-  ['briefing-board/master.js','20261208h'],
+  ['briefing-board/master.js','20261208q'],
   ['maps-and-library/topic-pyramid.js','20261206e'],
   ['briefing-board/master-navigation.js','20261206c'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],
-  ['briefing-board/operations.js','20261207h'],
+  ['briefing-board/operations.js','20261208q'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261201g'],
   ['briefing-board/public-api.js','20261201g'],
@@ -105,7 +105,7 @@
   ['maps-and-library/notebook-open.js','20261205a'],
   ['storyboard/idea-media-shared.js','20261201f'],
   ['plans-and-tasks/task-marker.js','20261129s'],
-  ['plans-and-tasks/plan-step-marker.js','20261012a'],
+  ['plans-and-tasks/plan-step-marker.js','20261208q'],
   ['storyboard/idea-storyboard-saved-copy.js','20261127zl'],
   ['storyboard/idea-storyboard-screens.js','20261205z'],
   ['storyboard/idea-storyboard-screen-markup.js','20261208a'],
@@ -120,14 +120,14 @@
   ['storyboard/story-board-template.js','20261014n'],
   ['storyboard/idea-storyboard-navigation.js','20261206b'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
-  ['storyboard/idea-storyboard-tiles.js','20261207g'],
+  ['storyboard/idea-storyboard-tiles.js','20261208q'],
   ['storyboard/idea-storyboard-header.js','20261207h'],
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261208o'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261208j'],
+  ['briefing-board/card-back-fixed-rows.js','20261208q'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

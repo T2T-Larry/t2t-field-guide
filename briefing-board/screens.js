@@ -693,13 +693,6 @@
         } else {
           FGCardBack.checkRegion(bbw, ['bb-d-add-budget-wrap','bb-d-add-links-wrap','bb-d-add-org-wrap','bb-d-add-routine-wrap']);
         }
-        // ORDER option: the shared control (controls/order-control.js), in the same place as on the idea card. Wired in card.js (wireCardOrder).
-        (function(){
-          var selReg=bbw.querySelector('.fg-back-selected'); if(!selReg) return;
-          var ordBody=document.createElement('div'); ordBody.id='bb-d-order-body'; ordBody.className='bb-addition-body'; ordBody.style.display='none';
-          ordBody.innerHTML=FGOrderControl.html('bb-d'); selReg.insertBefore(ordBody, selReg.firstChild);
-          var ordCb=document.createElement('input'); ordCb.type='checkbox'; ordCb.id='bb-d-add-order'; ordCb.style.display='none'; bbw.appendChild(ordCb);
-        })();
         if(window.FGCardBackOptions) FGCardBackOptions.eyeBesideLabels(bbw);   // Task's and Order's eyes sit right of their labels
         // The four fixed rows, Oct 19 2026 (Larry): Dates, Signal Flags, Vision, Plan -- always on the back, each with its eye; replaces the OPTIONS popup.
         if(window.FGCardBackFixedRows && window.FGCardBackOptions){

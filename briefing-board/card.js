@@ -872,7 +872,6 @@
     _bbPaintById[e.detail.id]=(p.child_colors && p.child_colors.self) || '';
     if(typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
   });
-  var _bbOrderFrontById = {};   // the card's number shows on its face (ideas.show_order_front, set by the Order option's eye)
   function _bbFeatureOn(c, key){ return !window.FGCardOptions || FGCardOptions.isOnWords(_bbWordsById[c.id], key, 'task'); }
   document.addEventListener('fg-features-changed', function(e){
     var words=e.detail && e.detail.words; if(!words) return;
@@ -887,15 +886,13 @@
       want.forEach(function(id){ _bbPicAsked[id]=true; });
       var found=false;
       for(var i=0;i<want.length;i+=100){
-        var r=await sb.from('ideas').select('id,image_url,subject_bold,subject_caps,subject_italic,features,show_order_front,order_style,child_colors').in('id', want.slice(i,i+100))
-          .or('image_url.not.is.null,subject_bold.not.is.null,subject_caps.not.is.null,subject_italic.not.is.null,features.not.is.null,show_order_front.is.true,order_style.not.is.null,child_colors.not.is.null');
+        var r=await sb.from('ideas').select('id,image_url,subject_bold,subject_caps,subject_italic,features,child_colors').in('id', want.slice(i,i+100))
+          .or('image_url.not.is.null,subject_bold.not.is.null,subject_caps.not.is.null,subject_italic.not.is.null,features.not.is.null,child_colors.not.is.null');
         if(r.error || !r.data){ want.slice(i,i+100).forEach(function(id){ delete _bbPicAsked[id]; }); continue; }
         r.data.forEach(function(x){
           if(x.image_url){ _bbPicById[x.id]=x.image_url; found=true; }
           if(x.features){ _bbWordsById[x.id]=x.features; found=true; }
           if(x.child_colors && x.child_colors.self){ _bbPaintById[x.id]=x.child_colors.self; found=true; }
-          if(x.show_order_front){ _bbOrderFrontById[x.id]=true; found=true; }
-          if(x.order_style && window.FGOrderNumbers){ FGOrderNumbers.remember(x.id, x.order_style); found=true; }
           if(x.subject_bold!=null || x.subject_caps!=null || x.subject_italic!=null){ _bbLookById[x.id]={subject_bold:x.subject_bold, subject_caps:x.subject_caps, subject_italic:x.subject_italic}; found=true; }
         });
       }
@@ -1877,7 +1874,6 @@
     }catch(e){ console.error('Briefing Board: Hang Up header failed', e); }
   }
   function _bbNoteColumnMove(c, wasCol){
-    _bbNumberFollowsColumn(c, wasCol);
     if(c.col==='hangups' && wasCol!=='hangups'){
       c.hangupSince=_bbToday();
       c.hangupFrom=wasCol||'';
@@ -2243,35 +2239,13 @@
   };
   function wireCardSchedule(){ FGCardSchedule.wire('bb-d', _bbScheduleHost); }
 
-  // ORDER on the task card (Nov 26 2026): the shared control (controls/order-control.js); a task card's place is its place in its column.
+  // THE CONTROL PANEL on the task card (controls/order-control.js): a task card's place is its place in its column. Task cards carry no front
+  // number (Dec 8 2026, Larry): a task is numbered only as a step of a PLAN, shown read only on its back (plans-and-tasks/plan-step-marker.js).
   var _bbOrderControl=null;
-  async function _bbSetOrderFront(cardId, show){
-    var sb=T().sb; if(!sb) throw new Error('Not signed in.');
-    var up=await sb.from('ideas').update({show_order_front:show}).eq('id', cardId).select('id');
-    if(up.error) throw up.error;
-    if(!up.data || !up.data.length) throw new Error('Save was blocked (no rows matched).');
-    _bbOrderFrontById[cardId]=show;
-    if(show && window.FGOrderNumbers && FGOrderNumbers.styleOf(cardId).skip){
-      var style=Object.assign({}, FGOrderNumbers.styleOf(cardId)); delete style.skip;
-      var un=await sb.from('ideas').update({order_style:style}).eq('id', cardId);
-      if(un.error) throw un.error;
-      FGOrderNumbers.remember(cardId, style);
-    }
-    renderBoard();
-  }
-  // Dec 8 2026 (Larry): a moved card drops its front number until the new column calls for one (most of its cards wear one). DONE is history.
-  function _bbNumberFollowsColumn(c, wasCol){
-    if(c.col===wasCol || c.col==='done') return;
-    var others=_bbCardsList().filter(function(x){ return x.id!==c.id && x.col===c.col && !x.archived && !x.trashedAt; });
-    var wants=others.filter(function(x){ return _bbOrderFrontById[x.id]; }).length*2>others.length;
-    if(!!_bbOrderFrontById[c.id]===wants) return;
-    _bbSetOrderFront(c.id, wants).catch(function(e){ console.warn('ORDER: the moved card kept its old number', e); });
-  }
   function wireCardOrder(){
     _bbOrderControl=FGOrderControl.wire('bb-d', {
       place:function(){ return _bbOpenCardId ? _bbColumnPlace(_bbOpenCardId) : null; },
       move:function(to){ return _bbMoveCardInColumn(_bbOpenCardId, to); },
-      front:{ get:function(){ return !!_bbOrderFrontById[_bbOpenCardId]; }, set:function(show){ return _bbSetOrderFront(_bbOpenCardId, show); } },
       card:function(){ var id=_bbOpenCardId; return id ? { id:id, features:_bbWordsById[id], saved:function(words){ _bbWordsById[id]=words; } } : null; }
     });
   }

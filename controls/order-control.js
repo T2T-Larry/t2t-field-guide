@@ -13,7 +13,7 @@
    THE CALLER says where the card stands and does the moving; this file only draws and listens.
      host = { place: fn() -> {idx, count, min, max, editable, across} or null      idx counts from 0; min / max = how far this card may move
               move:  fn(newIdx) -> promise
-              front: { get: fn() -> bool, set: fn(bool) -> promise (rejects when not saved) },
+              front (idea cards only; a task card never shows a number on its front): { get: fn() -> bool, set: fn(bool) -> promise (rejects when not saved) },
               card:  fn() -> {id, features, saved: fn(features)} or null     the open card, its saved option words, and where the caller keeps the new ones }
    Idea cards: the card's place among its siblings (storyboard/idea-storyboard-card-detail.js).  Task cards: its place in its column (briefing-board/operations.js).
    Public surface: window.FGOrderControl  .html(prefix)  .wire(prefix, host) -> {paint, reset}   reset() = show the open card's own check and number */
@@ -32,7 +32,8 @@
   function wire(p, host){
     var busy=false;
     var eye=el(p,'front'), eyeRow=el(p,'front-row');
-    if(!eye) return { paint:function(){}, reset:function(){} };
+    var subject=document.getElementById(p+'-subject') || document.getElementById(p+'-subject-input');
+    if(!subject) return { paint:function(){}, reset:function(){} };
     var line=null;   // the mover at the right end of the SUBJECT line
     var box=document.getElementById(p+'-add-order'), body=el(p,'body'), saving=Promise.resolve();
     // Headers / Subbers, then Decimals and Continue (controls/order-numbers.js).
@@ -43,7 +44,7 @@
     }
     function wasUsed(){
       var c=host.card && host.card();
-      return !!host.front.get() || (!!c && (','+String(c.features||'')+',').indexOf(','+USED+',')>=0);
+      return !!(host.front && host.front.get()) || (!!c && (','+String(c.features||'')+',').indexOf(','+USED+',')>=0);
     }
     // In its popup the control always shows (Nov 29 2026: switched on from the Gear list, the ORDER popup opened empty).
     function showBody(){ if(body && box) body.style.display=(box.checked || body.closest('.fg-opt-popup'))?'':'none'; }
@@ -59,7 +60,7 @@
     }
     // Saves run one after another, each for the card that was open at the click.
     function keep(){
-      var want=box.checked, c=host.card && host.card(), hideFront=!want && !!host.front.get();
+      var want=box.checked, c=host.card && host.card(), hideFront=!want && !!(host.front && host.front.get());
       showBody(); paint();
       if(!c) return;
       var off=hideFront ? host.front.set(false) : Promise.resolve();
@@ -80,7 +81,7 @@
       following=true;
       var seen=false;
       FGFeatureView.follow(function(){
-        if(!eye.isConnected){ if(seen) following=false; return !seen; }
+        if(!subject.isConnected){ if(seen) following=false; return !seen; }
         seen=true; paint(); if(more) more.paint(); return true;
       });
     }
@@ -101,7 +102,7 @@
         line.down.setAttribute('aria-label', across ? 'Move right' : 'Move down');
         show(line.value, line.up, line.down, p+'-order-line-input', at);
       }
-      eye.checked=!!host.front.get(); eye.disabled=!live; eyeRow.classList.toggle('bb-disabled', !live); tip(live);
+      if(eye){ eye.checked=!!host.front.get(); eye.disabled=!live; eyeRow.classList.toggle('bb-disabled', !live); tip(live); }
     }
     function show(val, back, on, inputId, at){
       var live=!!at;
@@ -160,7 +161,7 @@
       });
       val.addEventListener('change', function(e){ if(e.target.tagName==='INPUT') go(parseInt(e.target.value,10)-1); });
     }
-    eye.addEventListener('change', async function(){
+    if(eye) eye.addEventListener('change', async function(){
       var want=eye.checked; tip(true);
       try{ await host.front.set(want); }
       catch(err){ eye.checked=!want; tip(true); alert('The card number setting was not saved: '+((err&&err.message)||err)); }
