@@ -19,7 +19,7 @@
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
-  var SELF=['dates','lock','paint'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
+  var SELF=['dates','lock','paint','az'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
 
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }
@@ -110,7 +110,7 @@
     if(p==='people') return people(x);
     if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, x.task ? '#bb-d-order-front' : '#sb-order-front');
     if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
-    if(p==='color' || p==='paint') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
+    if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }

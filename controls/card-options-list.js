@@ -61,7 +61,8 @@
     { key:'notes',    label:'Notes'},
     // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = clicks never paint.
     { key:'paint',    label:'Paintbrush', startsOn:true },
-    { key:'order',    label:'Order'},   // A-Z is one of its styles (Dec 2 2026)
+    { key:'order',    label:'Order'},
+    { key:'az',       label:'A-Z'},   // its own feature again (Dec 8 2026); it can be combined with Order
     { key:'people',   label:'People'},
     // PRIORITY (Dec 5 2026, Larry: "already part of TASK. We just need to make it available for all cards"): on unless switched off, on every kind of card.
     { key:'priority', label:'Priority', startsOn:true },
@@ -84,6 +85,7 @@
     ['ee98ad0b-eedf-4f41-ad17-b91cefb01f5e','Color','color'],
     ['9932b85f-8437-4762-9c2a-3825f886a5bd','Custom Combos',null],
     ['2415023c-1274-4aae-8bdb-527278ffbc6e','Dates','dates'],
+    ['1ffd8ec8-c641-4db4-add1-9c87d33e03e2','A-Z','az'],
     ['4f33e4e4-9f90-4cb0-a40b-771acbd94fda','Lock','lock'],
     ['b2e1104a-99c3-4c2d-840d-7960b2b8dc7f','Notes','notes'],
     ['67b2303b-3947-4519-a8a5-136736095a8e','Order','order'],

@@ -1,19 +1,21 @@
-/* card-order.js -- A-Z, ONE OF THE ORDER STYLES (story: MASTER Blue Sky > FEATURES LIST > Order > Order STYLE > A-Z).
-   Dec 2 2026 (Larry): "A-Z moves into ORDER". The popup is Order's (controls/order-numbers.js); this file only holds the choices and the sorting.
+/* card-order.js -- THE A-Z FEATURE (story: MASTER Blue Sky > FEATURES LIST > A-Z).
+   Dec 8 2026 (Larry): "A-Z is a separate FEATURE and can be in combination with Order." (From Dec 2 to Dec 7 it was a style inside Order.)
    Oct 17 2026: "A-Z is display only. CUSTOM order is not altered." "Parking Lot header is not affected by a toggle."
 
    THE RULE
    - Each card holds two choices, each On, Off or not chosen: HEADERS (the cards directly under it) and SUBBERS (one level under those). They apply
      to the board shown when that card is the TOPIC. A choice not made follows the nearest card above that made it. Nobody chose = Off.
    - A header shown as a COLUMN on the board above it holds its cards right there, so its own HEADERS choice orders that column (column()).
-   - It works only while Order is switched on for the card; saved choices are kept while it is off.
+   - It works only while A-Z is switched on for the card; saved choices are kept while it is off. A card saved while A-Z lived inside Order
+     (on-order, no A-Z word of its own) keeps working.
    - A-Z never writes sort_order. Moving a card by hand inside an alphabetized group turns A-Z off for it and keeps what was on screen (yieldTo()).
 
    Memory: public.card_order_prefs, one row per (traveler, card); localStorage is the instant cache. load() pulls the table once the session is
    ready and fires 't2t-card-order-synced' when anything changed.
 
    window.T2TCardOrder  own(cardId, which)  effective(cardId, which)  sorts(cardId, which)  column(headerId, topicId, loose)  set(cardId, which, on)
-     reset(cardId)  yieldTo(cardId, which)  load()  nameOf(row)  compare(a, b)  sorted(rows)      which = 'headers' | 'subbers' */
+     reset(cardId)  yieldTo(cardId, which)  load()  nameOf(row)  compare(a, b)  sorted(rows)
+     chooser(cardId) -> the A-Z popup's checks      which = 'headers' | 'subbers' */
 (function(){
   'use strict';
 
@@ -110,16 +112,16 @@
 
   // ---- inheritance ----
   function rows(){ try{ return window._sboardAllRowsById || (typeof _sboardAllRowsById!=='undefined' ? _sboardAllRowsById : null); }catch(e){ return null; } }
-  // A-Z is a STYLE of ORDER (Dec 2 2026): it works while Order is switched on for the card. (A Briefing Board card needs no switch.)
+  // A-Z has its own words (on- / off- / idle-az). With none of its own, the Order words it was saved under still count. (A Briefing Board card needs no switch.)
   function has(cardId, word){ var fb=window.FGFeatureBreakers; return !!(fb && fb.hasWord && fb.hasWord({id: cardId}, word)); }
+  function switchedOff(cardId){ return has(cardId,'off-az') || has(cardId,'idle-az') || (!has(cardId,'on-az') && has(cardId,'off-order')); }
   function switchedOn(cardId){
     var fb = window.FGFeatureBreakers;
     if(!fb || !fb.hasWord) return true;
-    if(has(cardId,'off-order')) return false;
-    if(has(cardId,'on-order')) return true;
+    if(switchedOff(cardId)) return false;
+    if(has(cardId,'on-az') || has(cardId,'on-order')) return true;
     return !!(typeof window._bbFindCardAnywhere === 'function' && window._bbFindCardAnywhere(cardId));
   }
-  function switchedOff(cardId){ return has(cardId,'off-order'); }
   // A card's own choice. A checked box counts only while the feature is on there (it is kept for later); an unchecked one always counts.
   function own(cardId, which){
     if(!cardId) return null;
@@ -165,7 +167,7 @@
   function yieldTo(cardId, which){
     if(!cardId || !sorts(cardId, which)) return false;
     set(cardId, which, false);
-    if(typeof _sboardShowToast === 'function') _sboardShowToast('A-Z ' + which + ' is off on this board so your order shows. Pick A-Z again in Order anytime.');
+    if(typeof _sboardShowToast === 'function') _sboardShowToast('A-Z ' + which + ' is off on this board so your order shows. Check it again in A-Z anytime.');
     return true;
   }
 
@@ -194,7 +196,43 @@
   }
   function sorted(rows){ return (rows || []).slice().sort(compare); }
 
+  // ---- the A-Z popup (Dec 8 2026): Headers and Subbers, each on or off, and RESET. A check shows what is in force, from here or from above. ----
+  function redraw(){
+    if(typeof renderSeaBoard==='function') renderSeaBoard(true);
+    if(typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
+    if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+    if(window.FGFeatureView) FGFeatureView.paint();
+  }
+  function chooser(cardId){
+    var el = document.createElement('div'), busy = false, painters = [];
+    function paint(){ painters.forEach(function(p){ p(); }); }
+    function run(work){
+      if(busy) return;
+      busy = true;
+      Promise.resolve().then(work).then(function(){ busy = false; paint(); redraw(); })
+        .catch(function(err){ busy = false; paint(); console.error('A-Z choice not saved', err); alert('The A-Z choice was not saved: ' + ((err && err.message) || err)); });
+    }
+    [['headers','Headers'],['subbers','Subbers']].forEach(function(w){
+      var c = FGPopupParts.check(w[1]); el.appendChild(c.row);
+      c.box.addEventListener('click', function(e){
+        e.preventDefault();
+        var on = !sorts(cardId, w[0]);
+        run(async function(){
+          if(window.FGCardOptions) await FGCardOptions.use(cardId, 'az');   // a check here switches A-Z on for this card and the cards below
+          set(cardId, w[0], on);
+        });
+      });
+      painters.push(function(){ var on = sorts(cardId, w[0]); c.box.checked = on; setTimeout(function(){ c.box.checked = on; }, 0); });
+    });
+    var r = FGPopupParts.reset(function(){ run(function(){ reset(cardId); }); }, 'Follow the card above again');
+    el.appendChild(r.row);
+    painters.push(function(){ var c = read(cardId); r.paint(c.headers === null && c.subbers === null); });
+    paint();
+    return el;
+  }
+
   window.T2TCardOrder = {
+    chooser: chooser,
     own: own,
     effective: effective,
     sorts: sorts,

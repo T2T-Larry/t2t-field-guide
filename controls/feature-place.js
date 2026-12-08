@@ -80,7 +80,7 @@
   function available(key, back){
     back=back||currentBack(); if(!back) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='trivia' || p==='paint') return true;
+    if(p==='trivia' || p==='paint' || p==='az') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
     if(p==='priority') return !!m.inst.pri;
@@ -102,6 +102,8 @@
     if(key==='plan'){ var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
     // Paintbrush: colors are in use on this card, its own or from above.
     if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && FGPaintbrush.inEffect(held).length); }
+    // A-Z: the cards under this one are alphabetized, by its own choice or one from above.
+    if(key==='az'){ var at=cardIdOf(back); return !!(at && window.T2TCardOrder && (T2TCardOrder.sorts(at,'headers') || T2TCardOrder.sorts(at,'subbers'))); }
     var r=rowOn(back, popIdOf(key));
     if(r) return r.row.boxes.some(function(id){ var b=document.getElementById(id); return !!(b && b.checked); });
     return false;
@@ -200,6 +202,11 @@
     if(popId==='trivia'){
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
+    }
+    // A-Z: Headers and Subbers (controls/card-order.js).
+    if(popId==='az'){
+      var sortOn=cardIdOf(back); if(!window.T2TCardOrder || !sortOn) return null;
+      base.nodes=[stack([T2TCardOrder.chooser(sortOn)])]; return { key:m.key, row:base };
     }
     // PAINTBRUSH: this card's three colors (controls/paintbrush.js). Picking them is the switch.
     if(popId==='paint'){

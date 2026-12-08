@@ -41,7 +41,7 @@
     if(!value) return { paint:function(){}, reset:function(){} };
     var line=null;   // the copy of the mover at the right end of the SUBJECT line
     var box=document.getElementById(p+'-add-order'), body=el(p,'body'), saving=Promise.resolve();
-    // SCOPE, STYLE and BADGE popups (controls/order-numbers.js), under the mover.
+    // LEVEL, FORMAT and BADGE popups (controls/order-numbers.js), under the mover.
     var spot=el(p,'more'), more=null;
     if(spot && window.FGOrderNumbers && window.FGPopupParts && window.FGCardBackFixedRows){
       more=FGOrderNumbers.panel({ card:function(){ return host.card && host.card(); }, changed:function(){ paint(); } });
