@@ -6,11 +6,12 @@
    - ORDER is a feature chosen in SETTINGS. Not chosen means none.
    - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off. The number is the card's own font and color.
    - One kind of number: headers 1, 2. Their subbers 1.1, 1.2; under a header with no number of its own, 1, 2.
+   - DECIMALS (1.1) is an ON / OFF button under Headers / Subbers, there only while both are picked (Dec 8 2026). Off: subbers count 1, 2.
    - Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - Done and archived cards are not changed.
 
    SAVED: ideas.order_style (jsonb; database-changes/2026-12-02 order style.sql). Only the keys a card has chosen are in it:
-     style 'plan' = numbered ('' = not)   headers, subbers (true unless false)   skip (this card only)
+     style 'plan' = numbered ('' = not)   headers, subbers, decimals (true unless false)   skip (this card only)
    Older saves still read: any other style counts as numbered, except 'bullets' and 'az', which mean not numbered. Their other keys are ignored.
    A-Z is a feature of its own (controls/card-order.js); the numbers follow whatever order is on screen.
 
@@ -61,7 +62,7 @@
     return null;
   }
   function val(id, key){ var f=up(id,key); return f ? f.v : undefined; }
-  var CHOICE=['style','headers','subbers'];
+  var CHOICE=['style','headers','subbers','decimals'];
   function madeChoice(id){ var o=own(id); return CHOICE.some(function(k){ return has(o,k); }); }
 
   function numbered(style){ return !!style && style!=='az' && style!=='bullets'; }
@@ -124,7 +125,7 @@
     var n=numberIn(level==='header' ? headerLine(ids) : ids, row.id);
     if(n===null) return null;
     // A subber wears its header's number in front (1.1). A header that shows no number of its own lends none.
-    if(g && level==='subber' && typeof _sboardTopLevelOrder!=='undefined'){
+    if(g && level==='subber' && val(g.owner,'decimals')!==false && typeof _sboardTopLevelOrder!=='undefined'){
       var top=choice(boardId(),'header'), column=rowOf(row.cluster_id);
       if(!subbersOnly(row.cluster_id) && (top || (column && column.show_order_front))){
         var head=numberIn(headerLine(_sboardTopLevelOrder), row.cluster_id);
@@ -205,12 +206,19 @@
     await save(id, change);
   }
 
+  async function toggleDecimals(id){
+    var on=val(id,'decimals')===false;
+    await switchOn(id);
+    await save(id, { decimals:on });
+  }
+
   function injectStyle(){
     if(document.getElementById('fg-order-numbers-style')) return;
     var st=document.createElement('style'); st.id='fg-order-numbers-style';
     st.textContent='.fg-ord{display:inline-block;box-sizing:border-box;min-width:1.5em;line-height:1.2;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;text-align:center;white-space:nowrap;text-transform:none;letter-spacing:0;padding:0 1px;pointer-events:none}'
       +'.fg-ord-corner{position:absolute;top:2px;left:3px;z-index:6}'
-      +'.fg-ord-more{display:flex;justify-content:center;gap:4px;margin-top:5px}'
+      +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:5px}'
+      +'.fg-ord-levels{display:flex;justify-content:center;gap:4px}'
       +'.fg-opt-popup .sb-order-top{margin-bottom:0!important}';
     document.head.appendChild(st);
   }
@@ -227,10 +235,19 @@
         .then(function(){ paint(); if(host.changed) host.changed(); redraw(); })
         .catch(function(err){ console.error('Order choice not saved', err); alert('The Order choice was not saved: '+((err&&err.message)||err)); paint(); });
     }
+    var levels=document.createElement('div'); levels.className='fg-ord-levels'; el.appendChild(levels);
     [['headers','Headers'],['subbers','Subbers']].forEach(function(s){
-      var b=FGPopupParts.chip(s[1]); el.appendChild(b);
+      var b=FGPopupParts.chip(s[1]); levels.appendChild(b);
       b.addEventListener('click', function(e){ e.stopPropagation(); run(function(cid){ return toggleScope(cid, s[0]); }); });
       painters.push(function(cid){ b.setAttribute('aria-pressed', current(cid)[s[0]] ? 'true' : 'false'); });
+    });
+    var dec=FGPopupParts.chip('Decimals (1.1): ON'); el.appendChild(dec);
+    dec.addEventListener('click', function(e){ e.stopPropagation(); run(toggleDecimals); });
+    painters.push(function(cid){
+      var now=current(cid), on=val(cid,'decimals')!==false;
+      dec.style.display=(now.headers && now.subbers) ? '' : 'none';
+      dec.textContent='Decimals (1.1): '+(on ? 'ON' : 'OFF');
+      dec.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     function paint(){ var cid=id(); if(!cid) return; painters.forEach(function(p){ p(cid); }); }
     // A card back that has not met this card's saved choices yet reads them once.
