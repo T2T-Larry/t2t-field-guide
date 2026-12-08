@@ -209,7 +209,7 @@
   }
   function _sboardCornerHTML(orderedIds, row, level){
     var num=_sboardOrderBadgeHTML(orderedIds, row, level);
-    var planOnly=_sboardIsPlanBoard && !row.show_order_front && !(window.FGOrderNumbers && FGOrderNumbers.styleOf(row.cluster_id).style);
+    var planOnly=_sboardIsPlanBoard && !(window.FGOrderNumbers && FGOrderNumbers.styleOf(row.cluster_id).style);
     return num + ((!num || planOnly) ? _sboardPriorityBadgeHTML(row) : '');
   }
 

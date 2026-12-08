@@ -99,7 +99,7 @@
     };
   }
   function frontOf(x){
-    var p=x.popId, plan=typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard && !x.task;
+    var p=x.popId;
     if(p==='priority' || p==='notes' || p==='flags' || p==='routine' || p==='library' || p==='lock') return words(x, function(){ return [p]; });
     // DATES: what shows is the dates chosen (both, before either is); a view change always covers both.
     if(p==='dates') return words(x, function(){ var use=['start','due'].filter(function(k){ return CO().chosen(x.id,k); }); return use.length ? use : ['start','due']; },
@@ -108,7 +108,8 @@
     if(p==='links') return words(x, function(){ return ['link','links']; });
     if(p==='image') return x.task ? words(x, function(){ return ['image']; }) : nothing('The picture is the front of this card');
     if(p==='people') return people(x);
-    if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, '#sb-order-front');
+    // ORDER is only about the front, so its VIEW is just Off or On (Dec 8 2026; controls/order-numbers.js).
+    if(p==='order'){ var v=!x.task && window.FGOrderNumbers && FGOrderNumbers.view(x.id); return v ? { shown:v.shown, set:v.set, two:true } : nothing('This card has no number to show'); }
     if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
     if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
@@ -117,7 +118,6 @@
   // Is the card really drawing something there now? (Asked only where the saved words alone do not settle it.)
   function hasMark(x){
     var p=x.popId;
-    if(p==='order') return true;   // asked only while the number is really showing
     if(p==='routine' || p==='flags') return boxChecked(x);
     if(p==='library') return boxChecked(x) && !!(window.FGLibraryRibbons && FGLibraryRibbons.shelfOf(x.id));
     if(p==='lock') return locked(x);
@@ -164,6 +164,7 @@
   function levelOf(x){
     var k=x.id+':'+x.popId; if(pending.hasOwnProperty(k)) return pending[k];
     var c=CO(), f=frontOf(x), up=!!(f.shown && f.shown()), mark=up && hasMark(x);
+    if(f.two) return up ? 3 : 0;
     // The Library, a function, shows as FRONT only while a ribbon is really there; otherwise it is where it was placed.
     if(x.popId==='library' && c.isFunction('library')) return (up && mark) ? 3 : (c.placeOf(x.id,x.popId)==='option' ? 2 : 1);
     // On the card front means everywhere, even on a card nobody has switched on by hand. A feature switched off on purpose is off.
@@ -193,6 +194,8 @@
     var from=levelOf(x), f=frontOf(x);
     pending[k]=n; paint();
     try{
+      // Off / On only: the checklist words follow, then the choice itself.
+      if(f.two){ var yes=n>=2; await CO().setLevel(x.id, popId, yes ? 2 : 0, !!(opts && opts.here)); inUse(x, yes); await f.set(yes); delete pending[k]; if(FR()) FR().sync(); paint(); return; }
       if(f.set && n<3 && f.shown()) await f.set(false);
       await CO().setLevel(x.id, popId, n, !!(opts && opts.here));
       if(n===0) inUse(x, false); else if(from===0 || n===3) inUse(x, true);
@@ -252,7 +255,7 @@
     button.addEventListener('click', function(e){
       e.stopPropagation();
       var now=levelOf(x), fn=CO().isFunction(popId);
-      var n=now>=3 ? 0 : (now===0 || (fn && now===1)) ? 2 : frontOf(x).set ? 3 : 0;
+      var n=now>=3 ? 0 : frontOf(x).two ? 3 : (now===0 || (fn && now===1)) ? 2 : frontOf(x).set ? 3 : 0;
       setLevel(popId, n);
     });
     var seen=false;
@@ -260,10 +263,10 @@
       if(!box.isConnected) return !seen;   // not on the page yet: keep; taken off the page: drop
       seen=true;
       var now=levelOf(x), f=frontOf(x), off=now===0 || (now===1 && CO().isFunction(popId));
-      var word=off ? 'Off' : now>=3 ? 'Front' : 'Back';
+      var word=off ? 'Off' : f.two ? 'On' : now>=3 ? 'Front' : 'Back';
       if(button.textContent!==word) button.textContent=word;
       button.setAttribute('aria-pressed', off ? 'false' : 'true');
-      button.title=off ? 'Click to put it on the card back' : now>=3 ? 'On the front and back. Click to turn it off'
+      button.title=f.two ? (off ? 'Click to number' : 'Click to stop numbering') : off ? 'Click to put it on the card back' : now>=3 ? 'On the front and back. Click to turn it off'
         : f.set ? 'On the card back. Click to put it on the front too' : 'On the card back. Click to turn it off';
       return true;
     }

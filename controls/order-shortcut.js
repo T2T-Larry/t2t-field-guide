@@ -2,7 +2,7 @@
 
    - Point at a card (or click it) and press ALT-O. A lassoed set goes together. Pointing matters where the Paintbrush is on: a click paints.
    - Not on the Briefing Board: task cards carry no front number (Dec 8 2026).
-   - A set with any number showing goes off; a set with none goes on.
+   - A set with any number showing is skipped; a set with none showing gets its skips undone.
    The numbers themselves are controls/order-numbers.js. This file only listens and says which cards. Its card is in LIBRARY > Shortcuts List.
    e.code, not e.key: on a Mac, Option-O types a different character. */
 (function(){
@@ -50,8 +50,7 @@
     for(var i=0;i<cards.length;i++){
       if(shows(cards[i])===off) results.push(await FGOrderNumbers.toggle(cards[i].row, cards[i].ids, cards[i].level));
     }
-    if(results.indexOf('settings')>=0) say('Order is switched off in Settings for this card.');
-    else if(results.indexOf('none')>=0) say('This card does not carry a number.');
+    if(results.indexOf('none')>=0) say('This card does not carry a number.');
   }
 
   document.addEventListener('keydown', function(e){

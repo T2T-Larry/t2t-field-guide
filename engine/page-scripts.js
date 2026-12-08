@@ -33,9 +33,9 @@
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208q'],   // the ORDER feature's numbers: Headers / Subbers
-  ['controls/order-shortcut.js','20261208q'],   // ALT-O: the pointed-at card's number off or on
-  ['controls/order-control.js','20261208q'],
+  ['controls/order-numbers.js','20261208s'],   // the ORDER feature's numbers: ON / OFF, carried down
+  ['controls/order-shortcut.js','20261208s'],   // ALT-O: the pointed-at card's number off or on
+  ['controls/order-control.js','20261208s'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
@@ -45,7 +45,7 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261208q'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-view.js','20261208s'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261208o'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261205w'],
@@ -120,7 +120,7 @@
   ['storyboard/story-board-template.js','20261014n'],
   ['storyboard/idea-storyboard-navigation.js','20261206b'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
-  ['storyboard/idea-storyboard-tiles.js','20261208q'],
+  ['storyboard/idea-storyboard-tiles.js','20261208s'],
   ['storyboard/idea-storyboard-header.js','20261207h'],
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
@@ -134,7 +134,7 @@
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261205j'],
   ['storyboard/idea-card-schedule.js','20261205a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261208o'],
+  ['storyboard/idea-storyboard-card-detail.js','20261208s'],
   ['storyboard/new-card-door.js','20261205b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],
