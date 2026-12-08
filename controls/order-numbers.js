@@ -14,7 +14,7 @@
    - DECIMALS (1.1) ON / OFF is there only while Headers and Subbers are both picked (Dec 8 2026). Off: subbers count 1, 2.
    - A SUBBER makes no choices of its own (Dec 8 2026, Larry: "A Subber Order can display on front toggle, IF numbering was selected by the header").
      Its header has Order activated: the arrows are always on its back, and where the header numbers its subbers, VIEW goes BACK / FRONT.
-     Its header has not: no Order on the subber at all. (A subber already wearing a number keeps the controls, so it can be taken off.)
+     Its header has not: no Order on the subber at all. (A subber already numbered, by its own switch or the board above, keeps them, so the number can be taken off.)
    - Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - Done and archived cards are not changed.
    - A moved card takes on the numbering of the list it lands in (moved() below).
@@ -206,9 +206,10 @@
     var r=rowOf(id); if(!r || r.content_type==='header' || planBoard()) return null;
     var head=rowOf(r.cluster_id); if(!head) return null;
     var active=word(head,'on-order') && !word(head,'idle-order') && !word(head,'off-order');
-    var mine=!!r.show_order_front && !word(r,'idle-order') && !word(r,'off-order');
-    if(!active && !mine) return { show:false, front:false };
-    return { show:true, front:mine || (!systemName(head.id) && !!governor(r, 'subber', head.cluster_id)) };
+    var live=!word(r,'idle-order') && !word(r,'off-order'), mine=!!r.show_order_front;
+    var numbering=!systemName(head.id) && !!governor(r, 'subber', head.cluster_id);   // chosen by its header, or the board above
+    if(!active && !(live && (mine || numbering))) return { show:false, front:false };
+    return { show:true, front:mine || numbering };
   }
 
   // ---- saving ----
