@@ -3,6 +3,8 @@
    Larry's decisions:
    - SIMPLIFIED Dec 8 2026 ("A card is a 'bullet' unless numbered"; other list styles are word-processor shortcuts, "Not really a T2T feature"):
      the Order popup holds only the mover (controls/order-control.js), Headers / Subbers, and VIEW (number on the card front or not).
+   - CONTINUE is an ON / OFF button, back the same day: a column picks up where the last numbered column before it left off. It is there
+     while Subbers are numbered without decimals.
    - ORDER is a feature chosen in SETTINGS. Not chosen means none.
    - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off. The number is the card's own font, always black on white so it
      reads on any card color or picture (Dec 8 2026).
@@ -13,7 +15,7 @@
    - A moved card takes on the numbering of the list it lands in (moved() below).
 
    SAVED: ideas.order_style (jsonb; database-changes/2026-12-02 order style.sql). Only the keys a card has chosen are in it:
-     style 'plan' = numbered ('' = not)   headers, subbers, decimals (true unless false)   skip (this card only)
+     style 'plan' = numbered ('' = not)   headers, subbers, decimals (true unless false)   carry (Continue)   skip (this card only)
    Older saves still read: any other style counts as numbered, except 'bullets' and 'az', which mean not numbered. Their other keys are ignored.
    A-Z is a feature of its own (controls/card-order.js); the numbers follow whatever order is on screen.
 
@@ -65,7 +67,7 @@
     return null;
   }
   function val(id, key){ var f=up(id,key); return f ? f.v : undefined; }
-  var CHOICE=['style','headers','subbers','decimals'];
+  var CHOICE=['style','headers','subbers','decimals','carry'];
   function madeChoice(id){ var o=own(id); return CHOICE.some(function(k){ return has(o,k); }); }
 
   function numbered(style){ return !!style && style!=='az' && style!=='bullets'; }
@@ -119,6 +121,29 @@
     return rows.every(Boolean) ? o.sorted(rows).map(function(r){ return r.id; }) : ids;
   }
 
+  // CONTINUE: on while chosen at or above the card and no decimals are in use (2.4 would carry nothing).
+  function carrying(id){
+    return val(id,'carry')===true && !(val(id,'headers')!==false && val(id,'decimals')!==false);
+  }
+  // The number this column starts after: the last one shown in the columns before it, back to the last one that started over.
+  function carried(columnId){
+    if(typeof _sboardTopLevelOrder==='undefined' || typeof _sboardNumberLine!=='function') return 0;
+    var columns=headerLine(_sboardTopLevelOrder), board=boardId(), running=0;
+    for(var i=0;i<columns.length;i++){
+      var col=columns[i];
+      if(String(col)===String(columnId)) return running;
+      if(systemName(col)) continue;
+      var line=_sboardNumberLine(col) || [], last=0, owner=null;
+      line.forEach(function(x){
+        var r=rowOf(x); if(!r || !wears(r,'subber',board)) return;
+        var n=numberIn(line, x); if(n===null || n<=last) return;
+        last=n; owner=(governor(r,'subber',board)||{}).owner;
+      });
+      if(last) running=(owner && carrying(owner) ? running : 0)+last;
+    }
+    return 0;
+  }
+
   // The number on an idea card's front, or null.
   function work(row, ids, level){
     if(!row || word(row,'off-order') || word(row,'idle-order') || own(row.id).skip) return null;
@@ -136,6 +161,7 @@
         if(head!==null) return head+'.'+n;
       }
     }
+    if(g && level==='subber' && carrying(g.owner)) n+=carried(row.cluster_id);
     return String(n);
   }
 
@@ -270,6 +296,12 @@
     await save(id, { decimals:on });
   }
 
+  async function toggleContinue(id){
+    var on=val(id,'carry')!==true;
+    await switchOn(id);
+    await save(id, { carry:on });
+  }
+
   function injectStyle(){
     if(document.getElementById('fg-order-numbers-style')) return;
     var st=document.createElement('style'); st.id='fg-order-numbers-style';
@@ -306,6 +338,14 @@
       dec.style.display=(now.headers && now.subbers) ? '' : 'none';
       dec.textContent='Decimals (1.1): '+(on ? 'ON' : 'OFF');
       dec.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var more=FGPopupParts.chip('Continue: OFF'); el.appendChild(more);
+    more.addEventListener('click', function(e){ e.stopPropagation(); run(toggleContinue); });
+    painters.push(function(cid){
+      var now=current(cid), on=val(cid,'carry')===true;
+      more.style.display=(now.subbers && !(now.headers && val(cid,'decimals')!==false)) ? '' : 'none';
+      more.textContent='Continue: '+(on ? 'ON' : 'OFF');
+      more.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     function paint(){ var cid=id(); if(!cid) return; painters.forEach(function(p){ p(cid); }); }
     // A card back that has not met this card's saved choices yet reads them once.
