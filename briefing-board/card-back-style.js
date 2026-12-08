@@ -73,7 +73,7 @@
       // Idea-only pieces, recolored to match.
       +'.fg-cardback-idea .sb-hdr-eyebrow2{font-size:calc(11px * var(--fg-text-scale,1));letter-spacing:1px;color:var(--bb-sub)}'
       +'.fg-cardback-idea .sb-view-frame{border:1.5px solid var(--bb-accent);color:var(--bb-ink);border-radius:4px}'
-      +'.fg-cardback-idea #sb-order-up,.fg-cardback-idea #sb-order-down{border:1.5px solid var(--bb-accent)!important;border-radius:4px!important}'
+      +'.fg-cardback-idea #sb-order-line-up,.fg-cardback-idea #sb-order-line-down{border:1.5px solid var(--bb-accent)!important;border-radius:4px!important}'
       +'.fg-cardback-idea .sb-body-box{border:1.5px solid var(--bb-accent);border-radius:4px;margin-bottom:0}'
       +'.fg-cardback-idea .sb-body-text{color:var(--bb-ink)}'
       +'.fg-cardback-idea #sb-text-input{border:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:8px 0 0 0!important;margin:0!important;resize:none;display:block;min-height:52px;color:var(--bb-ink)}'   // Oct 31 2026 (Larry: the Contents cursor was almost out of sight at the top edge of the field) -- the typing line now starts a little lower

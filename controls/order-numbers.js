@@ -12,9 +12,8 @@
      reads on any card color or picture (Dec 8 2026).
    - One kind of number: headers 1, 2. Their subbers 1.1, 1.2; under a header with no number of its own, 1, 2.
    - DECIMALS (1.1) ON / OFF is there only while Headers and Subbers are both picked (Dec 8 2026). Off: subbers count 1, 2.
-   - A SUBBER makes no choices of its own (Dec 8 2026, Larry: "A Subber Order can display on front toggle, IF numbering was selected by the header").
-     Its header has Order activated: the arrows are always on its back, and where the header numbers its subbers, VIEW goes BACK / FRONT.
-     Its header has not: no Order on the subber at all. (A subber already numbered, by its own switch or the board above, keeps them, so the number can be taken off.)
+   - ORDER is for HEADERS ONLY (Dec 8 2026, Larry: "A subber should never be allowed to select a header only feature"). A subber's number is chosen above
+     it; ALT-O can still skip one. Moving a card is not part of this feature (the Control Panel, controls/order-control.js).
    - Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - Done and archived cards are not changed.
    - A moved card takes on the numbering of the list it lands in (moved() below).
@@ -28,7 +27,7 @@
    - A header in the board's row follows the nearest choice at or above the TOPIC (its HEADERS scope).
    - A card in a column follows its column header's own choice if it made one, else the TOPIC's. Either way the SUBBERS scope decides.
    - A header set to SUBBERS only wears no number, and its subbers count 1, 2, 3.
-   - A card whose own FRONT is lit (show_order_front) shows its number whatever the scope says.
+   - A header whose own FRONT is lit (show_order_front) shows its number whatever the scope says.
    - Purpose, the Parking Lot and skipped cards carry no number and use none up.
 
    Public surface: window.FGOrderNumbers
@@ -37,9 +36,8 @@
      setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
      toggle(row, ids, level)     the card's number off or on, whichever it is not now (ALT-O)
      taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
-     panel(host)                 the rows above and below the Order popup's mover: {top, el, paint}
+     panel(host)                 the Order popup's choices: {top, el, paint}
      moved(id)                   a card has just changed lists: give it the new list's numbering
-     subber(id)                  null for a card this rule does not cover (headers, task cards, Plan steps); else {show, front}
      styleOf(id), remember(id, orderStyle) */
 (function(){
   'use strict';
@@ -100,6 +98,9 @@
 
   // SUBBERS ONLY (Dec 7 2026, Larry: "number only the subbers under a single header"): a header set to Subbers and not Headers wears no number itself.
   function subbersOnly(id){ var o=own(id); return o.headers===false && o.subbers!==false; }
+
+  // A card's own number switch counts on a header only: a subber's number is chosen above it.
+  function ownFront(r){ return !!r && !!r.show_order_front && ['text','image','link'].indexOf(r.content_type)<0; }
 
   function planBoard(){ return typeof _sboardIsPlanBoard!=='undefined' && !!_sboardIsPlanBoard; }
   function systemName(id){
@@ -166,7 +167,7 @@
   function work(row, ids, level){
     if(!row || word(row,'off-order') || word(row,'idle-order') || own(row.id).skip) return null;
     if(level==='header' && subbersOnly(row.id)) return null;
-    var g=governor(row, level), mine=!!row.show_order_front;
+    var g=governor(row, level), mine=ownFront(row);
     if(!g && !mine && !planBoard()) return null;
     var n=numberIn(level==='header' ? headerLine(ids) : ids, row.id);
     if(n===null) return null;
@@ -199,17 +200,6 @@
     if(own(row.id).skip) return '';
     var n=numberIn(ids, row.id);
     return n===null ? '' : html(String(n), 'fg-ord-inline');
-  }
-
-  // ---- a subber ----
-  function subber(id){
-    var r=rowOf(id); if(!r || r.content_type==='header' || planBoard()) return null;
-    var head=rowOf(r.cluster_id); if(!head) return null;
-    var active=word(head,'on-order') && !word(head,'idle-order') && !word(head,'off-order');
-    var live=!word(r,'idle-order') && !word(r,'off-order'), mine=!!r.show_order_front;
-    var numbering=!systemName(head.id) && !!governor(r, 'subber', head.cluster_id);   // chosen by its header, or the board above
-    if(!active && !(live && (mine || numbering))) return { show:false, front:false };
-    return { show:true, front:mine || numbering };
   }
 
   // ---- saving ----
@@ -263,7 +253,6 @@
       return 'off';
     }
     if(systemName(row.id) || (level==='header' && subbersOnly(row.id))) return 'none';
-    var s=subber(row.id); if(s && !s.show) return 'none';
     if(word(row,'idle-order')) await FGFeatureBreakers.writeOne(row.id, [{key:'idle-order', on:false}, {key:'on-order', on:true}]);
     if(own(row.id).skip) await save(row.id, {skip:null});
     // Where a choice above numbers the list the card is back already; otherwise its own switch lights.
@@ -278,7 +267,7 @@
   function wears(r, level, board){
     if(word(r,'off-order') || word(r,'idle-order') || parse(r.order_style).skip) return false;
     if(level==='header' && subbersOnly(r.id)) return false;
-    return !!r.show_order_front || planBoard() || !!governor(r, level, board);
+    return ownFront(r) || planBoard() || !!governor(r, level, board);
   }
   function movedChange(row, parent, others){
     var name=String((parent && (parent.subject||parent.text_content))||'').trim().toUpperCase();
@@ -298,7 +287,7 @@
     }
     var change={}, words=String(row.features||'').split(',').filter(Boolean), idle=words.indexOf('idle-order')>=0;
     // Where a choice above numbers the list, the card needs no switch of its own.
-    var front=wants && !scoped;
+    var front=wants && !scoped && ['text','image','link'].indexOf(row.content_type)<0;
     if(!!row.show_order_front!==front) change.show_order_front=front;
     if(wants && idle) change.features=words.filter(function(w){ return w!=='idle-order'; }).join(',') || null;
     if(!wants && !idle && scoped) change.features=words.concat('idle-order').join(',');
@@ -377,7 +366,7 @@
   }
 
   // host = { card: fn() -> {id} or null, changed: fn() }
-  // top = Headers / Subbers, to stand above the mover; el = Decimals and Continue, below it.
+  // top = Headers / Subbers; el = Decimals and Continue.
   function panel(host){
     injectStyle();
     var levels=document.createElement('div'); levels.className='fg-ord-levels';
@@ -420,8 +409,8 @@
     function paint(){
       var cid=id(); if(!cid) return;
       painters.forEach(function(p){ p(cid); });
-      // Hidden, not removed: the mover stays in the middle. A subber has no choices to make here.
-      levels.style.visibility=el.style.visibility=(viewOff() || subber(cid)) ? 'hidden' : '';
+      // Hidden, not removed, so the popup keeps its size.
+      levels.style.visibility=el.style.visibility=viewOff() ? 'hidden' : '';
     }
     // A card back that has not met this card's saved choices yet reads them once.
     function load(){
@@ -431,6 +420,6 @@
     return { top:levels, el:el, paint:load };
   }
 
-  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, toggle:toggle, taskBadge:taskBadge, panel:panel, moved:moved, subber:subber,
+  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, toggle:toggle, taskBadge:taskBadge, panel:panel, moved:moved,
     styleOf:own, remember:remember };
 })();

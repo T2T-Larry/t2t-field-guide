@@ -22,6 +22,7 @@
   var CAPTION={ calendar:'Add this card’s dates to your calendar', people:'Who is on this card', image:'Add a picture to this card' };
   // What a popup says when there is nothing to show in it.
   var NOT_HERE={ plan:'Used on plan step cards.' };
+  var HEADERS_SAY='Headers only.';
   var ROW_POPS=['order','flags','org','routine','library'];
 
   function CO(){ return window.FGCardOptions || null; }
@@ -79,8 +80,8 @@
   // Does this kind of card have a control for the feature?
   function available(key, back){
     back=back||currentBack(); if(!back) return false;
-    // A subber under a header without Order has no Order at all (controls/order-numbers.js).
-    if(key==='order' && !isTaskBack(back) && window.FGOrderNumbers){ var s=FGOrderNumbers.subber(cardIdOf(back)); if(s && !s.show) return false; }
+    // Headers-only features are not on a subber (controls/card-options-list.js).
+    if(CO() && !CO().allowed(cardIdOf(back), popIdOf(key))) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
     if(p==='trivia' || p==='paint' || p==='az') return true;
     if(p==='dates') return !!rowOn(back,'dates');
@@ -181,7 +182,7 @@
     if(!spec){   // nothing for it on this kind of card: one line saying so, over the switches
       var why=document.createElement('div'); why.className='fg-opt-none';
       var named=optionOf(popId);
-      why.textContent=(named && named.pending) ? 'Settings coming later.' : (NOT_HERE[popId] || 'Not used on this kind of card.');
+      why.textContent=(named && named.pending) ? 'Settings coming later.' : ((CO() && !CO().allowed(cardIdOf(back), popId)) ? HEADERS_SAY : (NOT_HERE[popId] || 'Not used on this kind of card.'));
       spec={ key:m.key, row:{ id:popId, label:label, nodes:[why], boxes:[], eyeKeys:[], bodies:[] } };
     }
     FR().openSpec(spec.key, spec.row, level);

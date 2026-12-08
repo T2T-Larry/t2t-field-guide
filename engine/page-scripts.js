@@ -27,15 +27,15 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208a'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261208m'],
+  ['controls/card-options-list.js','20261208o'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208n'],   // the ORDER feature's numbers: Headers / Subbers
+  ['controls/order-numbers.js','20261208o'],   // the ORDER feature's numbers: Headers / Subbers
   ['controls/order-shortcut.js','20261208b'],   // ALT-O: the pointed-at card's number off or on
-  ['controls/order-control.js','20261208k'],
+  ['controls/order-control.js','20261208o'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
@@ -45,8 +45,8 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261208m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261208m'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-view.js','20261208o'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261208o'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261205w'],
   ['controls/popup-about.js','20261205a'],   // each popup's one-line description, hub and lightbulb, read from the board
@@ -83,7 +83,7 @@
   ['people-team/invitations.js','20261129s'],
   ['briefing-board/styles.js','20261207h'],
   ['briefing-board/screens.js','20261205z'],
-  ['briefing-board/card.js','20261208h'],
+  ['briefing-board/card.js','20261208o'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
   ['briefing-board/master.js','20261208h'],
@@ -112,7 +112,7 @@
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
   ['storyboard/card-drag-and-drop.js','20261207g'],
   ['storyboard/idea-storyboard-board-columns.js','20261207g'],
-  ['controls/card-line.js','20261206a'],
+  ['controls/card-line.js','20261208o'],
   ['storyboard/idea-storyboard-shared.js','20261208g'],
   ['storyboard/idea-storyboard-signal-flags.js','20261120b'],
   ['storyboard/idea-storyboard-people.js','20261129s'],
@@ -125,7 +125,7 @@
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
   ['maps-and-library/document-decomposition.js','20261129t'],
-  ['briefing-board/card-back-style.js','20261206b'],
+  ['briefing-board/card-back-style.js','20261208o'],
   ['briefing-board/card-back-options.js','20261129s'],
   ['briefing-board/card-back-fixed-rows.js','20261208j'],
   ['briefing-board/card-go-there.js','20261111a'],
@@ -134,7 +134,7 @@
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261205j'],
   ['storyboard/idea-card-schedule.js','20261205a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261208h'],
+  ['storyboard/idea-storyboard-card-detail.js','20261208o'],
   ['storyboard/new-card-door.js','20261205b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],

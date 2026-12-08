@@ -180,7 +180,7 @@
     return t==='Parking Lot'||t==='NEW'||t==='New Additions'||(/^\(.*\)$/.test(t) && !String(r.subject||'').trim());
   }
 
-  // {ids, shown, numbered, az} for the card (null only for no card). boardId = the TOPIC on screen. rows = every card in hand.
+  // {ids, shown, numbered, az, across} for the card (null only for no card). boardId = the TOPIC on screen. rows = every card in hand.
   // ids = the real (saved) order; shown = the order on screen; numbered = the cards the card's number counts through: those of `shown` that
   // carry a number, or all of them for a card that carries none on its face (a PLAN's non-steps can still be put in order);
   // az = the A-Z choice in force ({card, which}) or null.
@@ -240,7 +240,9 @@
       if(isPlan && !az) list=_sboardPlanRowOrder(list, purpose, lot);
       return { list:list, shown:az ? _sboardRowAlpha(list, purpose, lot) : null, az:az ? {card:String(topic.id), which:'headers'} : null, plan:isPlan };
     }
-    function rowLine(topic){ var r=rowList(topic); return result(r.list, r.shown, r.az, r.plan); }
+    // across = a line that runs left to right on screen (the row of headers), so the mover's arrows point that way.
+    function sideways(line){ if(line) line.across=true; return line; }
+    function rowLine(topic){ var r=rowList(topic); return sideways(result(r.list, r.shown, r.az, r.plan)); }
     function lotLine(topic, lot){
       return chosen(_sboardLotMembers(lot, groups.childrenOfHeader[topic.id]||[], groups),
         window.T2TCardOrder ? T2TCardOrder.column(lot.id, topic.id, true) : OFF);
@@ -268,7 +270,7 @@
     if(!parent){
       // A header standing on no card at all, seen with no TOPIC open: the top row.
       var top=(!board && isHeader && !row.cluster_id) ? result(groups.contentHeaders.filter(function(h){ return !h.cluster_id; }).sort(_sboardBySortOrder)) : null;
-      return top||amongSiblings();
+      return sideways(top)||amongSiblings();
     }
     function inColumn(){ return _sboardHasId(_sboardColumnMembers(parent.id, groups).line, row.id); }
     // 2. Under a header that is a column on this board.

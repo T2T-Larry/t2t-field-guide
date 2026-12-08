@@ -147,6 +147,13 @@
   function words(id){ var f=R() ? R().state(id).features : ''; return ','+String(f||'')+','; }
   // A task card is one the Briefing Board is holding; every other card is an idea card.
   function kindOf(id){ return (typeof _bbFindCardAnywhere==='function' && _bbFindCardAnywhere(id)) ? 'task' : 'idea'; }
+  // HEADERS ONLY (Dec 8 2026, Larry: "A subber should never be allowed to select a header only feature"): these arrange the cards under a header.
+  var HEADERS_ONLY=['order','az'];
+  function isSubber(id){
+    var r=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null;
+    return !!r && ['text','image','link'].indexOf(r.content_type)>=0;
+  }
+  function allowed(id,key){ return !(HEADERS_ONLY.indexOf(key)>=0 && isSubber(id)); }
   function inCombo(key,kind){ return !!COMBOS[kind] && COMBOS[kind].indexOf(key)>=0; }
   // The answer from a card's saved words (a card front has them on its row already).
   function isOnWords(features,key,kind){
@@ -330,10 +337,7 @@
     // on = checked for this card; here = checked AND placed on the card (a UTILITY waits in the Gear).
     function on_(k){ return P ? P.isOn(id,k,back) : isOn(id,k); }
     // Seen on the front of a card means listed on its back too (controls/feature-view.js).
-    // Order on a subber follows its header: always on the back, or not there at all (controls/order-numbers.js).
-    function subberOrder(k){ return (k==='order' && window.FGOrderNumbers && kindOf(id)!=='task') ? FGOrderNumbers.subber(id) : null; }
     function here(k){
-      var s=subberOrder(k); if(s) return s.show;
       var V=window.FGFeatureView;
       if(V && P && back && V.level(P.parts.popIdOf(k), back)>=2) return true;
       return on_(k) && placeOf(id,k)==='option';
@@ -343,7 +347,7 @@
     function listed(k){
       var o=optOf(k);
       if(!inst.main || !P || !back || !o || o.idea || !P.available(k,back)) return false;
-      if(isFn(o) || subberOrder(k)) return here(k);
+      if(isFn(o)) return here(k);
       return LIST.indexOf(o)>=0 && (inSettings(id,k) || here(k));
     }
     function row(k){ return inst.main ? listed(k) : here(k); }
@@ -436,7 +440,7 @@
     });
     function fill(){
       holder.forEach(function(el){ el.remove(); }); holder=[]; rows=[];
-      listed().forEach(function(o){
+      listed().filter(function(o){ return allowed(item.id, o.key); }).forEach(function(o){
       // The box turns the feature on or off; the title opens its popup (Nov 26 2026, Larry: "Click the title anywhere to open the popup").
       var row=document.createElement('div'); row.className='fg-co-row';
       var cb=document.createElement('input'); cb.type='checkbox'; cb.setAttribute('aria-label', o.label+' on');
@@ -518,6 +522,6 @@
   // A change anywhere repaints every open back.
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
-  window.FGCardOptions={ OPTIONS:OPTIONS, inSettings:inSettings, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
+  window.FGCardOptions={ allowed:allowed, OPTIONS:OPTIONS, inSettings:inSettings, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
     activate:activate, use:use, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, isFunction:isFunction, loadList:loadList };
 })();

@@ -810,7 +810,7 @@
       var orderControl=FGOrderControl.wire('sb', {
         place:function(){
           var line=_sbOrderLine(); if(!line) return null;
-          return { idx:at(line.numbered, item.id), count:line.numbered.length, min:0, max:line.numbered.length-1, editable:true };
+          return { idx:at(line.numbered, item.id), count:line.numbered.length, min:0, max:line.numbered.length-1, editable:true, across:!!line.across };
         },
         move:moveToIndex,
         card:function(){ return { id:item.id, features:item.features, saved:function(words){ item.features=words||null; _sboardPatchRow(item.id, {features:item.features}); } }; },

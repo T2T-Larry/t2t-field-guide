@@ -2276,7 +2276,7 @@
     });
   }
   function _bbPaintCardOrder(){
-    var typing=document.activeElement && document.activeElement.id==='bb-d-order-input';
+    var typing=document.activeElement && document.activeElement.id==='bb-d-order-line-input';
     if(_bbOrderControl && _bbOpenCardId && !typing) _bbOrderControl.paint();
   }
   // The back is reused card to card: every card opens with its own Order check and number.
