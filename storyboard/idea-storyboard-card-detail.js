@@ -790,7 +790,7 @@
         ids.splice(at(ids, item.id),1); ids.splice(to,0,item.id);
         try{
           await _sboardSaveOrder(ids);
-          item.sort_order=to;
+          item.sort_order=_sboardAllRowsById[item.id] ? _sboardAllRowsById[item.id].sort_order : to;
           _sboardPushOrderAction('Reorder', line.ids, ids);
           // Nov 13 2026 (Larry: "Changing order on a card option should allow change or exception from A-Z"): A-Z is display only, so a new
           // ORDER # under a line that is showing A-Z changed nothing on screen. Choosing an order is choosing CUSTOM for that line: the A-Z

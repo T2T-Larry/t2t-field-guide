@@ -76,12 +76,40 @@
     });
     var cards=(groups.childrenOfHeader[headerId]||[]).slice().sort(_sboardBySortOrder);
     var line=subs.concat(cards);
-    line.sort(function(a,b){
-      var d=_sboardBySortOrder(a,b);
-      if(d===d && d!==0) return d;   // both numbered, or one numbered and one not
-      return String(a.created_at||'').localeCompare(String(b.created_at||''));
-    });
+    line.sort(_sboardInColumnOrder);
     return { subs:subs, cards:cards, line:line };
+  }
+  function _sboardInColumnOrder(a,b){
+    var d=_sboardBySortOrder(a,b);
+    if(d===d && d!==0) return d;   // both numbered, or one numbered and one not
+    return String(a.created_at||'').localeCompare(String(b.created_at||''));
+  }
+
+  // A MOVE NEVER BREAKS UP A COLUMN'S MIX (Dec 8 2026, Larry). Raising a header splits its column: sub-headers go across the top, cards to the
+  // Parking Lot. ids = the new order of one of those parts; the answer is the whole column to save, with every card not in ids left where it
+  // stood and the cards of ids filling their own places in the new order.
+  function _sboardHasNumber(r){ return r.sort_order!==null && r.sort_order!==undefined; }
+  function _sboardFamilyOf(ids, byId){
+    var count={}, parent=null;
+    ids.forEach(function(id){ var p=byId[id] && byId[id].cluster_id; if(p){ count[p]=(count[p]||0)+1; if(!parent || count[p]>count[parent]) parent=p; } });
+    if(!parent) return [];
+    return Object.keys(byId).map(function(k){ return byId[k]; }).filter(function(r){
+      return r && _sboardSameId(r.cluster_id, parent) && !_sboardSameId(r.id, parent) && /^(header|text|image|link)$/.test(r.content_type||'')
+        && !(r.content_type==='header' && IDBand.rowName(r)==='Trash');
+    }).sort(_sboardInColumnOrder);
+  }
+  function _sboardWeaveOrder(ids, byId){
+    var family=_sboardFamilyOf(ids, byId).map(function(r){ return String(r.id); });
+    var wanted=ids.map(String);
+    function holdsPlace(id){ return family.indexOf(id)!==-1 && _sboardHasNumber(byId[id]); }
+    var holders=wanted.filter(holdsPlace);
+    if(!holders.length) return ids.slice();
+    var next=0;
+    var out=family.filter(function(id){ return holders.indexOf(id)!==-1 || wanted.indexOf(id)===-1; })
+      .map(function(id){ return holders.indexOf(id)===-1 ? id : holders[next++]; });
+    // The rest of ids (never numbered yet, or filed elsewhere) goes just after the card it follows, or first.
+    wanted.forEach(function(id,i){ if(holders.indexOf(id)===-1) out.splice(i ? out.indexOf(wanted[i-1])+1 : 0, 0, id); });
+    return out;
   }
 
   // The Parking Lot column: headers filed in it, the TOPIC's loose cards and the Parking Lot's own cards.

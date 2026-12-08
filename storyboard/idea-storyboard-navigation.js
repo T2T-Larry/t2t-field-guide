@@ -2667,6 +2667,8 @@
       else { if(blankSeen) blankBeforeNumbered=true; if(r.sort_order>top) top=r.sort_order; }
     });
     if(!blankSeen) return;
+    // A new card goes below the whole column, including the cards this view does not show.
+    _sboardFamilyOf(orderedRows.map(function(r){ return r.id; }), _sboardAllRowsById).forEach(function(r){ if(_sboardHasNumber(r) && r.sort_order>top) top=r.sort_order; });
     // A fixed top row with no number yet (Purpose, NEW) stands ahead of numbered ones: the group is numbered as shown, in one save.
     if(blankBeforeNumbered){
       _sboardSaveOrder(orderedRows.map(function(r){ return r.id; })).catch(function(e){ console.warn('Storyboard: could not number the group', e); });

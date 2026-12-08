@@ -197,9 +197,12 @@
   // in ONE request, all or nothing (database function set_card_order). Saving one card at a time let a redraw in the middle see half-new numbers and
   // write the old order back over the move.
   async function _sboardSaveOrder(ids){
-    var res=await T().sb.rpc('set_card_order', {p_ids:ids});
+    var all=_sboardWeaveOrder(ids, _sboardAllRowsById);   // controls/card-line.js: the rest of the column keeps its place
+    var res=await T().sb.rpc('set_card_order', {p_ids:all});
+    // A card in the column that this person cannot change must not stop their own move.
+    if(res.error && all.length>ids.length){ all=ids; res=await T().sb.rpc('set_card_order', {p_ids:all}); }
     if(res.error) throw res.error;
-    ids.forEach(function(id,i){ _sboardPatchRow(id, {sort_order:i}); });
+    all.forEach(function(id,i){ _sboardPatchRow(id, {sort_order:i}); });
   }
   // Undo / redo of a new order within one group puts the whole group back, not just the card that was moved.
   function _sboardPushOrderAction(label, oldIds, newIds){
