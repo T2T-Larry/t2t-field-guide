@@ -108,9 +108,13 @@
     if(p==='links') return words(x, function(){ return ['link','links']; });
     if(p==='image') return x.task ? words(x, function(){ return ['image']; }) : nothing('The picture is the front of this card');
     if(p==='people') return people(x);
-    // ORDER is only about the front, so its VIEW is just Off or On (Dec 8 2026; controls/order-numbers.js).
-    if(p==='order'){ var v=!x.task && window.FGOrderNumbers && FGOrderNumbers.view(x.id); return v ? { shown:v.shown, set:v.set, two:true } : nothing('This card has no number to show'); }
-    if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
+    // COUNT (saved as 'order') is only about the front, so its VIEW is just Off or On (Dec 8 2026; controls/order-numbers.js).
+    if(p==='order'){ var v=!x.task && window.FGOrderNumbers && FGOrderNumbers.view(x.id,'count'); return v ? { shown:v.shown, set:v.set, two:true } : nothing('This card has no number to show'); }
+    // PLAN on a header: VIEW is its numbers, Off or On. On any other card it is the step's time on the front.
+    if(p==='plan'){
+      var pv=!x.task && window.FGOrderNumbers && FGOrderNumbers.view(x.id,'plan');
+      return pv ? { shown:pv.shown, set:pv.set, two:true, keepWords:true } : ownSwitch(x, '#sb-steptime-front');
+    }
     if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
@@ -195,7 +199,15 @@
     pending[k]=n; paint();
     try{
       // Off / On only: the checklist words follow, then the choice itself.
-      if(f.two){ var yes=n>=2; await CO().setLevel(x.id, popId, yes ? 2 : 0, !!(opts && opts.here)); inUse(x, yes); await f.set(yes); delete pending[k]; if(FR()) FR().sync(); paint(); return; }
+      if(f.two){
+        var yes=n>=2;
+        // PLAN's Off stops the numbers only: its step time and done check stay as they are.
+        if(yes || !f.keepWords){ await CO().setLevel(x.id, popId, yes ? 2 : 0, !!(opts && opts.here)); inUse(x, yes); }
+        await f.set(yes);
+        // PLAN and COUNT are never both on: COUNT's check follows.
+        if(yes && popId==='plan') ['sb-add-order'].map(byId).forEach(function(b){ if(b && b.checked){ b.checked=false; b.dispatchEvent(new Event('change',{bubbles:true})); } });
+        delete pending[k]; if(FR()) FR().sync(); paint(); return;
+      }
       if(f.set && n<3 && f.shown()) await f.set(false);
       await CO().setLevel(x.id, popId, n, !!(opts && opts.here));
       if(n===0) inUse(x, false); else if(from===0 || n===3) inUse(x, true);
@@ -209,6 +221,7 @@
   function ensure(popId){
     var x=ctx(popId); if(!x || pending.hasOwnProperty(x.id+':'+popId)) return Promise.resolve();
     var now=levelOf(x);
+    if(frontOf(x).keepWords) return Promise.resolve();   // a header's PLAN numbers are switched on only by VIEW, not by typing a step's time
     if(now===0 || (now===1 && CO().isFunction(popId))) return setLevel(popId, 2, { here:true });
     return Promise.resolve();
   }

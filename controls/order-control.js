@@ -4,7 +4,7 @@
    - CONTROL PANEL, a FUNCTION on every card back (Dec 8 2026, Larry: "Add Order Control Panel to all cards"): at the right end of the SUBJECT line,
      an arrow, the card's place (3 of 7) and an arrow. Left and right in a row of headers, up and down in a column. Typing a number moves it there.
      A card with no place in an order shows a dash. A read-only card shows its place but does not move.
-   - Order FEATURE popup: one line of explanation and the VIEW button, ON or OFF (controls/feature-view.js, controls/order-numbers.js).
+   - COUNT FEATURE popup (once Order): one line of explanation and the VIEW button, ON or OFF (controls/feature-view.js, controls/order-numbers.js).
 
    THE CHECK MARK (Nov 26 2026, Larry: "keep the Order check mark green when a card is reopened"): turning Order on is saved on that one card
    (the word use-order in ideas.features), so its check on the OPTIONS list is still green next time.
@@ -20,7 +20,7 @@
   function el(p,name){ return document.getElementById(p+'-order-'+name); }
   // The Order FEATURE's popup: only what shows on the card front. The mover is the CONTROL PANEL, on the SUBJECT line (onLine below).
   function html(p){
-    return '<div class="bb-field sb-order-top"><label>Order</label><div class="fg-ord-says">Numbers the cards below, on their fronts.</div></div>';
+    return '<div class="bb-field sb-order-top"><label>Count</label><div class="fg-ord-says">Numbers the cards just below, one level only.</div></div>';
   }
   function setArrow(b, can){
     if(!b) return;

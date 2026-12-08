@@ -1,22 +1,24 @@
-/* order-numbers.js -- THE ORDER FEATURE'S NUMBERS (Dec 2 2026, story: MASTER Blue Sky > FEATURES LIST > Order).
+/* order-numbers.js -- THE NUMBERS ON CARD FRONTS: the PLAN and COUNT features (story: MASTER Blue Sky > FEATURES LIST > Plan, Count).
 
-   Larry's decisions (the simple story, Dec 8 2026, replaces the Headers / Subbers / Decimals / Continue choices of the same day):
-   - ORDER is ON or OFF, and is only about the card FRONT. Moving a card is the CONTROL PANEL on every card back (controls/order-control.js).
-   - ON carries to all children, at any depth, until cancelled at a child (OFF there) or skipped for a single card (ALT-O).
-   - Decimals build themselves: 1, 2 / 2.1, 2.2 / 2.2.1. A card with no number of its own lends none.
-   - ON / OFF is chosen on headers only. A subber can only be skipped.
-   - A PLAN board is ON by default. Task cards show no number on their front.
+   Larry's decisions (Dec 8 2026, "We have two FEATURES: PLAN FEATURE and COUNT FEATURE! Should minimize confusion and complication!"):
+   - A header picks PLAN, COUNT or neither, never both.
+   - PLAN carries down, at any depth, until stopped at a child. Decimals build themselves: 1, 2 / 2.1, 2.2 / 2.2.1.
+   - COUNT numbers the cards directly under that header, one level only: 1, 2, 3. A PLAN above stops there.
+   - Subbers choose nothing. One card's number is turned off or on with ALT-O.
+   - Moving a card is the CONTROL PANEL on every card back (controls/order-control.js), with or without either feature.
+   - A PLAN board is PLAN by default. Task cards show no number on their front.
    - Numbers sit top left, replacing H-M-L while shown: always black on white.
    - Purpose, the Parking Lot and skipped cards carry no number and use none up.
 
-   SAVED: ideas.order_style (jsonb). style 'plan' = ON from here down, '' = OFF from here down, none = as above. skip = this card only.
-   Older keys (headers, subbers, decimals, carry) are ignored; styles 'az' and 'bullets' read as OFF. ideas.show_order_front is retired.
+   SAVED: ideas.order_style (jsonb). style 'plan' = PLAN from here down, 'count' = COUNT here, '' = neither from here down, none = as above.
+   skip = this card only. Older keys (headers, subbers, decimals, carry) are ignored; styles 'az' and 'bullets' read as neither.
+   The feature words are off-plan (Plan) and off-order (Count, which kept Order's key). ideas.show_order_front is retired.
    A-Z is a feature of its own (controls/card-order.js); the numbers follow whatever order is on screen.
 
    Public surface: window.FGOrderNumbers
      badge(row, ids, level)    html for an idea card's front, '' for none. ids = its line in screen order; level 'header' | 'subber'
      shows(row, ids, level)    true when that badge would show
-     view(id)                  the popup's ON / OFF for one header: {shown(), set(bool)}, or null
+     view(id, 'plan'|'count')  one header's ON / OFF for that feature: {shown(), set(bool)}, or null
      toggle(row, ids, level)   skip or restore one card's number (ALT-O)
      moved(id)                 a card has just changed lists
      styleOf(id), remember(id, orderStyle) */
@@ -47,20 +49,29 @@
   function inTopRow(id){ return topRow().some(function(x){ return same(x,id); }); }
   function isSubber(r){ return ['text','image','link'].indexOf(r.content_type)>=0; }
 
-  // Is numbering ON for the cards under id? The nearest choice at or above it decides. On a PLAN board it is ON until a card says otherwise.
-  function on(id){
+  // What this card itself chose: 'plan', 'count', '' (neither) or null (no choice: as above).
+  function choice(id){
+    var o=own(id);
+    if(!has(o,'style')) return null;
+    if(o.style==='count') return 'count';
+    return (!o.style || o.style==='az' || o.style==='bullets') ? '' : 'plan';
+  }
+  // Are the cards under id numbered as a PLAN? The nearest choice at or above it decides. A PLAN board is PLAN until a card says otherwise.
+  function planOn(id){
     var seen={};
     while(id && !seen[id]){
       seen[id]=true;
       var r=rowOf(id);
-      if(word(r||{id:id}, 'off-order')) return false;
-      var o=own(id);
-      if(has(o,'style')) return !!o.style && o.style!=='az' && o.style!=='bullets';
+      if(word(r||{id:id}, 'off-plan')) return false;
+      var c=choice(id);
+      if(c!==null) return c==='plan';
       if(planBoard() && same(id, boardId())) return true;
       id=r ? r.cluster_id : null;
     }
     return false;
   }
+  // Are the cards directly under id counted? Only its own choice: COUNT is one level.
+  function countOn(id){ return choice(id)==='count' && !word(rowOf(id)||{id:id}, 'off-order'); }
 
   function systemName(id){
     var r=rowOf(id); if(!r || r.content_type!=='header') return false;
@@ -102,15 +113,18 @@
   // The card a row stands under, as this board shows it (a PLAN row can hold headers filed elsewhere).
   function above(row){ return (inTopRow(row.id) && boardId()) || row.cluster_id; }
 
-  // The number as written (2.2.1), or null. ids = the card's line in screen order.
-  function numberOf(row, ids, depth){
+  // The number as written (3 or 2.2.1), or null. ids = the card's line in screen order. asHead = asked for as the front part of a child's number.
+  function numberOf(row, ids, depth, asHead){
     if(!row || own(row.id).skip) return null;
     var parentId=above(row);
-    if(!parentId || same(parentId,row.id) || !on(parentId)) return null;
+    if(!parentId || same(parentId,row.id)) return null;
+    var plan=planOn(parentId);
+    if(!plan && (asHead || !countOn(parentId))) return null;
     var n=numberIn(ids, row.id);
     if(n===null) return null;
+    if(!plan) return String(n);
     var parent=rowOf(parentId);
-    var head=(parent && depth<12) ? numberOf(parent, lineFor(parent), depth+1) : null;
+    var head=(parent && depth<12) ? numberOf(parent, lineFor(parent), depth+1, true) : null;
     return head===null ? String(n) : head+'.'+n;
   }
   function work(row, ids, level){
@@ -154,22 +168,23 @@
     if(window.FGFeatureView) FGFeatureView.paint();
   }
 
-  // ---- ON / OFF ----
-  // A header: ON or OFF for everything under it. Only a choice that differs from what comes from above is saved.
+  // ---- PLAN / COUNT / neither ----
+  // A header holds one choice, so picking one feature puts the other away. Only a choice that differs from what comes from above is saved.
   async function choose(id, want){
     var row=rowOf(id)||{}, parentId=above(Object.assign({id:id}, row));
-    var inherited=!!parentId && !same(parentId,id) && on(parentId);
-    // On a PLAN board the board's own card is ON by default, so its OFF must be kept.
-    var planDefault=planBoard() && same(id, boardId());
-    var style=(want===(inherited || planDefault)) ? null : (want ? 'plan' : '');
+    var inherited=!!parentId && !same(parentId,id) && planOn(parentId);
+    // On a PLAN board the board's own card is PLAN by default, so its OFF must be kept.
+    var fromAbove=inherited || (planBoard() && same(id, boardId()));
+    var style=want==='count' ? 'count' : want==='plan' ? (fromAbove ? null : 'plan') : (fromAbove ? '' : null);
     await save(id, { style:style, headers:null, subbers:null, decimals:null, carry:null });
     redraw();
   }
   // A subber has no ON / OFF of its own (headers only): it is only skipped or restored.
   async function skip(id, want){ await save(id, { skip:want ? true : null }); redraw(); }
-  function view(id){
+  function view(id, kind){
     var row=rowOf(id); if(!row || isSubber(row)) return null;
-    return { shown:function(){ return on(id); }, set:function(v){ return choose(id, v); } };
+    function shown(){ return kind==='count' ? countOn(id) : planOn(id); }
+    return { shown:shown, set:function(v){ return v ? choose(id, kind) : shown() ? choose(id, '') : Promise.resolve(); } };
   }
 
   // One card's number skipped or restored, as seen on this board (the ALT-O key, controls/order-shortcut.js).

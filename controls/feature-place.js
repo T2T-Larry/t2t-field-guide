@@ -85,6 +85,7 @@
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
     if(p==='trivia' || p==='paint' || p==='az') return true;
     if(p==='dates') return !!rowOn(back,'dates');
+    if(p==='plan' && planView(back)) return true;
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
     if(p==='priority') return !!m.inst.pri;
     if(p==='links') return !!(m.inst.link || rowOn(back,'links'));
@@ -94,6 +95,8 @@
     if(NODE[p]) return !!findOn(back, NODE[p]);
     return false;
   }
+  // The open header's PLAN numbers (controls/order-numbers.js); null on a subber or a task card.
+  function planView(back){ return (!isTaskBack(back) && window.FGOrderNumbers && FGOrderNumbers.view(cardIdOf(back),'plan')) || null; }
   function locked(back){ var b=findOn(back, NODE.lock); return !!(b && (b.textContent||'').indexOf('🔒')>=0); }
   // On for this card. A locked card always keeps its Lock, so it can never be stuck locked.
   function isOn(id, key, back){ var c=CO(); return !!(c && c.isOn(id,key)) || (key==='lock' && locked(back||currentBack())); }
@@ -101,8 +104,8 @@
   function used(key, back){
     back=back||currentBack();
     if(key==='lock') return locked(back);
-    // Plan: the step has a time, or is checked done.
-    if(key==='plan'){ var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
+    // Plan: the header is numbering as a PLAN, or the step has a time or is checked done.
+    if(key==='plan'){ var pv=planView(back); if(pv && pv.shown()) return true; var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
     // Paintbrush: colors are in use on this card, its own or from above.
     if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && FGPaintbrush.inEffect(held).length); }
     // A-Z: the cards under this one are alphabetized, by its own choice or one from above.
@@ -135,6 +138,7 @@
       +'#sb-plan-step .fg-back-labelrow{display:flex;align-items:center;gap:6px;margin-bottom:2px}'
       +'#sb-plan-step .fg-back-labelrow>label{margin:0}'
       +'#sb-steptime-front-row,.fg-opt-popup .sb-order-top .bb-front-check{display:none!important}'
+      +'#sb-plan-step.fg-plan-header #sb-steptime-front-row{display:flex!important;align-items:center;gap:4px}'
       +'.fg-place-stack>span{font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35}'
       +'.fg-opt-popup .fg-place-line{min-height:20px}'
       +'.fg-opt-popup .fg-place-line .bb-icon-btn{height:20px;padding-top:0;padding-bottom:0}'
@@ -200,6 +204,13 @@
     if(popId==='lock'){
       var held=cardIdOf(back); if(!held || !window.FGLockRules || !findOn(back, NODE.lock)) return null;
       base.nodes=[FGLockRules.panel(held)]; return { key:m.key, row:base };
+    }
+    // PLAN on a header: what it does, then the step's time and done check where the card is a step.
+    if(popId==='plan' && planView(back)){
+      var says=document.createElement('span'); says.textContent='Numbers the cards below, all the way down.';
+      var step=findOn(back, NODE.plan);
+      if(step) step.classList.add('fg-plan-header');   // its VIEW is the numbers, so the time keeps its own front check
+      var slot=document.createElement('div'); base.nodes=[stack([says, slot])]; if(step) base.inside=[{ node:step, into:slot }]; return { key:m.key, row:base };
     }
     // TIPS & TRIVIA: opened by the flower on the TV frame; the popup only says so (the VIEW under it is the same as every feature's).
     if(popId==='trivia'){

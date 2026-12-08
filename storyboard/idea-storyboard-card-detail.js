@@ -508,7 +508,7 @@
       var _optBlock=null;
       if(window.FGCardBackFixedRows && window.FGCardBackOptions && bbw.querySelector('.fg-back-selected')){
         var _idRows=notesBack ? _sboardNotesOptionRows() : [
-          { id:'order', label:'Order',        boxes:['sb-add-order'], eyeKeys:[],        bodies:['sb-order-body'] },
+          { id:'order', label:'Count',        boxes:['sb-add-order'], eyeKeys:[],        bodies:['sb-order-body'] },
           { id:'flags', label:'Signal Flags', boxes:['sb-add-flags'], eyeKeys:['flags'], bodies:['sb-flags-body'] }
         ];
         if(!notesBack && document.getElementById('sb-add-related')) _idRows.splice(2,0,{ id:'related', label:'Related Storyboards', boxes:['sb-add-related'], eyeKeys:[], bodies:['sb-related-body'] });

@@ -61,13 +61,14 @@
     { key:'notes',    label:'Notes'},
     // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = clicks never paint.
     { key:'paint',    label:'Paintbrush', startsOn:true },
-    { key:'order',    label:'Order'},
+    { key:'order',    label:'Count'},   // COUNT (Dec 8 2026): numbers one level. It keeps Order's key, so every saved choice carries over.
     { key:'az',       label:'A-Z'},   // its own feature again (Dec 8 2026); it can be combined with Order
     { key:'people',   label:'People'},
     // PRIORITY (Dec 5 2026, Larry: "already part of TASK. We just need to make it available for all cards"): on unless switched off, on every kind of card.
     { key:'priority', label:'Priority', startsOn:true },
     { key:'review',   label:'P&G'},
     { key:'org',      label:'Organization', place:'utility' },
+    // PLAN also numbers all the way down from a header (Dec 8 2026, controls/order-numbers.js).
     // PLAN (Nov 27 2026, Larry: "Consolidate features: Plan step time and Step Done into 'Plan' feature"): one switch; its popup holds Time and Step done.
     { key:'plan',     label:'Plan'},
     { key:'flags',    label:'Signal Flags'},
@@ -88,7 +89,7 @@
     ['1ffd8ec8-c641-4db4-add1-9c87d33e03e2','A-Z','az'],
     ['4f33e4e4-9f90-4cb0-a40b-771acbd94fda','Lock','lock'],
     ['b2e1104a-99c3-4c2d-840d-7960b2b8dc7f','Notes','notes'],
-    ['67b2303b-3947-4519-a8a5-136736095a8e','Order','order'],
+    ['67b2303b-3947-4519-a8a5-136736095a8e','Count','order'],
     ['740b66a2-8291-46ba-b98c-f99043148a00','Organization','org'],
     ['4b0c9145-de40-4365-8080-1b2026631981','P&G','review'],
     ['4a26931d-278f-4d34-9ad3-cedbdf090ab9','Paintbrush','paint'],
@@ -156,6 +157,8 @@
   // A task card carries no front number either: it is numbered only as a step of a PLAN (Dec 8 2026).
   function allowed(id,key){
     if(key==='order' && kindOf(id)==='task') return false;
+    // A subber chooses no numbering; Plan is on one only as a step (time, done) of a PLAN board.
+    if(key==='plan' && isSubber(id) && !(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard)) return false;
     return !(HEADERS_ONLY.indexOf(key)>=0 && isSubber(id));
   }
   function inCombo(key,kind){ return !!COMBOS[kind] && COMBOS[kind].indexOf(key)>=0; }
@@ -191,6 +194,8 @@
     var w=','+String(features||'')+',';
     if(w.indexOf(',off-'+key+',')>=0) return false;
     var o=optOf(key);
+    // PLAN and COUNT are a pair: where Count is on the list, Plan is too, unless Plan itself is switched off (Dec 8 2026).
+    if(key==='plan' && kind!=='task' && w.indexOf(',on-order,')>=0) return true;
     return !!(o && o.startsOn) || w.indexOf(',on-'+key+',')>=0 || inCombo(key,kind);
   }
   // A part's own check (Start Date, Due Date), whether or not the whole feature is on.

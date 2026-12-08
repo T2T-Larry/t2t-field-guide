@@ -173,7 +173,7 @@
   // option is gone; Signal Flags (heart, gem, custom flags) takes its place and its eye decides whether the flags show on the face.
   function _sboardNotesOptionRows(){
     return [
-      { id:'order',  label:'Order',        boxes:['sb-add-order'],  eyeKeys:[],        bodies:['sb-order-body'] },
+      { id:'order',  label:'Count',        boxes:['sb-add-order'],  eyeKeys:[],        bodies:['sb-order-body'] },
       { id:'attach', label:'Attachments',  boxes:['sb-add-attach'], eyeKeys:[],        bodies:['sb-attach-body'] },
       { id:'flags',  label:'Signal Flags', boxes:['sb-add-flags'],  eyeKeys:['flags'], bodies:['sb-flags-body'] }
     ];
