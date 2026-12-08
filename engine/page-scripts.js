@@ -105,7 +105,7 @@
   ['maps-and-library/notebook-open.js','20261205a'],
   ['storyboard/idea-media-shared.js','20261201f'],
   ['plans-and-tasks/task-marker.js','20261129s'],
-  ['plans-and-tasks/plan-step-marker.js','20261208q'],
+  ['plans-and-tasks/plan-step-marker.js','20261208r'],
   ['storyboard/idea-storyboard-saved-copy.js','20261127zl'],
   ['storyboard/idea-storyboard-screens.js','20261205z'],
   ['storyboard/idea-storyboard-screen-markup.js','20261208a'],

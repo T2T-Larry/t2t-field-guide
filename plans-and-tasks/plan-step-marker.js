@@ -1,5 +1,5 @@
 // plan-step-marker.js -- a task that carries out one step of a PLAN says so on its BACK, read only (Dec 8 2026, Larry: "yes! Read Only!"):
-// "PLAN  <plan name> · step 3 of 7", at the right of the TASK label. Nothing on the card front; the step order is changed on the PLAN board.
+// "PLAN  <plan name> · step 3 of 7", at the right of the TASK label line. Nothing on the card front; the step order is changed on the PLAN board.
 // The link is task_fields.plan_step_id (planStepId on the card), which points at the plan's step header. This file only READS.
 // Steps are counted as the PLAN board numbers them: High priority first, then saved order, leaving out the cards that are not steps.
 // The next step arriving on the Briefing Board after one is finished is done by the database (trigger task_fields_plan_advance).
@@ -13,11 +13,11 @@
   function line(){
     var old=document.getElementById('bb-d-planstep'); if(old) return old;
     var task=document.getElementById('bb-d-task');
-    var field=task && task.closest('.bb-field'), lab=field && field.querySelector('label:not(.bb-front-check)');
-    if(!lab) return null;
+    var field=task && task.closest('.bb-field'), row=field && (field.querySelector('.fg-back-labelrow') || field.querySelector('label:not(.bb-front-check)'));
+    if(!row) return null;
     var el=document.createElement('span'); el.id='bb-d-planstep';
-    el.style.cssText='float:right;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;text-transform:none;letter-spacing:0';
-    lab.appendChild(el);
+    el.style.cssText='margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;text-transform:none;letter-spacing:0';
+    row.appendChild(el);
     return el;
   }
 
