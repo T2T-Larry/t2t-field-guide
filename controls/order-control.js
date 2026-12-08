@@ -41,10 +41,12 @@
     if(!value) return { paint:function(){}, reset:function(){} };
     var line=null;   // the copy of the mover at the right end of the SUBJECT line
     var box=document.getElementById(p+'-add-order'), body=el(p,'body'), saving=Promise.resolve();
-    // Headers / Subbers (controls/order-numbers.js), under the mover.
+    // Headers / Subbers above the mover, Decimals and Continue below it (controls/order-numbers.js).
     var spot=el(p,'more'), more=null;
     if(spot && window.FGOrderNumbers && window.FGPopupParts && window.FGCardBackFixedRows){
       more=FGOrderNumbers.panel({ card:function(){ return host.card && host.card(); }, changed:function(){ paint(); } });
+      var mover=up.parentNode;
+      mover.parentNode.insertBefore(more.top, mover);
       spot.appendChild(more.el);
     }
     function wasUsed(){
@@ -56,6 +58,7 @@
     // The check follows what is saved on the card that is open now.
     function reset(){
       if(box){ box.checked=wasUsed(); showBody(); }
+      follow();
       paint();
       if(more) more.paint();
       if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
@@ -79,9 +82,22 @@
       eyeRow.title = !live ? 'This card has no place in an order yet'
         : (eye.checked ? 'Card number shows in the upper left of the card — click to hide it' : 'Card number is back only — click to show it in the upper left of the card');
     }
+    // With VIEW Off the mover is grayed and does nothing; a change of VIEW repaints it and the rows around it.
+    function viewOff(){ return !!window.FGFeatureView && FGFeatureView.level('order')===0; }
+    var following=false;
+    function follow(){
+      if(following || !window.FGFeatureView) return;
+      following=true;
+      var seen=false;
+      FGFeatureView.follow(function(){
+        if(!value.isConnected){ if(seen) following=false; return !seen; }
+        seen=true; paint(); if(more) more.paint(); return true;
+      });
+    }
     function paint(){
-      var at=host.place(), live=!!at;
-      show(value, up, down, p+'-order-input', at);
+      var at=host.place(), live=!!at, off=viewOff();
+      show(value, up, down, p+'-order-input', off && at ? { idx:at.idx, count:at.count, min:at.min, max:at.max, editable:false } : at);
+      up.parentNode.style.opacity=off ? '0.4' : '';
       if(onLine()) show(line.value, line.up, line.down, p+'-order-line-input', at);
       if(eye){ eye.checked=!!host.front.get(); eye.disabled=!live; eyeRow.classList.toggle('bb-disabled', !live); tip(live); }
     }

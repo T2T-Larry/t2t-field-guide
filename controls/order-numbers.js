@@ -3,13 +3,15 @@
    Larry's decisions:
    - SIMPLIFIED Dec 8 2026 ("A card is a 'bullet' unless numbered"; other list styles are word-processor shortcuts, "Not really a T2T feature"):
      the Order popup holds only the mover (controls/order-control.js), Headers / Subbers, and VIEW (number on the card front or not).
-   - CONTINUE is an ON / OFF button, back the same day: a column picks up where the last numbered column before it left off. It is there
-     while Subbers are numbered without decimals.
+   - THE PANEL, three rows (Dec 8 2026): Headers / Subbers on top, the mover in the middle, DECIMALS and CONTINUE side by side below.
+     With VIEW Off only the mover shows, grayed. The rows keep their space, so the mover never jumps.
+   - CONTINUE (x): ON / OFF: a list picks up where the lists before it (the cards beside this one) left off; x is the number it would start with.
+     It is there once Headers or Subbers is picked and the card above is numbered too. It works with or without decimals (2.4).
    - ORDER is a feature chosen in SETTINGS. Not chosen means none.
    - Numbers sit top left, replacing H-M-L while shown. Priority returns when they are off. The number is the card's own font, always black on white so it
      reads on any card color or picture (Dec 8 2026).
    - One kind of number: headers 1, 2. Their subbers 1.1, 1.2; under a header with no number of its own, 1, 2.
-   - DECIMALS (1.1) is an ON / OFF button under Headers / Subbers, there only while both are picked (Dec 8 2026). Off: subbers count 1, 2.
+   - DECIMALS (1.1) ON / OFF is there only while Headers and Subbers are both picked (Dec 8 2026). Off: subbers count 1, 2.
    - Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - Done and archived cards are not changed.
    - A moved card takes on the numbering of the list it lands in (moved() below).
@@ -32,7 +34,7 @@
      setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
      toggle(row, ids, level)     the card's number off or on, whichever it is not now (ALT-O)
      taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
-     panel(host)                 the Headers / Subbers buttons of the Order popup: {el, paint}
+     panel(host)                 the rows above and below the Order popup's mover: {top, el, paint}
      moved(id)                   a card has just changed lists: give it the new list's numbering
      styleOf(id), remember(id, orderStyle) */
 (function(){
@@ -122,23 +124,34 @@
     return rows.every(Boolean) ? o.sorted(rows).map(function(r){ return r.id; }) : ids;
   }
 
-  // CONTINUE: on while chosen at or above the card and no decimals are in use (2.4 would carry nothing).
-  function carrying(id){
-    return val(id,'carry')===true && !(val(id,'headers')!==false && val(id,'decimals')!==false);
+  function carrying(id){ return val(id,'carry')===true; }
+  // The cards in one list, in screen order where the board holds it, else by their saved places.
+  function listOf(parentId){
+    var line=(typeof _sboardNumberLine==='function') ? _sboardNumberLine(parentId) : null;
+    if(line && line.length) return line;
+    var rows=allRows();
+    return Object.keys(rows).map(function(k){ return rows[k]; })
+      .filter(function(r){ return String(r.cluster_id)===String(parentId); })
+      .sort(function(a,b){ return (a.sort_order||0)-(b.sort_order||0); })
+      .map(function(r){ return r.id; });
   }
-  // The number this column starts after: the last one shown in the columns before it, back to the last one that started over.
-  function carried(columnId){
-    if(typeof _sboardTopLevelOrder==='undefined' || typeof _sboardNumberLine!=='function') return 0;
-    var columns=headerLine(_sboardTopLevelOrder), board=boardId(), running=0;
-    for(var i=0;i<columns.length;i++){
-      var col=columns[i];
-      if(String(col)===String(columnId)) return running;
+  // The number the list under listId starts after: the last one shown in the lists beside it that come first, back to the last one
+  // that started over.
+  function carried(listId){
+    var top=(typeof _sboardTopLevelOrder!=='undefined') ? _sboardTopLevelOrder : [];
+    var onScreen=top.some(function(x){ return String(x)===String(listId); });
+    var above=onScreen ? boardId() : (rowOf(listId)||{}).cluster_id;
+    if(!above) return 0;
+    var beside=onScreen ? headerLine(top) : listOf(above), running=0;
+    for(var i=0;i<beside.length;i++){
+      var col=beside[i];
+      if(String(col)===String(listId)) return running;
       if(systemName(col)) continue;
-      var line=_sboardNumberLine(col) || [], last=0, owner=null;
+      var line=listOf(col), last=0, owner=null;
       line.forEach(function(x){
-        var r=rowOf(x); if(!r || !wears(r,'subber',board)) return;
+        var r=rowOf(x); if(!r || !wears(r,'subber',above)) return;
         var n=numberIn(line, x); if(n===null || n<=last) return;
-        last=n; owner=(governor(r,'subber',board)||{}).owner;
+        last=n; owner=(governor(r,'subber',above)||{}).owner;
       });
       if(last) running=(owner && carrying(owner) ? running : 0)+last;
     }
@@ -153,6 +166,10 @@
     if(!g && !mine && !planBoard()) return null;
     var n=numberIn(level==='header' ? headerLine(ids) : ids, row.id);
     if(n===null) return null;
+    if(g && level==='subber' && carrying(g.owner)) n+=carried(row.cluster_id);
+    // A board's headers continue only where Continue was chosen on that board's own card.
+    var topic=boardId();
+    if(g && level==='header' && topic && String(topic)!==String(row.id) && own(topic).carry===true) n+=carried(topic);
     // A subber wears its header's number in front (1.1). A header that shows no number of its own lends none.
     if(g && level==='subber' && val(g.owner,'decimals')!==false && typeof _sboardTopLevelOrder!=='undefined'){
       var top=choice(boardId(),'header'), column=rowOf(row.cluster_id);
@@ -162,7 +179,6 @@
         if(head!==null) return head+'.'+n;
       }
     }
-    if(g && level==='subber' && carrying(g.owner)) n+=carried(row.cluster_id);
     return String(n);
   }
 
@@ -322,20 +338,33 @@
     await save(id, { carry:on });
   }
 
+  // Is the card above this one numbered too?
+  function parentNumbered(id){
+    var parent=(rowOf(id)||{}).cluster_id; if(!parent) return false;
+    return !!(choice(parent,'header') || choice(parent,'subber') || (rowOf(parent)||{}).show_order_front);
+  }
+  // VIEW Off for Order on the open card (controls/feature-view.js).
+  function viewOff(){ return !!window.FGFeatureView && FGFeatureView.level('order')===0; }
+
   function injectStyle(){
     if(document.getElementById('fg-order-numbers-style')) return;
     var st=document.createElement('style'); st.id='fg-order-numbers-style';
     st.textContent='.fg-ord{display:inline-block;box-sizing:border-box;min-width:1.5em;line-height:1.2;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;text-align:center;white-space:nowrap;text-transform:none;letter-spacing:0;padding:0 3px;border-radius:3px;background:#fff;color:#000;pointer-events:none}'
       +'.fg-ord-corner{position:absolute;top:2px;left:3px;z-index:6}'
-      +'.fg-ord-more{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:5px}'
-      +'.fg-ord-levels{display:flex;justify-content:center;gap:4px}'
+      +'.fg-ord-levels{display:flex;justify-content:center;gap:4px;margin-bottom:8px}'
+      +'.fg-ord-more{display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;gap:12px;min-height:calc(18px * var(--fg-text-scale,1));margin-top:8px}'
+      +'.fg-ord-pair{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:calc(10px * var(--fg-text-scale,1));font-weight:700}'
+      +'.fg-ord-pair button.fg-pop-chip{min-width:34px}'
+      +'.fg-opt-pop-body:has(.sb-order-top){display:flex;flex-direction:column;justify-content:center}'
       +'.fg-opt-popup .sb-order-top{margin-bottom:0!important}';
     document.head.appendChild(st);
   }
 
   // host = { card: fn() -> {id} or null, changed: fn() }
+  // top = Headers / Subbers, to stand above the mover; el = Decimals and Continue, below it.
   function panel(host){
     injectStyle();
+    var levels=document.createElement('div'); levels.className='fg-ord-levels';
     var el=document.createElement('div'); el.className='fg-ord-more';
     var painters=[];
     function id(){ var c=host.card(); return c ? c.id : null; }
@@ -345,35 +374,45 @@
         .then(function(){ paint(); if(host.changed) host.changed(); redraw(); })
         .catch(function(err){ console.error('Order choice not saved', err); alert('The Order choice was not saved: '+((err&&err.message)||err)); paint(); });
     }
-    var levels=document.createElement('div'); levels.className='fg-ord-levels'; el.appendChild(levels);
     [['headers','Headers'],['subbers','Subbers']].forEach(function(s){
       var b=FGPopupParts.chip(s[1]); levels.appendChild(b);
       b.addEventListener('click', function(e){ e.stopPropagation(); run(function(cid){ return toggleScope(cid, s[0]); }); });
       painters.push(function(cid){ b.setAttribute('aria-pressed', current(cid)[s[0]] ? 'true' : 'false'); });
     });
-    var dec=FGPopupParts.chip('Decimals (1.1): ON'); el.appendChild(dec);
-    dec.addEventListener('click', function(e){ e.stopPropagation(); run(toggleDecimals); });
-    painters.push(function(cid){
-      var now=current(cid), on=val(cid,'decimals')!==false;
-      dec.style.display=(now.headers && now.subbers) ? '' : 'none';
-      dec.textContent='Decimals (1.1): '+(on ? 'ON' : 'OFF');
-      dec.setAttribute('aria-pressed', on ? 'true' : 'false');
+    // A name followed by its ON / OFF button. state(cid) -> {show, name, on}
+    function pair(work, state){
+      var box=document.createElement('span'); box.className='fg-ord-pair';
+      var name=document.createElement('span'), b=FGPopupParts.chip('OFF');
+      box.appendChild(name); box.appendChild(b); el.appendChild(box);
+      b.addEventListener('click', function(e){ e.stopPropagation(); run(work); });
+      painters.push(function(cid){
+        var s=state(cid);
+        box.style.display=s.show ? '' : 'none';
+        name.textContent=s.name; b.textContent=s.on ? 'ON' : 'OFF';
+        b.setAttribute('aria-label', s.name+' '+b.textContent);
+        b.setAttribute('aria-pressed', s.on ? 'true' : 'false');
+      });
+    }
+    pair(toggleDecimals, function(cid){
+      var now=current(cid);
+      return { show:now.headers && now.subbers, name:'Decimals (1.1)', on:val(cid,'decimals')!==false };
     });
-    var more=FGPopupParts.chip('Continue: OFF'); el.appendChild(more);
-    more.addEventListener('click', function(e){ e.stopPropagation(); run(toggleContinue); });
-    painters.push(function(cid){
-      var now=current(cid), on=val(cid,'carry')===true;
-      more.style.display=(now.subbers && !(now.headers && val(cid,'decimals')!==false)) ? '' : 'none';
-      more.textContent='Continue: '+(on ? 'ON' : 'OFF');
-      more.setAttribute('aria-pressed', on ? 'true' : 'false');
+    pair(toggleContinue, function(cid){
+      var now=current(cid), show=(now.headers || now.subbers) && parentNumbered(cid);
+      return { show:show, name:show ? 'Continue ('+(carried(cid)+1)+'):' : '', on:val(cid,'carry')===true };
     });
-    function paint(){ var cid=id(); if(!cid) return; painters.forEach(function(p){ p(cid); }); }
+    function paint(){
+      var cid=id(); if(!cid) return;
+      painters.forEach(function(p){ p(cid); });
+      // Hidden, not removed: the mover stays in the middle.
+      levels.style.visibility=el.style.visibility=viewOff() ? 'hidden' : '';
+    }
     // A card back that has not met this card's saved choices yet reads them once.
     function load(){
       var cid=id(), c=client(); if(!cid || !c || rowOf(cid)) { paint(); return; }
       c.from('ideas').select('order_style').eq('id',cid).maybeSingle().then(function(r){ if(r.data) held[cid]=r.data.order_style; paint(); });
     }
-    return { el:el, paint:load };
+    return { top:levels, el:el, paint:load };
   }
 
   window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, toggle:toggle, taskBadge:taskBadge, panel:panel, moved:moved,
