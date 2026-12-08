@@ -34,7 +34,7 @@
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
   ['controls/order-numbers.js','20261208j'],   // the ORDER feature's numbers: Headers / Subbers
-  ['controls/order-shortcut.js','20261208a'],   // ALT-O: the picked card's number off or on
+  ['controls/order-shortcut.js','20261208b'],   // ALT-O: the pointed-at card's number off or on
   ['controls/order-control.js','20261208d'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],

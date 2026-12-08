@@ -1,7 +1,7 @@
 /* order-shortcut.js -- ALT-O turns a card's number off or on (Dec 8 2026, Larry: "Should we have a SHORTCUT KEY to toggle a card Order on /off?").
 
-   - Idea Storyboard: click a card, press ALT-O. A lassoed set goes together.
-   - Briefing Board: the same. A click there outlines the card so you can see which one the key will act on. DONE cards are history and stay.
+   - Point at a card (or click it) and press ALT-O. A lassoed set goes together. Pointing matters where the Paintbrush is on: a click paints.
+   - Briefing Board: the same. A click there outlines the card, for use with the pointer off the cards. DONE cards are history and stay.
    - A set with any number showing goes off; a set with none goes on.
    The numbers themselves are controls/order-numbers.js. This file only listens and says which cards. Its card is in LIBRARY > Shortcuts List.
    e.code, not e.key: on a Mac, Option-O types a different character. */
@@ -18,6 +18,15 @@
     document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2600);
   }
   function lassoed(name){ var l=window.T2TLasso && T2TLasso.get(name); return l ? l.getSelected() : []; }
+
+  // The card under the pointer, or null.
+  function pointed(selector, attrs){
+    var over=document.querySelectorAll(':hover');
+    var at=over.length ? over[over.length-1] : null, card=at && at.closest(selector);
+    if(!card) return null;
+    for(var i=0;i<attrs.length;i++){ var v=card.getAttribute(attrs[i]); if(v) return v; }
+    return null;
+  }
 
   // ---- which card on the Briefing Board ----
   function mark(id){
@@ -39,7 +48,10 @@
     if(typeof _sboardIsReadOnly==='function' && _sboardIsReadOnly()) return;
     var ids=(window.T2TStoryboardLasso && T2TStoryboardLasso.ids()) || [];
     if(!ids.length) ids=lassoed('bluesky');
-    if(!ids.length && _sboardSelectedHeaderId && _sboardSelectedHeaderId!==_SBOARD_TOPIC_SENTINEL) ids=[_sboardSelectedHeaderId];
+    if(!ids.length){
+      var one=pointed('#s-sea-of-ideas-cluster [data-header-id], #s-sea-of-ideas-cluster [data-idea-id]', ['data-header-id','data-idea-id']) || _sboardSelectedHeaderId;
+      if(one && one!==_SBOARD_TOPIC_SENTINEL && one!=='__topic__') ids=[one];
+    }
     var topic=(window.T2TShared && T2TShared.currentTopicId) || null;
     var rows=Object.keys(_sboardAllRowsById).map(function(k){ return _sboardAllRowsById[k]; });
     var cards=ids.map(function(id){
@@ -48,7 +60,7 @@
       var head=(_sboardTopLevelOrder||[]).some(function(x){ return String(x)===String(row.id); });
       return { row:row, ids:line.shown, level:head ? 'header' : 'subber' };
     }).filter(Boolean);
-    if(!cards.length){ say('Click a card first, then Alt+O.'); return; }
+    if(!cards.length){ say('Point at a card, then Alt+O.'); return; }
     function shows(c){ return FGOrderNumbers.shows(c.row, c.ids, c.level); }
     var off=cards.some(shows), results=[];
     for(var i=0;i<cards.length;i++){
@@ -60,9 +72,9 @@
 
   async function taskCards(){
     var ids=lassoed('bb');
-    if(!ids.length && picked) ids=[picked];
+    if(!ids.length){ var one=pointed('#s-briefing-board .bb-card[data-id]', ['data-id']) || picked; if(one) ids=[one]; }
     var cards=ids.map(function(id){ return _bbFindCardAnywhere(id); }).filter(function(c){ return c && c.col!=='done' && !c.archived; });
-    if(!cards.length){ say('Click a card first, then Alt+O.'); return; }
+    if(!cards.length){ say('Point at a card, then Alt+O.'); return; }
     function shows(c){ return !!_bbOrderFrontById[c.id] && _bbFeatureOn(c,'order') && !FGOrderNumbers.styleOf(c.id).skip; }
     var off=cards.some(shows), blocked=false;
     for(var i=0;i<cards.length;i++){
