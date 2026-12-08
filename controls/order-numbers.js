@@ -143,8 +143,7 @@
   // CONTINUE: how many cards the columns before this one have numbered, so this column carries on from there.
   function carried(columnId, owner){
     if(typeof _sboardTopLevelOrder==='undefined' || typeof _sboardNumberLine!=='function') return 0;
-    var topic=boardId(), shown=(typeof _sboardDisplayOrderByParent!=='undefined' && _sboardDisplayOrderByParent[topic]) || [];
-    var columns=shown.length===_sboardTopLevelOrder.length ? shown : _sboardTopLevelOrder, total=0;
+    var columns=headerLine(_sboardTopLevelOrder), total=0;
     for(var i=0;i<columns.length;i++){
       var col=columns[i];
       if(String(col)===String(columnId)) return total;
@@ -160,6 +159,14 @@
     return (punct==='.' || punct===')') ? text+punct : text;
   }
 
+  // The row of headers in the order on screen, so an A-Z row counts down the alphabet like an A-Z column does (Dec 8 2026).
+  function headerLine(ids){
+    var o=window.T2TCardOrder, topic=boardId();
+    if(!o || !topic || !o.sorts(topic,'headers')) return ids;
+    var rows=(ids||[]).map(rowOf);
+    return rows.every(Boolean) ? o.sorted(rows).map(function(r){ return r.id; }) : ids;
+  }
+
   // {text, id} for an idea card's front, or null.
   function work(row, ids, level){
     if(!row || word(row,'off-order') || word(row,'idle-order') || own(row.id).skip) return null;
@@ -169,14 +176,14 @@
     var style, owner;
     if(g){ style=g.style; owner=g.owner; }
     else { style=val(row.id,'style'); if(!style || style==='az') style='plan'; owner=null; }
-    var n=numberIn(ids, row.id, owner);
+    var n=numberIn(level==='header' ? headerLine(ids) : ids, row.id, owner);
     if(n===null) return null;
     if(g && level==='subber' && val(owner,'carry')===true && !madeChoice(row.cluster_id)) n+=carried(row.cluster_id, owner);
     var head=null;
     if(g && level==='subber' && (style==='plan' || style==='outline') && typeof _sboardTopLevelOrder!=='undefined'){
       // A header that shows no number of its own lends none: its subbers count 1, 2, 3.
       var top=choice(boardId(),'header'), column=rowOf(row.cluster_id);
-      if(!subbersOnly(row.cluster_id) && (top || (column && column.show_order_front))) head=numberIn(_sboardTopLevelOrder, row.cluster_id, top ? top.owner : null);
+      if(!subbersOnly(row.cluster_id) && (top || (column && column.show_order_front))) head=numberIn(headerLine(_sboardTopLevelOrder), row.cluster_id, top ? top.owner : null);
     }
     return { text:punctuate(label(style, g ? level : 'header', n, head, val(row.id,'mark')), style, val(row.id,'punct')) };
   }
