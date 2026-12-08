@@ -1877,6 +1877,7 @@
     }catch(e){ console.error('Briefing Board: Hang Up header failed', e); }
   }
   function _bbNoteColumnMove(c, wasCol){
+    _bbNumberFollowsColumn(c, wasCol);
     if(c.col==='hangups' && wasCol!=='hangups'){
       c.hangupSince=_bbToday();
       c.hangupFrom=wasCol||'';
@@ -2257,6 +2258,14 @@
       FGOrderNumbers.remember(cardId, style);
     }
     renderBoard();
+  }
+  // Dec 8 2026 (Larry): a moved card drops its front number until the new column calls for one (most of its cards wear one). DONE is history.
+  function _bbNumberFollowsColumn(c, wasCol){
+    if(c.col===wasCol || c.col==='done') return;
+    var others=_bbCardsList().filter(function(x){ return x.id!==c.id && x.col===c.col && !x.archived && !x.trashedAt; });
+    var wants=others.filter(function(x){ return _bbOrderFrontById[x.id]; }).length*2>others.length;
+    if(!!_bbOrderFrontById[c.id]===wants) return;
+    _bbSetOrderFront(c.id, wants).catch(function(e){ console.warn('ORDER: the moved card kept its old number', e); });
   }
   function wireCardOrder(){
     _bbOrderControl=FGOrderControl.wire('bb-d', {

@@ -33,7 +33,7 @@
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208g'],   // the ORDER feature's numbers: Headers / Subbers
+  ['controls/order-numbers.js','20261208h'],   // the ORDER feature's numbers: Headers / Subbers
   ['controls/order-control.js','20261208d'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
@@ -67,7 +67,7 @@
   ['people-team/id-band-controls.js','20261206d'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
-  ['people-team/id-band-moves.js','20261205a'],
+  ['people-team/id-band-moves.js','20261208h'],
   ['plans-and-tasks/plan-container.js','20261113a'],
   ['controls/subject-look.js','20261207h'],
   ['controls/header-rule.js','20261114a'],
@@ -82,10 +82,10 @@
   ['people-team/invitations.js','20261129s'],
   ['briefing-board/styles.js','20261207h'],
   ['briefing-board/screens.js','20261205z'],
-  ['briefing-board/card.js','20261205z'],
+  ['briefing-board/card.js','20261208h'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
-  ['briefing-board/master.js','20261206a'],
+  ['briefing-board/master.js','20261208h'],
   ['maps-and-library/topic-pyramid.js','20261206e'],
   ['briefing-board/master-navigation.js','20261206c'],
   ['people-team/cast-pick-list.js','20261112b'],
@@ -133,7 +133,7 @@
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261205j'],
   ['storyboard/idea-card-schedule.js','20261205a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261206a'],
+  ['storyboard/idea-storyboard-card-detail.js','20261208h'],
   ['storyboard/new-card-door.js','20261205b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],

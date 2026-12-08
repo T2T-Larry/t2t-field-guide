@@ -79,9 +79,9 @@
     return { owner:id };
   }
   function boardId(){ return (window.T2TShared && window.T2TShared.currentTopicId) || null; }
-  function governor(row, level){
+  function governor(row, level, board){
     // The TOPIC card is not numbered by its own choice: that one is for the cards below it.
-    var topic=boardId();
+    var topic=board || boardId();
     if(topic && String(topic)===String(row.id)){ topic=row.cluster_id; level='header'; if(!topic) return null; }
     if(level==='header') return choice(topic || row.cluster_id, 'header');
     var column=row.cluster_id;
@@ -194,25 +194,38 @@
   }
 
   // ---- a moved card ----
-  // Dec 8 2026 (Larry: "Moving a card to a non-numbered list should remove its Front view status").
-  //   Another card there lit by hand  -> a hand-numbered list: nothing changes.
-  //   Otherwise the card's own FRONT switch goes off.
-  //   Every other card there is off   -> the moved card is off too. An empty list goes by its header.
-  //   No card there is off            -> a moved card that was off comes back on.
-  //   Mixed list, Trash, Archive      -> only the FRONT switch rule above (none of it for Trash and Archive).
-  function isOff(r){ return word(r,'idle-order') || word(r,'off-order') || !!parse(r.order_style).skip; }
+  // Dec 8 2026 (Larry: "Moving a numbered card on front anywhere should turn off the front number until new position calls for a number").
+  // The old place's number never travels. The new list calls for one when most of its cards wear one (an empty list: when a choice
+  // above numbers it). Parking Lot and Purpose never do. Trash and Archive are history and are left alone.
+  function wears(r, level, board){
+    if(word(r,'off-order') || word(r,'idle-order') || parse(r.order_style).skip) return false;
+    if(level==='header' && subbersOnly(r.id)) return false;
+    return !!r.show_order_front || planBoard() || !!governor(r, level, board);
+  }
   function movedChange(row, parent, others){
     var name=String((parent && (parent.subject||parent.text_content))||'').trim().toUpperCase();
-    if(['TRASH','ARCHIVE','ARCHIVED'].indexOf(name)>=0) return null;
-    if(others.some(function(r){ return r.show_order_front && !isOff(r); })) return null;
-    var change={}, words=String(row.features||'').split(',').filter(Boolean), off=others.filter(isOff).length;
-    if(row.show_order_front) change.show_order_front=false;
-    var listOff=others.length ? off===others.length : !!parent && isOff(parent);
-    if(listOff){
-      if(!word(row,'idle-order') && !word(row,'off-order')) change.features=words.concat('idle-order').join(',');
-    } else if(others.length && !off && words.indexOf('idle-order')>=0){
-      change.features=words.filter(function(w){ return w!=='idle-order'; }).join(',') || null;
+    if(!parent || ['TRASH','ARCHIVE','ARCHIVED'].indexOf(name)>=0) return null;
+    // The board the new list is seen on: the one on screen when the list is its row or one of its columns.
+    var board=boardId(), level='header';
+    if(String(parent.id)!==String(board)){
+      level='subber';
+      if(String(parent.cluster_id)!==String(board)) board=parent.cluster_id || board;
     }
+    var scoped=planBoard() || !!governor(row, level, board);
+    others=others.filter(function(r){ return !systemName(r.id); });
+    var wants=false;
+    if(!word(row,'off-order') && !systemName(parent.id)){
+      wants=others.length ? others.filter(function(r){ return wears(r, level, board); }).length*2>others.length
+                          : scoped && !word(parent,'idle-order') && !word(parent,'off-order');
+    }
+    var change={}, words=String(row.features||'').split(',').filter(Boolean), idle=words.indexOf('idle-order')>=0;
+    // Where a choice above numbers the list, the card needs no switch of its own.
+    var front=wants && !scoped;
+    if(!!row.show_order_front!==front) change.show_order_front=front;
+    if(wants && idle) change.features=words.filter(function(w){ return w!=='idle-order'; }).join(',') || null;
+    if(!wants && !idle && scoped) change.features=words.concat('idle-order').join(',');
+    var style=parse(row.order_style);
+    if(wants && style.skip){ style=Object.assign({}, style); delete style.skip; change.order_style=Object.keys(style).length ? style : null; }
     return Object.keys(change).length ? change : null;
   }
   async function moved(id){
@@ -221,6 +234,7 @@
     var others=Object.keys(rows).map(function(k){ return rows[k]; })
       .filter(function(r){ return String(r.cluster_id)===String(row.cluster_id) && String(r.id)!==String(id); });
     var change=movedChange(row, rowOf(row.cluster_id), others);
+    if(change && 'order_style' in change) held[id]=change.order_style;
     if(!change) return;
     // The cache first, so a second card moved with this one sees it.
     Object.assign(row, change);

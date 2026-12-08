@@ -989,9 +989,9 @@
         }
         var upd=await _sb.from('ideas').update(f).eq('id',item.id).select();
         if(upd.error) throw upd.error;
+        _sboardPatchRow(item.id, f);
         item.cluster_id=f.cluster_id;
         if(f.source_project_id) item.source_project_id=f.source_project_id;
-        _sboardPatchRow(item.id, f);
         if(raiseMode==='temp'){
           var uid=(await _sb.auth.getUser()).data.user.id;
           var lk=await _sb.from('ideas').insert({content_type:'header', cluster_id:before.cluster_id, subject:item.subject||null, text_content:item.text_content||'', subject_italic:true, subject_bold:false, home_id:item.id, storyboard_kind:item.storyboard_kind||'IDEA', project_id:item.project_id, topic_scope_id:item.topic_scope_id, user_id:uid, sort_order:before.sort_order}).select().single();
@@ -1087,8 +1087,8 @@
         _sboardAddRow(row);
         var upd=await _sb.from('ideas').update({cluster_id:row.id}).eq('id',item.id);
         if(upd.error) throw upd.error;
-        item.cluster_id=row.id;
         _sboardPatchRow(item.id, {cluster_id:row.id});
+        item.cluster_id=row.id;
         _sbMoveFromBoard=false;
         closeSbDetail();
         renderSeaBoard(true);
@@ -1616,6 +1616,7 @@
         var newCluster=isParked?null:targetId;
         var upd=await _sb.from('ideas').update({cluster_id:newCluster}).eq('id',item.id);
         if(upd.error) throw upd.error;
+        _sboardPatchRow(item.id, {cluster_id:newCluster});
         item.cluster_id=newCluster;
         closeSbDetail();
         renderSeaBoard(true);
@@ -1631,8 +1632,8 @@
         var newCluster=isTrashed?null:targetId;
         var upd=await _sb.from('ideas').update({cluster_id:newCluster}).eq('id',item.id);
         if(upd.error) throw upd.error;
-        item.cluster_id=newCluster;
         _sboardPatchRow(item.id, {cluster_id:newCluster});
+        item.cluster_id=newCluster;
         (function(){
           var itemId=item.id, before={cluster_id:beforeCluster, sort_order:beforeSort}, after={cluster_id:newCluster, sort_order:beforeSort};
           _sboardPushAction({label:isTrashed?'Restore':'Delete', undo:function(){ return _sboardApplyRowSnapshot(itemId, before); }, redo:function(){ return _sboardApplyRowSnapshot(itemId, after); }});

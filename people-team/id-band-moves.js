@@ -172,7 +172,7 @@
   async function plainMove(row, hid, ui){
     var sb=await client();
     var upd=await sb.from('ideas').update({cluster_id:hid}).eq('id',row.id); if(upd.error) throw upd.error;
-    row.cluster_id=hid; if(ui.patch) ui.patch(row.id,{cluster_id:hid});
+    if(ui.patch) ui.patch(row.id,{cluster_id:hid}); row.cluster_id=hid;
   }
   window.IDBand.moveIdeaTopic = async function(row, hid, ui){
     try{
