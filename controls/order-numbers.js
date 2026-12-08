@@ -30,6 +30,7 @@
      badge(row, ids, level)      html for an idea card's front, '' for none. ids = its line in screen order; level 'header' | 'subber'
      shows(row, ids, level)      true when that badge would show
      setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
+     toggle(row, ids, level)     the card's number off or on, whichever it is not now (ALT-O)
      taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
      panel(host)                 the Headers / Subbers buttons of the Order popup: {el, paint}
      moved(id)                   a card has just changed lists: give it the new list's numbering
@@ -219,6 +220,25 @@
     redraw();
   }
 
+  // One card's number off or on, as seen on this board (the ALT-O key, controls/order-shortcut.js). Returns 'off', 'on',
+  // 'settings' (Order is switched off for the card in SETTINGS) or 'none' (this card never carries a number).
+  async function toggle(row, ids, level){
+    if(word(row,'off-order')) return 'settings';
+    if(work(row, ids, level)!==null){
+      var mine=row.show_order_front; row.show_order_front=false;
+      var scoped=work(row, ids, level)!==null;
+      row.show_order_front=mine;
+      await setFront(row, false, scoped);
+      return 'off';
+    }
+    if(systemName(row.id) || (level==='header' && subbersOnly(row.id))) return 'none';
+    if(word(row,'idle-order')) await FGFeatureBreakers.writeOne(row.id, [{key:'idle-order', on:false}, {key:'on-order', on:true}]);
+    if(own(row.id).skip) await save(row.id, {skip:null});
+    // Where a choice above numbers the list the card is back already; otherwise its own switch lights.
+    if(work(row, ids, level)===null) await setFront(row, true); else redraw();
+    return work(row, ids, level)===null ? 'none' : 'on';
+  }
+
   // ---- a moved card ----
   // Dec 8 2026 (Larry: "Moving a numbered card on front anywhere should turn off the front number until new position calls for a number").
   // The old place's number never travels. The new list calls for one when most of its cards wear one (an empty list: when a choice
@@ -356,6 +376,6 @@
     return { el:el, paint:load };
   }
 
-  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, taskBadge:taskBadge, panel:panel, moved:moved,
+  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, toggle:toggle, taskBadge:taskBadge, panel:panel, moved:moved,
     styleOf:own, remember:remember };
 })();
