@@ -33,7 +33,7 @@
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208f'],   // the ORDER feature's numbers: Headers / Subbers
+  ['controls/order-numbers.js','20261208g'],   // the ORDER feature's numbers: Headers / Subbers
   ['controls/order-control.js','20261208d'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
@@ -112,7 +112,7 @@
   ['storyboard/card-drag-and-drop.js','20261207g'],
   ['storyboard/idea-storyboard-board-columns.js','20261207g'],
   ['controls/card-line.js','20261206a'],
-  ['storyboard/idea-storyboard-shared.js','20261129j'],
+  ['storyboard/idea-storyboard-shared.js','20261208g'],
   ['storyboard/idea-storyboard-signal-flags.js','20261120b'],
   ['storyboard/idea-storyboard-people.js','20261129s'],
   ['storyboard/idea-storyboard-cluster.js','20261205z'],

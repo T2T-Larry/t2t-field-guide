@@ -188,7 +188,10 @@
     if(id && window.T2TSea && typeof window.T2TSea.patchRow==='function') window.T2TSea.patchRow(id, fields);
     if(!id || !_sboardAllRowsById[id]) return;
     var row=_sboardAllRowsById[id];
+    var moved=Object.prototype.hasOwnProperty.call(fields,'cluster_id') && String(row.cluster_id)!==String(fields.cluster_id);
     for(var k in fields){ if(Object.prototype.hasOwnProperty.call(fields,k)) row[k]=fields[k]; }
+    // A moved card takes on its new list's numbering (Dec 8 2026).
+    if(moved && window.FGOrderNumbers) FGOrderNumbers.moved(id);
   }
   // THE ONE WAY a new order is saved (Nov 29 2026, Larry: "Move card to 2nd place in order but it did not move"): ids[0] becomes number 0, and so on,
   // in ONE request, all or nothing (database function set_card_order). Saving one card at a time let a redraw in the middle see half-new numbers and

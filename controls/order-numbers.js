@@ -10,6 +10,7 @@
    - DECIMALS (1.1) is an ON / OFF button under Headers / Subbers, there only while both are picked (Dec 8 2026). Off: subbers count 1, 2.
    - Headers, Subbers or both. Applies to cards below until one makes its own choice.
    - Done and archived cards are not changed.
+   - A moved card takes on the numbering of the list it lands in (moved() below).
 
    SAVED: ideas.order_style (jsonb; database-changes/2026-12-02 order style.sql). Only the keys a card has chosen are in it:
      style 'plan' = numbered ('' = not)   headers, subbers, decimals (true unless false)   skip (this card only)
@@ -29,6 +30,7 @@
      setFront(row, on, scoped)   this card's own front switch (scoped = a choice above is numbering it, so off = skip it)
      taskBadge(row, ids)         the same look for a Briefing Board card in its column (ids = the column)
      panel(host)                 the Headers / Subbers buttons of the Order popup: {el, paint}
+     moved(id)                   a card has just changed lists: give it the new list's numbering
      styleOf(id), remember(id, orderStyle) */
 (function(){
   'use strict';
@@ -128,7 +130,8 @@
     // A subber wears its header's number in front (1.1). A header that shows no number of its own lends none.
     if(g && level==='subber' && val(g.owner,'decimals')!==false && typeof _sboardTopLevelOrder!=='undefined'){
       var top=choice(boardId(),'header'), column=rowOf(row.cluster_id);
-      if(!subbersOnly(row.cluster_id) && (top || (column && column.show_order_front))){
+      var headOff=!!column && (word(column,'off-order') || word(column,'idle-order'));
+      if(!headOff && !subbersOnly(row.cluster_id) && (top || (column && column.show_order_front))){
         var head=numberIn(headerLine(_sboardTopLevelOrder), row.cluster_id);
         if(head!==null) return head+'.'+n;
       }
@@ -188,6 +191,46 @@
     if(on && own(row.id).skip) await save(row.id, {skip:null});
     else if(!on && scoped) await save(row.id, {skip:true});
     redraw();
+  }
+
+  // ---- a moved card ----
+  // Dec 8 2026 (Larry: "Moving a card to a non-numbered list should remove its Front view status").
+  //   Another card there lit by hand  -> a hand-numbered list: nothing changes.
+  //   Otherwise the card's own FRONT switch goes off.
+  //   Every other card there is off   -> the moved card is off too. An empty list goes by its header.
+  //   No card there is off            -> a moved card that was off comes back on.
+  //   Mixed list, Trash, Archive      -> only the FRONT switch rule above (none of it for Trash and Archive).
+  function isOff(r){ return word(r,'idle-order') || word(r,'off-order') || !!parse(r.order_style).skip; }
+  function movedChange(row, parent, others){
+    var name=String((parent && (parent.subject||parent.text_content))||'').trim().toUpperCase();
+    if(['TRASH','ARCHIVE','ARCHIVED'].indexOf(name)>=0) return null;
+    if(others.some(function(r){ return r.show_order_front && !isOff(r); })) return null;
+    var change={}, words=String(row.features||'').split(',').filter(Boolean), off=others.filter(isOff).length;
+    if(row.show_order_front) change.show_order_front=false;
+    var listOff=others.length ? off===others.length : !!parent && isOff(parent);
+    if(listOff){
+      if(!word(row,'idle-order') && !word(row,'off-order')) change.features=words.concat('idle-order').join(',');
+    } else if(others.length && !off && words.indexOf('idle-order')>=0){
+      change.features=words.filter(function(w){ return w!=='idle-order'; }).join(',') || null;
+    }
+    return Object.keys(change).length ? change : null;
+  }
+  async function moved(id){
+    var row=rowOf(id), c=client(); if(!row || !c || !row.cluster_id) return;
+    var rows=allRows();
+    var others=Object.keys(rows).map(function(k){ return rows[k]; })
+      .filter(function(r){ return String(r.cluster_id)===String(row.cluster_id) && String(r.id)!==String(id); });
+    var change=movedChange(row, rowOf(row.cluster_id), others);
+    if(!change) return;
+    // The cache first, so a second card moved with this one sees it.
+    Object.assign(row, change);
+    try{
+      var u=await c.from('ideas').update(change).eq('id', id).select('id');
+      if(u.error) throw u.error;
+      if(!u.data || !u.data.length) throw new Error('Save was blocked (no rows matched).');
+      if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, change);
+      redraw();
+    }catch(e){ console.warn('ORDER: the moved card kept its old number setting', e); }
   }
 
   // ---- what the popup shows ----
@@ -259,6 +302,6 @@
     return { el:el, paint:load };
   }
 
-  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, taskBadge:taskBadge, panel:panel,
+  window.FGOrderNumbers={ badge:badge, shows:shows, setFront:setFront, taskBadge:taskBadge, panel:panel, moved:moved,
     styleOf:own, remember:remember };
 })();
