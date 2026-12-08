@@ -330,7 +330,10 @@
     // on = checked for this card; here = checked AND placed on the card (a UTILITY waits in the Gear).
     function on_(k){ return P ? P.isOn(id,k,back) : isOn(id,k); }
     // Seen on the front of a card means listed on its back too (controls/feature-view.js).
+    // Order on a subber follows its header: always on the back, or not there at all (controls/order-numbers.js).
+    function subberOrder(k){ return (k==='order' && window.FGOrderNumbers && kindOf(id)!=='task') ? FGOrderNumbers.subber(id) : null; }
     function here(k){
+      var s=subberOrder(k); if(s) return s.show;
       var V=window.FGFeatureView;
       if(V && P && back && V.level(P.parts.popIdOf(k), back)>=2) return true;
       return on_(k) && placeOf(id,k)==='option';
@@ -340,7 +343,7 @@
     function listed(k){
       var o=optOf(k);
       if(!inst.main || !P || !back || !o || o.idea || !P.available(k,back)) return false;
-      if(isFn(o)) return here(k);
+      if(isFn(o) || subberOrder(k)) return here(k);
       return LIST.indexOf(o)>=0 && (inSettings(id,k) || here(k));
     }
     function row(k){ return inst.main ? listed(k) : here(k); }

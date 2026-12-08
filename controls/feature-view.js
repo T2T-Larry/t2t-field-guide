@@ -42,6 +42,9 @@
   function boxChecked(x){ return rowBoxes(x).some(function(b){ return b.checked; }); }
   function locked(x){ return x.popId==='lock' && x.P.locked(x.back); }
 
+  // ORDER on a subber follows its header (controls/order-numbers.js).
+  function subberOrder(x){ return (x.popId==='order' && !x.task && window.FGOrderNumbers) ? FGOrderNumbers.subber(x.id) : null; }
+
   // ---- the card front ------------------------------------------------------------------------------------------------------
   // Returns {shown(), set(bool)} for a feature that draws on the front, or {none: why} for one that does not ({never:true}: FRONT is not offered at all).
   function nothing(why){ return { none:why }; }
@@ -108,6 +111,7 @@
     if(p==='links') return words(x, function(){ return ['link','links']; });
     if(p==='image') return x.task ? words(x, function(){ return ['image']; }) : nothing('The picture is the front of this card');
     if(p==='people') return people(x);
+    var s=subberOrder(x); if(s && !s.front) return { never:true };
     if(p==='order') return plan ? nothing('Plan steps always show their number') : ownSwitch(x, x.task ? '#bb-d-order-front' : '#sb-order-front');
     if(p==='plan') return ownSwitch(x, '#sb-steptime-front');
     if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
@@ -164,6 +168,7 @@
   function levelOf(x){
     var k=x.id+':'+x.popId; if(pending.hasOwnProperty(k)) return pending[k];
     var c=CO(), f=frontOf(x), up=!!(f.shown && f.shown()), mark=up && hasMark(x);
+    var s=subberOrder(x); if(s) return !s.show ? 0 : up ? 3 : 2;   // under an Order header the back is always on
     // The Library, a function, shows as FRONT only while a ribbon is really there; otherwise it is where it was placed.
     if(x.popId==='library' && c.isFunction('library')) return (up && mark) ? 3 : (c.placeOf(x.id,x.popId)==='option' ? 2 : 1);
     // On the card front means everywhere, even on a card nobody has switched on by hand. A feature switched off on purpose is off.
@@ -188,6 +193,7 @@
   async function setLevel(popId, n, opts){
     var x=ctx(popId); if(!x) return;
     if(locked(x) && n===0) n=2;   // a locked card always keeps its Lock
+    if(subberOrder(x) && n<2) n=2;   // a subber only moves between back and front
     if(CO().isFunction(popId) && n<1) n=1;   // a function has no on-off of its own: OFF takes it off the card back
     var k=x.id+':'+popId; if(pending.hasOwnProperty(k)) return;
     var from=levelOf(x), f=frontOf(x);
@@ -247,6 +253,7 @@
   }
   function control(popId){
     var x=ctx(popId); if(!x || x.o.pending || popId==='lock') return null;   // not built yet: nothing to view
+    var s=subberOrder(x); if(s && !s.front) return null;   // its header numbers no subbers: nothing to switch
     var made=strip(), box=made.box, button=made.button;
     // OFF > BACK > FRONT > OFF, leaving FRONT out where the card front has nothing to show.
     button.addEventListener('click', function(e){

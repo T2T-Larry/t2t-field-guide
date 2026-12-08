@@ -79,6 +79,8 @@
   // Does this kind of card have a control for the feature?
   function available(key, back){
     back=back||currentBack(); if(!back) return false;
+    // A subber under a header without Order has no Order at all (controls/order-numbers.js).
+    if(key==='order' && !isTaskBack(back) && window.FGOrderNumbers){ var s=FGOrderNumbers.subber(cardIdOf(back)); if(s && !s.show) return false; }
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
     if(p==='trivia' || p==='paint' || p==='az') return true;
     if(p==='dates') return !!rowOn(back,'dates');
