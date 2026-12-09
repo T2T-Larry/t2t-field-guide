@@ -92,7 +92,7 @@
 
   // ---- NAMES for the colors (hover text). Looked up by color code, so a name follows the color even if a traveler moves or changes swatches.
   var COLOR_NAMES={
-    '#d6eaf8':'Sky blue', '#d9f2e6':'Mint', '#fdf3d0':'Cream', '#f8d9e3':'Pink', '#e6d9f2':'Lavender', '#fbe3d0':'Peach', '#d0f2ec':'Teal', '#f0ebe0':'Sand', '#ffffff':'White',
+    '#d6eaf8':'Sky blue', '#d9f2e6':'Mint', '#fdf3d0':'Cream', '#f8d9e3':'Pink', '#e6d9f2':'Lavender', '#fbe3d0':'Peach', '#e3e5e8':'Light gray', '#d0f2ec':'Teal','#f0ebe0':'Sand', '#ffffff':'White',
     '#5b9bd5':'Blue sky', '#c9a876':'Light brown', '#e8c547':'Yellow', '#a8b89a':'Sage', '#0f6e56':'Deep teal', '#d97b5f':'Coral', '#c98a9c':'Rose', '#6b3a5e':'Plum', '#1a3a5c':'Navy'
   };
   function nameOf(hex){ return COLOR_NAMES[String(hex||'').toLowerCase()] || ''; }

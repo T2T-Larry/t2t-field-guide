@@ -66,7 +66,7 @@
     }catch(e){ console.error('Storyboard: trash drop failed', e); _sboardShowToast('Couldn’t trash that — try again.'); }
   }
 
-  var _sboardColorPalette = ['#d6eaf8','#d9f2e6','#fdf3d0','#f8d9e3','#e6d9f2','#fbe3d0','#d0f2ec','#f0ebe0','#ffffff'];
+  var _sboardColorPalette = ['#d6eaf8','#d9f2e6','#fdf3d0','#f8d9e3','#e6d9f2','#fbe3d0','#e3e5e8','#f0ebe0','#ffffff'];   // Dec 9 2026 (Larry): light gray replaces teal, which sat too close to mint
   // Traveler's own color circles, Sept 22 2026 -- Larry, Master BB:
   // "What if color wheel allows traveler to custom select colors ... to
   // change colors in circles?" One palette per traveler (profiles.
