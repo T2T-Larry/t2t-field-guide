@@ -88,7 +88,7 @@
       if(u.error) throw u.error;
       var held=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
       if(held){ held.content_type='text'; held.color=null; }
-      toast('A header needs a SUBJECT, so this card was saved as a subber.');
+      if(p.kind==='header') toast('A header needs a SUBJECT, so this card was saved as a subber.');   // Dec 9 2026 (Larry): a note only when the person asked for a header; the quiet "last used" default says nothing
       if(typeof renderSeaBoard==='function'){ try{ renderSeaBoard(true); }catch(e){} }
       if(typeof _isxRenderBoard==='function'){ try{ _isxRenderBoard(true); }catch(e){} }
     }catch(e){ console.warn('NEW card: could not turn a header without a SUBJECT into a subber', e); }
