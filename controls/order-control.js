@@ -20,7 +20,8 @@
   function el(p,name){ return document.getElementById(p+'-order-'+name); }
   // The Order FEATURE's popup: only what shows on the card front. The mover is the CONTROL PANEL, on the SUBJECT line (onLine below).
   function html(p){
-    return '<div class="bb-field sb-order-top"><label>Count</label><div class="fg-ord-says">Numbers the cards just below, one level only.</div></div>';
+    // No words of its own (Dec 9 2026, Larry): the panel says only what the DESCRIPTION and PURPOSE cards say (controls/popup-about.js).
+    return '<div class="bb-field sb-order-top"></div>';
   }
   function setArrow(b, can){
     if(!b) return;

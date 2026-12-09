@@ -35,7 +35,7 @@
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
   ['controls/order-numbers.js','20261208t'],   // the PLAN and COUNT numbers on card fronts
   ['controls/order-shortcut.js','20261208y'],   // ALT-O: a card's number off or on; ALT-A: A-Z off or on
-  ['controls/order-control.js','20261208t'],
+  ['controls/order-control.js','20261209a'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
@@ -49,7 +49,7 @@
   ['controls/feature-place.js','20261208t'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
-  ['controls/popup-about.js','20261209b'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/popup-about.js','20261209c'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],

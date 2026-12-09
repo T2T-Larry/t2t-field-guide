@@ -8,7 +8,7 @@
      there is none, the TITLE is the SUBJECT of the feature's or system's own card. Rename it on the board and the popup follows. (Settings keeps its two
      folder tabs there.)
    - THE ELEVATOR LINE: on a Feature popup it shows on hovering the ID BAND's TITLE (Dec 2 2026, Larry); on a System or Settings popup it is one line
-     under the title bar, above the choices. For a Feature or System it is the cards under the DESCRIPTION header, read top to bottom (Dec 8; Count also writes its PURPOSE on the panel, Dec 9
+     under the title bar, above the choices. For a Feature or System it is the cards under the DESCRIPTION header, read top to bottom (Dec 8; the words are exactly as written on the cards, no capital or period added (Dec 9); Count also writes its PURPOSE on the panel, Dec 9
      2026; that header's CONTENTS where it has no cards, the card's own CONTENTS where it has neither) (Settings: the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
      popup as a LINK to the VISION board and return arrow related to the popup"): lower left, only when the card holds more than the line. It opens that
@@ -251,7 +251,7 @@
       if(kind!=='settings') retitle(popup, a);
       var hover=kind==='feature', t=popup.querySelector(':scope>.fg-gh-ph>.t');
       var written=hover && SHOW_PURPOSE[low(a.name)];
-      words.textContent=(a.line || '') + (written && purposeLine ? ' ' + purposeLine : ''); words.hidden=(hover && !written) || !words.textContent;
+      words.textContent=(a.line || '') + (written && purposeLine ? '\n' + purposeLine : ''); words.hidden=(hover && !written) || !words.textContent;
       if(hover && t) t.title=a.line || '';
       top.hidden=words.hidden && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;
@@ -267,7 +267,7 @@
         if(ph) under(ph.id).then(function(p){
           var words=p.cards.map(function(c){ return c.text || c.subject; }).filter(Boolean).join(' ');
           if(!words) return;
-          purposeLine=words.charAt(0).toUpperCase()+words.slice(1)+(/[.!?]$/.test(words) ? '' : '.');
+          purposeLine=words;   // as written, nothing added
           asked=null; paint();
         }).catch(function(e){ console.warn('Popup descriptions: could not read the PURPOSE of '+a.name, e); });
         var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty && !shownAlready(h); });
@@ -283,7 +283,7 @@
     st.textContent=''
       +'.fg-about[hidden],.fg-about [hidden]{display:none!important}'
       +'.fg-about-top{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:4px;width:100%;margin:0 0 2px}'
-      +'.fg-about-line{font-size:calc(10px * var(--fg-text-scale,1));font-style:italic;font-weight:400;line-height:1.25;letter-spacing:0;text-transform:none;text-align:center;opacity:.85}'
+      +'.fg-about-line{white-space:pre-line;font-size:calc(10px * var(--fg-text-scale,1));font-style:italic;font-weight:400;line-height:1.25;letter-spacing:0;text-transform:none;text-align:center;opacity:.85}'
       +'button.fg-about-bulb{flex:0 0 auto;align-self:flex-start;margin:-2px 0 0;padding:0 2px;border:0;background:none;cursor:pointer;font-size:calc(10px * var(--fg-text-scale,1));line-height:1.2}'
       // The magnifying glass, lower left. The VIEW foot moves over to make room; a popup without one leaves a clear strip under its choices.
       +'button.fg-about-glass{position:absolute;left:3px;bottom:2px;z-index:2;display:flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--bb-ink,#333);cursor:pointer}'
