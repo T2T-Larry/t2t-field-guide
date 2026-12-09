@@ -81,7 +81,8 @@
   async function setValue(item, chip, hex){            // hex '' = RESET
     if(chip==='board') return T2TBoardColor.save(item, hex);
     // Dec 9 2026 (Larry: any change to colors makes this card a new parent and checks Color on the back): a chosen color switches Color to BACK if it was off.
-    if(hex){ try{ if(window.FGFeatureView && FGFeatureView.ensure) FGFeatureView.ensure('color'); }catch(e){} }
+    // Dec 9 2026 (Larry: any change to the colors checks the feature in the OPTIONS checklist): off or Gear-only moves up to BACK; BACK or FRONT stay as they are.
+    if(hex){ try{ if(window.FGFeatureView && FGFeatureView.level('color')<2) FGFeatureView.setLevel('color', 2, {here:true}); }catch(e){} }
     if(chip==='topic'){                               // a TOPIC color or RESET takes any paintbrush paint off first
       var card=topicCardOf(item), had=Object.assign({}, card.child_colors||{});
       if(had.self){ delete had.self; await save(card, 'child_colors', Object.keys(had).length ? had : null, item); }
@@ -156,7 +157,9 @@
     var status=document.createElement('div'); status.style.cssText='opacity:.8;display:none';
     // Nov 24 2026 (Larry: shorten the popup so the bottom border matches the sides): the message line and the wheel row take no room until they have something to show.
     function say(t){ status.textContent=t||''; status.style.display=t?'':'none'; }
-    wrap.appendChild(chipRow); wrap.appendChild(grid); wrap.appendChild(wheelRow); wrap.appendChild(status);
+    // Dec 9 2026 (Larry: slide the chips below the swatch grid to draw more attention to the grid choices): the grid leads, the location chips follow.
+    chipRow.style.marginTop='3px';
+    wrap.appendChild(grid); wrap.appendChild(chipRow); wrap.appendChild(wheelRow); wrap.appendChild(status);
     // RESET, the shared lower-right button at the swatch grid's foot (controls/popup-parts.js): hands the chosen location back to the parent's color.
     var back=FGPopupParts.reset(async function(){
       say('');
