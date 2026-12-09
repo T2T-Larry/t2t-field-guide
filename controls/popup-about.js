@@ -252,6 +252,7 @@
       var hover=kind==='feature', t=popup.querySelector(':scope>.fg-gh-ph>.t');
       var written=hover && SHOW_PURPOSE[low(a.name)];
       words.textContent=(a.line || '') + (written && purposeLine ? '\n' + purposeLine : ''); words.hidden=(hover && !written) || !words.textContent;
+      words.classList.toggle('fg-about-written', !!written);   // written out on the panel itself: upright, not the italic of a quiet hint
       if(hover && t) t.title=a.line || '';
       top.hidden=words.hidden && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;
@@ -284,6 +285,7 @@
       +'.fg-about[hidden],.fg-about [hidden]{display:none!important}'
       +'.fg-about-top{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:4px;width:100%;margin:0 0 2px}'
       +'.fg-about-line{white-space:pre-line;font-size:calc(10px * var(--fg-text-scale,1));font-style:italic;font-weight:400;line-height:1.25;letter-spacing:0;text-transform:none;text-align:center;opacity:.85}'
+      +'.fg-about-line.fg-about-written{font-style:normal;font-size:calc(11px * var(--fg-text-scale,1));opacity:1}'
       +'button.fg-about-bulb{flex:0 0 auto;align-self:flex-start;margin:-2px 0 0;padding:0 2px;border:0;background:none;cursor:pointer;font-size:calc(10px * var(--fg-text-scale,1));line-height:1.2}'
       // The magnifying glass, lower left. The VIEW foot moves over to make room; a popup without one leaves a clear strip under its choices.
       +'button.fg-about-glass{position:absolute;left:3px;bottom:2px;z-index:2;display:flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--bb-ink,#333);cursor:pointer}'
