@@ -3,9 +3,9 @@
 //                                    TITLE, X"). TYPE is Feature, System or Settings; the TITLE follows the board (controls/popup-about.js .band)
 //   .list(columns)               a popup's checklist, centered in the popup (Larry: "Center checklist on popup card")
 //   .check(label, title) -> {row, box}   a checklist line: green check = on, no check = off (Larry: "Make on-off a checklist")
-//   .reset(onReset, title) -> {row, button, paint(atDefault)}   RESET as a BUTTON in a foot row, lower right on every panel (Dec 9 2026, Larry:
+//   .reset(onReset, title) -> {row, button, paint(atDefault)}   RESET as a BUTTON in a foot row, lower right on every panel, right of VIEW (Dec 9 2026, Larry:
 //                                    "RESET should be a button ... common location on all panels ... lower right"; it was a checklist line before). A click puts back
-//                                    what the card above sets; dimmed and inert where nothing was changed. Append .row LAST in the popup body.
+//                                    what the card above sets; dimmed and inert where nothing was changed. It moves itself into the popup's VIEW strip, to the right of VIEW; append .row to the popup body.
 //   .box(input)                  the same green check box anywhere else, e.g. a card's OPTIONS list (Larry: "use same style checkbox ... as on popup")
 //   .chip(label, title)          a small button that lights green when chosen (aria-pressed): the VIEW foot and the date format row
 (function(){
@@ -41,10 +41,15 @@
       // A choice button, green when chosen.
       +'button.fg-pop-chip{box-sizing:border-box;height:calc(18px * var(--fg-text-scale,1));min-height:0;margin:0;padding:0 6px;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:5px;background:#fff;color:#2b2b2b;font-family:inherit;font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}'
       +'button.fg-pop-chip[aria-pressed="true"]{background:#1e9e4a;border-color:#1e9e4a;color:#fff}'
-      // RESET: the same button, lower right, on every panel.
+      // RESET: the same button on every panel, lower right, to the right of VIEW (it moves into the VIEW strip; controls/feature-view.js).
       +'.fg-reset-foot{display:flex;justify-content:flex-end;align-self:stretch;grid-column:1/-1;width:100%;margin:2px 0 0}'
+      +'.fg-view>.fg-reset-foot{position:absolute;right:10px;top:0;bottom:0;width:auto;margin:0;align-items:center;align-self:auto}'
+      +'.fg-opt-popup .fg-view>.fg-reset-foot{right:12px}'
       +'button.fg-reset-btn{padding:0 9px;letter-spacing:.5px}'
       +'button.fg-reset-btn:disabled{opacity:.4;cursor:default}'
+      // A panel whose whole body is one short checklist (A-Z): the checklist sits in the middle of the panel.
+      +'.fg-opt-pop-body:has(.fg-az-center){display:flex;flex-direction:column}'
+      +'.fg-place-stack:has(>.fg-az-center){display:flex;flex-direction:column;flex:1;align-self:stretch;align-items:center;justify-content:center}'
       // A checklist of two or three short items: centered, smaller, regular weight (A-Z, Dec 9 2026).
       +'.fg-pop-list.small .fg-pop-check{font-weight:400;font-size:calc(11px * var(--fg-text-scale,1));letter-spacing:0;min-height:22px}';
     document.head.appendChild(st);
@@ -88,7 +93,13 @@
     var changed=false;
     b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(changed) onReset(); });
     row.appendChild(b);
-    return { row:row, button:b, paint:function(atDefault){ changed=!atDefault; b.disabled=atDefault; b.setAttribute('aria-disabled', atDefault ? 'true' : 'false'); } };
+    // Lower right, to the right of VIEW: once the popup is on the page, the button moves into its VIEW strip. A popup with no strip keeps it at the foot of its body.
+    function seat(){
+      var pop=row.closest('.fg-opt-popup, .fg-gh-pw'), strip=pop && pop.querySelector('.fg-view');
+      if(strip && row.parentNode!==strip){ if(getComputedStyle(strip).position==='static') strip.style.position='relative'; strip.appendChild(row); }
+    }
+    [0,150,600].forEach(function(t){ setTimeout(seat, t); });
+    return { row:row, button:b, paint:function(atDefault){ changed=!atDefault; b.disabled=atDefault; b.setAttribute('aria-disabled', atDefault ? 'true' : 'false'); setTimeout(seat, 0); } };
   }
   function chip(label, title){
     injectStyle();

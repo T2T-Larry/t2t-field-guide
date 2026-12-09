@@ -205,7 +205,7 @@
   }
   function chooser(cardId){
     var el = document.createElement('div'), busy = false, painters = [];
-    el.style.cssText = 'display:flex;flex-direction:column;align-items:stretch';
+    el.className = 'fg-az-center'; el.style.cssText = 'display:flex;flex-direction:column;align-items:center';
     var list = FGPopupParts.list(); list.classList.add('small'); el.appendChild(list);   // Headers / Subbers: centered, smaller, regular weight (Dec 9 2026)
     function paint(){ painters.forEach(function(p){ p(); }); }
     function run(work){

@@ -161,6 +161,7 @@
       try{ await setValue(item, chip, ''); refresh(item); paint(); }
       catch(err){ say('Could not save: '+err.message); }
     });
+    wrap.appendChild(back.row);   // seats itself in the VIEW strip once the popup is up; stays here, lower right, if there is none
     box.appendChild(wrap);
 
     var cur=null, pendLv=null, pendAt=0;
@@ -230,7 +231,6 @@
         });
         grid.appendChild(s);
       });
-      grid.appendChild(back.row);
       // COLOR WHEEL: any color, only where the breaker is on for this card.
       wheelRow.innerHTML=''; wheelRow.style.display='none';
       var wheelOn=false; try{ wheelOn=!!(window.FGFeatureBreakers && FGFeatureBreakers.isOn(item.id,'color-wheel')); }catch(e){}
