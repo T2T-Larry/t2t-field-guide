@@ -8,7 +8,7 @@
      there is none, the TITLE is the SUBJECT of the feature's or system's own card. Rename it on the board and the popup follows. (Settings keeps its two
      folder tabs there.)
    - THE ELEVATOR LINE: on a Feature popup it shows on hovering the ID BAND's TITLE (Dec 2 2026, Larry); on a System or Settings popup it is one line
-     under the title bar, above the choices. For a Feature or System it is the cards under the DESCRIPTION header of its card, read top to bottom (Dec 8
+     under the title bar, above the choices. For a Feature or System it is the cards under the DESCRIPTION header, then under the PURPOSE header, of its card, read top to bottom (Dec 8; PURPOSE added Dec 9
      2026; that header's CONTENTS where it has no cards, the card's own CONTENTS where it has neither) (Settings: the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
      popup as a LINK to the VISION board and return arrow related to the popup"): lower left, only when the card holds more than the line. It opens that
@@ -258,8 +258,8 @@
         tips=found.headers.filter(function(h){ return isTips(h) && !h.empty; })[0] || null;
         bulb.hidden=!tips || triviaOff();
         top.hidden=words.hidden && bulb.hidden;
-        // The DESCRIPTION header's cards are the line already shown, so they are nothing more to read.
-        var shownAlready=function(h){ return /description$/.test(low(h.name)); };
+        // The DESCRIPTION and PURPOSE headers' cards are the line already shown, so they are nothing more to read.
+        var shownAlready=function(h){ return /(description|purpose)$/.test(low(h.name)); };
         var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty && !shownAlready(h); });
         if(kind!=='settings' && more && popup.isConnected && !popup.querySelector(':scope>.fg-about-glass')){ glass(popup, title, a.hub, again); refit(); }
       }).catch(function(e){ asked=null; console.warn('Popup descriptions: could not read the cards under '+a.name, e); });
