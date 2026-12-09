@@ -157,9 +157,9 @@
     var status=document.createElement('div'); status.style.cssText='opacity:.8;display:none';
     // Nov 24 2026 (Larry: shorten the popup so the bottom border matches the sides): the message line and the wheel row take no room until they have something to show.
     function say(t){ status.textContent=t||''; status.style.display=t?'':'none'; }
-    // Dec 9 2026 (Larry: slide the chips below the swatch grid to draw more attention to the grid choices): the grid leads, the location chips follow.
-    chipRow.style.marginTop='3px';
-    wrap.appendChild(grid); wrap.appendChild(chipRow); wrap.appendChild(wheelRow); wrap.appendChild(status);
+    // Dec 9 2026 (Larry: the LOCATION CHIPS stay near the ID BAND; the swatches slide down, with extra room between the chips and the grid).
+    grid.style.marginTop='6px';
+    wrap.appendChild(chipRow); wrap.appendChild(grid); wrap.appendChild(wheelRow); wrap.appendChild(status);
     // RESET, the shared lower-right button at the swatch grid's foot (controls/popup-parts.js): hands the chosen location back to the parent's color.
     var back=FGPopupParts.reset(async function(){
       say('');

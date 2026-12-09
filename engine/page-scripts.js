@@ -53,7 +53,7 @@
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
-  ['controls/color-selector.js','20261209c'],
+  ['controls/color-selector.js','20261209d'],
   ['controls/paintbrush.js','20261207i'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261206b'],
