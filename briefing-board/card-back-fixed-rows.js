@@ -258,7 +258,7 @@
     if(isMain && window.FGCardOptions) ['az','library','lock','org','paint','people','plan','routine','trivia'].forEach(function(k){
       var o=FGCardOptions.OPTIONS.filter(function(x){ return x.key===k; })[0]; if(!o) return;
       var d=document.createElement('div'); d.className='fg-fixed-row fg-opt-off'; d.setAttribute('data-fg-sort',o.label); d.setAttribute('data-fg-proxy',k);
-      var lab=document.createElement('label'); lab.title='Click to open or close its popup';
+      var lab=document.createElement('label'); lab.title=about(k,'Click to open or close its popup');
       var cb=document.createElement('input'); cb.type='checkbox'; cb.className='fg-tri'; cb.tabIndex=-1;
       var tx=document.createElement('span'); tx.textContent=o.label; lab.appendChild(cb); lab.appendChild(tx); d.appendChild(lab);
       cb.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(window.FGFeaturePlace) FGFeaturePlace.open(k, 1); setTimeout(sync,0); });
@@ -478,6 +478,13 @@
     });
   }, true);
 
+  // THE DESCRIPTION on hover (Dec 9 2026, Larry: hovering A-Z in OPTIONS "should display the DESCRIPTION cards as a statement"): a feature's row says what
+  // the feature is, the same line the popup and the Settings list show (controls/popup-about.js), until the board's words have arrived.
+  function about(key, fallback){
+    var o=window.FGCardOptions ? FGCardOptions.OPTIONS.filter(function(x){ return x.key===key; })[0] : null;
+    var line=(o && window.FGPopupAbout) ? FGPopupAbout.lineOf(o.label) : '';
+    return line || fallback;
+  }
   function sync(){
     Object.keys(instances).forEach(function(k){
       var inst=instances[k];
@@ -486,7 +493,7 @@
         if(inst.isOptions) st=on?1:0;   // Nov 22 2026: the check is only a green status light; front or back is the eye inside the popup
         x.cb.checked=on;
         x.cb.setAttribute('data-st', String(st));
-        x.cb.parentNode.title = inst.isOptions ? 'Click to open or close its popup' : (st===0 ? 'Click to show on the back of the card' : (st===1 ? (frontKeys(x.row).length?'Shows on the back. Click to also show on the front':'Shown. Click to hide') : 'Shows on the back and the front. Click to hide'));
+        x.cb.parentNode.title = inst.isOptions ? about(x.row.id,'Click to open or close its popup') : (st===0 ? 'Click to show on the back of the card' : (st===1 ? (frontKeys(x.row).length?'Shows on the back. Click to also show on the front':'Shown. Click to hide') : 'Shows on the back and the front. Click to hide'));
         if(x.row.d) x.row.d.classList.remove('fg-done');
         bodiesOf(x.row).forEach(function(b){ b.classList.remove('fg-row-done-body'); });
         // Details wait out of sight until the popup carries them -- also on a back that was built before it was on the page.
@@ -541,7 +548,8 @@
         cb.checked=st>0; cb.indeterminate=false; cb.setAttribute('data-st', st?'1':'0');
         cb.setAttribute('data-fg-three', st===1?'gray':(st===2?'green':'empty'));
         cb.setAttribute('data-fg-key', key);
-        cb.title = BY_POPUP.indexOf(key)>=0 ? 'Click to open or close its popup'
+        if(cb.parentNode && cb.parentNode.tagName==='LABEL' && BY_POPUP.indexOf(key)>=0) cb.parentNode.title=about(key,'Click to open or close its popup');
+        cb.title = BY_POPUP.indexOf(key)>=0 ? about(key,'Click to open or close its popup')
           : st===0 ? 'Not in use. Click to use it' : st===1 ? 'In use, on the back only. Click to change' : 'In use. Click to turn it off';
       }
       inst.rows.forEach(function(x){ mark(x.cb, x.row.id); });
@@ -581,6 +589,7 @@
   // The back is reused card to card, so every card that opens repaints its LINK arrows.
   function refreshLinks(){ Object.keys(instances).forEach(function(k){ var l=instances[k].link; if(l && l.__paint) l.__paint(); }); }
   // A card opens before its saved words arrive: paint again once they have.
+  if(window.FGPopupAbout && FGPopupAbout.load) FGPopupAbout.load().then(function(){ setTimeout(function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); },0); });   // the board's words arrive after the card back is built
   function syncSoon(){ sync(); setTimeout(paintFront, 500); setTimeout(paintFront, 1500); }
   window.FGCardBackFixedRows = { build:build, sync:syncSoon, paintFront:paintFront, paintPri:paintPri, refreshLinks:refreshLinks, GEAR_ROWS:GEAR_ROWS,
     instances:function(){ return instances; }, openSpec:openPopup, subPopup:subPopup, closePopup:closePopup, openId:function(){ return openPop ? openPop.row.id : null; } };
