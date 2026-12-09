@@ -80,7 +80,9 @@
   function topicCardOf(row){ return full(row); }
   async function setValue(item, chip, hex){            // hex '' = RESET
     if(chip==='board') return T2TBoardColor.save(item, hex);
-    if(chip==='topic'){                                // a TOPIC color or RESET takes any paintbrush paint off first
+    // Dec 9 2026 (Larry: any change to colors makes this card a new parent and checks Color on the back): a chosen color switches Color to BACK if it was off.
+    if(hex){ try{ if(window.FGFeatureView && FGFeatureView.ensure) FGFeatureView.ensure('color'); }catch(e){} }
+    if(chip==='topic'){                               // a TOPIC color or RESET takes any paintbrush paint off first
       var card=topicCardOf(item), had=Object.assign({}, card.child_colors||{});
       if(had.self){ delete had.self; await save(card, 'child_colors', Object.keys(had).length ? had : null, item); }
       return save(card, 'color', hex||null, item);
@@ -147,7 +149,7 @@
   function build(item, box, startChip){
     var chip=startChip||'topic';       // BOARD when opened by double-clicking the board background; TOPIC = the card it was opened from, plus its children
     // Nov 24 2026 (Larry: the popup's ID BAND color bleeds into the color selector body): a plain, flat ground covers the whole body so the swatches read true.
-    var wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:3px;font-size:calc(11px * var(--fg-text-scale,1));background:#fffdf6;color:#2b2b2b;margin:-2px -8px -2px;padding:1px 8px 0';
+    var wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:3px;font-size:calc(11px * var(--fg-text-scale,1));background:#fffdf6;color:#2b2b2b;margin:-2px -8px -8px;padding:7px 8px 0';   // Dec 9 2026 (Larry): swatches sat tight against the ID BAND with extra room beneath, so they move down to sit centered
     var chipRow=document.createElement('div'); chipRow.style.cssText='display:flex;gap:4px';
     var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
     var wheelRow=document.createElement('div');

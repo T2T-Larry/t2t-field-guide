@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261208v'],
+  ['controls/card-options-list.js','20261209a'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -53,7 +53,7 @@
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
-  ['controls/color-selector.js','20261209a'],
+  ['controls/color-selector.js','20261209b'],
   ['controls/paintbrush.js','20261207i'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261206b'],
@@ -83,7 +83,7 @@
   ['people-team/invitations.js','20261129s'],
   ['briefing-board/styles.js','20261208q'],
   ['briefing-board/screens.js','20261208q'],
-  ['briefing-board/card.js','20261208q'],
+  ['briefing-board/card.js','20261209a'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261127b'],
   ['briefing-board/master.js','20261208q'],
@@ -120,7 +120,7 @@
   ['storyboard/story-board-template.js','20261014n'],
   ['storyboard/idea-storyboard-navigation.js','20261208u'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
-  ['storyboard/idea-storyboard-tiles.js','20261208s'],
+  ['storyboard/idea-storyboard-tiles.js','20261209a'],
   ['storyboard/idea-storyboard-header.js','20261207h'],
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
