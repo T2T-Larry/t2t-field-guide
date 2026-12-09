@@ -75,7 +75,27 @@
   function isxActive(){ var e=document.getElementById('s-idea-session'); return !!(e && e.classList.contains('active')); }
 
   // The card has something in it and stays: the board's own filing step (auto-assign to an active Cast filter) runs, and it shows.
+  // Dec 9 2026 (Larry: "No SUBJECT cannot be a header"): a new card that has contents but no SUBJECT is never kept as a header. It is saved as a
+  // subber (an ordinary card) with the same words, so nothing typed is lost. A header always has its SUBJECT as its name.
+  async function keepHeaderHonest(p){
+    if(!p || p.kind==='task') return;
+    var s=sb(); if(!s) return;
+    try{
+      var r=await s.from('ideas').select('id,content_type,subject,text_content').eq('id',p.id).maybeSingle();
+      var row=r && r.data;
+      if(!row || row.content_type!=='header' || String(row.subject||'').trim()) return;
+      var u=await s.from('ideas').update({content_type:'text', color:null}).eq('id',p.id);
+      if(u.error) throw u.error;
+      var held=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
+      if(held){ held.content_type='text'; held.color=null; }
+      toast('A header needs a SUBJECT, so this card was saved as a subber.');
+      if(typeof renderSeaBoard==='function'){ try{ renderSeaBoard(true); }catch(e){} }
+      if(typeof _isxRenderBoard==='function'){ try{ _isxRenderBoard(true); }catch(e){} }
+    }catch(e){ console.warn('NEW card: could not turn a header without a SUBJECT into a subber', e); }
+  }
+
   async function commitCard(p){
+    await keepHeaderHonest(p);
     if(!p || !p.fast) return;
     var row=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
     try{ if(row && typeof _sboardAutoAssignToActiveFilter==='function') await _sboardAutoAssignToActiveFilter(row); }catch(e){}
