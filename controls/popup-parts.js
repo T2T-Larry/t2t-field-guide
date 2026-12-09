@@ -40,7 +40,7 @@
       +'.fg-pop-list.two{grid-template-columns:auto auto}'
       // A choice button, green when chosen.
       +'button.fg-pop-chip{box-sizing:border-box;height:calc(18px * var(--fg-text-scale,1));min-height:0;margin:0;padding:0 6px;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:5px;background:#fff;color:#2b2b2b;font-family:inherit;font-size:calc(10px * var(--fg-text-scale,1));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}'
-      +'button.fg-pop-chip[aria-pressed="true"]{background:#1e9e4a;border-color:#1e9e4a;color:#fff}'
+      +'button.fg-pop-chip[aria-pressed="true"]{background:#dcefdf;border-color:#1e9e4a;color:#1d5e34}'
       // RESET: the same button on every panel, lower right, to the right of VIEW (it moves into the VIEW strip; controls/feature-view.js).
       +'.fg-reset-foot{display:flex;justify-content:flex-end;align-self:stretch;grid-column:1/-1;width:100%;margin:2px 0 0}'
       +'.fg-view>.fg-reset-foot{position:absolute;right:10px;top:0;bottom:0;width:auto;margin:0;align-items:center;align-self:auto}'
