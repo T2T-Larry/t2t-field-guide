@@ -8,7 +8,7 @@
      there is none, the TITLE is the SUBJECT of the feature's or system's own card. Rename it on the board and the popup follows. (Settings keeps its two
      folder tabs there.)
    - THE ELEVATOR LINE: on a Feature popup it shows on hovering the ID BAND's TITLE (Dec 2 2026, Larry); on a System or Settings popup it is one line
-     under the title bar, above the choices. For a Feature or System it is the cards under the DESCRIPTION header, then under the PURPOSE header, of its card, read top to bottom (Dec 8; PURPOSE added Dec 9
+     under the title bar, above the choices. For a Feature or System it is the cards under the DESCRIPTION header, read top to bottom (Dec 8; Count also writes its PURPOSE on the panel, Dec 9
      2026; that header's CONTENTS where it has no cards, the card's own CONTENTS where it has neither) (Settings: the SETTINGS card under WEBSITE > SYSTEMS). A card that is a link shows its home's line. Edit it on the board and the popup follows.
    - THE MAGNIFYING GLASS (Features and Systems; Dec 1 2026, Larry: "change the words and [more] to a magnifying glass at the bottom left corner of the
      popup as a LINK to the VISION board and return arrow related to the popup"): lower left, only when the card holds more than the line. It opens that
@@ -30,6 +30,8 @@
   var CACHE='fg-popup-abouts';
   var KINDS={ feature:1, system:1, settings:1 };
   var RESERVED=['new','new additions','parking lot','trash','archived'];
+  // Features whose PURPOSE cards are written on the panel as well as their DESCRIPTION (Dec 9 2026, Larry, on Count). The hover is always the DESCRIPTION alone.
+  var SHOW_PURPOSE={ count:1 };
   var GROW=44;   // the most a popup grows past the standard box
   var GOLD='#b8860b';   // the RETURN arrow's color after the magnifying glass
   var COLS='id,cluster_id,content_type,subject,text_content,idea_text,home_id,storyboard_kind,sort_order,is_note';
@@ -231,7 +233,7 @@
     var top=make('div','fg-about fg-about-top'), words=make('span','fg-about-line'), bulb=button('fg-about-bulb','💡','Tips and trivia');
     bulb.setAttribute('aria-label','Tips and trivia'); bulb.hidden=true; top.hidden=true;
     top.appendChild(words); top.appendChild(bulb); body.insertBefore(top, body.firstChild);
-    var asked=null, tips=null, title=name;
+    var asked=null, tips=null, title=name, purposeLine='';
     bulb.addEventListener('click', function(e){ e.stopPropagation(); if(tips) openTips(popup, from, tips); });
     function refit(){ if(body.isConnected) fit(popup, body); }
     // The popup is sized just after this, and some choices arrive a moment later: look again whenever they change size.
@@ -248,7 +250,8 @@
       var a=find(kind, name); if(!a) return;
       if(kind!=='settings') retitle(popup, a);
       var hover=kind==='feature', t=popup.querySelector(':scope>.fg-gh-ph>.t');
-      words.textContent=a.line || ''; words.hidden=hover || !a.line;
+      var written=hover && SHOW_PURPOSE[low(a.name)];
+      words.textContent=(a.line || '') + (written && purposeLine ? ' ' + purposeLine : ''); words.hidden=(hover && !written) || !words.textContent;
       if(hover && t) t.title=a.line || '';
       top.hidden=words.hidden && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;
@@ -259,7 +262,14 @@
         bulb.hidden=!tips || triviaOff();
         top.hidden=words.hidden && bulb.hidden;
         // The DESCRIPTION and PURPOSE headers' cards are the line already shown, so they are nothing more to read.
-        var shownAlready=function(h){ return /(description|purpose)$/.test(low(h.name)); };
+        var shownAlready=function(h){ return (SHOW_PURPOSE[low(a.name)] ? /(description|purpose)$/ : /description$/).test(low(h.name)); };
+        var ph=SHOW_PURPOSE[low(a.name)] && found.headers.filter(function(h){ return /purpose$/.test(low(h.name)); })[0];
+        if(ph) under(ph.id).then(function(p){
+          var words=p.cards.map(function(c){ return c.text || c.subject; }).filter(Boolean).join(' ');
+          if(!words) return;
+          purposeLine=words.charAt(0).toUpperCase()+words.slice(1)+(/[.!?]$/.test(words) ? '' : '.');
+          asked=null; paint();
+        }).catch(function(e){ console.warn('Popup descriptions: could not read the PURPOSE of '+a.name, e); });
         var more=found.cards.length || found.headers.some(function(h){ return !isTips(h) && !h.empty && !shownAlready(h); });
         if(kind!=='settings' && more && popup.isConnected && !popup.querySelector(':scope>.fg-about-glass')){ glass(popup, title, a.hub, again); refit(); }
       }).catch(function(e){ asked=null; console.warn('Popup descriptions: could not read the cards under '+a.name, e); });
