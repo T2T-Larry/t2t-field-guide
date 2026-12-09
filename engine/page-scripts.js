@@ -48,12 +48,12 @@
   ['controls/feature-view.js','20261208t'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261208t'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
-  ['controls/popup-parts.js','20261205w'],
+  ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261208w'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
-  ['controls/text-selector.js','20261207h'],
+  ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
-  ['controls/color-selector.js','20261202p'],
+  ['controls/color-selector.js','20261209a'],
   ['controls/paintbrush.js','20261207i'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261206b'],
@@ -62,7 +62,7 @@
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261206a'],
-  ['controls/card-order.js','20261208a'],
+  ['controls/card-order.js','20261209a'],
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261206d'],
