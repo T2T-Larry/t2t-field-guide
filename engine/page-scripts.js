@@ -39,7 +39,7 @@
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
-  ['controls/linked-words.js','20261209a'],
+  ['controls/linked-words.js','20261209b'],
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261130b'],
   ['controls/gear-board-tools.js','20261127zo'],

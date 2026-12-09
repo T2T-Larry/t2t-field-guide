@@ -164,8 +164,8 @@
     var s=document.createElement('style'); s.id='fg-lw-style';
     s.textContent='#fg-hb{position:fixed;z-index:9999;max-width:260px;padding:8px 11px;border-radius:8px;background:#2b2b2b;color:#fff;font:13px/1.35 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}#fg-hb b{font-weight:700}#fg-hb i{opacity:.75}'+
       '#fg-hb .fg-clip{display:flex;align-items:center;gap:6px;margin-top:7px;padding:3px 8px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:transparent;color:#fff;font:12px system-ui,sans-serif;cursor:pointer}#fg-hb .fg-clip:hover{background:rgba(255,255,255,.15)}#fg-hb .fg-clip.is-off{opacity:.85}#fg-hb .fg-clip.is-off svg{opacity:.55}'+
-      '.fg-lw.fg-lw-off{font-style:normal;cursor:inherit;text-decoration:none}'+
-      '.fg-lw{pointer-events:auto;font-style:italic;cursor:pointer;text-decoration:none;text-underline-offset:2px}.fg-lw:hover{text-decoration:underline}.fg-lw.fg-lw-def{cursor:help}';
+      '.fg-lw.fg-lw-off{cursor:inherit}.fg-lw.fg-lw-off:hover{text-decoration:underline}'+
+      '.fg-lw{pointer-events:auto;font-style:normal;cursor:pointer;text-decoration:none;text-underline-offset:2px}.fg-lw:hover{text-decoration:underline}.fg-lw.fg-lw-def{cursor:help}';
     document.head.appendChild(s);
   }
 
@@ -186,7 +186,7 @@
         var o=isOff(cardId,home);
         if(!o && !home.empty) b.insertBefore(more, btn); else if(more.parentNode) more.remove();
         btn.className='fg-clip'+(o?' is-off':'');
-        btn.innerHTML=CLIP+'<span>'+(o?'Not attached \u2014 click to attach':'Attached \u2014 click to unattach')+'</span>';
+        btn.innerHTML=CLIP+'<span>'+(o?'Click to link this word':'Linked \u2014 click to unlink')+'</span>';
         span.classList.toggle('fg-lw-off', o);
       }
       btn.addEventListener('click',function(e){
