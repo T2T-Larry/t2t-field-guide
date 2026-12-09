@@ -56,7 +56,7 @@
       size.addEventListener('click', function(e){ e.stopPropagation(); window.openFGTextSizePicker(); });
       list.appendChild(size);
     }
-    list.appendChild(reset.row);
+    box.appendChild(reset.row);   // the shared RESET button, last in the popup body = lower right
     paint();
   }
   if(window.FGGearHub && FGGearHub.addFeature) FGGearHub.addFeature({ key:'text', label:'Text', cluster:'text', body:build });

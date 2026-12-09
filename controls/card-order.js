@@ -205,6 +205,8 @@
   }
   function chooser(cardId){
     var el = document.createElement('div'), busy = false, painters = [];
+    el.style.cssText = 'display:flex;flex-direction:column;align-items:stretch';
+    var list = FGPopupParts.list(); list.classList.add('small'); el.appendChild(list);   // Headers / Subbers: centered, smaller, regular weight (Dec 9 2026)
     function paint(){ painters.forEach(function(p){ p(); }); }
     function run(work){
       if(busy) return;
@@ -213,7 +215,7 @@
         .catch(function(err){ busy = false; paint(); console.error('A-Z choice not saved', err); alert('The A-Z choice was not saved: ' + ((err && err.message) || err)); });
     }
     [['headers','Headers'],['subbers','Subbers']].forEach(function(w){
-      var c = FGPopupParts.check(w[1]); el.appendChild(c.row);
+      var c = FGPopupParts.check(w[1]); list.appendChild(c.row);
       c.box.addEventListener('click', function(e){
         e.preventDefault();
         var on = !sorts(cardId, w[0]);
