@@ -17,7 +17,7 @@
 //   .childColor(row, kind) -> {color, from} what this card's children of that kind get, and the card that set it
 //   .ownerOfCard(row) -> the card the effective color comes from (row itself, an ancestor, or null)
 (function(){
-  var KINDS=['topic','headers','subbers'];
+  var KINDS=['topic','headers','headers2','subbers'];   // Dec 10 2026 (Larry: HEADER 1 and HEADER 2): headers = a header directly under a topic (HEADER 1); headers2 = any header inside a header (HEADER 2, however deep)
   function all(){ try{ return window._sboardAllRowsById || (typeof _sboardAllRowsById!=='undefined' ? _sboardAllRowsById : null); }catch(e){ return null; } }
   function full(row){ var a=all(); return (a && row && row.id!=null && a[row.id]) ? a[row.id] : row; }
   function parentOf(row){
@@ -28,14 +28,16 @@
     row=full(row);
     if(!row) return 'subbers';
     if(row.cluster_id==null || row.topic_owner_user_id) return 'topic';
-    return row.content_type==='header' ? 'headers' : 'subbers';
+    if(row.content_type!=='header') return 'subbers';
+    var p=parentOf(row);
+    return (!p || kind(p)==='topic') ? 'headers' : 'headers2';
   }
   function off(r){ var F=window.FGFeatureBreakers; return !!(F && F.isOffRow && F.isOffRow(r,'color')); }
   function ownKid(r, k){ if(off(r)) return ''; var c=r && r.child_colors; return (c && typeof c==='object' && /^#[0-9a-f]{3,8}$/i.test(c[k]||'')) ? c[k] : ''; }
   // What the cards of this kind beneath `row` get: the nearest card from `row` upward that set it -- by kind (child_colors) or with a color of its own.
   function childColor(row, k){
     var r=full(row), guard=0;
-    while(r && guard++<60){ var v=ownKid(r,k); if(v) return {color:v, from:r}; if(r.color && !off(r)) return {color:r.color, from:r}; r=parentOf(r); }
+    while(r && guard++<60){ var v=ownKid(r,k) || (k==='headers2' ? ownKid(r,'headers') : ''); if(v) return {color:v, from:r}; if(r.color && !off(r)) return {color:r.color, from:r}; r=parentOf(r); }
     return {color:'', from:null};
   }
   // PAINTBRUSH (controls/paintbrush.js): child_colors.self paints this card only, over its other choices, and never flows down.
@@ -61,7 +63,16 @@
   // ---- the popup ----------------------------------------------------------------------------------------------------------------
   // Nov 24 2026 (Larry: "What if the board color selection is on the SAME popup as the COLOR selector. It just changes the color options!"): BOARD is a chip here;
   // picking it swaps the swatches to the board colors. Card colors are locked to the card, so there is no CARD choice. Board data: controls/board-color-selector.js.
-  var CHIPS=[ {key:'board',label:'BOARD'}, {key:'topic',label:'TOPIC'}, {key:'headers',label:'HEADERS'}, {key:'subbers',label:'SUBBERS'} ];
+  var CHIPS=[ {key:'board',label:'BOARD'}, {key:'topic',label:'TOPIC'}, {key:'headers',label:'HEADER 1'}, {key:'headers2',label:'HEADER 2'}, {key:'subbers',label:'SUBBERS'} ];
+  // Dec 10 2026 (Larry: color only flows DOWN, so the popup offers only what the card can change): the card's own chip carries the card's own level name
+  // (TOPIC, HEADER 1, HEADER 2, SUBBER) and the chips beneath it are the levels below it. Nothing above the card is offered.
+  function chipsFor(item){
+    var k=kind(item), own={topic:'TOPIC', headers:'HEADER 1', headers2:'HEADER 2', subbers:'SUBBER'}[k];
+    var below = k==='topic' ? ['headers','headers2','subbers'] : k==='headers' ? ['headers2','subbers'] : k==='headers2' ? ['headers2','subbers'] : [];
+    var out=[CHIPS[0], {key:'topic', label:own}];
+    below.forEach(function(b){ var c=CHIPS.filter(function(x){return x.key===b;})[0]; out.push(k==='headers2' && b==='headers2' ? {key:b,label:'DEEPER'} : c); });
+    return out;
+  }
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
   function refresh(origin){ if(origin && origin.__bb) return; try{ if(typeof renderSeaBoard==='function') renderSeaBoard(true); }catch(e){} }   // a task card repaints its own board
 
@@ -181,7 +192,7 @@
     function dot(color){ return color ? 'background:'+color : 'background:repeating-linear-gradient(45deg,#fff,#fff 3px,#e4dccb 3px,#e4dccb 6px)'; }
     function paint(){
       chipRow.innerHTML='';
-      CHIPS.forEach(function(ch){
+      chipsFor(item).forEach(function(ch){
         var b=document.createElement('button'); b.type='button';
         b.style.cssText='flex:1 1 0;min-width:0;padding:1px 2px 2px;border:1.5px solid '+(ch.key===chip?'#1a3a5c':'#b9ad94')+';border-radius:6px;background:#fffdf6;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit';
         var eb=document.createElement('span'); eb.textContent=ch.label; eb.style.cssText='font-size:.82em;font-weight:700;letter-spacing:.5px';

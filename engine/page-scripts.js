@@ -27,7 +27,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261209a'],
+  ['controls/card-options-list.js','20261210a'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -53,7 +53,7 @@
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
-  ['controls/color-selector.js','20261209e'],
+  ['controls/color-selector.js','20261210a'],
   ['controls/paintbrush.js','20261207i'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261206b'],
