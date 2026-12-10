@@ -30,7 +30,10 @@
     if(row.cluster_id==null || row.topic_owner_user_id) return 'topic';
     if(row.content_type!=='header') return 'subbers';
     var p=parentOf(row);
-    return (!p || kind(p)==='topic') ? 'headers' : 'headers2';
+    // HEADER 1 = the horizontal headers (the top band of the topic on screen); HEADER 2 = the vertical headers stacked inside them (Larry, Dec 10 2026).
+    // The topic on screen may itself be a header raised to topic, so a header directly under the SCREEN's topic counts as HEADER 1 too.
+    var cur=(window.T2TShared && T2TShared.currentTopicId) || null;
+    return (!p || kind(p)==='topic' || (cur!=null && p.id===cur)) ? 'headers' : 'headers2';
   }
   function off(r){ var F=window.FGFeatureBreakers; return !!(F && F.isOffRow && F.isOffRow(r,'color')); }
   function ownKid(r, k){ if(off(r)) return ''; var c=r && r.child_colors; return (c && typeof c==='object' && /^#[0-9a-f]{3,8}$/i.test(c[k]||'')) ? c[k] : ''; }
