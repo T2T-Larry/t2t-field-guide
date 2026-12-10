@@ -70,7 +70,7 @@
     var k=kind(item), own={topic:'TOPIC', headers:'HEADER 1', headers2:'HEADER 2', subbers:'SUBBER'}[k];
     var below = k==='topic' ? ['headers','headers2','subbers'] : k==='headers' ? ['headers2','subbers'] : k==='headers2' ? ['headers2','subbers'] : [];
     var out=[CHIPS[0], {key:'topic', label:own}];
-    below.forEach(function(b){ var c=CHIPS.filter(function(x){return x.key===b;})[0]; out.push(k==='headers2' && b==='headers2' ? {key:b,label:'DEEPER'} : c); });
+    below.forEach(function(b){ var c=CHIPS.filter(function(x){return x.key===b;})[0]; out.push(c); });
     return out;
   }
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
