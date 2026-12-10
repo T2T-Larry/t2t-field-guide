@@ -63,16 +63,19 @@
   // ---- the popup ----------------------------------------------------------------------------------------------------------------
   // Nov 24 2026 (Larry: "What if the board color selection is on the SAME popup as the COLOR selector. It just changes the color options!"): BOARD is a chip here;
   // picking it swaps the swatches to the board colors. Card colors are locked to the card, so there is no CARD choice. Board data: controls/board-color-selector.js.
-  var CHIPS=[ {key:'board',label:'BOARD'}, {key:'topic',label:'TOPIC'}, {key:'headers',label:'HEADER 1'}, {key:'headers2',label:'HEADER 2'}, {key:'subbers',label:'SUBBERS'} ];
-  // Dec 10 2026 (Larry: color only flows DOWN, so the popup offers only what the card can change): the card's own chip carries the card's own level name
-  // (TOPIC, HEADER 1, HEADER 2, SUBBER) and the chips beneath it are the levels below it. Nothing above the card is offered.
-  function chipsFor(item){
-    var k=kind(item), own={topic:'TOPIC', headers:'HEADER 1', headers2:'HEADER 2', subbers:'SUBBER'}[k];
-    var below = k==='topic' ? ['headers','headers2','subbers'] : k==='headers' ? ['headers2','subbers'] : k==='headers2' ? ['headers2','subbers'] : [];
-    var out=[CHIPS[0], {key:'topic', label:own}];
-    below.forEach(function(b){ var c=CHIPS.filter(function(x){return x.key===b;})[0]; out.push(c); });
-    return out;
+  var CHIPS=[ {key:'board',label:'BOARD'}, {key:'topic',label:'TOPIC'}, {key:'headers',label:'HEADER 1'}, {key:'headers2',label:'HEADER 2'}, {key:'subbers',label:'SUBBER'} ];
+  // Dec 10 2026 (Larry: BOARD - TOPIC - HEADER 1 - HEADER 2 - SUBBER, always the same five, squeezed in one row): the names never change. Color only flows DOWN,
+  // so a level that cannot sit beneath the card you opened this from is dimmed and does nothing (a header's popup dims TOPIC's children it cannot have, etc.).
+  // TOPIC is always the card itself.
+  function levelOK(item, key){
+    var k=kind(item);
+    if(key==='board' || key==='topic') return true;
+    if(k==='topic') return true;
+    if(k==='headers') return key!=='headers';
+    if(k==='headers2') return key!=='headers';
+    return false;                                   // a subber has nothing beneath it
   }
+  function chipsFor(){ return CHIPS; }
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
   function refresh(origin){ if(origin && origin.__bb) return; try{ if(typeof renderSeaBoard==='function') renderSeaBoard(true); }catch(e){} }   // a task card repaints its own board
 
@@ -192,10 +195,11 @@
     function dot(color){ return color ? 'background:'+color : 'background:repeating-linear-gradient(45deg,#fff,#fff 3px,#e4dccb 3px,#e4dccb 6px)'; }
     function paint(){
       chipRow.innerHTML='';
-      chipsFor(item).forEach(function(ch){
+      chipsFor().forEach(function(ch){
+        var ok=levelOK(item, ch.key);
         var b=document.createElement('button'); b.type='button';
-        b.style.cssText='flex:1 1 0;min-width:0;padding:1px 2px 2px;border:1.5px solid '+(ch.key===chip?'#1a3a5c':'#b9ad94')+';border-radius:6px;background:#fffdf6;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit';
-        var eb=document.createElement('span'); eb.textContent=ch.label; eb.style.cssText='font-size:.82em;font-weight:700;letter-spacing:.5px';
+        b.style.cssText='flex:1 1 0;min-width:0;padding:1px 1px 2px;border:1.5px solid '+(ch.key===chip?'#1a3a5c':'#b9ad94')+';border-radius:6px;background:#fffdf6;cursor:'+(ok?'pointer':'default')+';'+(ok?'':'opacity:.4;')+'display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit';
+        var eb=document.createElement('span'); eb.textContent=ch.label; eb.style.cssText='font-size:.7em;font-weight:700;letter-spacing:.1px;white-space:nowrap;max-width:100%;overflow:hidden';   // five chips share one row
         var sw=document.createElement('span'); sw.style.cssText='display:block;width:100%;height:13px;border-radius:4px;border:1px solid rgba(0,0,0,.25);'+dot(current(ch.key));
         // SHADE LIVES ON THE LOCATION (Larry, Nov 24: "When clicked it is actually for the location!"): the first click picks the location; clicking the
         // chosen location again steps ITS color one shade darker (1, 2, 3, then back to the original). A badge on the chip shows the shade it is on.
@@ -209,6 +213,7 @@
         b.appendChild(eb); b.appendChild(sw);
         b.addEventListener('click', async function(e){
           e.stopPropagation();
+          if(!ok) return;
           if(ch.key===chip && ch.key!=='board' && !cur){ say('Pick a color for this location first, then click it again for a shade.'); return; }
           if(ch.key===chip && ch.key!=='board' && cur){          // already chosen: this click is the next shade for this location
             say('');
