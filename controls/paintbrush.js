@@ -232,5 +232,14 @@
       +'.fg-paint-say{padding:0 0 3px;text-align:center;line-height:1.3;font-size:calc(11px * var(--fg-text-scale,1))}';
     document.head.appendChild(st);
   }
-  window.FGPaintbrush={ chooser:chooser, inEffect:inEffect };
+  // THE CHECK ON THE OPTIONS LIST (Dec 11 2026, Larry: "Uncheck the PAINTBRUSH feature on a card to turn off the ability to change colors from the
+  // front of the card"). Off is this card's own word (idle-paint, saved on this card only, nothing beneath it is touched); paintCard above already
+  // leaves a card alone while that word is there. The colors picked here or above are kept, so checking it again brings the brush straight back.
+  function isHeldOff(id){ var C=window.FGCardOptions; return !!(id && C && C.isOffFeature && C.isOffFeature(id,'paint')); }
+  async function setOn(id, on){
+    var F=window.FGFeatureBreakers; if(!id || !F) throw new Error('not available here');
+    await F.writeOne(id, [{ key:'idle-paint', on:!on }, { key:'off-paint', on:false }]);
+    follow();
+  }
+  window.FGPaintbrush={ chooser:chooser, inEffect:inEffect, isOff:isHeldOff, setOn:setOn };
 })();

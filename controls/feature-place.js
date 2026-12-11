@@ -107,7 +107,8 @@
     // Plan: the header is numbering as a PLAN, or the step has a time or is checked done.
     if(key==='plan'){ var pv=planView(back); if(pv && pv.shown()) return true; var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
     // Paintbrush: colors are in use on this card, its own or from above.
-    if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && FGPaintbrush.inEffect(held).length); }
+    // Switched off on this card (Dec 11 2026): no check, even where colors still come from a card above.
+    if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && !FGPaintbrush.isOff(held) && FGPaintbrush.inEffect(held).length); }
     // A-Z: the cards under this one are alphabetized, by its own choice or one from above.
     if(key==='az'){ var at=cardIdOf(back); return !!(at && window.T2TCardOrder && (T2TCardOrder.sorts(at,'headers') || T2TCardOrder.sorts(at,'subbers'))); }
     var r=rowOn(back, popIdOf(key));

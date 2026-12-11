@@ -47,7 +47,7 @@
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
   ['controls/feature-view.js','20261208t'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261208t'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261211a'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261209d'],   // each popup's one-line description, hub and lightbulb, read from the board
@@ -55,7 +55,7 @@
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261210e'],
-  ['controls/paintbrush.js','20261207i'],
+  ['controls/paintbrush.js','20261211a'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261206b'],
   ['people-team/name-hub.js','20261206c'],   // double-click your name: Personal Card hub and Sign Out
@@ -128,7 +128,7 @@
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261208o'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261209a'],
+  ['briefing-board/card-back-fixed-rows.js','20261211a'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],
