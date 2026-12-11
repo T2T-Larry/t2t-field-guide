@@ -159,7 +159,23 @@
       content_type: 'header', subject: name, idea_text: name, cluster_id: row.id, sort_order: (kids.data || []).length, features: row.features || null
     }).select().single();
     if(ins.error) throw ins.error;
+    await listInInfoList(sb, ins.data);
     return ins.data;
+  }
+  // The INFO LIST (Larry, Dec 11 2026): the Library keeps A-Z links to every INFO header, on its STORIES shelf for now. Each new INFO header gets its LINK here,
+  // so the list is never typed by hand; the link points at the one home (home_id) and shows its name. A list that cannot be reached never stops the INFO being made.
+  var INFO_LIST_ID = '76633f30-db04-4ed8-9b7b-3bb4588faaee';
+  async function listInInfoList(sb, info){
+    try{
+      var have = await sb.from('ideas').select('id').eq('cluster_id', INFO_LIST_ID).eq('home_id', info.id).limit(1);
+      if(have.error || (have.data && have.data.length)) return;
+      var all = await sb.from('ideas').select('sort_order').eq('cluster_id', INFO_LIST_ID);
+      var next = (all.data || []).reduce(function(m, r){ return Math.max(m, r.sort_order || 0); }, 0) + 1;
+      await sb.from('ideas').insert({
+        user_id: info.user_id, project_id: info.project_id, storyboard_kind: info.storyboard_kind, content_type: 'header',
+        subject: info.subject, idea_text: info.subject, home_id: info.id, subject_italic: true, cluster_id: INFO_LIST_ID, sort_order: next
+      });
+    }catch(e){ /* the INFO header stands without its list entry */ }
   }
   // The subbers under an INFO header that hold words, top to bottom. These are what activates the ⓘ (Larry, Dec 11 2026: "activate IF INFO header has subbers").
   async function subbersUnder(sb, info){
