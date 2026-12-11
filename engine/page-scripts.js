@@ -64,7 +64,7 @@
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261206a'],
   ['controls/card-order.js','20261209a'],
-  ['controls/one-sentence-cards.js','20261211b'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
+  ['controls/one-sentence-cards.js','20261211c'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261206d'],

@@ -36,6 +36,7 @@
     return true;
   }
 
+  var done={};
   function sb(){ return window.T2T && window.T2T.sb; }
   function siblingIds(clusterId){
     var rows=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById : {};
@@ -48,6 +49,10 @@
   async function addAfter(item, rest){
     rest=(rest||[]).filter(function(s){ return String(s||'').trim(); });
     var s=sb(); if(!s || !item || !rest.length) return [];
+    // The same words can reach here twice for one card (Enter saves it, then the card closing saves what is still typed). Once is enough.
+    var key=item.id+'|'+rest.join('\u0001');
+    if(done[key]) return [];
+    done[key]=true;
     var me=await s.auth.getUser(); var uid=me && me.data && me.data.user ? me.data.user.id : item.user_id;
     var now=Date.now();
     var recs=rest.map(function(sentence,i){
