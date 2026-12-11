@@ -290,6 +290,15 @@
     // BB-only items (dates, budget, checklist, reviewed by) stay on BB.
     if(typeof injectBriefingBoardStyles==='function') injectBriefingBoardStyles();
     if(window.FGCardBack) FGCardBack.inject();
+    // Dec 11 2026 (Larry): one contents block, two labels and two places -- TAGLINE under the SUBJECT on a header, CONTENTS first on a subber.
+    function _sbContentsBlock(label){
+      return '<div class="bb-field sb-contents-field"><label>'+label+'</label>'
+        + bodyHTML
+        // "Show on front" checkbox, Sept 23 2026 -- replaces the Yes/No pill; same quiet lower-right checkbox as the Briefing Card.
+        + '<label class="bb-front-check" id="sb-contents-front-row"><input type="checkbox" id="sb-contents-front"><span>Show on front</span></label>'
+        + '</div>';
+    }
+    var headerTaglineHTML=_sbContentsBlock('Tagline'), subberContentsHTML=_sbContentsBlock('Contents');
     ov.innerHTML='<div class="sc-overlay-card sb-details-card bb-overlay-card fg-cardback-idea fg-back-3x5" style="position:relative">'
       // 3x5 shape + ID Band on top of the back, Sept 29 2026 (Larry) -- see card-back-style.js.
       // Sept 30 2026 (Larry: "backs of the cards need some consistency... a look like the BB cards but for BLUE SKY cards") -- the old
@@ -307,13 +316,16 @@
       // M->MH->off, L->ML->off) and colors -- _bbNextPriority/PRI_COLOR
       // come straight from briefing-board-ops.js so the two never disagree.
       // Yes/No = ideas.hide_priority_front (No hides the tag on the face).
+      // Dec 11 2026 (Larry): a HEADER starts with its SUBJECT and its contents field is its TAGLINE (one short line under the SUBJECT);
+      // a SUBBER starts with CONTENTS and its SUBJECT is an optional entry. Same fields and ids, only the order and the labels change.
+      + (isHeaderType ? '' : subberContentsHTML)
       + '<div class="fg-back-toprow">'
       + '<div class="bb-field sb-pri-field"><label>Priority</label>'
       +   '<div id="sb-pri-btns" class="bb-priorities">'
       +     ['H','M','L'].map(function(p){ return '<button type="button" class="bb-pri-btn sb-pri-btn" data-pri-base="'+p+'">'+p+'</button>'; }).join('')
       +   '</div>'
       + '</div>'
-      + '<div class="bb-field sb-subject-field"><label>Subject</label>'
+      + '<div class="bb-field sb-subject-field"><label>'+(isHeaderType?'Subject':'Subject (optional)')+'</label>'
       +   '<input type="text" id="sb-subject-input" autocomplete="off" style="width:100%;min-width:0;box-sizing:border-box" value="'+String(item.subject||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'
       + '</div>'
       + '</div>'
@@ -333,12 +345,7 @@
       // agnostic T2TStoryboard.assignPrimaryDirect (defaults to 'idea')
       // -- see _sbRenderCardPrimaryField below, wired the same way
       // _bbRenderCardPrimaryField wires the Briefing Card's.
-      + '<div class="bb-field sb-contents-field"><label>Contents</label>'
-      + bodyHTML
-      // "Show on front" checkbox, Sept 23 2026 -- replaces the Yes/No
-      // pill; same quiet lower-right checkbox as the Briefing Card.
-      +   '<label class="bb-front-check" id="sb-contents-front-row"><input type="checkbox" id="sb-contents-front"><span>Show on front</span></label>'
-      + '</div>'
+      + (isHeaderType ? headerTaglineHTML : '')
       // MOVE - VIEW - ORDER now sit below Contents (Larry, Sept 30 2026).
       + topRowHTML
       + headerListHTML
