@@ -415,15 +415,14 @@
   // ---- Color and Text: check box rows like Notes (Nov 25 2026, Larry: Color had no check box); the box shows the card has its own color / text look, and a click opens the feature's popup (controls/feature-place.js, one tree, one code) -----------------
   function actions(getItem){
     function opener(key){ return function(){ if(window.FGFeaturePlace) FGFeaturePlace.open(key, 1); }; }
-    // INFO ⓘ (Dec 11 2026, Larry: "Activate this card to display (i) as an OPTION"): the card's own check. On = the ⓘ on the card face, an INFO header
-    // under it, the card a header (controls/info-flag.js). It is on the back while Info ⓘ is checked in the Gear and its VIEW is BACK.
+    // INFO ⓘ (Dec 11 2026, Larry: "Activate this card to display (i) as an OPTION"): the card's own check. On = an INFO header under the card (the card a header) and, once that header has words, the ⓘ on the card face (controls/info-flag.js). It is on the back while Info ⓘ is checked in the Gear and its VIEW is BACK.
     var infoRow={ label:'Info \u24D8', title:'Show the \u24D8 on this card and open its INFO header', optKey:'info', icon:'', checkbox:true, toggle:true,
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return (i && window.T2TInfoFlag) ? T2TInfoFlag.hasFlag(i.id) : false; }); },
       run:function(){
         return Promise.resolve(getItem()).then(function(i){
           if(!i || !window.T2TInfoFlag) return;
           var on=!infoRow._on;
-          return T2TInfoFlag.setOnCard(i.id, on).then(function(){ infoRow._on=on; if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
+          return T2TInfoFlag.setOnCard(i.id, on, i.subject || i.text_content || '').then(function(res){ infoRow._on=!!(on && res && res.active); if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });   // blank INFO header: stays unchecked, a popup explains
         }).catch(function(err){ console.error('Info: could not change the card', err); });
       } };
     return [

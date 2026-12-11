@@ -23,12 +23,12 @@
   ['controls/flag-counts.js','20261211a'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261211b'],
-  ['controls/info-flag.js','20261211dx'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/info-flag.js','20261211dxy'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261211bx'],
+  ['controls/card-options-list.js','20261211bxy'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
