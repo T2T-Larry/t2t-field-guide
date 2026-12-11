@@ -172,7 +172,7 @@
       return;
     }
     var text=_icComposeText(rawText);
-    var savedOk=false, saveErr=null, row=null;
+    var savedOk=false, saveErr=null, row=null, _icCancelled=false;
     try{
       var _sb=T().sb;
       var u=await _sb.auth.getUser(); var user=u&&u.data&&u.data.user;
@@ -204,11 +204,13 @@
         var _icSubjEl2=document.getElementById('isx-p-subject');
         var _icSubject=_icSubjEl2 ? _icSubjEl2.value.trim() : '';
         text=rawText;
-        var _icExtra=[];
-        if(contentType!=='image' && window.FGOneSentence){ var _icParts=FGOneSentence.split(text); if(_icParts.length>1){ text=_icParts[0]; _icExtra=_icParts.slice(1); } }   // Dec 11 2026: one sentence per card
+        var _icTake=null;
+        if(contentType!=='image' && window.FGOneSentence){ _icTake=await FGOneSentence.take(text, {header:contentType==='header'}); if(_icTake.cancel){ _icCancelled=true; } else text=_icTake.text; }   // Dec 11 2026: one sentence per card; over 5 asks first
+        if(_icCancelled) return;
         var ins=await _sb.from('ideas').insert({
           user_id:user.id,
           content_type: contentType,
+          is_note: !!(_icTake && _icTake.note),
           subject: _icSubject||null,
           text_content: text||null,
           image_url: imageUrl||null,
@@ -216,7 +218,7 @@
           created_at:new Date().toISOString()
         }).select().single();
         if(ins.error){ saveErr=ins.error.message||String(ins.error); console.error('_icSaveCard insert error:', ins.error); }
-        else { savedOk=true; row=ins.data; if(_icExtra.length){ try{ await FGOneSentence.addAfter(row, _icExtra); }catch(e){ console.warn('extra sentences', e); } } }
+        else { savedOk=true; row=ins.data; if(_icTake){ try{ await FGOneSentence.finish(row, _icTake); }catch(e){ console.warn('extra sentences', e); } } }
       }
     }catch(e){ saveErr=(e&&e.message)?e.message:String(e); console.error('_icSaveCard exception:', e); }
 
