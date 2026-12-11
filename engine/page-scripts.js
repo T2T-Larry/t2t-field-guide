@@ -136,7 +136,7 @@
   ['storyboard/idea-storyboard-notes-back.js','20261208t'],
   ['storyboard/idea-card-schedule.js','20261205a'],
   ['storyboard/idea-storyboard-card-detail.js','20261211b'],
-  ['storyboard/new-card-door.js','20261209b'],
+  ['storyboard/new-card-door.js','20261211a'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],
   ['engine/session.js','20261206a'],
