@@ -64,7 +64,7 @@
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261206a'],
   ['controls/card-order.js','20261209a'],
-  ['controls/one-sentence-cards.js','20261211a'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
+  ['controls/one-sentence-cards.js','20261211b'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261206d'],
@@ -73,7 +73,7 @@
   ['people-team/id-band-moves.js','20261208h'],
   ['plans-and-tasks/plan-container.js','20261113a'],
   ['controls/subject-look.js','20261207h'],
-  ['controls/header-rule.js','20261114a'],
+  ['controls/header-rule.js','20261211a'],
   ['controls/header-subber-toggle.js','20261121a'],
   ['engine/header-data.js','20261206d'],
   ['controls/text-fit.js','20261120a'],

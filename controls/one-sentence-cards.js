@@ -51,7 +51,7 @@
     var me=await s.auth.getUser(); var uid=me && me.data && me.data.user ? me.data.user.id : item.user_id;
     var now=Date.now();
     var recs=rest.map(function(sentence,i){
-      return { user_id:uid, content_type:'text', text_content:sentence, cluster_id:item.cluster_id||null,
+      return { user_id:uid, content_type:(/[:?]\s*$/.test(sentence)?'header':'text'), text_content:sentence, cluster_id:item.cluster_id||null,
                project_id:item.project_id||null, topic_scope_id:item.topic_scope_id||null, storyboard_kind:item.storyboard_kind||null,
                sort_order:item.sort_order||0, created_at:new Date(now+i+1).toISOString() };
     });
