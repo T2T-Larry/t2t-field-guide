@@ -32,6 +32,7 @@
   function low(s){ return String(s == null ? '' : s).replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
   function wordsOf(r){ return String((r && (r.text_content || r.idea_text)) || '').trim(); }
 
+  // pointer-events:auto -- the flag rows on a card front (the TOPIC box especially) ignore taps so the card underneath gets them; the ⓘ is a button and must take its own.
   // THE ⓘ drawing: a ring with an i. With a cardId it is a live mark (class + data the tap reads).
   function markHTML(px, cardId, title){
     var h = px || 14;
@@ -41,7 +42,7 @@
       + '<rect x="10.6" y="10.4" width="2.8" height="8" rx="1.2" fill="' + BLUE + '"/>'
       + '</svg>';
     if(!cardId) return svg;
-    return '<span class="' + CLASS + '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="display:inline-flex;align-items:center;cursor:pointer">' + svg + '</span>';
+    return '<span class="' + CLASS + '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
   }
 
   // ---- reading the words -------------------------------------------------------------------------------------------------------
