@@ -51,7 +51,7 @@
       if(h > 0) out.push({ kind:'heart', count:h });
       if(g > 0) out.push({ kind:'gem', count:g });
     }
-    if(FC && card && FC.count(card, 'info') > 0){   // the ⓘ flag: opens this card's INFO header (controls/info-flag.js)
+    if(FC && card && FC.count(card, 'info') > 0 && (!window.T2TInfoFlag || T2TInfoFlag.isOn(card))){   // the ⓘ flag: opens this card's INFO header (controls/info-flag.js)
       out.push({ kind:'info', id:card.id, name:String(card.subject || card.idea_text || card.text_content || '').trim(), count:1 });
     }
     if(AF && card && o.alignParts){

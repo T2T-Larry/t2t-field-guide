@@ -22,13 +22,13 @@
   ['controls/align-flags.js','20261129s'],
   ['controls/flag-counts.js','20261211a'],
   ['controls/flag-front-tap.js','20261120b'],
-  ['controls/flag-face.js','20261211a'],
-  ['controls/info-flag.js','20261211b'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/flag-face.js','20261211b'],
+  ['controls/info-flag.js','20261211c'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261211a'],
+  ['controls/card-options-list.js','20261211b'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -46,8 +46,8 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261208t'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261211a'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-view.js','20261211a'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261211b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261209d'],   // each popup's one-line description, hub and lightbulb, read from the board
@@ -86,7 +86,7 @@
   ['briefing-board/screens.js','20261208q'],
   ['briefing-board/card.js','20261211b'],
   ['briefing-board/card-gear.js','20261126p'],
-  ['briefing-board/signal-flags.js','20261211a'],
+  ['briefing-board/signal-flags.js','20261211b'],
   ['briefing-board/master.js','20261208q'],
   ['maps-and-library/topic-pyramid.js','20261206e'],
   ['briefing-board/master-navigation.js','20261206c'],
@@ -134,8 +134,8 @@
   ['briefing-board/card-type-checklists.js','20261024b'],
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261208t'],
-  ['storyboard/idea-card-schedule.js','20261205a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261211b'],
+  ['storyboard/idea-card-schedule.js','20261211a'],
+  ['storyboard/idea-storyboard-card-detail.js','20261211c'],
   ['storyboard/new-card-door.js','20261211a'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],

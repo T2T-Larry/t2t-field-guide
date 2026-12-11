@@ -1909,7 +1909,7 @@
     }
     var _gemN=T2TFlagCounts.count(item,'gem');
     if(_gemN>0) html += '<button class="sb-notes-pill sb-gem-pill-btn" title="Important (gem)">'+T2TFlagCounts.gemIcon(14)+(_gemN>=2?' '+_gemN:'')+'</button>';
-    if(T2TFlagCounts.count(item,'info')>0) html += '<button class="sb-notes-pill sb-gem-pill-btn" title="More information (ⓘ)">'+T2TInfoFlag.markHTML(14)+'</button>';
+    if(T2TFlagCounts.count(item,'info')>0 && T2TInfoFlag.isOn(item)) html += '<button class="sb-notes-pill sb-gem-pill-btn" title="More information (ⓘ)">'+T2TInfoFlag.markHTML(14)+'</button>';
     // ALIGN and light flags, Nov 20 2026 -- real flags on the card; tap one to open the picker where it can be taken away or restyled.
     var _AF=window.T2TAlignFlags, _afParts=[item.subject,item.text_content,item.idea_text];
     if(_AF) _AF.onCard(item,_afParts).forEach(function(a){
@@ -1995,7 +1995,7 @@
     }
     var listHTML=pickRow('heart','<span style="display:inline-block;width:16px;height:16px;flex-shrink:0;'+_sboardKeyShapeCSS('heart','#a3372b')+'"></span>','I like this!',FC.count(item,'heart'),false,false)
       +pickRow('gem','<span style="display:inline-block;width:16px;flex-shrink:0;text-align:center;line-height:16px">'+T2TFlagCounts.gemIcon(16)+'</span>','This is important!',FC.count(item,'gem'),false,false)
-      +pickRow('info','<span style="display:inline-block;width:16px;flex-shrink:0;text-align:center;line-height:16px">'+T2TInfoFlag.markHTML(16)+'</span>','More information (ⓘ)',FC.count(item,'info'),false,false);
+      +(T2TInfoFlag.isOn(item) ? pickRow('info','<span style="display:inline-block;width:16px;flex-shrink:0;text-align:center;line-height:16px">'+T2TInfoFlag.markHTML(16)+'</span>','More information (ⓘ)',FC.count(item,'info'),false,false) : '');
     // ALIGN and light flags, Nov 20 2026 (Larry: all flags adjustable, all show as flags) -- stored on the card, outside the 3 slots and the 12-flag library.
     var AF=window.T2TAlignFlags, _afParts=[item.subject,item.text_content,item.idea_text];
     if(AF) listHTML+=AF.all().map(function(a){

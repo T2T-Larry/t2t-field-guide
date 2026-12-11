@@ -16,9 +16,19 @@
    WHERE THE FLAG IS STORED
      flag_counts.info on the card's row: 1 = on, absent = off (controls/flag-counts.js keeps it at 0 or 1).
 
+   THE INFO FEATURE (Dec 11 2026, Larry: "Info should be a distinct feature separate from the user-custom signal flags"; "when ⓘ is off in the GEAR, like
+   all features, it totally hides from cards even if already present"):
+     * Gear > FEATURES lists Info ⓘ (controls/card-options-list.js). Off on a card (and the cards beneath it) = no ⓘ on its face, none in its pickers; the
+       INFO headers and the flag stay in the database, so checking it again brings everything back.
+     * Its popup (chooser below, opened by feature-place.js) holds one check, "Show ⓘ on this card". Checking it adds the flag, makes a blank INFO header
+       under the card when there is none (an author then writes in it), and switches the feature on. Unchecking takes the flag off; the INFO header stays.
+
    Public surface: window.T2TInfoFlag
        .markHTML(px, cardId, title)  the ⓘ drawing; with a cardId it is a live mark that opens the popup when tapped
        .open(cardId, title)          opens the popup for that card
+       .isOn(card)                   is the Info feature on for this card? (false hides the ⓘ everywhere)
+       .chooser(cardId)              the Info popup's body (the check and one line of words)
+       .setOnCard(cardId, on)        adds or takes away this card's ⓘ (and makes the blank INFO header)
    Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
    ============================================================ */
 (function(){
@@ -111,5 +121,81 @@
     open(m.getAttribute('data-info-id'), m.getAttribute('data-info-title'));
   }, true);
 
-  window.T2TInfoFlag = { markHTML: markHTML, open: open };
+  // ---- the feature: on or off, and this card's own ⓘ -------------------------------------------------------------------------
+  // The saved words say whether Info is on for the card (Settings > Features, set from the top card down). A card row carries them as .features.
+  function isOn(card){
+    var CO = window.FGCardOptions;
+    if(!CO || !card) return true;
+    if(card.features !== undefined) return CO.isOnWords(card.features, 'info', 'idea');
+    return card.id ? CO.isOn(card.id, 'info') : true;
+  }
+  function sbClient(){ return (window.T2T && window.T2T.sb) || null; }
+  // After the ⓘ is added or taken away: the open boards keep their own copies of the row, so they are told, then drawn again.
+  function refreshFaces(id, row){
+    try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(id, { flag_counts: row.flag_counts }); }catch(e){}
+    try{ if(typeof _bbFindCardAnywhere === 'function'){ var c = _bbFindCardAnywhere(id); if(c) c.flag_counts = row.flag_counts; } }catch(e){}
+    try{ if(typeof renderBoard === 'function' && document.querySelector('.bb-card')) renderBoard(); }catch(e){}
+    try{ if(typeof renderSeaBoard === 'function') renderSeaBoard(true); }catch(e){}
+    document.dispatchEvent(new CustomEvent('fg-info-changed', { detail: { id: id } }));
+  }
+  // A blank INFO header under the card, when it has none (Larry: "Adding the INFO feature automatically builds a blank INFO header").
+  async function ensureInfoHeader(sb, row){
+    var kids = await sb.from('ideas').select(COLS).eq('cluster_id', row.id);
+    if(kids.error) throw kids.error;
+    var has = (kids.data || []).some(function(r){ var s = low(r.subject || r.idea_text); return s === 'info' || /(^| )info$/.test(s); });
+    if(has) return false;
+    var ins = await sb.from('ideas').insert({
+      user_id: row.user_id, project_id: row.project_id, topic_scope_id: row.topic_scope_id, storyboard_kind: row.storyboard_kind,
+      content_type: 'header', subject: 'INFO', idea_text: 'INFO', cluster_id: row.id, sort_order: (kids.data || []).length, features: row.features || null
+    });
+    if(ins.error) throw ins.error;
+    return true;
+  }
+  async function readRow(sb, id){
+    var r = await sb.from('ideas').select('id,flag_counts,user_id,project_id,topic_scope_id,storyboard_kind,features').eq('id', id).single();
+    if(r.error) throw r.error;
+    return r.data;
+  }
+  async function setOnCard(cardId, on){
+    var sb = sbClient(), FC = window.T2TFlagCounts;
+    if(!sb || !FC) throw new Error('not connected');
+    var row = await readRow(sb, cardId);
+    await FC.adjust(sb, row, 'info', on ? 1 : -1);
+    if(on){
+      if(window.FGCardOptions) await FGCardOptions.use(cardId, 'info');   // a choice in the feature's own popup switches it on
+      await ensureInfoHeader(sb, row);
+    }
+    refreshFaces(cardId, row);
+    return on;
+  }
+  // The body of the Info popup.
+  function chooser(cardId){
+    var box = document.createElement('div');
+    box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35';
+    var says = document.createElement('span');
+    says.textContent = 'Shows an ⓘ on this card. Tap it to read what the card means. The words are written in the card’s INFO header.';
+    var label = document.createElement('label');
+    label.className = 'fg-place-check';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.disabled = true;
+    var txt = document.createElement('span'); txt.textContent = 'Show ⓘ on this card';
+    label.appendChild(cb); label.appendChild(txt);
+    var status = document.createElement('span'); status.style.cssText = 'color:#a3372b;min-height:0';
+    box.appendChild(says); box.appendChild(label); box.appendChild(status);
+    var sb = sbClient();
+    if(sb){
+      sb.from('ideas').select('id,flag_counts').eq('id', cardId).single().then(function(r){
+        if(r && r.data && window.T2TFlagCounts) cb.checked = T2TFlagCounts.count(r.data, 'info') > 0;
+        cb.disabled = false;
+      });
+    }
+    cb.addEventListener('change', async function(){
+      var want = cb.checked; cb.disabled = true; status.textContent = '';
+      try{ await setOnCard(cardId, want); }
+      catch(err){ cb.checked = !want; status.textContent = 'Could not save it: ' + (err && err.message ? err.message : err); }
+      cb.disabled = false;
+    });
+    return box;
+  }
+
+  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, setOnCard: setOnCard };
 })();

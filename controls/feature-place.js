@@ -83,7 +83,7 @@
     // Headers-only features are not on a subber (controls/card-options-list.js).
     if(CO() && !CO().allowed(cardIdOf(back), popIdOf(key))) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='trivia' || p==='paint' || p==='az') return true;
+    if(p==='trivia' || p==='paint' || p==='az' || p==='info') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(p==='plan' && planView(back)) return true;
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
@@ -217,6 +217,11 @@
     if(popId==='trivia'){
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
+    }
+    // INFO ⓘ: show the ⓘ on this card, and where its words live (controls/info-flag.js).
+    if(popId==='info'){
+      var infoOn=cardIdOf(back); if(!window.T2TInfoFlag || !infoOn) return null;
+      base.nodes=[stack([T2TInfoFlag.chooser(infoOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // A-Z: Headers and Subbers (controls/card-order.js).
     if(popId==='az'){
