@@ -139,7 +139,7 @@
   ['storyboard/new-card-door.js','20261211a'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],
-  ['engine/session.js','20261206a'],
+  ['engine/session.js','20261211a'],
   ['maps-and-library/focus-front-door.js','20261120n',['index']],
   ['maps-and-library/story-reader.js','20260903a',['index']],
   ['drawer/gems.js','20261129s'],

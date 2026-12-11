@@ -382,11 +382,13 @@
       // Moved from a wide left-anchored strip to a small right-anchored
       // one, up near TOPIC/the toolbar instead of stretching across most
       // of the board — Larry, July 18, 2026.
-      banner.style.cssText='position:absolute;top:14px;left:auto;right:16px;width:200px;background:#fff3f3;border:2px solid #A32D2D;'
+      // Dec 11 2026 (Larry: "I cannot read the red message in the upper right corner... make the message in black or surround the red text on a white
+      // background"): black text on solid white, larger, with the red kept only as the border so it still reads as an error.
+      banner.style.cssText='position:absolute;top:14px;left:auto;right:16px;width:240px;background:#fff;border:3px solid #A32D2D;'
         // z-index 45: above #isx-header-ring (z-index:40, covers the whole
         // board) so this is never hidden behind the fixed alpha-ring headers.
         // Larry caught this live, July 18, 2026.
-        +'color:#A32D2D;font-size:calc(10px * var(--fg-text-scale,1));padding:6px 9px;border-radius:8px;z-index:45;box-shadow:0 2px 6px rgba(0,0,0,.15)';
+        +'color:#000;font-weight:600;font-size:calc(13px * var(--fg-text-scale,1));padding:8px 11px;border-radius:8px;z-index:45;box-shadow:0 2px 6px rgba(0,0,0,.25)';
       board.appendChild(banner);
     }
     banner.textContent=msg;
