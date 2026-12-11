@@ -1,0 +1,114 @@
+/* ============================================================
+   info-flag.js -- T2T Field Guide - shared by every board
+
+   THE ⓘ FLAG. Larry, Dec 11 2026: "ⓘ needs to be a flag on every header ... like all flags", and "an ⓘ flag which, when added to
+   [x] header, contains [x] ⓘ header contents".
+
+   WHAT YOU SEE
+     * Add the ⓘ from any card's Signal Flags picker ("More information (ⓘ)"). It sits with the card's other flags on the front.
+     * Tap it and a popup opens with the explanation for that card. Escape, the ✕ or a click outside closes it.
+
+   WHERE THE WORDS LIVE (one place, written once)
+     The explanation is the header named INFO under the card (a header whose SUBJECT is INFO, or ends in INFO, such as "Info ⓘ INFO").
+     The popup shows the cards under that INFO header top to bottom, exactly as written; where the INFO header has no cards, its own
+     CONTENTS. Edit the INFO header on the board and the popup follows. A card with the flag and no INFO header says so, in plain words.
+
+   WHERE THE FLAG IS STORED
+     flag_counts.info on the card's row: 1 = on, absent = off (controls/flag-counts.js keeps it at 0 or 1).
+
+   Public surface: window.T2TInfoFlag
+       .markHTML(px, cardId, title)  the ⓘ drawing; with a cardId it is a live mark that opens the popup when tapped
+       .open(cardId, title)          opens the popup for that card
+   Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
+   ============================================================ */
+(function(){
+  var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order';
+  var CLASS = 'fg-info-flag';
+  var BLUE = '#1a3a5c';
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function low(s){ return String(s == null ? '' : s).replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function wordsOf(r){ return String((r && (r.text_content || r.idea_text)) || '').trim(); }
+
+  // THE ⓘ drawing: a ring with an i. With a cardId it is a live mark (class + data the tap reads).
+  function markHTML(px, cardId, title){
+    var h = px || 14;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + h + '" height="' + h + '" style="display:inline-block;vertical-align:middle" aria-hidden="true">'
+      + '<circle cx="12" cy="12" r="10.5" fill="#EAF2FA" stroke="' + BLUE + '" stroke-width="2"/>'
+      + '<circle cx="12" cy="7.2" r="1.7" fill="' + BLUE + '"/>'
+      + '<rect x="10.6" y="10.4" width="2.8" height="8" rx="1.2" fill="' + BLUE + '"/>'
+      + '</svg>';
+    if(!cardId) return svg;
+    return '<span class="' + CLASS + '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="display:inline-flex;align-items:center;cursor:pointer">' + svg + '</span>';
+  }
+
+  // ---- reading the words -------------------------------------------------------------------------------------------------------
+  async function read(cardId){
+    var sb = window.T2T && window.T2T.sb;
+    if(!sb) return { error: 'Not connected.' };
+    var kids = await sb.from('ideas').select(COLS).eq('cluster_id', cardId).order('sort_order', { ascending: true });
+    if(kids.error) return { error: 'Could not read this explanation.' };
+    var info = (kids.data || []).filter(function(r){
+      var s = low(r.subject || r.idea_text);
+      return s === 'info' || /(^| )info$/.test(s);
+    })[0];
+    if(!info) return { lines: [] };
+    var cards = await sb.from('ideas').select(COLS).eq('cluster_id', info.id).order('sort_order', { ascending: true });
+    if(cards.error) return { error: 'Could not read this explanation.' };
+    var lines = (cards.data || []).map(wordsOf).filter(Boolean);
+    if(!lines.length){ var own = wordsOf(info); if(own) lines = [own]; }
+    return { lines: lines };
+  }
+
+  // ---- the popup ---------------------------------------------------------------------------------------------------------------
+  var open_ = null;
+  function close(){
+    if(!open_) return;
+    document.removeEventListener('keydown', open_.key, true);
+    if(open_.node.parentNode) open_.node.parentNode.removeChild(open_.node);
+    open_ = null;
+  }
+  async function open(cardId, title){
+    close();
+    var node = document.createElement('div');
+    node.setAttribute('data-fg-info-popup', '1');
+    node.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(40,28,14,.35);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+    node.innerHTML = '<div role="dialog" aria-label="Information" style="background:#fffdf7;border:1px solid ' + BLUE + ';border-radius:10px;width:min(420px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(0,0,0,.28);font-family:inherit;color:#3B2510">'
+      + '<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid ' + BLUE + '">'
+      +   '<span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:' + BLUE + '">INFO</span>'
+      +   '<span style="text-align:center;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(title || '') + '</span>'
+      +   '<button type="button" data-fg-info-x title="Close" style="border:0;background:none;font-size:16px;cursor:pointer;color:' + BLUE + '">&#10005;</button>'
+      + '</div>'
+      + '<div data-fg-info-body style="padding:12px 14px;overflow-y:auto;font-size:13px;line-height:1.45">Reading…</div>'
+      + '</div>';
+    document.body.appendChild(node);
+    var keyHandler = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', keyHandler, true);
+    open_ = { node: node, key: keyHandler };
+    node.addEventListener('click', function(e){ if(e.target === node || (e.target.closest && e.target.closest('[data-fg-info-x]'))) close(); });
+
+    var body = node.querySelector('[data-fg-info-body]');
+    var r;
+    try{ r = await read(cardId); }catch(e){ r = { error: 'Could not read this explanation.' }; }
+    if(!open_ || open_.node !== node) return;   // closed while reading
+    if(r.error){ body.textContent = r.error; return; }
+    if(!r.lines.length){
+      body.textContent = 'Nothing is written here yet. Add a header named INFO under this card and write the explanation there.';
+      return;
+    }
+    body.innerHTML = r.lines.map(function(l){ return '<p style="margin:0 0 8px">' + esc(l) + '</p>'; }).join('');
+  }
+
+  // A tap on a live ⓘ mark opens its popup. Registered on the window in the capture phase so it runs before the tap-to-hide-flags
+  // code and before the card opens: this tap does only this.
+  window.addEventListener('click', function(e){
+    var m = e.target && e.target.closest ? e.target.closest('.' + CLASS) : null;
+    if(!m) return;
+    e.preventDefault(); e.stopPropagation();
+    open(m.getAttribute('data-info-id'), m.getAttribute('data-info-title'));
+  }, true);
+
+  window.T2TInfoFlag = { markHTML: markHTML, open: open };
+})();
