@@ -5,7 +5,7 @@
    [x] header, contains [x] ⓘ header contents".
 
    WHAT YOU SEE
-     * Add the ⓘ from the Info ⓘ feature's popup (Gear > Features > Info ⓘ: "Show ⓘ on this card"). It is no longer in the Signal Flags pickers (Dec 11 2026, Larry:
+     * Activate it from the card's OPTIONS line "Info ⓘ" (Gear > Features > Info ⓘ, VIEW: BACK). It is no longer in the Signal Flags pickers (Dec 11 2026, Larry:
        "remove (i) from signal flags and treat as a unique feature"). It sits with the card's other flags on the front.
      * Tap it and a popup opens with the explanation for that card. Escape, the ✕ or a click outside closes it.
 
@@ -21,14 +21,16 @@
    all features, it totally hides from cards even if already present"):
      * Gear > FEATURES lists Info ⓘ (controls/card-options-list.js). Off on a card (and the cards beneath it) = no ⓘ on its face, none in its pickers; the
        INFO headers and the flag stay in the database, so checking it again brings everything back.
-     * Its popup (chooser below, opened by feature-place.js) holds one check, "Show ⓘ on this card". Checking it adds the flag, makes a blank INFO header
-       under the card when there is none (an author then writes in it), and switches the feature on. Unchecking takes the flag off; the INFO header stays.
+     * Gear > Features > Info ⓘ makes the feature available; VIEW: BACK lists "Info ⓘ" in a card's OPTIONS (controls/card-options-list.js, actions()). That check is
+       ACTIVATE THIS CARD: it puts the ⓘ on the card, makes a blank INFO header under it when there is none (an author then writes in it) and makes a subber a
+       header. Unchecking takes the ⓘ off; the INFO header and its words stay. The popup (chooser) only explains this.
 
    Public surface: window.T2TInfoFlag
        .markHTML(px, cardId, title)  the ⓘ drawing; with a cardId it is a live mark that opens the popup when tapped
        .open(cardId, title)          opens the popup for that card
        .isOn(card)                   is the Info feature on for this card? (false hides the ⓘ everywhere)
-       .chooser(cardId)              the Info popup's body (the check and one line of words)
+       .chooser()                    the Info popup's body (words only)
+       .hasFlag(cardId)              does this card wear the ⓘ now? (the OPTIONS check reads it)
        .setOnCard(cardId, on)        adds or takes away this card's ⓘ (and makes the blank INFO header)
    Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
    ============================================================ */
@@ -153,50 +155,50 @@
     return true;
   }
   async function readRow(sb, id){
-    var r = await sb.from('ideas').select('id,flag_counts,user_id,project_id,topic_scope_id,storyboard_kind,features').eq('id', id).single();
+    var r = await sb.from('ideas').select('id,flag_counts,user_id,project_id,topic_scope_id,storyboard_kind,features,content_type,subject,text_content').eq('id', id).single();
     if(r.error) throw r.error;
     return r.data;
   }
+  // Does this card wear the ⓘ right now? (Read fresh, so a card back never shows a stale box.)
+  async function hasFlag(cardId){
+    var sb = sbClient(); if(!sb || !window.T2TFlagCounts || !cardId) return false;
+    var r = await sb.from('ideas').select('id,flag_counts').eq('id', cardId).single();
+    return !!(r && r.data && T2TFlagCounts.count(r.data, 'info') > 0);
+  }
+  // A subber that is given an INFO header is a header from then on (a card that holds cards is a header by definition): the same promotion dragging a card
+  // onto another card does (_sboardStackIntoHeader). Task cards are left as they are.
+  async function makeHeader(sb, row){
+    if(['text','image','link'].indexOf(row.content_type) < 0) return;
+    var patch = { content_type: 'header' };
+    if(!String(row.text_content || '').trim() && String(row.subject || '').trim()) patch.text_content = String(row.subject).trim();
+    var r = await sb.from('ideas').update(patch).eq('id', row.id).select();
+    if(r.error) throw r.error;
+    try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(row.id, patch); }catch(e){}
+  }
+  // ACTIVATE THIS CARD (Larry, Dec 11 2026): the card's own Info ⓘ check in its OPTIONS. On = the ⓘ on the card face, a blank INFO header under it
+  // (the card becomes a header if it was a subber). Off = the ⓘ leaves the face; the INFO header and its words stay.
   async function setOnCard(cardId, on){
     var sb = sbClient(), FC = window.T2TFlagCounts;
     if(!sb || !FC) throw new Error('not connected');
     var row = await readRow(sb, cardId);
-    await FC.adjust(sb, row, 'info', on ? 1 : -1);
     if(on){
-      if(window.FGCardOptions) await FGCardOptions.use(cardId, 'info');   // a choice in the feature's own popup switches it on
       await ensureInfoHeader(sb, row);
+      await makeHeader(sb, row);
     }
+    await FC.adjust(sb, row, 'info', on ? 1 : -1);
     refreshFaces(cardId, row);
     return on;
   }
-  // The body of the Info popup.
-  function chooser(cardId){
+  // The Info popup: only the words. The card's own check lives in its OPTIONS list (VIEW: BACK).
+  function chooser(){
     var box = document.createElement('div');
     box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35';
-    var says = document.createElement('span');
-    says.textContent = 'Shows an ⓘ on this card. Tap it to read what the card means. The words are written in the card’s INFO header.';
-    var label = document.createElement('label');
-    label.className = 'fg-place-check';
-    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.disabled = true;
-    var txt = document.createElement('span'); txt.textContent = 'Show ⓘ on this card';
-    label.appendChild(cb); label.appendChild(txt);
-    var status = document.createElement('span'); status.style.cssText = 'color:#a3372b;min-height:0';
-    box.appendChild(says); box.appendChild(label); box.appendChild(status);
-    var sb = sbClient();
-    if(sb){
-      sb.from('ideas').select('id,flag_counts').eq('id', cardId).single().then(function(r){
-        if(r && r.data && window.T2TFlagCounts) cb.checked = T2TFlagCounts.count(r.data, 'info') > 0;
-        cb.disabled = false;
-      });
-    }
-    cb.addEventListener('change', async function(){
-      var want = cb.checked; cb.disabled = true; status.textContent = '';
-      try{ await setOnCard(cardId, want); }
-      catch(err){ cb.checked = !want; status.textContent = 'Could not save it: ' + (err && err.message ? err.message : err); }
-      cb.disabled = false;
+    [ 'Check Info ⓘ in this card’s OPTIONS to show an ⓘ on it. Tap the ⓘ to read what the card means.',
+      'The words are written in the card’s INFO header, made for you when you check it. A card that holds an INFO header is a header.' ].forEach(function(t){
+      var s = document.createElement('span'); s.textContent = t; box.appendChild(s);
     });
     return box;
   }
 
-  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, setOnCard: setOnCard };
+  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, setOnCard: setOnCard, hasFlag: hasFlag };
 })();

@@ -218,10 +218,10 @@
       var tell=document.createElement('span'); tell.textContent='Tips and trivia open from the flower on the TV frame. Switch this off on the MASTER card to remove the flower.';
       base.nodes=[stack([tell])]; return { key:m.key, row:base };
     }
-    // INFO ⓘ: show the ⓘ on this card, and where its words live (controls/info-flag.js).
+    // INFO ⓘ: words only; the card's own check is its OPTIONS line (controls/info-flag.js).
     if(popId==='info'){
       var infoOn=cardIdOf(back); if(!window.T2TInfoFlag || !infoOn) return null;
-      base.nodes=[stack([T2TInfoFlag.chooser(infoOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
+      base.nodes=[stack([T2TInfoFlag.chooser()])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // A-Z: Headers and Subbers (controls/card-order.js).
     if(popId==='az'){

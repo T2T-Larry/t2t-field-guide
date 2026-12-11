@@ -73,7 +73,7 @@
     { key:'plan',     label:'Plan'},
     { key:'flags',    label:'Signal Flags'},
     // INFO ⓘ (Dec 11 2026): a feature of its own, apart from the signal flags. On unless switched off (startsOn: the ⓘ was already live); off = the ⓘ is gone from every card face and picker, the INFO headers stay.
-    { key:'info',     label:'Info \u24D8', startsOn:true, place:'utility' },
+    { key:'info',     label:'Info \u24D8', startsOn:true },
     { key:'routine',  label:'Routine', place:'utility' },
     { key:'start',    label:'Start Date', part:'dates' },
     { key:'text',     label:'Text',  place:'utility' },
@@ -415,7 +415,19 @@
   // ---- Color and Text: check box rows like Notes (Nov 25 2026, Larry: Color had no check box); the box shows the card has its own color / text look, and a click opens the feature's popup (controls/feature-place.js, one tree, one code) -----------------
   function actions(getItem){
     function opener(key){ return function(){ if(window.FGFeaturePlace) FGFeaturePlace.open(key, 1); }; }
+    // INFO ⓘ (Dec 11 2026, Larry: "Activate this card to display (i) as an OPTION"): the card's own check. On = the ⓘ on the card face, an INFO header
+    // under it, the card a header (controls/info-flag.js). It is on the back while Info ⓘ is checked in the Gear and its VIEW is BACK.
+    var infoRow={ label:'Info \u24D8', title:'Show the \u24D8 on this card and open its INFO header', optKey:'info', icon:'', checkbox:true, toggle:true,
+      probe:function(){ return Promise.resolve(getItem()).then(function(i){ return (i && window.T2TInfoFlag) ? T2TInfoFlag.hasFlag(i.id) : false; }); },
+      run:function(){
+        return Promise.resolve(getItem()).then(function(i){
+          if(!i || !window.T2TInfoFlag) return;
+          var on=!infoRow._on;
+          return T2TInfoFlag.setOnCard(i.id, on).then(function(){ infoRow._on=on; if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
+        }).catch(function(err){ console.error('Info: could not change the card', err); });
+      } };
     return [
+      infoRow,
       { label:'Color', title:'Choose the color of this card',  optKey:'color', icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); var kc=i && i.child_colors; var kids=!!(kc && typeof kc==='object' && (kc.topic||kc.headers||kc.headers2||kc.subbers)); return Promise.resolve(!!(i && (i.color || kids))); }, run:opener('color') },   // Dec 9 2026 (Larry): any color choice, for the card or for the cards beneath it, makes it a parent and checks the box
       { label:'Text',  title:'Choose how the text looks',      optKey:'text',  icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); return Promise.resolve(!!(i && (i.subject_bold||i.subject_italic))); }, run:opener('text')  }
     ];

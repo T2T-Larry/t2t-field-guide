@@ -539,9 +539,9 @@
   // THE THREE CHECKS (Dec 5 2026, Larry: "GREEN check always means IN USE and ON FRONT (if applicable)"; "GRAY means on back only but in use"):
   // empty = available, not in use; gray = in use, on the back only; green = in use, and on the front where the feature has something to show there.
   // They are the popup's VIEW button (OFF, BACK, FRONT). A click on the box steps through them; a click on the name opens the popup.
-  var BY_POPUP=['lock','color','text','paint','az'];   // in use or not is a choice made inside the popup, so their box opens it
+  var BY_POPUP=['lock','color','text','paint','az','info'];   // in use or not is a choice made inside the popup, so their box opens it
   function inUseInPopup(inst, key, back){
-    if(key==='color' || key==='text') return (inst.acts||[]).some(function(x){ return x.a.optKey===key && x.a.isOn && x.a.isOn(); });
+    if(key==='color' || key==='text' || key==='info') return (inst.acts||[]).some(function(x){ return x.a.optKey===key && x.a.isOn && x.a.isOn(); });
     return !!window.FGFeaturePlace.used(key, back);
   }
   function stateOf(inst, key, back){   // 0 empty, 1 gray, 2 green
@@ -565,8 +565,9 @@
         cb.checked=st>0; cb.indeterminate=false; cb.setAttribute('data-st', st?'1':'0');
         cb.setAttribute('data-fg-three', st===1?'gray':(st===2?'green':'empty'));
         cb.setAttribute('data-fg-key', key);
-        if(cb.parentNode && cb.parentNode.tagName==='LABEL' && BY_POPUP.indexOf(key)>=0) cb.parentNode.title=about(key,'Click to open or close its popup');
-        cb.title = key==='paint' ? (st ? 'Colors change from the card face. Click to turn that off on this card' : 'Click to turn the paintbrush on for this card')
+        if(cb.parentNode && cb.parentNode.tagName==='LABEL' && BY_POPUP.indexOf(key)>=0 && key!=='info') cb.parentNode.title=about(key,'Click to open or close its popup');
+        cb.title = key==='info' ? (st ? 'The ⓘ is on this card. Click to take it off' : 'Click to show the ⓘ on this card')
+          : key==='paint' ? (st ? 'Colors change from the card face. Click to turn that off on this card' : 'Click to turn the paintbrush on for this card')
           : BY_POPUP.indexOf(key)>=0 ? about(key,'Click to open or close its popup')
           : st===0 ? 'Not in use. Click to use it' : st===1 ? 'In use, on the back only. Click to change' : 'In use. Click to turn it off';
       }
