@@ -172,7 +172,6 @@
     var _hN=T2TFlagCounts.count(c,'heart'), _gN=T2TFlagCounts.count(c,'gem');
     if(_hN>0) html += '<button class="bb-key-btn bb-flag-hg" title="I like this!">&#10084;&#65039;'+T2TFlagCounts.badgeDark(_hN)+'</button>';
     if(_gN>0) html += '<button class="bb-key-btn bb-flag-hg" title="Important (gem)">'+T2TFlagCounts.gemIcon(16)+T2TFlagCounts.badgeDark(_gN)+'</button>';
-    if(T2TFlagCounts.count(c,'info')>0 && T2TInfoFlag.isOn(c)) html += '<button class="bb-key-btn bb-flag-hg" title="More information (ⓘ)">'+T2TInfoFlag.markHTML(16)+'</button>';
     // ALIGN and light flags, Nov 20 2026 -- real flags on the card; tap one to open the picker where it can be taken away or restyled.
     var _AF=window.T2TAlignFlags, _afParts=[c.subject, c.task];
     if(_AF) _AF.onCard(c,_afParts).forEach(function(a){
@@ -425,8 +424,7 @@
         +'</div>';
     }
     var html=row('heart','<span class="bb-key-pick-swatch" style="display:inline-block;'+_bbShapeCSS('heart','#a3372b')+'"></span>','I like this!',c?FC.count(c,'heart'):0,false,false)
-      +row('gem','<span class="bb-key-pick-swatch" style="display:inline-block;text-align:center;line-height:16px;background:none">'+FC.gemIcon(16)+'</span>','This is important!',c?FC.count(c,'gem'):0,false,false)
-      +(T2TInfoFlag.isOn(c) ? row('info','<span class="bb-key-pick-swatch" style="display:inline-block;text-align:center;line-height:16px;background:none">'+T2TInfoFlag.markHTML(16)+'</span>','More information (ⓘ)',c?FC.count(c,'info'):0,false,false) : '');
+      +row('gem','<span class="bb-key-pick-swatch" style="display:inline-block;text-align:center;line-height:16px;background:none">'+FC.gemIcon(16)+'</span>','This is important!',c?FC.count(c,'gem'):0,false,false);
     // ALIGN and light flags, Nov 20 2026 (Larry: all flags adjustable, all show as flags) -- stored on the card, outside the 3 slots and the 12-flag library.
     var AF=window.T2TAlignFlags, _afParts=c?[c.subject, c.task]:[];
     if(AF && c) html+=AF.all().map(function(a){

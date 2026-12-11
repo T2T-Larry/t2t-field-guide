@@ -23,7 +23,7 @@
   ['controls/flag-counts.js','20261211a'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261211b'],
-  ['controls/info-flag.js','20261211c'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/info-flag.js','20261211d'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
@@ -86,7 +86,7 @@
   ['briefing-board/screens.js','20261208q'],
   ['briefing-board/card.js','20261211b'],
   ['briefing-board/card-gear.js','20261126p'],
-  ['briefing-board/signal-flags.js','20261211b'],
+  ['briefing-board/signal-flags.js','20261211c'],
   ['briefing-board/master.js','20261208q'],
   ['maps-and-library/topic-pyramid.js','20261206e'],
   ['briefing-board/master-navigation.js','20261206c'],
@@ -135,7 +135,7 @@
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261208t'],
   ['storyboard/idea-card-schedule.js','20261211a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261211c'],
+  ['storyboard/idea-storyboard-card-detail.js','20261211d'],
   ['storyboard/new-card-door.js','20261211a'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261206a',['index', 'dream']],

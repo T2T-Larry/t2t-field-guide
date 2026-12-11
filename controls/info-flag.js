@@ -5,7 +5,8 @@
    [x] header, contains [x] ⓘ header contents".
 
    WHAT YOU SEE
-     * Add the ⓘ from any card's Signal Flags picker ("More information (ⓘ)"). It sits with the card's other flags on the front.
+     * Add the ⓘ from the Info ⓘ feature's popup (Gear > Features > Info ⓘ: "Show ⓘ on this card"). It is no longer in the Signal Flags pickers (Dec 11 2026, Larry:
+       "remove (i) from signal flags and treat as a unique feature"). It sits with the card's other flags on the front.
      * Tap it and a popup opens with the explanation for that card. Escape, the ✕ or a click outside closes it.
 
    WHERE THE WORDS LIVE (one place, written once)
