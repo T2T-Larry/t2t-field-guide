@@ -1,7 +1,7 @@
 /* ONE SENTENCE PER CARD -- the one place the rule lives. Dec 11 2026 (Larry: "This is a rule for every card input. No more than a single sentence per card!").
-   Whenever words are saved onto an ordinary text card (a subber) and they hold more than one sentence, the first sentence stays on the card and every
+   Whenever words are saved onto an ordinary text card (a subber) or a header's Contents (Dec 11 2026, Larry: it applies to headers too) and they hold more than one sentence, the first sentence stays on the card and every
    further sentence becomes its own new subber, filed right after it under the same header. The member's words are never cut: each sentence is kept whole.
-   NOT touched: NOTES (a note is meant to hold more), headers (their Contents is the tagline), links, pictures, and tasks.
+   A header's extra sentences become subbers INSIDE that header. NOT touched: NOTES (a note is meant to hold more), the top card of a tree, links, pictures, and tasks.
    Public surface: window.FGOneSentence
      .split(text)            -> the sentences, in order (one item when there is only one)
      .applies(item)          -> true when this kind of card follows the rule
@@ -31,9 +31,9 @@
 
   function applies(item){
     if(!item) return false;
-    if(item.content_type!=='text') return false;
-    if(item.is_note || item.content_type==='header' || item.content_type==='link' || item.content_type==='image') return false;
-    return true;
+    if(item.is_note || item.content_type==='link' || item.content_type==='image') return false;
+    if(item.content_type==='header') return !!item.cluster_id;   // a header under a topic follows the rule; the top card of a tree (a topic's own name) does not
+    return item.content_type==='text';
   }
 
   var done={};
@@ -55,10 +55,11 @@
     done[key]=true;
     var me=await s.auth.getUser(); var uid=me && me.data && me.data.user ? me.data.user.id : item.user_id;
     var now=Date.now();
+    var inside=(item.content_type==='header');   // a header's extra sentences go INSIDE it as subbers; a subber's go right after it
     var recs=rest.map(function(sentence,i){
-      return { user_id:uid, content_type:(/[:?]\s*$/.test(sentence)?'header':'text'), text_content:sentence, cluster_id:item.cluster_id||null,
+      return { user_id:uid, content_type:(!inside && /[:?]\s*$/.test(sentence)?'header':'text'), text_content:sentence, cluster_id:(inside ? item.id : (item.cluster_id||null)),
                project_id:item.project_id||null, topic_scope_id:item.topic_scope_id||null, storyboard_kind:item.storyboard_kind||null,
-               sort_order:item.sort_order||0, created_at:new Date(now+i+1).toISOString() };
+               sort_order:(inside ? i : (item.sort_order||0)), created_at:new Date(now+i+1).toISOString() };
     });
     var ins=await s.from('ideas').insert(recs).select();
     if(ins.error){ console.error('One sentence per card: the extra sentences were not filed', ins.error); throw ins.error; }
@@ -66,7 +67,7 @@
     made.forEach(function(r){ if(typeof _sboardAddRow==='function') _sboardAddRow(r); });
     // File them straight after the card that held them, keeping the rest of the line where it was.
     try{
-      if(typeof _sboardSaveOrder==='function'){
+      if(!inside && typeof _sboardSaveOrder==='function'){
         var ids=siblingIds(item.cluster_id).filter(function(id){ return made.every(function(m){ return m.id!==id; }); });
         var at=ids.indexOf(item.id); if(at<0) at=ids.length-1;
         var next=ids.slice(0,at+1).concat(made.map(function(m){ return m.id; }), ids.slice(at+1));

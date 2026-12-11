@@ -205,7 +205,7 @@
         var _icSubject=_icSubjEl2 ? _icSubjEl2.value.trim() : '';
         text=rawText;
         var _icExtra=[];
-        if(contentType==='text' && window.FGOneSentence){ var _icParts=FGOneSentence.split(text); if(_icParts.length>1){ text=_icParts[0]; _icExtra=_icParts.slice(1); } }   // Dec 11 2026: one sentence per card
+        if(contentType!=='image' && window.FGOneSentence){ var _icParts=FGOneSentence.split(text); if(_icParts.length>1){ text=_icParts[0]; _icExtra=_icParts.slice(1); } }   // Dec 11 2026: one sentence per card
         var ins=await _sb.from('ideas').insert({
           user_id:user.id,
           content_type: contentType,

@@ -64,7 +64,7 @@
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261206a'],
   ['controls/card-order.js','20261209a'],
-  ['controls/one-sentence-cards.js','20261211c'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
+  ['controls/one-sentence-cards.js','20261211d'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
   ['people-team/id-band-controls.js','20261206d'],
@@ -102,7 +102,7 @@
   ['controls/lasso-adapters.js','20261029b'],
   ['maps-and-library/traveler-map.js','20261009a'],
   ['maps-and-library/developer-map-looking-glass.js','20261009a'],
-  ['storyboard/idea-capture.js','20261211a'],
+  ['storyboard/idea-capture.js','20261211b'],
   ['maps-and-library/journal-data.js','20261205a'],
   ['maps-and-library/notebook-open.js','20261205a'],
   ['storyboard/idea-media-shared.js','20261201f'],
@@ -123,7 +123,7 @@
   ['storyboard/idea-storyboard-navigation.js','20261208u'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261209a'],
-  ['storyboard/idea-storyboard-header.js','20261211b'],
+  ['storyboard/idea-storyboard-header.js','20261211c'],
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
   ['maps-and-library/document-decomposition.js','20261129t'],
