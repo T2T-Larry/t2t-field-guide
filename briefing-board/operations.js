@@ -1154,9 +1154,10 @@
           linkCount: function(kid){ return (_bbKeyLinkCountCache[c.id] && _bbKeyLinkCountCache[c.id][kid]) || 0; },
           hearts: true,
           alignParts: [c.subject, c.task],
+          noInfo: true,
           sb: T().sb,
           onLooksLoaded: function(){ if(typeof renderBoard==='function') renderBoard(); }
-        }, 'briefing');
+        }, 'briefing') + (_bbBO('info') ? '' : T2TFlagFace.html(c, { infoOnly: true }, 'briefing'));
         // TOPIC eyebrow, Aug 11 2026 (Larry) -- header-linked task cards
         // (c.topicLabel set by the DB trigger, see _bbRowToCard) show which
         // TOPIC they came from right above the task line, same small-caps

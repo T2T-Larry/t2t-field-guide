@@ -72,7 +72,7 @@
     var cards = await sb.from('ideas').select(COLS).eq('cluster_id', info.id).order('sort_order', { ascending: true });
     if(cards.error) return { error: 'Could not read this explanation.' };
     var lines = (cards.data || []).map(wordsOf).filter(Boolean);
-    if(!lines.length){ var own = wordsOf(info); if(own) lines = [own]; }
+    if(!lines.length){ var own = wordsOf(info); if(own && low(own) !== low(info.subject)) lines = [own]; }
     return { lines: lines };
   }
 
@@ -204,6 +204,10 @@
     var header = await ensureInfoHeader(sb, row);
     await makeHeader(sb, row);
     var lines = await subbersUnder(sb, header);
+    if(!lines.length){   // words typed into the INFO header's own contents count too, as the popup shows them
+      var own = wordsOf(header);
+      if(own && low(own) !== low(header.subject)) lines = [own];
+    }
     if(!lines.length){
       refreshFaces(cardId, row);   // the card is a header now and holds the new INFO header
       needsWords(header, cardTitle || String(row.subject || row.text_content || '').trim());

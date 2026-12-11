@@ -604,6 +604,7 @@
     var _off=function(k){ return !!(window.FGFeatureBreakers && FGFeatureBreakers.hasWord(item,'off-'+k)); };
     if(include.lock && !_bo('lock')) parts += _sboardLockBadgeHTML(item);
     if(include.flags && !_bo('flags') && !_off('flags')) parts += _sboardKeyDotsHTML(item);
+    if(include.flags && !_bo('info') && typeof _sboardInfoBadgeHTML==='function') parts += _sboardInfoBadgeHTML(item);   // the ⓘ: its own eye, not tied to the flags
     if(include.notes && !_bo('notes') && !_off('notes')) parts += _sboardNotesBadgeHTML(item);
     if(include.link) parts += _sboardLinkBadgeHTML(item);
     // Oct 25 2026 (Larry: the NOTES card): a gem wears its mark on the face unless its eye is set to back only.

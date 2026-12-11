@@ -183,8 +183,14 @@
       keyIds: _sboardItemKeys(item),
       keyById: _sboardKeyById,
       alignParts: [item.subject, item.text_content, item.idea_text],
+      noInfo: true,
       sb: T().sb
     }, 'storyboard');
+  }
+  // The ⓘ has its own place on the face and its own eye (front_hidden 'info'), apart from the flags (Larry, Dec 11 2026).
+  function _sboardInfoBadgeHTML(item){
+    if(!item) return '';
+    return T2TFlagFace.html(item, { infoOnly: true }, 'storyboard');
   }
 
   // Tap a flag on a card front to hide the flags there (controls/flag-front-tap.js): the same "show on front" check as on the card back.

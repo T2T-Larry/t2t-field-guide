@@ -41,20 +41,22 @@
   function describe(card, o){
     o = o || {};
     var FC = window.T2TFlagCounts, AF = window.T2TAlignFlags, out = [];
-    (o.keyIds || []).filter(Boolean).forEach(function(kid){
+    // The ⓘ is its own option with its own eye (Dec 11 2026): o.infoOnly draws only it, o.noInfo leaves it out of the flag row.
+    var only = !!o.infoOnly;
+    (only ? [] : (o.keyIds || [])).filter(Boolean).forEach(function(kid){
       var k = o.keyById && o.keyById(kid); if(!k) return;
       out.push({ kind:'custom', id:kid, shape:k.shape, color:k.color, meaning:k.meaning || '',
                  count: FC ? FC.count(card, kid) : 1, links: o.linkCount ? (o.linkCount(kid) || 0) : 0 });
     });
-    if(o.hearts && FC){
+    if(!only && o.hearts && FC){
       var h = FC.count(card, 'heart'), g = FC.count(card, 'gem');
       if(h > 0) out.push({ kind:'heart', count:h });
       if(g > 0) out.push({ kind:'gem', count:g });
     }
-    if(FC && card && FC.count(card, 'info') > 0 && (!window.T2TInfoFlag || T2TInfoFlag.isOn(card))){   // the ⓘ flag: opens this card's INFO header (controls/info-flag.js)
+    if(!o.noInfo && FC && card && FC.count(card, 'info') > 0 && (!window.T2TInfoFlag || T2TInfoFlag.isOn(card))){   // the ⓘ flag: opens this card's INFO header (controls/info-flag.js)
       out.push({ kind:'info', id:card.id, name:String(card.subject || card.idea_text || card.text_content || '').trim(), count:1 });
     }
-    if(AF && card && o.alignParts){
+    if(!only && AF && card && o.alignParts){
       AF.onCard(card, o.alignParts).forEach(function(a){
         out.push({ kind:'light', def:a, name:a.name, count:AF.count(card, o.alignParts, a.id) });
       });
