@@ -147,9 +147,14 @@
     if(kids.error) throw kids.error;
     var found = (kids.data || []).filter(function(r){ var s = low(r.subject || r.idea_text); return s === 'info' || /(^| )info$/.test(s); })[0];
     if(found) return found;
+    // Larry, Dec 11 2026: the INFO header carries its topic ("To Be INFO", "Magic Wand INFO") so the board never fills with identical INFO headers.
+    var topic = String(row.subject || row.text_content || '').replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim();
+    if(topic.length > 60) topic = topic.slice(0, 60).replace(/\s+\S*$/, '');
+    topic = topic.replace(/[:?]+$/, '').trim();
+    var name = topic && low(topic) !== 'info' ? topic + ' INFO' : 'INFO';
     var ins = await sb.from('ideas').insert({
       user_id: row.user_id, project_id: row.project_id, topic_scope_id: row.topic_scope_id, storyboard_kind: row.storyboard_kind,
-      content_type: 'header', subject: 'INFO', idea_text: 'INFO', cluster_id: row.id, sort_order: (kids.data || []).length, features: row.features || null
+      content_type: 'header', subject: name, idea_text: name, cluster_id: row.id, sort_order: (kids.data || []).length, features: row.features || null
     }).select().single();
     if(ins.error) throw ins.error;
     return ins.data;
