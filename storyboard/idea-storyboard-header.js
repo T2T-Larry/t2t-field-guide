@@ -1399,9 +1399,12 @@
         var user=(await _sb.auth.getUser()).data.user;
         if(!user) throw new Error('Not signed in.');
         var contentType=_sboardIsAutoHeaderText(text)?'header':'text';
+        var _oneExtra=[];
+        if(contentType==='text' && window.FGOneSentence){ var _oneParts=FGOneSentence.split(text); if(_oneParts.length>1){ text=_oneParts[0]; _oneExtra=_oneParts.slice(1); } }   // Dec 11 2026: one sentence per card
         var ins=await _sb.from('ideas').insert({user_id:user.id,content_type:contentType,text_content:text,cluster_id:T2TShared.filter||null,created_at:new Date().toISOString()}).select().single();
         if(ins.error) throw ins.error;
         _sboardAddRow(ins.data);
+        if(_oneExtra.length){ try{ await FGOneSentence.addAfter(ins.data, _oneExtra); }catch(e){ console.warn('extra sentences', e); } }
         closeSbDetail();
         renderSeaBoard(true);
       }catch(err){

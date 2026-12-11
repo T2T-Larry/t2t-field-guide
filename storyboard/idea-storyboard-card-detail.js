@@ -1173,6 +1173,9 @@
             patch.text_content=newText.replace(/^\s*note\s*:\s*/i,''); patch.is_note=true; becameNote=true;
           } else if(item.content_type==='text' && _sboardIsAutoHeaderText(newText)){ patch.content_type='header'; patch.text_content=newText.replace(/\s*:\s*$/,'').trim(); }   // Nov 7 2026: the colon is display-only, so it is not kept in the words
         }
+        // Dec 11 2026 (Larry: "No more than a single sentence per card!"): the first sentence stays here, every other becomes its own subber (controls/one-sentence-cards.js).
+        var _sbExtra=[];
+        if(window.FGOneSentence && FGOneSentence.applies(Object.assign({}, item, patch)) && !becameNote){ var _sbParts=FGOneSentence.split(patch.text_content); if(_sbParts.length>1){ patch.text_content=_sbParts[0]; _sbExtra=_sbParts.slice(1); } }
         if(window.FGNewCardDoor && FGNewCardDoor.whenReady) await FGNewCardDoor.whenReady(item.id);   // a card made a moment ago is still being saved
         var upd=await _sb.from('ideas').update(patch).eq('id',item.id);
         if(upd.error) throw upd.error;
@@ -1180,6 +1183,7 @@
         if(patch.content_type) item.content_type=patch.content_type;
         if(becameNote) item.is_note=true;
         _sboardPatchRow(item.id, patch);
+        if(_sbExtra.length){ try{ await FGOneSentence.addAfter(item, _sbExtra); }catch(e){ if(statusBox) statusBox.textContent='The extra sentences could not be filed: '+e.message; } }
         (function(){
           var itemId=item.id, before=beforeFields, after={text_content:patch.text_content, content_type:patch.content_type||beforeFields.content_type};
           _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, after); }});
@@ -2235,9 +2239,12 @@
       var _ta=document.getElementById('sb-text-input');
       if(_sbClosedId && _ta && String(_ta.value||'').trim() && window.FGNewCardDoor && FGNewCardDoor.isPending && FGNewCardDoor.isPending(_sbClosedId)){
         var _typed=_ta.value.trim(); _sbTypedAtClose=_typed;
+        var _closedRow=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[_sbClosedId] : null, _closedExtra=[];
+        if(window.FGOneSentence && _closedRow && FGOneSentence.applies(_closedRow)){ var _cp=FGOneSentence.split(_typed); if(_cp.length>1){ _typed=_cp[0]; _closedExtra=_cp.slice(1); } }   // Dec 11 2026: one sentence per card
         Promise.resolve(FGNewCardDoor.whenReady ? FGNewCardDoor.whenReady(_sbClosedId) : true).then(function(){ return T().sb.from('ideas').update({text_content:_typed}).eq('id',_sbClosedId); }).then(function(r){
           if(r && r.error) return;
           _sboardPatchRow(_sbClosedId,{text_content:_typed});
+          if(_closedExtra.length && _closedRow) FGOneSentence.addAfter(_closedRow, _closedExtra).then(function(){ try{ renderSeaBoard(true); }catch(e){} }).catch(function(){});
           try{ renderSeaBoard(true); }catch(e){}
         });
       }
