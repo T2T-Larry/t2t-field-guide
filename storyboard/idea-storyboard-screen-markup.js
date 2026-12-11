@@ -158,7 +158,7 @@
         +'#s-sea-of-ideas-cluster .sw{align-items:stretch}'
         +'#sc-divider{border-bottom:none;margin:0 0 2px;width:100%}'
         // Dec 11 2026 (Larry: "Loading in red text. difficult to read"): the status line is black on a white pill, larger; an error keeps only a red border.
-        +'#sc-status{font-size:calc(13px * var(--fg-text-scale,1));font-weight:600;color:#000;background:#fff;border:2px solid #999;border-radius:8px;padding:3px 10px;width:max-content;max-width:100%;margin:0 0 2px auto;min-height:0}'
+        +'#sc-status{font-size:calc(11px * var(--fg-text-scale,1));font-weight:600;color:#000;background:#fff;border:2px solid #999;border-radius:8px;padding:2px 8px;width:max-content;max-width:100%;margin:0 0 2px auto;min-height:0}'
         +'#sc-status:empty{display:none;margin:0}'
         +'#sc-status.err{color:#000;border-color:#b8562f}'
         +'#sc-status.pending{color:#000;font-style:italic;border-color:#3a6ea5}'

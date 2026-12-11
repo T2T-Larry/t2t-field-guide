@@ -83,7 +83,7 @@
       banner=document.createElement('div');
       banner.id='bb-undo-toast';
       banner.style.cssText='position:absolute;top:14px;right:16px;width:240px;background:#fff;border:3px solid #2d7a3d;'
-        +'color:#000;font-weight:600;font-size:calc(13px * var(--fg-text-scale,1));padding:8px 11px;border-radius:8px;z-index:45;box-shadow:0 2px 6px rgba(0,0,0,.15)';
+        +'color:#000;font-weight:600;font-size:calc(11px * var(--fg-text-scale,1));padding:6px 9px;border-radius:8px;z-index:45;box-shadow:0 2px 6px rgba(0,0,0,.15)';
       wrap.appendChild(banner);
     }
     banner.textContent=msg;

@@ -388,7 +388,7 @@
         // z-index 45: above #isx-header-ring (z-index:40, covers the whole
         // board) so this is never hidden behind the fixed alpha-ring headers.
         // Larry caught this live, July 18, 2026.
-        +'color:#000;font-weight:600;font-size:calc(13px * var(--fg-text-scale,1));padding:8px 11px;border-radius:8px;z-index:45;box-shadow:0 2px 6px rgba(0,0,0,.25)';
+        +'color:#000;font-weight:600;font-size:calc(11px * var(--fg-text-scale,1));padding:6px 9px;border-radius:8px;z-index:45;box-shadow:0 2px 6px rgba(0,0,0,.25)';
       board.appendChild(banner);
     }
     banner.textContent=msg;
