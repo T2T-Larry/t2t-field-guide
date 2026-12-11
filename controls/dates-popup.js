@@ -114,7 +114,7 @@
       var wasOff=!live();
       saving={ key:key, want:want }; paint();
       try{
-        if(!want && !o.chosen(cardId, KEYS[1-KEYS.indexOf(key)])) await o.rest(cardId,key);   // no date left checked: Dates is off on this card only
+        if(!want && !o.chosen(cardId, KEYS[1-KEYS.indexOf(key)])) await o.rest(cardId,key);   // no date left checked: Dates is off on this card and beneath
         else{
           await o.set(cardId,key,want);
           // A choice switches Dates on in the Gear; it never lowers a higher view.

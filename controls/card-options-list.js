@@ -288,11 +288,12 @@
     if(isFn(o)) return 0;
     return fb.writeMany(id, onWords(id,o));
   }
-  // Nothing left checked: off on this card only, nothing beneath it is touched.
+  // Nothing left checked: off on this card and the cards beneath it, the same rule as every other choice (Dec 11 2026, Larry: "same rule for all features.
+  // One tree. One rule. One code."). A card beneath that makes its own choice later still keeps it.
   async function rest(id,key){
     var o=optOf(key), fb=FB(); if(!o || !fb) throw new Error('not available here');
     if(isFn(o)) return 0;
-    return fb.writeOne(id, idleWords(o));
+    return fb.writeMany(id, idleWords(o));
   }
   // The options on the checklist: the board's list (a part of a feature is held under that feature, and BUDGET is not on the board's list).
   function listed(){ return LIST.slice(); }

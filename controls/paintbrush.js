@@ -233,12 +233,13 @@
     document.head.appendChild(st);
   }
   // THE CHECK ON THE OPTIONS LIST (Dec 11 2026, Larry: "Uncheck the PAINTBRUSH feature on a card to turn off the ability to change colors from the
-  // front of the card"). Off is this card's own word (idle-paint, saved on this card only, nothing beneath it is touched); paintCard above already
-  // leaves a card alone while that word is there. The colors picked here or above are kept, so checking it again brings the brush straight back.
+  // front of the card", and "same rule for all features. One tree. One rule. One code."). It goes through the shared option writers, so off and on reach
+  // this card and every card beneath it like any other feature; paintCard above leaves a card alone while its off word is there. The colors picked here
+  // or above are kept, so checking it again brings the brush straight back.
   function isHeldOff(id){ var C=window.FGCardOptions; return !!(id && C && C.isOffFeature && C.isOffFeature(id,'paint')); }
   async function setOn(id, on){
-    var F=window.FGFeatureBreakers; if(!id || !F) throw new Error('not available here');
-    await F.writeOne(id, [{ key:'idle-paint', on:!on }, { key:'off-paint', on:false }]);
+    var C=window.FGCardOptions; if(!id || !C) throw new Error('not available here');
+    await (on ? C.use(id,'paint') : C.rest(id,'paint'));
     follow();
   }
   window.FGPaintbrush={ chooser:chooser, inEffect:inEffect, isOff:isHeldOff, setOn:setOn };

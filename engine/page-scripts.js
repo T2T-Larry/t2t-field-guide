@@ -28,7 +28,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261210a'],
+  ['controls/card-options-list.js','20261211a'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -55,7 +55,7 @@
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261210e'],
-  ['controls/paintbrush.js','20261211a'],
+  ['controls/paintbrush.js','20261211b'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261206b'],
   ['people-team/name-hub.js','20261206c'],   // double-click your name: Personal Card hub and Sign Out
