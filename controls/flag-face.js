@@ -51,6 +51,9 @@
       if(h > 0) out.push({ kind:'heart', count:h });
       if(g > 0) out.push({ kind:'gem', count:g });
     }
+    if(FC && card && FC.count(card, 'info') > 0){   // the ⓘ flag: opens this card's INFO header (controls/info-flag.js)
+      out.push({ kind:'info', id:card.id, name:String(card.subject || card.idea_text || card.text_content || '').trim(), count:1 });
+    }
     if(AF && card && o.alignParts){
       AF.onCard(card, o.alignParts).forEach(function(a){
         out.push({ kind:'light', def:a, name:a.name, count:AF.count(card, o.alignParts, a.id) });
@@ -71,6 +74,7 @@
         if(d.kind === 'custom') return d.meaning + (d.links ? ' — ' + d.links + ' linked via this flag' : '');
         if(d.kind === 'heart') return 'I like this!' + times(d.count);
         if(d.kind === 'gem') return 'Important (gem)' + times(d.count);
+        if(d.kind === 'info') return 'More information: tap to read';
         return d.name;
       },
       custom: function(d){ return '<span class="bb-key-badge" style="' + shapeCSS(d.shape, d.color) + '"></span>'; },
@@ -80,7 +84,7 @@
     storyboard: {
       lightPx: 10,
       badge: function(n){ return window.T2TFlagCounts ? T2TFlagCounts.badge(n) : ''; },
-      title: function(d){ return d.kind === 'custom' ? d.meaning + times(d.count) : (d.name || ''); },
+      title: function(d){ return d.kind === 'custom' ? d.meaning + times(d.count) : (d.kind === 'info' ? 'More information: tap to read' : (d.name || '')); },
       custom: function(d, title){ return '<span class="sb-key-dot" style="' + shapeCSS(d.shape, d.color) + '" title="' + esc(title) + '"></span>'; },
       item: function(d, mark, badge){ return '<span style="display:inline-flex;align-items:center">' + mark + badge + '</span>'; },
       outer: function(inner){ return '<div class="sb-key-dots ' + TAP + '">' + inner + '</div>'; }
@@ -91,6 +95,7 @@
     if(d.kind === 'custom') return skin.custom(d, title);
     if(d.kind === 'heart') return '<span style="font-size:11px;line-height:1">&#10084;&#65039;</span>';
     if(d.kind === 'gem') return window.T2TFlagCounts ? T2TFlagCounts.gemIcon(12) : '';
+    if(d.kind === 'info') return window.T2TInfoFlag ? T2TInfoFlag.markHTML(13, d.id, d.name) : '';
     return window.T2TAlignFlags.markHTML(d.def, skin.lightPx);
   }
 

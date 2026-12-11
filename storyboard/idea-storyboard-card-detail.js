@@ -1902,6 +1902,7 @@
     }
     var _gemN=T2TFlagCounts.count(item,'gem');
     if(_gemN>0) html += '<button class="sb-notes-pill sb-gem-pill-btn" title="Important (gem)">'+T2TFlagCounts.gemIcon(14)+(_gemN>=2?' '+_gemN:'')+'</button>';
+    if(T2TFlagCounts.count(item,'info')>0) html += '<button class="sb-notes-pill sb-gem-pill-btn" title="More information (ⓘ)">'+T2TInfoFlag.markHTML(14)+'</button>';
     // ALIGN and light flags, Nov 20 2026 -- real flags on the card; tap one to open the picker where it can be taken away or restyled.
     var _AF=window.T2TAlignFlags, _afParts=[item.subject,item.text_content,item.idea_text];
     if(_AF) _AF.onCard(item,_afParts).forEach(function(a){
@@ -1986,7 +1987,8 @@
         +'</div>';
     }
     var listHTML=pickRow('heart','<span style="display:inline-block;width:16px;height:16px;flex-shrink:0;'+_sboardKeyShapeCSS('heart','#a3372b')+'"></span>','I like this!',FC.count(item,'heart'),false,false)
-      +pickRow('gem','<span style="display:inline-block;width:16px;flex-shrink:0;text-align:center;line-height:16px">'+T2TFlagCounts.gemIcon(16)+'</span>','This is important!',FC.count(item,'gem'),false,false);
+      +pickRow('gem','<span style="display:inline-block;width:16px;flex-shrink:0;text-align:center;line-height:16px">'+T2TFlagCounts.gemIcon(16)+'</span>','This is important!',FC.count(item,'gem'),false,false)
+      +pickRow('info','<span style="display:inline-block;width:16px;flex-shrink:0;text-align:center;line-height:16px">'+T2TInfoFlag.markHTML(16)+'</span>','More information (ⓘ)',FC.count(item,'info'),false,false);
     // ALIGN and light flags, Nov 20 2026 (Larry: all flags adjustable, all show as flags) -- stored on the card, outside the 3 slots and the 12-flag library.
     var AF=window.T2TAlignFlags, _afParts=[item.subject,item.text_content,item.idea_text];
     if(AF) listHTML+=AF.all().map(function(a){
@@ -2031,7 +2033,7 @@
     var FC=window.T2TFlagCounts, sb=T().sb;
     var cached=_sboardAllRowsById[item.id];
     try{
-      if(flagKey==='heart' || flagKey==='gem'){
+      if(flagKey==='heart' || flagKey==='gem' || flagKey==='info'){
         await FC.adjust(sb, item, flagKey, delta);
       } else if(window.T2TAlignFlags && T2TAlignFlags.def(flagKey)){
         await T2TAlignFlags.adjust(sb, item, flagKey, delta, [item.subject,item.text_content,item.idea_text]);
@@ -2057,7 +2059,7 @@
     if(cached && cached!==item){ cached.heart_count=item.heart_count; cached.is_gem=item.is_gem; cached.flag_counts=item.flag_counts; cached.align_flags_set=item.align_flags_set; cached.key_slot_1=item.key_slot_1; cached.key_slot_2=item.key_slot_2; cached.key_slot_3=item.key_slot_3; }
     renderSeaBoard(true);
     _sboardOpenKeyPicker(item, 0);
-    if(flagKey!=='heart' && flagKey!=='gem' && !(window.T2TAlignFlags && T2TAlignFlags.def(flagKey))) _sboardSyncKeyLinks(flagKey);
+    if(flagKey!=='heart' && flagKey!=='gem' && flagKey!=='info' && !(window.T2TAlignFlags && T2TAlignFlags.def(flagKey))) _sboardSyncKeyLinks(flagKey);
   }
 
   // A deleted flag leaves the copy of a card held on screen (the database takes it off the saved card by itself).

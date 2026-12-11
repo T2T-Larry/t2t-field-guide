@@ -5,6 +5,8 @@
    add as many of each as you like; the count is the resonance. Hearts, gems and
    every custom flag all use this one helper (One tree, one code).
 
+   The ⓘ flag ('info', Dec 11 2026) lives in flag_counts.info too: 1 = on, absent = off (controls/info-flag.js).
+
    Where the numbers live (on the card's ideas row):
      heart  -> heart_count (the column hearts always used)
      gem    -> flag_counts.gem  (is_gem stays true while the count is above 0, so the GEMS list keeps working)
@@ -23,11 +25,13 @@
     if(key === 'heart') return row.heart_count || 0;
     var f = _fc(row);
     if(key === 'gem') return f.gem != null ? (f.gem | 0) : (row.is_gem ? 1 : 0);
+    if(key === 'info') return f.info != null ? (f.info | 0) : 0;   // the ⓘ flag: off until added
     return f[key] != null ? (f[key] | 0) : 1;
   }
   // Adds (or takes away) one. Saves, updates the card object, returns the new count (never below 0).
   async function adjust(sb, row, key, delta){
     var n = Math.max(0, count(row, key) + delta);
+    if(key === 'info') n = Math.min(1, n);   // the ⓘ flag is on or off, never counted
     var patch = {};
     if(key === 'heart'){
       patch.heart_count = n;
