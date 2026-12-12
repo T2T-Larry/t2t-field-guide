@@ -35,7 +35,7 @@
    Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
    ============================================================ */
 (function(){
-  var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order';
+  var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order,home_id';
   var CLASS = 'fg-info-flag';
   var BLUE = '#1a3a5c';
 
@@ -60,6 +60,14 @@
     return '<span class="' + CLASS + '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
   }
 
+  // The INFO header under a card may be a LINK: the words live once, at its home in the Library (Dec 12 2026, one home with links).
+  async function atHome(sb, header){
+    if(!header || !header.home_id) return header;
+    var r = await sb.from('ideas').select(COLS).eq('id', header.home_id).single();
+    if(r.error) throw r.error;
+    return r.data;
+  }
+
   // ---- reading the words -------------------------------------------------------------------------------------------------------
   async function read(cardId){
     var sb = window.T2T && window.T2T.sb;
@@ -71,6 +79,7 @@
       return isInfoName(s);
     })[0];
     if(!info) return { lines: [] };
+    try{ info = await atHome(sb, info); }catch(e){ return { error: 'Could not read this explanation.' }; }
     var cards = await sb.from('ideas').select(COLS).eq('cluster_id', info.id).order('sort_order', { ascending: true });
     if(cards.error) return { error: 'Could not read this explanation.' };
     var lines = (cards.data || []).map(wordsOf).filter(Boolean);
@@ -148,7 +157,7 @@
     var kids = await sb.from('ideas').select(COLS).eq('cluster_id', row.id);
     if(kids.error) throw kids.error;
     var found = (kids.data || []).filter(function(r){ var s = low(r.subject || r.idea_text); return isInfoName(s); })[0];
-    if(found) return found;
+    if(found) return atHome(sb, found);
     // Larry, Dec 11 2026: the INFO header carries its topic ("* To Be", "* Magic Wand") so the board never fills with identical INFO headers.
     var topic = String(row.subject || row.text_content || '').replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim();
     if(topic.length > 60) topic = topic.slice(0, 60).replace(/\s+\S*$/, '');
