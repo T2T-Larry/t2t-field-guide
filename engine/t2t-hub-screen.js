@@ -18,8 +18,6 @@
   // The two questions are real headers under the T2T topic on the VISION board. A button opens the
   // Vision board on just that header (found by name when clicked, so every member's own tree works).
   var QUESTIONS = [
-    // Dec 12 2026, Larry: a giant question mark that opens the opening story (engine/intro-story.js).
-    { id: 'hub-what-is-t2t', label: 'What is T2T?', mark: '?', intro: true },
     { id: 'hub-how-thought-becomes-thing', label: 'How does a thought become a thing?' },
     // Oct 21 2026, Larry: the Tutorial template draft sits under the TUTORIAL header in JOURNEY and, for now, opens from the HUB.
     { id: 'hub-tutorial', label: 'Tutorial' }
@@ -28,6 +26,12 @@
 
   // Pictures that are not a single emoji. 'stage-curtains' is the STORY symbol (Oct 21 2026).
   var ICONS = {
+    // Dec 12 2026, Larry: a fat blue question mark, drawn so it stays fat on every device.
+    'question':
+      '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">'
+      + '<path d="M14 16c0-6 4.500-10 10.500-10S35 10 35 15.500c0 4-2 6-5 8.500-3.500 2.800-5 4.500-5 8.500" fill="none" stroke="#1e5bd8" stroke-width="9" stroke-linecap="round"/>'
+      + '<circle cx="25" cy="42" r="5.500" fill="#1e5bd8"/>'
+      + '</svg>',
     'stage-curtains':
       '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'
       + '<rect x="3" y="4" width="42" height="6" rx="2" fill="#6e1824"/>'
@@ -56,7 +60,6 @@
       +   'border-radius:14px;cursor:pointer;font-family:inherit;color:#1a3a5c;'
       +   'box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .12s,box-shadow .12s}'
       + '#t2t-hub-screen .hub-tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.2);background:#fff}'
-      + '#t2t-hub-screen .hub-mark{display:block;font-family:"Playfair Display",Georgia,serif;font-size:72px;font-weight:700;line-height:1}'
       + '#t2t-hub-screen .hub-symbol{font-size:40px;line-height:1;display:flex;align-items:center;justify-content:center;height:44px}'
       + '#t2t-hub-screen .hub-move{touch-action:none;cursor:grab}'
       + '#t2t-hub-screen .hub-dragging{cursor:grabbing;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:none!important}'
@@ -276,6 +279,11 @@
       if (window.T2TLibraryView && window.T2TLibraryView.openHub) window.T2TLibraryView.openHub();
       else toast('The Library had trouble opening -- please try again.');
     } });
+    // Top left (Dec 12 2026, Larry): What is T2T? opens the opening story (engine/intro-story.js).
+    entries.unshift({ id: 'hub-intro', symbol: 'icon:question', label: 'What is T2T?', go: function(){
+      if (window.T2TIntro) window.T2TIntro.open();
+      else toast('The introduction had trouble opening -- please try again.');
+    } });
     entries.forEach(function(e){ grid.appendChild(makeTile(e)); });
     wrap.appendChild(grid);
 
@@ -283,11 +291,7 @@
     QUESTIONS.forEach(function(q){
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'hub-question hub-move'; btn.textContent = q.label; btn.title = 'Open ' + q.label + ' (drag to move)';
-      if (q.mark) { var mark = document.createElement('span'); mark.className = 'hub-mark'; mark.textContent = q.mark; btn.insertBefore(mark, btn.firstChild); }
-      makeMovable(btn, q.id, function(){
-        if (q.intro && window.T2TIntro) window.T2TIntro.open();
-        else openQuestion(q);
-      });
+      makeMovable(btn, q.id, function(){ openQuestion(q); });
       qs.appendChild(btn);
     });
     wrap.appendChild(qs);
