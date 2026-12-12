@@ -18,7 +18,8 @@
   // The two questions are real headers under the T2T topic on the VISION board. A button opens the
   // Vision board on just that header (found by name when clicked, so every member's own tree works).
   var QUESTIONS = [
-    { id: 'hub-what-is-t2t', label: 'What is T2T?' },
+    // Dec 12 2026, Larry: a giant question mark that opens the opening story (engine/intro-story.js).
+    { id: 'hub-what-is-t2t', label: 'What is T2T?', mark: '?', intro: true },
     { id: 'hub-how-thought-becomes-thing', label: 'How does a thought become a thing?' },
     // Oct 21 2026, Larry: the Tutorial template draft sits under the TUTORIAL header in JOURNEY and, for now, opens from the HUB.
     { id: 'hub-tutorial', label: 'Tutorial' }
@@ -55,6 +56,7 @@
       +   'border-radius:14px;cursor:pointer;font-family:inherit;color:#1a3a5c;'
       +   'box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .12s,box-shadow .12s}'
       + '#t2t-hub-screen .hub-tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.2);background:#fff}'
+      + '#t2t-hub-screen .hub-mark{display:block;font-family:"Playfair Display",Georgia,serif;font-size:72px;font-weight:700;line-height:1}'
       + '#t2t-hub-screen .hub-symbol{font-size:40px;line-height:1;display:flex;align-items:center;justify-content:center;height:44px}'
       + '#t2t-hub-screen .hub-move{touch-action:none;cursor:grab}'
       + '#t2t-hub-screen .hub-dragging{cursor:grabbing;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:none!important}'
@@ -281,7 +283,11 @@
     QUESTIONS.forEach(function(q){
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'hub-question hub-move'; btn.textContent = q.label; btn.title = 'Open ' + q.label + ' (drag to move)';
-      makeMovable(btn, q.id, function(){ openQuestion(q); });
+      if (q.mark) { var mark = document.createElement('span'); mark.className = 'hub-mark'; mark.textContent = q.mark; btn.insertBefore(mark, btn.firstChild); }
+      makeMovable(btn, q.id, function(){
+        if (q.intro && window.T2TIntro) window.T2TIntro.open();
+        else openQuestion(q);
+      });
       qs.appendChild(btn);
     });
     wrap.appendChild(qs);
