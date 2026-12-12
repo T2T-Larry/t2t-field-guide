@@ -1,11 +1,12 @@
 /* ============================================================
-   INTRO STORY -- the opening story of T2T, three full screens,
+   INTRO STORY -- the opening story of T2T, full screens,
    no TV frame (Dec 12 2026, Larry: "yes for screens without tv").
-   Opens from the question mark button on the T2T HUB and ends at
-   the Sea of Ideas.
+   Opens from the question mark button on the T2T HUB. The arrow on
+   the last screen returns to the home screen, where Sea of Ideas is
+   now open (Dec 12 2026, Larry).
 
    The words are cards on the VISION board: LIBRARY > STORIES >
-   INTRO SCREENS > SCREEN 1, 2, 3 (one card = one line, in order),
+   INTRO SCREENS > SCREEN 1, 2, 3, 4 (one card = one line, in order),
    so editing a card changes the screen. They are library shared,
    so every member reads the same ones. The built-in copy below is
    only used if the cards cannot be read.
@@ -15,7 +16,8 @@
   var FALLBACK = [
     ['T2T', 'Thoughts to Things', 'The Pursuit of What You Want', 'By Larry Smithers & Bill Fritsch', 'Every great journey starts with a single step.'],
     ['Every great invention started as a thought.', 'The light bulb… The airplane… The internet… The vaccine… The symphony.', 'Every single one: thought first.', 'And every one of them began when someone answered one question.'],
-    ['What do you want?', '"Most people don\'t know what they want, but they\'re pretty sure they haven\'t got it."', 'Alfred E. Neuman']
+    ['What do you want?', '"Most people don\'t know what they want, but they\'re pretty sure they haven\'t got it."', 'Alfred E. Neuman'],
+    ['Do you know what you want?']
   ];
 
   var slides = [], at = 0;
@@ -41,9 +43,7 @@
       + '#t2t-intro button{cursor:pointer;font-family:inherit;color:#1a3a5c;background:#fff;border:1.5px solid rgba(0,0,0,.18);border-radius:14px}'
       + '#t2t-intro .in-nav{font-size:28px;min-width:64px;height:52px}'
       + '#t2t-intro .in-nav[disabled]{visibility:hidden}'
-      + '#t2t-intro .in-x{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;font-size:18px}'
-      + '#t2t-intro .in-sea{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 30px;font-size:16px;font-weight:600}'
-      + '#t2t-intro .in-sea span{font-size:56px;line-height:1}';
+      + '#t2t-intro .in-x{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;font-size:18px}';
     document.head.appendChild(s);
   }
 
@@ -77,6 +77,7 @@
 
   function go(step){
     var next = at + step;
+    if (slides.length && next >= slides.length) { finish(); return; }
     if (next < 0 || next >= slides.length) return;
     at = next;
     render();
@@ -88,10 +89,10 @@
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
   }
 
-  function toSea(){
+  /* The end of the story: back to the home screen, with Sea of Ideas open. */
+  function finish(){
     close();
-    var sys = window.DrawerSystem;
-    if (sys && sys.openHubBoard) sys.openHubBoard(sys.hubBoards[0]);
+    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone();
   }
 
   function render(){
@@ -102,18 +103,10 @@
     body.textContent = '';
     var page = el('div', 'in-page');
     slides[at].forEach(function(line, i){ page.appendChild(el('div', i ? 'in-line' : 'in-big', line)); });
-    if (last) {
-      var sea = el('button', 'in-sea');
-      sea.type = 'button';
-      sea.appendChild(el('span', '', '💡'));
-      sea.appendChild(document.createTextNode('Sea of Ideas'));
-      sea.addEventListener('click', toSea);
-      page.appendChild(sea);
-    }
     body.appendChild(page);
     body.scrollTop = 0;
     ov.querySelector('.in-back').disabled = at === 0;
-    ov.querySelector('.in-next').disabled = last;
+    ov.querySelector('.in-next').setAttribute('aria-label', last ? 'Home' : 'Next');
   }
 
   function button(cls, text, label, onClick){

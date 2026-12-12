@@ -138,12 +138,27 @@
      card of their own yet (headers the site creates for a new account do not count). Their first card
      opens everything. Add ?firstvisit to the address to preview it. If the check cannot run, nothing is locked. */
   var PREVIEW = /[?&]firstvisit\b/.test(window.location.search);
+  /* Finishing the What is T2T? story opens Sea of Ideas too (Dec 12 2026, Larry). Remembered on this device;
+     the ?firstvisit preview starts locked every time. */
+  var INTRO_KEY = 't2t-intro-done';
+  var introSeen = false;
+  if (!PREVIEW) { try{ introSeen = localStorage.getItem(INTRO_KEY) === '1'; }catch(e){} }
+  function lockTile(t, locked){
+    t.classList.toggle('hub-locked', locked);
+    t.setAttribute('aria-disabled', locked ? 'true' : 'false');
+  }
   function setLocked(wrap, locked){
     wrap.querySelectorAll('.hub-tile').forEach(function(t){
-      if (t.getAttribute('data-hub-id') === 'hub-intro') return;
-      t.classList.toggle('hub-locked', locked);
-      t.setAttribute('aria-disabled', locked ? 'true' : 'false');
+      var id = t.getAttribute('data-hub-id');
+      if (id === 'hub-intro') return;
+      lockTile(t, locked && !(introSeen && id === 'hub-sea'));
     });
+  }
+  function introDone(){
+    introSeen = true;
+    if (!PREVIEW) { try{ localStorage.setItem(INTRO_KEY, '1'); }catch(e){} }
+    var sea = document.querySelector('#t2t-hub-screen [data-hub-id="hub-sea"]');
+    if (sea) lockTile(sea, false);
   }
   async function hasOwnCard(){
     var sb = window.T2T && window.T2T.sb;
@@ -308,5 +323,5 @@
     window.addEventListener('resize', placeGuide);
   }
 
-  window.T2THubScreen = { build: build, showTopicHub: showTopicHub, closeTopicHub: closeTopicHub };
+  window.T2THubScreen = { build: build, introDone: introDone, showTopicHub: showTopicHub, closeTopicHub: closeTopicHub };
 })();
