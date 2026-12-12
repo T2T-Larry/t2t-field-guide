@@ -57,7 +57,7 @@
     var now=Date.now();
     var inside=(item.content_type==='header');   // a header's extra sentences go INSIDE it as subbers; a subber's go right after it
     var recs=rest.map(function(sentence,i){
-      return { user_id:uid, content_type:(!inside && /[:?]\s*$/.test(sentence)?'header':'text'), text_content:sentence, cluster_id:(inside ? item.id : (item.cluster_id||null)),
+      return { user_id:uid, content_type:'text', text_content:sentence, cluster_id:(inside ? item.id : (item.cluster_id||null)),
                project_id:item.project_id||null, topic_scope_id:item.topic_scope_id||null, storyboard_kind:item.storyboard_kind||null,
                sort_order:(inside ? i : (item.sort_order||0)), created_at:new Date(now+i+1).toISOString() };
     });

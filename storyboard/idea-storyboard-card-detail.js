@@ -1171,7 +1171,7 @@
           // taken out of the text (it was only the switch) and the card reopens as a NOTES back, with the TOPIC selector and the Source/Attachments/Gem options.
           if(item.content_type==='text' && !item.is_note && /^\s*note\s*:/i.test(newText)){
             patch.text_content=newText.replace(/^\s*note\s*:\s*/i,''); patch.is_note=true; becameNote=true;
-          } else if(item.content_type==='text' && _sboardIsAutoHeaderText(newText)){ patch.content_type='header'; patch.text_content=newText.replace(/\s*:\s*$/,'').trim(); }   // Nov 7 2026: the colon is display-only, so it is not kept in the words
+          }
         }
         // Dec 11 2026 (Larry: "No more than a single sentence per card!"): the first sentence stays here, every other becomes its own subber (controls/one-sentence-cards.js).
         var _sbTake=null;

@@ -193,17 +193,20 @@
         // content_type column was never widened to allow 'task'/'note'
         // (see content_type_check) and doesn't need to be, now that
         // neither value is ever written to it.
+        var _icSubjEl2=document.getElementById('isx-p-subject');
+        var _icSubject=_icSubjEl2 ? _icSubjEl2.value.trim() : '';
+        // Dec 12 2026 (Larry): a header requires a SUBJECT, so only the Subject's ':' or '?' makes one.
         var contentType = imageUrl ? 'image' : 'text';
-        if(!imageUrl && (_icIdeaMode==='header' || _icIsAutoHeaderText(rawText))) contentType='header';
+        if(!imageUrl && (_icIdeaMode==='header' || _icIsAutoHeaderText(_icSubject))) contentType='header';
         // SUBJECT has its own column on ideas now (Sept 22 2026) -- it
         // rides the card face as a bold headline with the contents
         // optional underneath (see idea-storyboard-tiles.js). Headers
         // Oct 22 2026: a header now keeps its Subject in the subject column too (its title
         // whenever the Subject is not empty -- IDBand.rowName reads subject first) with
-        // the contents, if any, as its explanation. With no Subject, the contents are the name.
-        var _icSubjEl2=document.getElementById('isx-p-subject');
-        var _icSubject=_icSubjEl2 ? _icSubjEl2.value.trim() : '';
+        // the contents, if any, as its explanation. Dec 12 2026: a header switched on with no
+        // Subject takes the typed words AS its Subject.
         text=rawText;
+        if(contentType==='header' && !_icSubject){ _icSubject=text; text=''; }
         var _icTake=null;
         if(contentType!=='image' && window.FGOneSentence){ _icTake=await FGOneSentence.take(text, {header:contentType==='header'}); if(_icTake.cancel){ _icCancelled=true; } else text=_icTake.text; }   // Dec 11 2026: one sentence per card; over 5 asks first
         if(_icCancelled) return;
@@ -1018,8 +1021,8 @@
     // IDEA/TASK/NOTES in _icSaveCard, auto-detected header text
     // (trailing : or ?) included, same as that precedence already
     // checks.
-    var _icCommitRawText=(function(){ var t=document.getElementById('isx-idea-text'); return t?t.value:''; })();
-    var _icCommitIsHeader = (_icIdeaMode==='header') || (!_icInputPendingImageFile && _icIsAutoHeaderText(_icCommitRawText));
+    var _icCommitSubject=(function(){ var t=document.getElementById('isx-p-subject'); return t?t.value.trim():''; })();
+    var _icCommitIsHeader = (_icIdeaMode==='header') || (!_icInputPendingImageFile && _icIsAutoHeaderText(_icCommitSubject));
     // Sept 30 2026 -- Larry: switching Board Type from BRIEFING to BLUE SKY on a
     // card opened from the Briefing Board did nothing. The old rule here sent
     // EVERYTHING from a 'bb'-opened card to the Briefing Board no matter what
@@ -1404,7 +1407,7 @@
         +'<input type="text" id="isx-p-subject" autocomplete="off" autocorrect="off" spellcheck="true" placeholder="">'
       +'</div>'
       +'<div id="isx-paste-preview" style="display:none"></div>'
-      // A trailing ? or : makes the entry a header (see _icIsAutoHeaderText)
+      // A trailing ? or : on the HEADER field makes the entry a header (see _icIsAutoHeaderText)
       // -- no HEADER/SUBBER buttons any more (Sept 28 2026, Larry: "header
       // and subber distinguished only by ? and :"), so the placeholder
       // carries the habit. Briefing Board has no headers, so no hint there.
@@ -1421,7 +1424,7 @@
         +'<input type="file" id="isx-p-file-input" style="display:none"></div>'
       +'<div class="isx-p-kindline" id="isx-p-kindline">text · image · document · sheet · slide · audio · video · link</div>'
       // Oct 15 2026 (Larry: add the header toggle between attach file and Save) -- the same one-click switch the card back has: no label, the
-      // button just shows what the entry will be (Subber or Header) and a click flips it. A trailing ? or : still makes a header on its own.
+      // button just shows what the entry will be (Subber or Header) and a click flips it. A trailing ? or : in the HEADER field still makes a header on its own.
       +'<div class="isx-p-viewrow"><button class="isx-p-viewbtn" type="button" id="isx-p-header-toggle" title="Header: something to think or talk about. Subber: a thought that sits under a header. Click to switch.">Subber</button></div>'
       +'<div class="isx-save-row">'
         +'<button class="isx-save" id="isx-p-save">SAVE</button>'

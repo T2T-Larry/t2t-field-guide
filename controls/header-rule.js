@@ -3,10 +3,9 @@
 // (the Idea Storyboard quick add, the New card door, the card back's SUBJECT and CONTENTS fields).
 // It used to live twice (idea-storyboard-header.js and idea-capture.js); both now ask here.
 //
-// A card is a header when its words:
-//   1. end with ':' or '?'            (the header is a question; the colon is display-only), or
-//   (Nov 14 rule 2, "more than one sentence", was retired Dec 11 2026: extra sentences become subbers.)
-// The header toggle on the card is the one way back to a subber, so there are no special cases here.
+// Dec 12 2026 (Larry: "A header requires a SUBJECT, meaning a subber with a question mark or colon and no subject is just a subber"):
+// only the SUBJECT is judged. A card is a header when its SUBJECT ends with ':' or '?' (the colon is display-only).
+// CONTENTS, or words typed with no Subject, never make a header. The header toggle on the card is still the other way.
 // A '3:30' or '3.5 hours' in the middle of a sentence does not trip it: a sentence break needs
 // an ending mark, a space, then a new capital letter, digit, quote or bracket.
 (function(){
