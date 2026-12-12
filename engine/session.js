@@ -1104,6 +1104,7 @@
   // there before the spinner hides.
   var _isxLastRenderedClusterId = null;
   function _isxRenderBoard(fromCache){
+    if(window.T2TSeaTray) T2TSeaTray.show(_isxCurrentTopicId());
     var clusterId=_isxCurrentClusterId();
     var canvas=document.getElementById('isx-canvas');
     var isReturningToSameBoard = !!(clusterId && clusterId===_isxLastRenderedClusterId && canvas && canvas.children.length>0);
