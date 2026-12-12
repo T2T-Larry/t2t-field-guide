@@ -18,7 +18,7 @@
   var ICONS = {
     // Dec 12 2026, Larry: a fat blue question mark, drawn so it stays fat on every device.
     'question':
-      '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">'
+      '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'
       + '<path d="M14 16c0-6 4.500-10 10.500-10S35 10 35 15.500c0 4-2 6-5 8.500-3.500 2.800-5 4.500-5 8.500" fill="none" stroke="#1e5bd8" stroke-width="9" stroke-linecap="round"/>'
       + '<circle cx="25" cy="42" r="5.500" fill="#1e5bd8"/>'
       + '</svg>',
@@ -50,6 +50,7 @@
       +   'border-radius:14px;cursor:pointer;font-family:inherit;color:#1a3a5c;'
       +   'box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .12s,box-shadow .12s}'
       + '#t2t-hub-screen .hub-tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.2);background:#fff}'
+      + '#t2t-hub-screen .hub-tile.hub-locked{filter:grayscale(1);opacity:.35;cursor:default;box-shadow:none;transform:none}'
       + '#t2t-hub-screen .hub-symbol{font-size:40px;line-height:1;display:flex;align-items:center;justify-content:center;height:44px}'
       + '#t2t-hub-screen .hub-move{touch-action:none;cursor:grab}'
       + '#t2t-hub-screen .hub-dragging{cursor:grabbing;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:none!important}'
@@ -127,14 +128,56 @@
     el.addEventListener('pointercancel', end);
     el.addEventListener('click', function(e){
       if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; }
+      if (el.classList.contains('hub-locked')) { toast('More opens after your first idea.'); return; }
       onClick();
     });
+  }
+
+  /* FIRST VISIT (Dec 12 2026, Larry: "A first timer should only be able to click the What is T2T? button.
+     The rest could be grayed, showing there will be more later"). A first visit = the person has made no
+     card of their own yet (headers the site creates for a new account do not count). Their first card
+     opens everything. Add ?firstvisit to the address to preview it. If the check cannot run, nothing is locked. */
+  var PREVIEW = /[?&]firstvisit\b/.test(window.location.search);
+  function setLocked(wrap, locked){
+    wrap.querySelectorAll('.hub-tile').forEach(function(t){
+      if (t.getAttribute('data-hub-id') === 'hub-intro') return;
+      t.classList.toggle('hub-locked', locked);
+      t.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    });
+  }
+  async function hasOwnCard(){
+    var sb = window.T2T && window.T2T.sb;
+    if (!sb) return null;
+    var s = await sb.auth.getSession();
+    var user = s && s.data && s.data.session && s.data.session.user;
+    if (!user) return null;
+    var r = await sb.from('ideas').select('id').eq('user_id', user.id).neq('content_type', 'header').limit(1);
+    if (r.error || !r.data) return null;
+    return r.data.length > 0;
+  }
+  function watchFirstVisit(wrap){
+    if (PREVIEW) { setLocked(wrap, true); return; }
+    var busy = false, done = false, timer = null;
+    async function check(){
+      // only while the home screen is actually showing
+      if (busy || done || window.getComputedStyle(wrap).display === 'none') return;
+      busy = true;
+      try{
+        var has = await hasOwnCard();
+        if (has === true) { done = true; setLocked(wrap, false); clearInterval(timer); }
+        else if (has === false) setLocked(wrap, true);
+      }catch(e){ console.error('HUB first visit check failed', e); }
+      busy = false;
+    }
+    timer = setInterval(check, 3000);
+    check();
   }
 
   /* One tile, used by the T2T HUB and by every topic hub. */
   function makeTile(e){
     var tile = document.createElement('button');
     tile.type = 'button'; tile.className = 'hub-tile hub-move'; tile.title = 'Go to ' + e.label + ' (drag to move)';
+    tile.setAttribute('data-hub-id', e.id);
     var sym = document.createElement('span'); sym.className = 'hub-symbol';
     if (typeof e.symbol === 'string' && e.symbol.indexOf('icon:') === 0) sym.innerHTML = ICONS[e.symbol.slice(5)] || '';
     else sym.textContent = e.symbol || '';
@@ -246,6 +289,7 @@
     wrap.appendChild(grid);
 
     document.body.insertBefore(wrap, document.body.children[1] || null);
+    watchFirstVisit(wrap);
 
     var help = document.createElement('button');
     help.type = 'button'; help.id = 't2t-hub-help'; help.textContent = '\uD83E\uDDED'; help.title = 'Guide'; help.setAttribute('aria-label', 'Guide');
