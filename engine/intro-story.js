@@ -13,7 +13,7 @@
 (function(){
   var ROOT_ID = 'c91d3666-7ea0-450f-9bf7-05cba13304c9';
   var FALLBACK = [
-    ['T2T', 'Thoughts to Things', 'A Choose Your Own Adventure Experience', 'By Larry Smithers & Bill Fritsch', 'Every great journey starts with a single step.'],
+    ['T2T', 'Thoughts to Things', 'The Pursuit of What You Want', 'By Larry Smithers & Bill Fritsch', 'Every great journey starts with a single step.'],
     ['Every great invention started as a thought.', 'The light bulb… The airplane… The internet… The vaccine… The symphony.', 'Every single one: thought first.', 'And every one of them began when someone answered one question.'],
     ['What do you want?', '"Most people don\'t know what they want, but they\'re pretty sure they haven\'t got it."', 'Alfred E. Neuman']
   ];
