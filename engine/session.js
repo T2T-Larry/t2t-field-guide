@@ -204,6 +204,9 @@
       // board; this hands it what is specific to this screen.
       if(window.T2TSeaIdBand) T2TSeaIdBand.init({labelFor:_isxLabel, goToTopic:_isxGoToTopic, fetchRow:_isxFetchRow, toast:_isxShowToast});
       T().wire('isx-idea-btn', _isxOpenIdeaCaptureHere);
+      T().wire('isx-empty', _isxOpenIdeaCaptureHere);
+      var emptyBtn=document.getElementById('isx-empty');
+      if(emptyBtn) emptyBtn.addEventListener('dblclick', function(e){ e.stopPropagation(); });   // not the board's background picker
       T().wire('isx-gear-btn', _isxOpenGearMenu);
       // RULES button moved off 9711's header onto 1170 (Idea Input card)
       // itself, July 18, 2026 — ground rules apply to the act of capturing
@@ -1227,10 +1230,9 @@
       // the previous board is simply left alone.
       canvas.innerHTML=''; strip.innerHTML=''; if(ringLayer) ringLayer.innerHTML='';
       _isxSelected={};
-      if(empty) canvas.appendChild(empty);
       if(T2TStoryboard.applyBoardBg) T2TStoryboard.applyBoardBg();
 
-      if(empty) empty.style.display = ideaRows.length ? 'none' : 'block';
+      if(empty) empty.style.display = ideaRows.length ? 'none' : 'flex';
 
       var w=Math.max(canvas.clientWidth,600), h=Math.max(canvas.clientHeight,600);
       var boardW=boardEl?Math.max(boardEl.clientWidth,300):w, boardH=boardEl?Math.max(boardEl.clientHeight,300):h;
