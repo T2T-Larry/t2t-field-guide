@@ -9,7 +9,8 @@
    INTRO SCREENS > SCREEN 1, 2, 3, 4 (one card = one line, in order),
    so editing a card changes the screen. They are library shared,
    so every member reads the same ones. The built-in copy below is
-   only used if the cards cannot be read.
+   only used if the cards cannot be read. A card wearing the ⓘ
+   shows it beside its line (controls/info-flag.js).
    ============================================================ */
 (function(){
   var ROOT_ID = 'c91d3666-7ea0-450f-9bf7-05cba13304c9';
@@ -55,12 +56,12 @@
       var screens = await sb.from('ideas').select('id').eq('cluster_id', ROOT_ID).eq('content_type', 'header').order('sort_order');
       if (screens.error || !screens.data || !screens.data.length) return FALLBACK;
       var ids = screens.data.map(function(r){ return r.id; });
-      var cards = await sb.from('ideas').select('cluster_id,subject,text_content,idea_text,sort_order').in('cluster_id', ids).order('sort_order');
+      var cards = await sb.from('ideas').select('id,cluster_id,subject,text_content,idea_text,sort_order,flag_counts,features').in('cluster_id', ids).order('sort_order');
       if (cards.error || !cards.data) return FALLBACK;
       var out = ids.map(function(id){
         return cards.data.filter(function(c){ return c.cluster_id === id; })
-          .map(function(c){ return String(c.subject || c.text_content || c.idea_text || '').trim(); })
-          .filter(function(t){ return t && t.toUpperCase() !== 'PARKING LOT'; });
+          .map(function(c){ return { text: String(c.subject || c.text_content || c.idea_text || '').trim(), card: c }; })
+          .filter(function(l){ return l.text && l.text.toUpperCase() !== 'PARKING LOT'; });
       }).filter(function(lines){ return lines.length; });
       return out.length ? out : FALLBACK;
     }catch(e){
@@ -84,6 +85,7 @@
   }
 
   function onKey(e){
+    if (document.querySelector('[data-fg-info-popup]')) return;   // the ⓘ popup takes its own keys
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
     else if (e.key === 'ArrowRight') { e.stopPropagation(); go(1); }
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
@@ -95,6 +97,16 @@
     if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone();
   }
 
+  /* The ⓘ on a line whose card wears it: the same mark and popup as on the boards. */
+  function addInfo(row, card, title){
+    var info = window.T2TInfoFlag, counts = window.T2TFlagCounts;
+    if (!card || !info || !counts || !(counts.count(card, 'info') > 0) || !info.isOn(card)) return;
+    var mark = el('span');
+    mark.style.marginLeft = '10px';
+    mark.innerHTML = info.markHTML(22, card.id, title);
+    row.appendChild(mark);
+  }
+
   function render(){
     var ov = document.getElementById('t2t-intro');
     if (!ov) return;
@@ -102,7 +114,12 @@
     var body = ov.querySelector('.in-body');
     body.textContent = '';
     var page = el('div', 'in-page');
-    slides[at].forEach(function(line, i){ page.appendChild(el('div', i ? 'in-line' : 'in-big', line)); });
+    slides[at].forEach(function(line, i){
+      var text = typeof line === 'string' ? line : line.text;
+      var row = el('div', i ? 'in-line' : 'in-big', text);
+      addInfo(row, line.card, text);
+      page.appendChild(row);
+    });
     body.appendChild(page);
     body.scrollTop = 0;
     ov.querySelector('.in-back').disabled = at === 0;
