@@ -6,22 +6,12 @@
      - T2T / Thoughts to Things
      - a visual symbol for each BOARD type, each one a weenie that travels
        to that board (same list and same opener as the tray's buttons)
-     - the two questions: What is T2T? / How does a thought become a thing?
-       (their headers on the board are still empty, so for now they say
-       they are coming)
    A topic hub (showTopicHub) is this same screen opened on any topic's headers; the Library button uses it.
    Shows only on the open desk: hidden while the Field Guide widget is
    open and while any full-screen board is up.
    ============================================================ */
 (function(){
   var STYLE_ID = 't2t-hub-screen-style';
-  // The two questions are real headers under the T2T topic on the VISION board. A button opens the
-  // Vision board on just that header (found by name when clicked, so every member's own tree works).
-  var QUESTIONS = [
-    { id: 'hub-how-thought-becomes-thing', label: 'How does a thought become a thing?' },
-    // Oct 21 2026, Larry: the Tutorial template draft sits under the TUTORIAL header in JOURNEY and, for now, opens from the HUB.
-    { id: 'hub-tutorial', label: 'Tutorial' }
-  ];
   var POS_KEY = 't2t_hubTilePositions';
 
   // Pictures that are not a single emoji. 'stage-curtains' is the STORY symbol (Oct 21 2026).
@@ -64,11 +54,6 @@
       + '#t2t-hub-screen .hub-move{touch-action:none;cursor:grab}'
       + '#t2t-hub-screen .hub-dragging{cursor:grabbing;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:none!important}'
       + '#t2t-hub-screen .hub-name{font-size:15px;font-weight:700;letter-spacing:0.06em}'
-      + '#t2t-hub-screen .hub-questions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}'
-      + '#t2t-hub-screen .hub-question{padding:10px 18px;background:rgba(255,255,255,.55);'
-      +   'border:1.5px dashed rgba(0,0,0,.28);border-radius:999px;cursor:pointer;font-family:inherit;'
-      +   'font-size:15px;color:#1a3a5c}'
-      + '#t2t-hub-screen .hub-question:hover{background:#fff}';
     // Oct 21 2026: a topic hub (the Library, and any topic later) is the SAME hub look in an overlay -- one set of rules, copied for its own root.
     var topicRules = rules.split('#t2t-hub-screen').join('#t2t-topic-hub .hub-inner');
     var css = rules + topicRules
@@ -146,33 +131,6 @@
     });
   }
 
-  /* Opens the Vision board on just the named header under the T2T topic ("one tree": the same
-     headers you see on the board, found by name, never a copy). */
-  async function openQuestion(q){
-    try{
-      var client = window.T2T && window.T2T.sb;
-      if (!client || !window.IDBand || !window.IDBand.goToBoard) throw new Error('not ready');
-      if (window.T2T.showTravelSpinner) window.T2T.showTravelSpinner();
-      var found = await client.from('ideas').select('id,cluster_id,text_content,subject')
-        .eq('content_type', 'header').or(IDBand.nameIlikeFilter(q.label)).limit(20);
-      if (found.error) throw found.error;
-      var rows = found.data || [];
-      var parentIds = rows.map(function(r){ return r.cluster_id; }).filter(Boolean);
-      var parents = parentIds.length ? await client.from('ideas').select('id,text_content,subject').in('id', parentIds) : { data: [] };
-      var parentName = {};
-      (parents.data || []).forEach(function(p){ parentName[p.id] = String(IDBand.rowName(p) || '').trim().toUpperCase(); });
-      // The CONTENTS list on the T2T HUB topic holds empty copies of these names; the real header is the one that has content.
-      var real = rows.filter(function(r){ return parentName[r.cluster_id] !== 'CONTENTS'; })[0];
-      if (!real) throw new Error('not found');
-      var ok = await window.IDBand.goToBoard('IDEA', real.id);
-      if (ok === false) throw new Error('could not open');
-    }catch(err){
-      console.error('HUB question failed to open:', err);
-      if (window.T2T && window.T2T.hideTravelSpinner) window.T2T.hideTravelSpinner();
-      toast(q.label + ' had trouble opening -- please try again.');
-    }
-  }
-
   /* One tile, used by the T2T HUB and by every topic hub. */
   function makeTile(e){
     var tile = document.createElement('button');
@@ -234,7 +192,7 @@
   /* GUIDE: the visible compass in the upper right of the T2T HUB. One sentence per line; Larry edits the words. */
   var HELP_LINES = [
     'Each symbol is a door: tap one to go to that board.',
-    'Drag any symbol or question to where you want it; it stays there on this device.',
+    'Drag any symbol to where you want it; it stays there on this device.',
     'The Library book opens a hub of the Library headers.',
     'On every board, the home symbol (top right) brings you back here.'
   ];
@@ -286,15 +244,6 @@
     } });
     entries.forEach(function(e){ grid.appendChild(makeTile(e)); });
     wrap.appendChild(grid);
-
-    var qs = document.createElement('div'); qs.className = 'hub-questions';
-    QUESTIONS.forEach(function(q){
-      var btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'hub-question hub-move'; btn.textContent = q.label; btn.title = 'Open ' + q.label + ' (drag to move)';
-      makeMovable(btn, q.id, function(){ openQuestion(q); });
-      qs.appendChild(btn);
-    });
-    wrap.appendChild(qs);
 
     document.body.insertBefore(wrap, document.body.children[1] || null);
 

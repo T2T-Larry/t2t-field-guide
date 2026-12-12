@@ -152,7 +152,7 @@
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['engine/intro-story.js','20261212b'],
-  ['engine/t2t-hub-screen.js','20261212b'],
+  ['engine/t2t-hub-screen.js','20261212c'],
   ['engine/desktop-screen.js','20261205j'],
   ['engine/tv-frame.js','20261129s'],
   ['controls/screen-fit.js','20261107a'],
