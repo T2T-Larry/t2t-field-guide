@@ -51,7 +51,7 @@
       + '#t2t-intro .in-body.in-first{padding-bottom:0}'
       + '#t2t-intro .in-first .in-page{flex:1;width:100%;margin:0 auto}'
       + '#t2t-intro .in-first .in-page::before{content:"";flex:.6}'
-      + '#t2t-intro .in-foot{flex:1;display:flex;align-items:center;justify-content:center;min-height:70px;padding-bottom:8px}'
+      + '#t2t-intro .in-foot{flex:1;display:flex;align-items:center;justify-content:center;min-height:70px;padding-bottom:8px;font-style:italic}'
       + '#t2t-intro .in-link{cursor:pointer;text-underline-offset:4px}'
       + '#t2t-intro .in-link:hover,#t2t-intro .in-link:focus-visible{text-decoration:underline}'
       + '#t2t-intro .in-x{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;font-size:18px}';

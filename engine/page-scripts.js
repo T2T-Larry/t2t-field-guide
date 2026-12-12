@@ -151,7 +151,7 @@
   ['maps-and-library/library-readonly.js','20261129s'],
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
-  ['engine/intro-story.js','20261212f'],
+  ['engine/intro-story.js','20261212g'],
   ['engine/t2t-hub-screen.js','20261212f'],
   ['engine/desktop-screen.js','20261205j'],
   ['engine/tv-frame.js','20261129s'],
