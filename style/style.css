@@ -699,9 +699,9 @@ body.t2t-bare-screen{background:#d0d0d0!important}
     display:flex;align-items:center;justify-content:center;font-size:calc(19px * var(--fg-text-scale,1));cursor:pointer;z-index:80}
   /* Dec 12 2026 (Larry): an empty Sea of Ideas is blank with the dashed (+) in the center. */
   #isx-empty{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;
-    box-sizing:border-box;align-items:center;justify-content:center;background:transparent;border:2px dashed #5b9bd5;border-radius:50%;
-    color:#5b9bd5;font-size:calc(28px * var(--fg-text-scale,1));font-weight:700;line-height:1;cursor:pointer;z-index:5}
-  #isx-empty:hover{background:rgba(91,155,213,.14)}
+    box-sizing:border-box;align-items:center;justify-content:center;background:#fff;border:2px dashed #1a3a5c;border-radius:50%;
+    color:#1a3a5c;font-size:calc(28px * var(--fg-text-scale,1));font-weight:700;line-height:1;cursor:pointer;z-index:5}
+  #isx-empty:hover{background:#eaf3fb}
 
   #isx-popup-layer{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     background:rgba(10,20,30,.25);z-index:30}
