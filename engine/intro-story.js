@@ -47,6 +47,11 @@
       + '#t2t-intro button{cursor:pointer;font-family:inherit;color:#1a3a5c;background:#fff;border:1.5px solid rgba(0,0,0,.18);border-radius:14px}'
       + '#t2t-intro .in-nav{font-size:28px;min-width:64px;height:52px}'
       + '#t2t-intro .in-nav[disabled]{visibility:hidden}'
+      /* Screen 1: its last line sits midway between the line above and the arrows. */
+      + '#t2t-intro .in-body.in-first{padding-bottom:0}'
+      + '#t2t-intro .in-first .in-page{flex:1;width:100%;margin:0 auto}'
+      + '#t2t-intro .in-first .in-page::before{content:"";flex:.6}'
+      + '#t2t-intro .in-foot{flex:1;display:flex;align-items:center;justify-content:center;min-height:70px;padding-bottom:8px}'
       + '#t2t-intro .in-link{cursor:pointer;text-underline-offset:4px}'
       + '#t2t-intro .in-link:hover,#t2t-intro .in-link:focus-visible{text-decoration:underline}'
       + '#t2t-intro .in-x{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;font-size:18px}';
@@ -131,13 +136,18 @@
     var last = at === slides.length - 1;
     var body = ov.querySelector('.in-body');
     body.textContent = '';
+    body.classList.toggle('in-first', at === 0);
     var page = el('div', 'in-page');
     slides[at].forEach(function(line, i){
       var text = typeof line === 'string' ? line : line.text;
       var row = el('div', i ? 'in-line' : 'in-big');
       row.appendChild(words(line.card, text));
       addInfo(row, line.card, text);
-      page.appendChild(row);
+      if (at === 0 && i && i === slides[at].length - 1) {
+        var foot = el('div', 'in-foot');
+        foot.appendChild(row);
+        page.appendChild(foot);
+      } else page.appendChild(row);
     });
     body.appendChild(page);
     body.scrollTop = 0;
