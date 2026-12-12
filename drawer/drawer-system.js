@@ -383,7 +383,7 @@
   // play, else the last one worked in, else MASTER (IDBand.hubTopicId).
   // Replaces the old Idea / Plan / Cast / Share / Briefing Board buttons.
   var HUB_BOARDS = [
-    { id: 'hub-sea', symbol: '🌊',      kind: 'SEA',            label: 'Sea of Ideas' },
+    { id: 'hub-sea', symbol: '💡',      kind: 'SEA',            label: 'Sea of Ideas' },
     { id: 'hub-vision', symbol: '🔭',   kind: 'IDEA',           label: 'Vision' },
     { id: 'hub-plan', symbol: '🗺️',     kind: 'PLAN',           label: 'Plan' },
     { id: 'hub-briefing', symbol: '📋', kind: 'BRIEFING BOARD', label: 'Briefing' },

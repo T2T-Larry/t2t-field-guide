@@ -150,7 +150,7 @@
   ['drawer/drawer-surprise-tray.js','20261113a'],
   ['maps-and-library/library-readonly.js','20261129s'],
   ['maps-and-library/library-catalog.js','20261129t'],
-  ['drawer/drawer-system.js','20261129q'],
+  ['drawer/drawer-system.js','20261212f'],
   ['engine/t2t-hub-screen.js','20261207h'],
   ['engine/desktop-screen.js','20261205j'],
   ['engine/tv-frame.js','20261129s'],
