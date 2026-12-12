@@ -280,8 +280,8 @@
       if (window.T2TLibraryView && window.T2TLibraryView.openHub) window.T2TLibraryView.openHub();
       else toast('The Library had trouble opening -- please try again.');
     } });
-    // Top left (Dec 12 2026, Larry): What is T2T? opens the opening story (engine/intro-story.js).
-    entries.unshift({ id: 'hub-intro', symbol: 'icon:question', label: 'What is T2T?', go: function(){
+    // Center of the grid (Dec 12 2026, Larry): What is T2T? opens the opening story (engine/intro-story.js).
+    entries.splice(4, 0, { id: 'hub-intro', symbol: 'icon:question', label: 'What is T2T?', go: function(){
       if (window.T2TIntro) window.T2TIntro.open();
       else toast('The introduction had trouble opening -- please try again.');
     } });
