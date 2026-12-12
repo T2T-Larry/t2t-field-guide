@@ -702,6 +702,9 @@ body.t2t-bare-screen{background:#d0d0d0!important}
     box-sizing:border-box;align-items:center;justify-content:center;background:#fff;border:2px dashed #1a3a5c;border-radius:50%;
     color:#1a3a5c;font-size:calc(28px * var(--fg-text-scale,1));font-weight:700;line-height:1;cursor:pointer;z-index:5}
   #isx-empty:hover{background:#eaf3fb}
+  #isx-prompt{position:absolute;top:28px;left:16px;right:16px;text-align:center;pointer-events:none;z-index:5;color:#fff;
+    font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:clamp(32px,6vw,60px);line-height:1.2;text-shadow:0 2px 4px rgba(26,58,92,.55)}
+  #isx-prompt:empty{display:none}
 
   #isx-popup-layer{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     background:rgba(10,20,30,.25);z-index:30}

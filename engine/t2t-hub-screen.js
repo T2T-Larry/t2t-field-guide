@@ -138,11 +138,11 @@
      card of their own yet (headers the site creates for a new account do not count). Their first card
      opens everything. Add ?firstvisit to the address to preview it. If the check cannot run, nothing is locked. */
   var PREVIEW = /[?&]firstvisit\b/.test(window.location.search);
-  /* Finishing the What is T2T? story opens Sea of Ideas too (Dec 12 2026, Larry). Remembered on this device;
-     the ?firstvisit preview starts locked every time. */
-  var INTRO_KEY = 't2t-intro-done';
+  /* Reaching the Sea of Ideas from the What is T2T? story opens that button for good (Dec 12 2026, Larry:
+     "forever for that person"). Remembered on the person's account, so it follows them to any device;
+     the ?firstvisit preview starts locked every time and saves nothing. */
+  var SEA_OPEN = 't2t_sea_open';
   var introSeen = false;
-  if (!PREVIEW) { try{ introSeen = localStorage.getItem(INTRO_KEY) === '1'; }catch(e){} }
   function lockTile(t, locked){
     t.classList.toggle('hub-locked', locked);
     t.setAttribute('aria-disabled', locked ? 'true' : 'false');
@@ -154,11 +154,18 @@
       lockTile(t, locked && !(introSeen && id === 'hub-sea'));
     });
   }
-  function introDone(){
+  function introDone(question){
     introSeen = true;
-    if (!PREVIEW) { try{ localStorage.setItem(INTRO_KEY, '1'); }catch(e){} }
+    var sb = window.T2T && window.T2T.sb;
+    if (!PREVIEW && sb) {
+      var meta = {}; meta[SEA_OPEN] = true;
+      sb.auth.updateUser({ data: meta }).then(function(r){ if (r.error) console.error('Could not remember the open Sea of Ideas', r.error); });
+    }
     var sea = document.querySelector('#t2t-hub-screen [data-hub-id="hub-sea"]');
-    if (sea) lockTile(sea, false);
+    if (!sea) return;
+    lockTile(sea, false);
+    if (window.T2TShared) window.T2TShared.isxPrompt = question || '';
+    sea.click();   // the same door as the button
   }
   async function hasOwnCard(){
     var sb = window.T2T && window.T2T.sb;
@@ -166,6 +173,7 @@
     var s = await sb.auth.getSession();
     var user = s && s.data && s.data.session && s.data.session.user;
     if (!user) return null;
+    if (!PREVIEW && user.user_metadata && user.user_metadata[SEA_OPEN]) introSeen = true;
     var r = await sb.from('ideas').select('id').eq('user_id', user.id).neq('content_type', 'header').limit(1);
     if (r.error || !r.data) return null;
     return r.data.length > 0;

@@ -2,12 +2,15 @@
    INTRO STORY -- the opening story of T2T, full screens,
    no TV frame (Dec 12 2026, Larry: "yes for screens without tv").
    Opens from the question mark button on the T2T HUB. The arrow on
-   the last screen returns to the home screen, where Sea of Ideas is
-   now open (Dec 12 2026, Larry).
+   the last page goes to the real Sea of Ideas, which is SCREEN 5,
+   and that opens the Sea of Ideas button for good (Dec 12 2026,
+   Larry: "SCREEN 5 should be the first Sea of Ideas").
 
    The words are cards on the VISION board: LIBRARY > STORIES >
    INTRO SCREENS > SCREEN 1, 2, 3, 4 (one card = one line, in order),
-   so editing a card changes the screen. They are library shared,
+   so editing a card changes the screen. The screen whose first card is
+   "(Sea of Ideas screen)" is not a page: its first line outside
+   parentheses is the big question shown on the Sea of Ideas. They are library shared,
    so every member reads the same ones. The built-in copy below is
    only used if the cards cannot be read. A card wearing the ⓘ
    shows it beside its line (controls/info-flag.js). A card that
@@ -25,6 +28,8 @@
   ];
 
   var slides = [], at = 0;
+  var SEA_MARK = /^\(sea of ideas screen\)/i;
+  var seaQuestion = 'What do you want?';
 
   function el(tag, cls, text){
     var n = document.createElement(tag);
@@ -72,7 +77,13 @@
         return cards.data.filter(function(c){ return c.cluster_id === id; })
           .map(function(c){ return { text: String(c.subject || c.text_content || c.idea_text || '').trim(), card: c }; })
           .filter(function(l){ return l.text && l.text.toUpperCase() !== 'PARKING LOT'; });
-      }).filter(function(lines){ return lines.length; });
+      }).filter(function(lines){
+        if (!lines.length) return false;
+        if (!SEA_MARK.test(lines[0].text)) return true;
+        var q = lines.filter(function(l){ return l.text.charAt(0) !== '('; })[0];
+        if (q) seaQuestion = q.text;
+        return false;
+      });
       return out.length ? out : FALLBACK;
     }catch(e){
       console.error('Intro story: could not read the cards', e);
@@ -101,10 +112,10 @@
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
   }
 
-  /* The end of the story: back to the home screen, with Sea of Ideas open. */
+  /* The end of the story: on to the person's Sea of Ideas, with the question above it. */
   function finish(){
     close();
-    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone();
+    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone(seaQuestion);
   }
 
   /* The ⓘ on a line whose card wears it: the same mark and popup as on the boards. */
@@ -152,7 +163,7 @@
     body.appendChild(page);
     body.scrollTop = 0;
     ov.querySelector('.in-back').disabled = at === 0;
-    ov.querySelector('.in-next').setAttribute('aria-label', last ? 'Home' : 'Next');
+    ov.querySelector('.in-next').setAttribute('aria-label', last ? 'Sea of Ideas' : 'Next');
   }
 
   function button(cls, text, label, onClick){
