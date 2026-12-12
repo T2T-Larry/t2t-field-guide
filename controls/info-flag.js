@@ -36,7 +36,7 @@
    Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
    ============================================================ */
 (function(){
-  var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order,home_id';
+  var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order,home_id,content_type';
   var CLASS = 'fg-info-flag';
   var BLUE = '#1a3a5c';
 
@@ -47,6 +47,12 @@
   // The INFO header is named like a footnote: "* To Be" (Larry, Dec 11 2026). Older names ("INFO", "To Be INFO") are still found.
   function isInfoName(s){ return s === 'info' || /(^| )info$/.test(s) || /^\* /.test(s); }
   function wordsOf(r){ return String((r && (r.text_content || r.idea_text)) || '').trim(); }
+  // One line of the popup. A header under an explanation reads "Name — its words" (Dec 12 2026: "Who are we?" lists people).
+  function lineOf(r){
+    var words = wordsOf(r), name = String((r && r.subject) || '').trim();
+    if(!r || r.content_type !== 'header' || !name || low(name) === low(words)) return words || name;
+    return words ? name + ' \u2014 ' + words : name;
+  }
 
   // pointer-events:auto -- the flag rows on a card front (the TOPIC box especially) ignore taps so the card underneath gets them; the ⓘ is a button and must take its own.
   // THE ⓘ drawing: a ring with an i. With a cardId it is a live mark (class + data the tap reads).
@@ -93,7 +99,7 @@
     if(!info) return { lines: [] };
     var cards = await sb.from('ideas').select(COLS).eq('cluster_id', info.id).order('sort_order', { ascending: true });
     if(cards.error) return { error: 'Could not read this explanation.' };
-    var lines = (cards.data || []).map(wordsOf).filter(Boolean);
+    var lines = (cards.data || []).filter(function(r){ return low(r.subject || r.text_content) !== 'parking lot'; }).map(lineOf).filter(Boolean);
     if(!lines.length){ var own = wordsOf(info); if(own && low(own) !== low(info.subject)) lines = [own]; }
     return { lines: lines };
   }

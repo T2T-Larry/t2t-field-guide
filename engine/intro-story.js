@@ -10,7 +10,10 @@
    so editing a card changes the screen. They are library shared,
    so every member reads the same ones. The built-in copy below is
    only used if the cards cannot be read. A card wearing the ⓘ
-   shows it beside its line (controls/info-flag.js).
+   shows it beside its line (controls/info-flag.js). A card that
+   points to an explanation (info_id) has its whole line as a link:
+   it underlines on hover and opens that explanation in the same
+   popup, so the reader keeps their place (Dec 12 2026, Larry).
    ============================================================ */
 (function(){
   var ROOT_ID = 'c91d3666-7ea0-450f-9bf7-05cba13304c9';
@@ -44,6 +47,8 @@
       + '#t2t-intro button{cursor:pointer;font-family:inherit;color:#1a3a5c;background:#fff;border:1.5px solid rgba(0,0,0,.18);border-radius:14px}'
       + '#t2t-intro .in-nav{font-size:28px;min-width:64px;height:52px}'
       + '#t2t-intro .in-nav[disabled]{visibility:hidden}'
+      + '#t2t-intro .in-link{cursor:pointer;text-underline-offset:4px}'
+      + '#t2t-intro .in-link:hover,#t2t-intro .in-link:focus-visible{text-decoration:underline}'
       + '#t2t-intro .in-x{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;font-size:18px}';
     document.head.appendChild(s);
   }
@@ -56,7 +61,7 @@
       var screens = await sb.from('ideas').select('id').eq('cluster_id', ROOT_ID).eq('content_type', 'header').order('sort_order');
       if (screens.error || !screens.data || !screens.data.length) return FALLBACK;
       var ids = screens.data.map(function(r){ return r.id; });
-      var cards = await sb.from('ideas').select('id,cluster_id,subject,text_content,idea_text,sort_order,flag_counts,features').in('cluster_id', ids).order('sort_order');
+      var cards = await sb.from('ideas').select('id,cluster_id,subject,text_content,idea_text,sort_order,flag_counts,features,info_id').in('cluster_id', ids).order('sort_order');
       if (cards.error || !cards.data) return FALLBACK;
       var out = ids.map(function(id){
         return cards.data.filter(function(c){ return c.cluster_id === id; })
@@ -107,6 +112,19 @@
     row.appendChild(mark);
   }
 
+  /* The line's words; a link when the card points to an explanation. */
+  function words(card, text){
+    var w = el('span', '', text);
+    var info = window.T2TInfoFlag;
+    if (!card || !card.info_id || !info) return w;
+    w.className = 'in-link';
+    w.tabIndex = 0;
+    w.setAttribute('role', 'link');
+    w.addEventListener('click', function(){ info.open(card.id, text); });
+    w.addEventListener('keydown', function(e){ if (e.key === 'Enter') info.open(card.id, text); });
+    return w;
+  }
+
   function render(){
     var ov = document.getElementById('t2t-intro');
     if (!ov) return;
@@ -116,7 +134,8 @@
     var page = el('div', 'in-page');
     slides[at].forEach(function(line, i){
       var text = typeof line === 'string' ? line : line.text;
-      var row = el('div', i ? 'in-line' : 'in-big', text);
+      var row = el('div', i ? 'in-line' : 'in-big');
+      row.appendChild(words(line.card, text));
       addInfo(row, line.card, text);
       page.appendChild(row);
     });
