@@ -10,9 +10,10 @@
      * Tap it and a popup opens with the explanation for that card. Escape, the ✕ or a click outside closes it.
 
    WHERE THE WORDS LIVE (one place, written once)
-     The explanation is the header named INFO under the card (a header whose SUBJECT is INFO, or ends in INFO, such as "Info ⓘ INFO").
-     The popup shows the cards under that INFO header top to bottom, exactly as written; where the INFO header has no cards, its own
-     CONTENTS. Edit the INFO header on the board and the popup follows. A card with the flag and no INFO header says so, in plain words.
+     The explanation is a header in the Library's INFO LIST, named "* [topic]". The card remembers which one (ideas.info_id), so nothing
+     sits under the card on the board, and several cards may share one. The popup shows the cards under that header top to bottom; where
+     it has none, its own CONTENTS. A member who does not own the INFO LIST gets the header under their own card instead; that older
+     placing (a header named INFO or "* ..." under the card) is still read.
 
    WHERE THE FLAG IS STORED
      flag_counts.info on the card's row: 1 = on, absent = off (controls/flag-counts.js keeps it at 0 or 1).
@@ -22,8 +23,8 @@
      * Gear > FEATURES lists Info ⓘ (controls/card-options-list.js). Off on a card (and the cards beneath it) = no ⓘ on its face, none in its pickers; the
        INFO headers and the flag stay in the database, so checking it again brings everything back.
      * Gear > Features > Info ⓘ makes the feature available; VIEW: BACK lists "Info ⓘ" in a card's OPTIONS (controls/card-options-list.js, actions()). That check is
-       ACTIVATE THIS CARD: it makes a blank INFO header under the card when there is none and makes a subber a header; the ⓘ goes on the card only when the
-       INFO header has subbers (empty: the INFO header opens beside the card back for typing and a message says why). Unchecking takes the ⓘ off; the INFO header and its words stay. The popup (chooser) only explains this.
+       ACTIVATE THIS CARD: it makes a blank INFO header in the Library when the card has none; the ⓘ goes on the card only when that header has words (empty: it
+       opens beside the card back for typing and a message says why). Unchecking takes the ⓘ off; the header and its words stay. The popup (chooser) only explains this.
 
    Public surface: window.T2TInfoFlag
        .markHTML(px, cardId, title)  the ⓘ drawing; with a cardId it is a live mark that opens the popup when tapped
@@ -31,7 +32,7 @@
        .isOn(card)                   is the Info feature on for this card? (false hides the ⓘ everywhere)
        .chooser()                    the Info popup's body (words only)
        .hasFlag(cardId)              does this card wear the ⓘ now? (the OPTIONS check reads it)
-       .setOnCard(cardId, on)        activates this card: makes the INFO header; the ⓘ shows only once it has subbers
+       .setOnCard(cardId, on)        activates this card: finds or makes its INFO header; the ⓘ shows only once it has words
    Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
    ============================================================ */
 (function(){
@@ -60,26 +61,36 @@
     return '<span class="' + CLASS + '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
   }
 
-  // The INFO header under a card may be a LINK: the words live once, at its home in the Library (Dec 12 2026, one home with links).
-  async function atHome(sb, header){
-    if(!header || !header.home_id) return header;
-    var r = await sb.from('ideas').select(COLS).eq('id', header.home_id).single();
-    if(r.error) throw r.error;
-    return r.data;
+  // The card's INFO header: the one it remembers (info_id, its home in the Library), else one placed under the card. A header in Trash does not count.
+  async function findInfo(sb, cardId){
+    var card = await sb.from('ideas').select('info_id').eq('id', cardId).single();
+    if(card.error) throw card.error;
+    if(card.data.info_id){
+      var h = await sb.from('ideas').select(COLS).eq('id', card.data.info_id).maybeSingle();
+      if(h.error) throw h.error;
+      if(h.data && !(await inTrash(sb, h.data))) return h.data;
+    }
+    var kids = await sb.from('ideas').select(COLS).eq('cluster_id', cardId).order('sort_order', { ascending: true });
+    if(kids.error) throw kids.error;
+    var under = (kids.data || []).filter(function(r){ return isInfoName(low(r.subject || r.idea_text)); })[0];
+    if(!under || !under.home_id) return under || null;
+    var home = await sb.from('ideas').select(COLS).eq('id', under.home_id).single();
+    if(home.error) throw home.error;
+    return home.data;
+  }
+  async function inTrash(sb, header){
+    if(!header.cluster_id) return false;
+    var p = await sb.from('ideas').select('subject,text_content').eq('id', header.cluster_id).maybeSingle();
+    return !!(p.data && low(p.data.subject || p.data.text_content) === 'trash');
   }
 
   // ---- reading the words -------------------------------------------------------------------------------------------------------
   async function read(cardId){
     var sb = window.T2T && window.T2T.sb;
     if(!sb) return { error: 'Not connected.' };
-    var kids = await sb.from('ideas').select(COLS).eq('cluster_id', cardId).order('sort_order', { ascending: true });
-    if(kids.error) return { error: 'Could not read this explanation.' };
-    var info = (kids.data || []).filter(function(r){
-      var s = low(r.subject || r.idea_text);
-      return isInfoName(s);
-    })[0];
+    var info;
+    try{ info = await findInfo(sb, cardId); }catch(e){ return { error: 'Could not read this explanation.' }; }
     if(!info) return { lines: [] };
-    try{ info = await atHome(sb, info); }catch(e){ return { error: 'Could not read this explanation.' }; }
     var cards = await sb.from('ideas').select(COLS).eq('cluster_id', info.id).order('sort_order', { ascending: true });
     if(cards.error) return { error: 'Could not read this explanation.' };
     var lines = (cards.data || []).map(wordsOf).filter(Boolean);
@@ -120,7 +131,7 @@
     if(!open_ || open_.node !== node) return;   // closed while reading
     if(r.error){ body.textContent = r.error; return; }
     if(!r.lines.length){
-      body.textContent = 'Nothing is written here yet. Add a header named INFO under this card and write the explanation there.';
+      body.textContent = 'Nothing is written here yet. Check Info ⓘ in this card’s OPTIONS to write the explanation.';
       return;
     }
     body.innerHTML = r.lines.map(function(l){ return '<p style="margin:0 0 8px">' + esc(l) + '</p>'; }).join('');
@@ -152,39 +163,33 @@
     try{ if(typeof renderSeaBoard === 'function') renderSeaBoard(true); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-info-changed', { detail: { id: id } }));
   }
-  // The INFO header under the card, made blank when there is none (Larry: "Adding the INFO feature automatically builds a blank INFO header").
+  // The card's INFO header, made blank when there is none: in the Library's INFO LIST, with the card remembering it. The INFO header carries its topic
+  // ("* To Be") so the list reads plainly (Larry, Dec 11 2026). A member who does not own the INFO LIST gets it under their own card.
+  var INFO_LIST_ID = '76633f30-db04-4ed8-9b7b-3bb4588faaee';
   async function ensureInfoHeader(sb, row){
-    var kids = await sb.from('ideas').select(COLS).eq('cluster_id', row.id);
-    if(kids.error) throw kids.error;
-    var found = (kids.data || []).filter(function(r){ var s = low(r.subject || r.idea_text); return isInfoName(s); })[0];
-    if(found) return atHome(sb, found);
-    // Larry, Dec 11 2026: the INFO header carries its topic ("* To Be", "* Magic Wand") so the board never fills with identical INFO headers.
+    var found = await findInfo(sb, row.id);
+    if(found) return found;
     var topic = String(row.subject || row.text_content || '').replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim();
     if(topic.length > 60) topic = topic.slice(0, 60).replace(/\s+\S*$/, '');
     topic = topic.replace(/[:?]+$/, '').trim();
     var name = topic && low(topic) !== 'info' ? '* ' + topic : 'INFO';
+    var list = await sb.from('ideas').select('id,user_id,project_id,topic_scope_id,storyboard_kind').eq('id', INFO_LIST_ID).maybeSingle();
+    var mine = !!(list.data && list.data.user_id === row.user_id);
+    var home = mine ? list.data : row;
+    var parent = mine ? INFO_LIST_ID : row.id;
+    var all = await sb.from('ideas').select('sort_order').eq('cluster_id', parent);
+    if(all.error) throw all.error;
+    var next = (all.data || []).reduce(function(m, r){ return Math.max(m, r.sort_order || 0); }, 0) + 1;
     var ins = await sb.from('ideas').insert({
-      user_id: row.user_id, project_id: row.project_id, topic_scope_id: row.topic_scope_id, storyboard_kind: row.storyboard_kind,
-      content_type: 'header', subject: name, idea_text: name, cluster_id: row.id, sort_order: (kids.data || []).length, features: row.features || null
+      user_id: row.user_id, project_id: home.project_id, topic_scope_id: home.topic_scope_id, storyboard_kind: home.storyboard_kind,
+      content_type: 'header', subject: name, idea_text: name, cluster_id: parent, sort_order: next, features: row.features || null
     }).select().single();
     if(ins.error) throw ins.error;
-    await listInInfoList(sb, ins.data);
+    var kept = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', row.id);
+    if(kept.error) throw kept.error;
+    // A card whose INFO header sits under it holds cards, so it is a header from then on.
+    if(!mine) await makeHeader(sb, row);
     return ins.data;
-  }
-  // The INFO LIST (Larry, Dec 11 2026): the Library keeps A-Z links to every INFO header, on its STORIES shelf for now. Each new INFO header gets its LINK here,
-  // so the list is never typed by hand; the link points at the one home (home_id) and shows its name. A list that cannot be reached never stops the INFO being made.
-  var INFO_LIST_ID = '76633f30-db04-4ed8-9b7b-3bb4588faaee';
-  async function listInInfoList(sb, info){
-    try{
-      var have = await sb.from('ideas').select('id').eq('cluster_id', INFO_LIST_ID).eq('home_id', info.id).limit(1);
-      if(have.error || (have.data && have.data.length)) return;
-      var all = await sb.from('ideas').select('sort_order').eq('cluster_id', INFO_LIST_ID);
-      var next = (all.data || []).reduce(function(m, r){ return Math.max(m, r.sort_order || 0); }, 0) + 1;
-      await sb.from('ideas').insert({
-        user_id: info.user_id, project_id: info.project_id, storyboard_kind: info.storyboard_kind, content_type: 'header',
-        subject: info.subject, idea_text: info.subject, home_id: info.id, subject_italic: true, cluster_id: INFO_LIST_ID, sort_order: next
-      });
-    }catch(e){ /* the INFO header stands without its list entry */ }
   }
   // The subbers under an INFO header that hold words, top to bottom. These are what activates the ⓘ (Larry, Dec 11 2026: "activate IF INFO header has subbers").
   async function subbersUnder(sb, info){
@@ -229,14 +234,13 @@
       return { active:false };
     }
     var header = await ensureInfoHeader(sb, row);
-    await makeHeader(sb, row);
     var lines = await subbersUnder(sb, header);
     if(!lines.length){   // words typed into the INFO header's own contents count too, as the popup shows them
       var own = wordsOf(header);
       if(own && low(own) !== low(header.subject)) lines = [own];
     }
     if(!lines.length){
-      refreshFaces(cardId, row);   // the card is a header now and holds the new INFO header
+      refreshFaces(cardId, row);
       needsWords(header, cardTitle || String(row.subject || row.text_content || '').trim());
       return { active:false, header:header };
     }
@@ -279,7 +283,7 @@
     var box = document.createElement('div');
     box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35';
     [ 'Check Info ⓘ in the Gear to list it in a card’s OPTIONS, then check it there to activate the card. Tap the ⓘ to read what the card means.',
-      'The words are the subbers under the card’s INFO header, which is made for you when you check it. With no subbers the ⓘ stays off and the INFO header opens for typing. A card that holds an INFO header is a header.' ].forEach(function(t){
+      'The words are the subbers under the card’s INFO header, kept in the Library and made for you when you check it. With no subbers the ⓘ stays off and the INFO header opens for typing.' ].forEach(function(t){
       var s = document.createElement('span'); s.textContent = t; box.appendChild(s);
     });
     return box;
