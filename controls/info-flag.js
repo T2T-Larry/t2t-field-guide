@@ -127,26 +127,19 @@
     underline();
   }
 
-  // ---- hover: a peek on computers (a phone has no hover, so a tap is always the way in) ------------------------------------------
-  var bubble = null, timer = null, over = null;
-  function unpeek(){ clearTimeout(timer); over = null; if(bubble){ bubble.remove(); bubble = null; } }
+  // ---- hover: resting the pointer opens the SAME panel a tap does, on computers only (a phone has no hover) ----------------------
+  // Dec 13 2026, Larry: it closes like every popup (✕, Escape, click outside), so there is no second, hover-only box.
+  var timer = null, over = null;
+  function unpeek(){ clearTimeout(timer); over = null; }
   function peek(el){
     if(el === over) return;
     unpeek(); over = el;
     timer = setTimeout(async function(){
-      var r;
-      try{ r = await read(el.getAttribute('data-info-id')); }catch(e){ return; }
-      if(over !== el || !el.isConnected || r.error || !r.lines.length) return;
-      var words = r.lines.join(' ');
-      if(words.length > 300) words = words.slice(0, 300).replace(/\s+\S*$/, '') + '…';
-      bubble = document.createElement('div');
-      bubble.setAttribute('data-fg-info-peek', '1');
-      bubble.style.cssText = 'position:fixed;z-index:100003;max-width:240px;box-sizing:border-box;padding:6px 9px;border:1.5px solid ' + BLUE + ';border-radius:8px;background:#fffdf7;color:#3B2510;font:12px/1.35 Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none';
-      bubble.textContent = words;
-      document.body.appendChild(bubble);
-      var a = el.getBoundingClientRect(), b = bubble.getBoundingClientRect();
-      bubble.style.left = Math.max(8, Math.min(a.left, window.innerWidth - b.width - 8)) + 'px';
-      bubble.style.top = (a.bottom + 6 + b.height > window.innerHeight ? a.top - b.height - 6 : a.bottom + 6) + 'px';
+      if(document.querySelector('.fg-gh-pw')) return;   // a popup already open is never replaced by a passing pointer
+      var id = el.getAttribute('data-info-id'), r;
+      try{ r = await read(id); }catch(e){ return; }
+      if(over !== el || !el.isConnected || r.error || !r.lines.length || document.querySelector('.fg-gh-pw')) return;
+      open(id, el.getAttribute('data-info-title'));
     }, 450);
   }
   if(canHover()){

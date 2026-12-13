@@ -23,7 +23,7 @@
   ['controls/flag-counts.js','20261213d'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261213b'],
-  ['controls/info-flag.js','20261213x'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/info-flag.js','20261213z'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
