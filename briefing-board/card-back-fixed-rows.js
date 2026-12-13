@@ -568,7 +568,7 @@
         cb.setAttribute('data-fg-three', st===1?'gray':(st===2?'green':'empty'));
         cb.setAttribute('data-fg-key', key);
         if(cb.parentNode && cb.parentNode.tagName==='LABEL' && BY_POPUP.indexOf(key)>=0 && key!=='info') cb.parentNode.title=about(key,'Click to open or close its popup');
-        cb.title = key==='info' ? (st ? 'The ⓘ is on this card. Click to take it off' : 'Click to show the ⓘ on this card')
+        cb.title = key==='info' ? (st ? 'Info is on this card. Click to take it off' : 'Click to show Info on this card')
           : key==='paint' ? (st ? 'Colors change from the card face. Click to turn that off on this card' : 'Click to turn the paintbrush on for this card')
           : BY_POPUP.indexOf(key)>=0 ? about(key,'Click to open or close its popup')
           : st===0 ? 'Not in use. Click to use it' : st===1 ? 'In use, on the back only. Click to change' : 'In use. Click to turn it off';

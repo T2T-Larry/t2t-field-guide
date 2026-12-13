@@ -219,7 +219,7 @@
     if(!body.isConnected) return;   // closed while reading
     wait.remove();
     var lines = r.error ? [r.error] : r.lines;
-    if(!lines.length) lines=['Nothing is written here yet. Check Info ⓘ in this card’s OPTIONS to write the explanation.'];
+    if(!lines.length) lines=['Nothing is written here yet. Check Info in this card’s OPTIONS to write the explanation.'];
     lines.forEach(function(l){ body.appendChild(para(l)); });
   }
 
@@ -360,7 +360,7 @@
     });
   }
   function offerWrite(header, cardTitle){
-    offer(cardTitle, 'Its explanation is blank. Add words, then check Info ⓘ again.', 'Write it', function(){ return openForTyping(header); });
+    offer(cardTitle, 'Its explanation is blank. Add words, then check Info again.', 'Write it', function(){ return openForTyping(header); });
   }
   // The INFO header opens as its own floating Inside window beside the card back, where subbers are added.
   async function openForTyping(header){

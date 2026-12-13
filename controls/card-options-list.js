@@ -73,7 +73,7 @@
     { key:'plan',     label:'Plan'},
     { key:'flags',    label:'Signal Flags'},
     // INFO ⓘ (Dec 11 2026): a feature of its own, apart from the signal flags. On unless switched off (startsOn: the ⓘ was already live); off = the ⓘ is gone from every card face and picker, the INFO headers stay.
-    { key:'info',     label:'Info \u24D8', startsOn:true },
+    { key:'info',     label:'Info', startsOn:true },
     { key:'routine',  label:'Routine', place:'utility' },
     { key:'start',    label:'Start Date', part:'dates' },
     { key:'text',     label:'Text',  place:'utility' },
@@ -100,7 +100,7 @@
     ['26a64557-8d26-4c14-b4d8-948512c9119f','Priority','priority'],
     ['8f118d68-a4e1-4931-9ad2-9b18dbff569c','Routine','routine'],
     ['7edc8cae-1946-4efe-863b-bc26b93bb47e','Signal Flags','flags'],
-    ['7f012899-5f3b-4939-8e17-3cf6bf8ab2b0','Info \u24D8','info'],
+    ['7f012899-5f3b-4939-8e17-3cf6bf8ab2b0','Info','info'],
     ['4afb7f7d-5b8d-4644-92a4-7a0fb59f5340','Tags',null],
     ['74feacf7-9202-42e6-84de-0b60eb42c81f','Text','text'],
     ['d818dd85-c470-4867-8c97-1697c0b9a8a2','Tips & Trivia','trivia']
@@ -417,7 +417,7 @@
     function opener(key){ return function(){ if(window.FGFeaturePlace) FGFeaturePlace.open(key, 1); }; }
     // INFO ⓘ (Dec 11 2026, Larry: "Activate this card to display (i) as an OPTION"): the card's own check. On = an INFO header under the card (the card a header) and, once that header has words, the ⓘ on the card face (controls/info-flag.js). It is on the back while Info ⓘ is checked in the Gear and its VIEW is BACK.
     // Dec 13 2026, Larry: the check is the switch (on = on the card front); the name opens the panel.
-    var infoRow={ label:'Info \u24D8', title:'Show the \u24D8 on this card', optKey:'info', icon:'', checkbox:true, toggle:true, open:opener('info'),
+    var infoRow={ label:'Info', title:'Show Info on this card', optKey:'info', icon:'', checkbox:true, toggle:true, open:opener('info'),
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return (i && window.T2TInfoFlag) ? T2TInfoFlag.hasFlag(i.id) : false; }); },
       run:function(){
         return Promise.resolve(getItem()).then(async function(i){
