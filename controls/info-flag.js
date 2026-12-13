@@ -114,7 +114,9 @@
   }
   function watch(){
     var st = document.createElement('style');
-    st.textContent = '.' + WORDS + '{text-decoration:underline !important;text-underline-offset:2px;cursor:pointer;pointer-events:auto}';
+    // A board's card faces pass the pointer through their words to the card, so both looks have to take it back or nothing happens on them.
+    st.textContent = '.' + WORDS + ',.' + PEEKS + '{pointer-events:auto !important}'
+      + '.' + WORDS + '{text-decoration:underline !important;text-underline-offset:2px;cursor:pointer}';
     document.head.appendChild(st);
     var waiting = false;
     new MutationObserver(function(){
