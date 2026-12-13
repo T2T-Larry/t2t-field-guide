@@ -26,24 +26,6 @@
   function featureOf(key){ for(var i=0;i<FEATURES.length;i++){ if(FEATURES[i].key===key) return FEATURES[i]; } return null; }
   function isOn(id,key){ return !!(R() && R().hasFeature(id,key)); }
   function parse(str){ return String(str||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
-  function chunks(arr,n){ var out=[]; for(var i=0;i<arr.length;i+=n) out.push(arr.slice(i,i+n)); return out; }
-
-  // The card and every card beneath it, found level by level through cluster_id.
-  async function subtree(rootId){
-    var c=client(); if(!c) throw new Error('not signed in');
-    var seen={}; seen[rootId]=true; var all=[rootId], frontier=[rootId];
-    while(frontier.length && all.length<8000){
-      var next=[];
-      for(var ch of chunks(frontier,80)){
-        var r=await c.from('ideas').select('id').in('cluster_id', ch);
-        if(r.error) throw r.error;
-        (r.data||[]).forEach(function(row){ if(!seen[row.id]){ seen[row.id]=true; all.push(row.id); next.push(row.id); } });
-      }
-      frontier=next;
-    }
-    return all;
-  }
-
   // Flip: write the feature on or off for the card and every card beneath it. Returns how many cards changed.
   async function flip(rootId, key, on){
     if(!featureOf(key)) throw new Error('unknown feature');
@@ -93,31 +75,32 @@
     changes.forEach(function(x){ var i=out.indexOf(x.key); if(x.on && i<0) out.push(x.key); else if(!x.on && i>=0) out.splice(i,1); });
     return out;
   }
+  // A quiet "Saving\u2026" while a save is out, only when it takes more than a moment (Dec 13 2026, Larry: a long save looked stuck).
+  var saving=0, note=null, noteWait=null;
+  function busy(start){
+    saving=Math.max(0, saving+(start ? 1 : -1));
+    if(!saving){ clearTimeout(noteWait); noteWait=null; if(note && note.parentNode) note.parentNode.removeChild(note); note=null; return; }
+    if(note || noteWait) return;
+    noteWait=setTimeout(function(){
+      noteWait=null; if(!saving) return;
+      note=document.createElement('div'); note.setAttribute('role','status'); note.textContent='Saving\u2026';
+      note.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;padding:7px 18px;border-radius:999px;background:#1a3a5c;color:#fff;font:700 14px Georgia,serif;box-shadow:0 3px 12px rgba(0,0,0,.3);pointer-events:none';
+      document.body.appendChild(note);
+    }, 400);
+  }
+  // The database does the whole tree in one step (database-changes/2026-12-13 save features in one step.sql): seconds, where card by card took minutes.
   async function writeMany(rootId, changes){
     var c=client(); if(!c) throw new Error('not signed in');
-    var ids=await subtree(rootId), current={};
-    for(var ch of chunks(ids,80)){
-      var r=await c.from('ideas').select('id,features').in('id', ch);
+    busy(true);
+    try{
+      var r=await c.rpc('fg_write_features', { root:rootId, changes:changes });
       if(r.error) throw r.error;
-      (r.data||[]).forEach(function(row){ current[row.id]=parse(row.features); });
-    }
-    var groups={}, words={}, changed=0;
-    ids.forEach(function(id){
-      var before=(current[id]||[]).join(','), v=apply(current[id]||[], changes).join(',');
-      words[id]=v;
-      if(v===before) return;
-      (groups[v]=groups[v]||[]).push(id); changed++;
-    });
-    for(var v in groups){
-      for(var ch2 of chunks(groups[v],200)){
-        var upd=await c.from('ideas').update({features:v||null}).in('id', ch2);
-        if(upd.error) throw upd.error;
-      }
-    }
-    // Keep the ribbon list current for the cards it already knows, and tell any open card back.
-    if(R()){ ids.forEach(function(id){ if(id===rootId || R().shelfOf(id)) R().note(id,{features:apply(parse(R().state(id).features), changes).join(',')}); }); }
-    announce(rootId, changes, words);
-    return changed;
+      var words=(r.data && r.data.words) || {};
+      // Keep the ribbon list current for the cards it already knows, and tell any open card back.
+      if(R()){ var ids=Object.keys(words); if(!words.hasOwnProperty(rootId)) ids.push(rootId); ids.forEach(function(id){ if(id===rootId || R().shelfOf(id)) R().note(id,{features:apply(parse(R().state(id).features), changes).join(',')}); }); }
+      announce(rootId, changes, words);
+      return (r.data && r.data.changed) || 0;
+    } finally { busy(false); }
   }
 
   // ---- the panel -------------------------------------------------------------------------------------------------------------
