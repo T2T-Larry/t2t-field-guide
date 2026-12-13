@@ -158,9 +158,11 @@
   }
 
   // The card's INFO header: the one it remembers (info_id, its home in the Library), else one placed under the card. A header in Trash does not count.
-  async function findInfo(sb, cardId){
-    var card = await sb.from('ideas').select('info_id').eq('id', cardId).single();
+  // A linked copy (home_id) with none of its own shows its original's (Dec 13 2026: the "To Be" under CREATIVE SPARKS said it had none).
+  async function findInfo(sb, cardId, seen){
+    var card = await sb.from('ideas').select('info_id,home_id').eq('id', cardId).maybeSingle();
     if(card.error) throw card.error;
+    if(!card.data) return null;
     if(card.data.info_id){
       var h = await sb.from('ideas').select(COLS).eq('id', card.data.info_id).maybeSingle();
       if(h.error) throw h.error;
@@ -169,7 +171,12 @@
     var kids = await sb.from('ideas').select(COLS).eq('cluster_id', cardId).order('sort_order', { ascending: true });
     if(kids.error) throw kids.error;
     var under = (kids.data || []).filter(function(r){ return isInfoName(low(r.subject || r.idea_text)); })[0];
-    if(!under || !under.home_id) return under || null;
+    if(!under){
+      var from = card.data.home_id;
+      seen = seen || {}; seen[cardId] = true;
+      return from && !seen[from] ? findInfo(sb, from, seen) : null;
+    }
+    if(!under.home_id) return under;
     var home = await sb.from('ideas').select(COLS).eq('id', under.home_id).single();
     if(home.error) throw home.error;
     return home.data;
