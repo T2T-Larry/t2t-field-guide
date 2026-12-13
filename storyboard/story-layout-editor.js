@@ -53,11 +53,12 @@
       + '#fg-story-band button{font-weight:700;white-space:nowrap}'
       + '#fg-story-band .se-publish{background:#1a3a5c;border:1.5px solid #fff;color:#fff;min-width:112px}'
       + '#fg-story-band .se-strategy.on{background:#1a3a5c;border-color:#fff;color:#fff}'
-      // PUBLISH with its status line under it; an empty message box takes no room.
       + '.se-status:empty{display:none}'
-      + '.se-pub{display:inline-flex;flex-direction:column;align-items:center;gap:2px}'
-      + '.se-state{display:flex;align-items:center;gap:7px;font-size:11px;line-height:13px;color:#fff;white-space:nowrap}'
-      + '#fg-story-band button.se-down,#fg-story-editor button.se-down{background:none;border:0;border-radius:0;height:auto;min-width:0;padding:0;font-size:11px;font-weight:400;color:inherit;text-decoration:underline}'
+      + '#fg-story-band .se-publish,#fg-story-editor .se-publish{touch-action:manipulation;user-select:none}'
+      + '#fg-story-pub{position:fixed;z-index:98500;width:220px;box-sizing:border-box;background:#fff;color:#1a3a5c;border:2px solid #1a3a5c;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font:13px Arial,Helvetica,sans-serif;text-align:center}'
+      + '#fg-story-pub .se-pub-head{display:flex;justify-content:space-between;align-items:center}'
+      + '#fg-story-pub .se-pub-head b{font:700 15px "Playfair Display",Georgia,serif;letter-spacing:1px}'
+      + '#fg-story-pub button{font:700 13px Arial,Helvetica,sans-serif;color:#1a3a5c;background:#fff;border:1px solid #b9c4d0;border-radius:7px;cursor:pointer;padding:5px 10px}'
       + '.se-embed .se-tools{height:92px;padding:6px 12px}'
       + '#fg-story-editor .se-open{width:100%;font-weight:700;letter-spacing:1px;flex:0 0 auto}'
       + '.se-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1a3a5c;color:#fff;padding:8px 12px}'
@@ -273,7 +274,7 @@
   }
   function drop(){
     clearTimeout(S.timer);
-    clearTimeout(sayTimer); unsay();
+    clearTimeout(sayTimer); unsay(); closePublish();
     if (S.watch) S.watch.disconnect();
     window.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', render);
@@ -395,17 +396,21 @@
     ui.status = el('span', 'se-status');
     ui.undo = btn('↶', 'Undo (Ctrl Z)', function(){ step(S.undo, S.redo); });
     ui.redo = btn('↷', 'Redo (Ctrl Y)', function(){ step(S.redo, S.undo); });
-    // The button always reads PUBLISH. The line under it says where things stand, with Take it down kept apart.
-    ui.publish = btn('PUBLISH', 'Make what you see the version that is shown', function(){ commitText(); if (isPublished()) status('Nothing new to publish'); else publish(); }, 'se-publish');
-    ui.state = el('span', 'se-state-text');
+    // PUBLISH behaves like a card: one click publishes, a double click opens it (Larry, Dec 13 2026). Where it stands lives inside.
+    var wait = null;
+    ui.publish = btn('PUBLISH', 'Click to publish. Double-click to open.', function(e){
+      clearTimeout(wait);
+      if (e && e.detail > 1) return;   // the second click of a double click
+      wait = setTimeout(function(){ if (!S || S.ui !== ui) return; commitText(); if (isPublished()) status('Nothing new to publish'); else publish(); }, 350);
+    }, 'se-publish');
+    ui.publish.addEventListener('dblclick', function(e){ e.preventDefault(); e.stopPropagation(); clearTimeout(wait); commitText(); openPublish(); });
+    ui.state = el('div', 'se-state-text');
     ui.down = el('button', 'se-down', 'Take it down'); ui.down.type = 'button';
-    ui.down.addEventListener('click', function(){ commitText(); takeDown(); });
-    var line = el('span', 'se-state'); line.appendChild(ui.state); line.appendChild(ui.down);
-    var pub = el('span', 'se-pub'); pub.appendChild(ui.publish); pub.appendChild(line);
+    ui.down.addEventListener('click', function(){ closePublish(); takeDown(); });
     var show = btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); });
     var order = S.embed
-      ? [ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), pub, show]
-      : [ui.status, ui.undo, ui.redo, show, pub, btn('✕', 'Close', close)];
+      ? [ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), ui.publish, show]
+      : [ui.status, ui.undo, ui.redo, show, ui.publish, btn('✕', 'Close', close)];
     order.forEach(function(n){ top.appendChild(n); });
     var main = el('div', 'se-main');
     ui.rail = el('div', 'se-rail');
@@ -425,6 +430,31 @@
     if (!S.embed) ov.appendChild(top);
     ov.appendChild(main); ov.appendChild(ui.tools); ov.appendChild(ui.file);
     if (S.embed) FGStoryBoard.band(top);
+  }
+
+  /* ---------- PUBLISH, opened ---------- */
+
+  var pubBox = null;
+  function openPublish(){
+    closePublish();
+    var ui = S.ui;
+    paintTop();
+    pubBox = el('div'); pubBox.id = 'fg-story-pub';
+    var head = el('div', 'se-pub-head'); head.appendChild(el('b', '', 'PUBLISH'));
+    var x = el('button', 'se-pub-x', '✕'); x.type = 'button'; x.title = 'Close'; x.addEventListener('click', closePublish);
+    head.appendChild(x);
+    pubBox.appendChild(head); pubBox.appendChild(ui.state); pubBox.appendChild(ui.down);
+    document.body.appendChild(pubBox);
+    var r = ui.publish.getBoundingClientRect();
+    pubBox.style.top = (r.bottom + 8) + 'px';
+    pubBox.style.left = Math.max(8, Math.min(window.innerWidth - pubBox.offsetWidth - 8, r.left + r.width / 2 - pubBox.offsetWidth / 2)) + 'px';
+    document.addEventListener('pointerdown', outsidePublish, true);
+  }
+  function outsidePublish(e){ if (pubBox && !pubBox.contains(e.target)) closePublish(); }
+  function closePublish(){
+    document.removeEventListener('pointerdown', outsidePublish, true);
+    if (pubBox) pubBox.remove();
+    pubBox = null;
   }
 
   function paintTop(){
