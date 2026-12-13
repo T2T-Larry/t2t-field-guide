@@ -490,7 +490,8 @@
     });
     wraps.forEach(function(w){
       var r=w.getBoundingClientRect();
-      if(r.height && containerRect.height) w.style.top=((containerRect.height-r.height)/2)+'px';
+      var reserve=parseFloat(container.getAttribute('data-reserve-bottom'))||0;   // a second line under the row (the STORY board's buttons)
+      if(r.height && containerRect.height) w.style.top=((containerRect.height-reserve-r.height)/2)+'px';
     });
     return true;
   };

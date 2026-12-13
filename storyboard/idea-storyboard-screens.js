@@ -1183,7 +1183,6 @@
       if(!(window.FGStoryBoard && FGStoryBoard.opened())) groupsWrap.appendChild(_sboardMakeAddHeaderTile(HEADER_W, HEADER_H));
 
       wrap.appendChild(groupsWrap);
-      if(window.FGStoryBoard) FGStoryBoard.place(groupsWrap);
 
       // Idea Storyboards role shortcuts strip, Sept 2 2026 -- see
       // _sboardMakeRoleShortcutTile above and _sboardRoleShortcuts,

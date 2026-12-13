@@ -62,7 +62,7 @@
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
-  ['people-team/id-band.js','20261206a'],
+  ['people-team/id-band.js','20261213r'],
   ['controls/card-order.js','20261209a'],
   ['controls/one-sentence-cards.js','20261212h'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
@@ -109,7 +109,7 @@
   ['plans-and-tasks/task-marker.js','20261129s'],
   ['plans-and-tasks/plan-step-marker.js','20261208r'],
   ['storyboard/idea-storyboard-saved-copy.js','20261127zl'],
-  ['storyboard/idea-storyboard-screens.js','20261213q'],
+  ['storyboard/idea-storyboard-screens.js','20261213r'],
   ['storyboard/idea-storyboard-screen-markup.js','20261211b'],
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
   ['storyboard/card-drag-and-drop.js','20261207g'],
@@ -119,7 +119,7 @@
   ['storyboard/idea-storyboard-signal-flags.js','20261211x'],
   ['storyboard/idea-storyboard-people.js','20261211x'],
   ['storyboard/idea-storyboard-cluster.js','20261205z'],
-  ['storyboard/story-board-template.js','20261213q'],
+  ['storyboard/story-board-template.js','20261213r'],
   ['storyboard/idea-storyboard-navigation.js','20261213q'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261209a'],
@@ -153,8 +153,8 @@
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213p'],   // STORY screens: drawing, saving, SHOW
-  ['storyboard/story-layout-editor.js','20261213q'],   // the LAYOUT board
-  ['storyboard/story-board-view.js','20261213q'],   // the STORY board: the story, its headers below
+  ['storyboard/story-layout-editor.js','20261213r'],   // the LAYOUT board
+  ['storyboard/story-board-view.js','20261213r'],   // the STORY board: the story, its headers below
   ['engine/intro-story.js','20261213p'],
   ['engine/t2t-hub-screen.js','20261212m'],
   ['engine/desktop-screen.js','20261205j'],
