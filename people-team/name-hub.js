@@ -49,6 +49,24 @@
     open();
   }, true);
 
+  // ---- hover ------------------------------------------------------------------------------------------------------------------
+  // Dec 13 2026, Larry: "hover doesn't work on member name". When Personal Information's Info is set to Hover (its Gear), resting on the name
+  // shows that description, on every board. The name is read fresh each time, so a changed choice holds at once.
+  async function hoverInfo(el){
+    var IF=window.T2TInfoFlag; if(!IF || !IF.peek || !window.matchMedia('(hover: hover)').matches) return;
+    var page=null; try{ page=await IF.pageInfo('PERSONAL INFORMATION'); }catch(e){ return; }
+    if(!page) return;
+    var want=page.on && IF.lookOf(page.row)==='hover';
+    el.classList.toggle('fg-info-peekwords', want);
+    if(!want) return;
+    el.setAttribute('data-info-id', page.row.id); el.setAttribute('data-info-title', 'PERSONAL INFORMATION');
+    if(el.matches(':hover') && !document.getElementById('t2t-personnel')) IF.peek(el);
+  }
+  window.addEventListener('mouseover', function(e){
+    var el=e.target && e.target.closest ? e.target.closest(NAMES) : null;
+    if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) hoverInfo(el);
+  });
+
   // ---- the page ---------------------------------------------------------------------------------------------------------------
   function injectStyle(){
     if(document.getElementById('t2t-name-hub-style')) return;
@@ -58,7 +76,7 @@
     document.head.appendChild(st);
   }
   function close(){ var el=document.getElementById('t2t-personnel'); if(el) el.remove(); }
-  function open(){ injectStyle(); openCard(); }
+  function open(){ injectStyle(); if(window.FGGearHub) FGGearHub.close(); openCard(); }
 
   // ---- the doors --------------------------------------------------------------------------------------------------------------
   // One save for the name: the database keeps the parts and the display name (members + profile); then every name on screen follows.

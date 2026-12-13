@@ -480,6 +480,6 @@
     FGGearHub.open(row.data, anchor);
   }
 
-  window.T2TInfoFlag = { pageInfo: pageInfo, pageGear: pageGear, markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, isWorn: function(id){ return !!worn[id]; }, setOnCard: setOnCard, hasFlag: hasFlag };
+  window.T2TInfoFlag = { peek: peek, pageInfo: pageInfo, pageGear: pageGear, markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, isWorn: function(id){ return !!worn[id]; }, setOnCard: setOnCard, hasFlag: hasFlag };
   if(document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 })();
