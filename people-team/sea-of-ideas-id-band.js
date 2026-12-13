@@ -91,6 +91,8 @@
     var trigger = $('isx-board-kind-trigger');
     if (!trigger) return;
     var name = on ? 'WISH TANK' : 'SEA OF IDEAS';
+    var card = $('sb-d-kind-btn');   // an open card's band says the same
+    if (card && /^(SEA OF IDEAS|WISH TANK)$/.test(card.textContent)){ card.textContent = name; card.title = name; }
     if (trigger.textContent === name) return;
     trigger.textContent = name;
     if (ctl) ctl.position();

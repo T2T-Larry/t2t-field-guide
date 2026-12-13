@@ -663,7 +663,7 @@
       var isParking=function(row){ return row && row.content_type==='header' && IDBand.rowName(row).toLowerCase()==='parking lot'; };
       var paint=function(row, seaOfTopic){
         // Nov 13 2026: the BOARD name is painted first and does not wait for a TOPIC name (a Topic with no words yet left the band saying VISION).
-        if(seaOfTopic && kindBtn){ var sea=(window.IDBand && IDBand.boardName) ? IDBand.boardName('SEA') : 'SEA OF IDEAS'; kindBtn.textContent=sea; kindBtn.title=sea; kindBtn.classList.remove('fg-back-empty'); }
+        if(seaOfTopic && kindBtn){ var seaBand=document.getElementById('isx-board-kind-trigger'), sea=(seaBand && seaBand.textContent.trim()) || 'SEA OF IDEAS'; kindBtn.textContent=sea; kindBtn.title=sea; kindBtn.classList.remove('fg-back-empty'); }
         var nm=(typeof _sboardNoteParentName==='function') ? _sboardNoteParentName(row) : '';
         nm=String(nm||'').replace(/\s+/g,' ').trim(); if(!nm) return;
         topicBtn.textContent=nm; topicBtn.title=nm; topicBtn.classList.remove('fg-back-empty');
