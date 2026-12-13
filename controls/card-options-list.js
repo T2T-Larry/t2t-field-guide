@@ -416,10 +416,19 @@
   function actions(getItem){
     function opener(key){ return function(){ if(window.FGFeaturePlace) FGFeaturePlace.open(key, 1); }; }
     // INFO ⓘ (Dec 11 2026, Larry: "Activate this card to display (i) as an OPTION"): the card's own check. On = an INFO header under the card (the card a header) and, once that header has words, the ⓘ on the card face (controls/info-flag.js). It is on the back while Info ⓘ is checked in the Gear and its VIEW is BACK.
-    // Dec 13 2026, Larry: "Panel does not appear" -- like Color, the line opens the Info panel; the switch and the look are chosen there.
-    var infoRow={ label:'Info \u24D8', title:'Open the Info panel for this card', optKey:'info', icon:'', checkbox:true, toggle:true,
+    // Dec 13 2026, Larry: the check is the switch (on = on the card front); the name opens the panel.
+    var infoRow={ label:'Info \u24D8', title:'Show the \u24D8 on this card', optKey:'info', icon:'', checkbox:true, toggle:true, open:opener('info'),
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return (i && window.T2TInfoFlag) ? T2TInfoFlag.hasFlag(i.id) : false; }); },
-      run:opener('info') };
+      run:function(){
+        return Promise.resolve(getItem()).then(async function(i){
+          if(!i || !window.T2TInfoFlag || !window.FGFeatureView) return;
+          var had=await T2TInfoFlag.hasFlag(i.id);
+          await FGFeatureView.setLevel('info', had ? 2 : 3);
+          infoRow._on=T2TInfoFlag.isWorn(i.id);
+          if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+          if(infoRow._on && !had && window.FGFeaturePlace) FGFeaturePlace.open('info', 1);
+        }).catch(function(err){ console.error('Info: could not change the card', err); });
+      } };
     return [
       infoRow,
       { label:'Color', title:'Choose the color of this card',  optKey:'color', icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); var kc=i && i.child_colors; var kids=!!(kc && typeof kc==='object' && (kc.topic||kc.headers||kc.headers2||kc.subbers)); return Promise.resolve(!!(i && (i.color || kids))); }, run:opener('color') },   // Dec 9 2026 (Larry): any color choice, for the card or for the cards beneath it, makes it a parent and checks the box

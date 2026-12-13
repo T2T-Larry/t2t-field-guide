@@ -17,7 +17,7 @@
 
    WHERE THE FLAG IS STORED
      flag_counts.info on the card's row: 1 = on, absent = off (controls/flag-counts.js keeps it at 0 or 1).
-     flag_counts.info_u = 1 when the author chose underlined words over the ⓘ symbol.
+     flag_counts.info_u = 1 when the author chose underlined words over the ⓘ symbol; info_h = 1 for hover only.
 
    THE INFO FEATURE (Dec 11 2026, Larry: "Info should be a distinct feature separate from the user-custom signal flags"; "when ⓘ is off in the GEAR, like
    all features, it totally hides from cards even if already present"):
@@ -38,8 +38,10 @@
    ============================================================ */
 (function(){
   var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order,home_id,content_type';
-  var CLASS = 'fg-info-flag', UNDER = 'fg-info-under', WORDS = 'fg-info-words';
-  var LIVE = '.' + CLASS + ',.' + WORDS;
+  var CLASS = 'fg-info-flag', UNDER = 'fg-info-under', WORDS = 'fg-info-words', HOVER = 'fg-info-hover', PEEKS = 'fg-info-peekwords';
+  var LIVE = '.' + CLASS + ',.' + WORDS;   // a tap opens the panel
+  var worn = {};   // card id -> does it wear the ⓘ, as last read or saved
+  function canHover(){ return !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); }
   var BLUE = '#1a3a5c';
 
   function esc(s){
@@ -68,17 +70,17 @@
       + '<rect x="10.6" y="10.4" width="2.8" height="8" rx="1.2" fill="' + BLUE + '"/>'
       + '</svg>';
     if(!cardId) return svg;
-    return '<span class="' + CLASS + (look === 'under' ? ' ' + UNDER : '') + data + 'display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
+    return '<span class="' + CLASS + (look === 'under' ? ' ' + UNDER : (look === 'hover' ? ' ' + HOVER : '')) + data + 'display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
   }
 
-  function lookOf(card){ return flagsOf(card).info_u ? 'under' : 'mark'; }
+  function lookOf(card){ var f = flagsOf(card); return f.info_u ? 'under' : (f.info_h ? 'hover' : 'mark'); }
   function flagsOf(card){
     var f = card && card.flag_counts;
     if(typeof f === 'string'){ try{ f = JSON.parse(f); }catch(e){ f = null; } }
     return (f && typeof f === 'object') ? f : {};
   }
 
-  // ---- underlined words ---------------------------------------------------------------------------------------------------------
+  // ---- underlined words, or hover only ---------------------------------------------------------------------------------------------------------
   // Finds the title words nearest the hidden ⓘ, whichever board drew the card. Words not found (hidden on this face) = the ⓘ stays, so it is never lost.
   function plain(s){ return low(s).replace(/[:?]+$/, '').trim(); }
   function titleNode(mark){
@@ -93,13 +95,14 @@
     return null;
   }
   function underline(){
-    var marks = document.querySelectorAll('.' + UNDER);
+    // Hover only needs a screen that can hover; a phone keeps the ⓘ so the description is never out of reach.
+    var marks = document.querySelectorAll('.' + UNDER + (canHover() ? ',.' + HOVER : ''));
     for(var i = 0; i < marks.length; i++){
       var m = marks[i], t = m.__fgWords;
       if(t && t.isConnected) continue;
       t = titleNode(m);
       if(!t) continue;
-      t.classList.add(WORDS);
+      t.classList.add(m.classList.contains(HOVER) ? PEEKS : WORDS);
       t.setAttribute('data-info-id', m.getAttribute('data-info-id'));
       t.setAttribute('data-info-title', m.getAttribute('data-info-title'));
       m.__fgWords = t; m.style.display = 'none';
@@ -129,7 +132,7 @@
       try{ r = await read(el.getAttribute('data-info-id')); }catch(e){ return; }
       if(over !== el || !el.isConnected || r.error || !r.lines.length) return;
       var words = r.lines.join(' ');
-      if(words.length > 160) words = words.slice(0, 160).replace(/\s+\S*$/, '') + '…';
+      if(words.length > 300) words = words.slice(0, 300).replace(/\s+\S*$/, '') + '…';
       bubble = document.createElement('div');
       bubble.setAttribute('data-fg-info-peek', '1');
       bubble.style.cssText = 'position:fixed;z-index:100003;max-width:240px;box-sizing:border-box;padding:6px 9px;border:1.5px solid ' + BLUE + ';border-radius:8px;background:#fffdf7;color:#3B2510;font:12px/1.35 Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none';
@@ -140,9 +143,9 @@
       bubble.style.top = (a.bottom + 6 + b.height > window.innerHeight ? a.top - b.height - 6 : a.bottom + 6) + 'px';
     }, 450);
   }
-  if(window.matchMedia && window.matchMedia('(hover: hover)').matches){
+  if(canHover()){
     document.addEventListener('mouseover', function(e){
-      var el = e.target && e.target.closest ? e.target.closest(LIVE) : null;
+      var el = e.target && e.target.closest ? e.target.closest(LIVE + ',.' + PEEKS) : null;
       if(el) peek(el); else unpeek();
     });
     document.addEventListener('pointerdown', unpeek, true);
@@ -283,7 +286,8 @@
   async function hasFlag(cardId){
     var sb = sbClient(); if(!sb || !window.T2TFlagCounts || !cardId) return false;
     var r = await sb.from('ideas').select('id,flag_counts').eq('id', cardId).single();
-    return !!(r && r.data && T2TFlagCounts.count(r.data, 'info') > 0);
+    worn[cardId] = !!(r && r.data && T2TFlagCounts.count(r.data, 'info') > 0);
+    return worn[cardId];
   }
   // A subber that is given an INFO header is a header from then on (a card that holds cards is a header by definition): the same promotion dragging a card
   // onto another card does (_sboardStackIntoHeader). Task cards are left as they are.
@@ -306,6 +310,7 @@
     var row = await readRow(sb, cardId);
     if(!on){
       await FC.adjust(sb, row, 'info', -1);
+      worn[cardId] = false;
       refreshFaces(cardId, row);
       return { active:false };
     }
@@ -326,6 +331,7 @@
       return { active:false, header:header };
     }
     await FC.adjust(sb, row, 'info', 1);
+    worn[cardId] = true;
     refreshFaces(cardId, row);
     return { active:true };
   }
@@ -361,11 +367,13 @@
     else if(typeof openSbDetail === 'function') openSbDetail(full);
   }
 
-  // The Info feature's panel: whether THIS card shows it, and how.
+  // The Info feature's panel (Dec 13 2026, Larry): what it is in a few words, how THIS card shows it, and its * header. The switch is the card's
+  // OPTIONS check, so it is not repeated here.
   async function saveLook(cardId, look){
     var sb = sbClient(), row = await readRow(sb, cardId);
     var f = Object.assign({}, flagsOf(row));
-    if(look === 'under') f.info_u = 1; else delete f.info_u;
+    delete f.info_u; delete f.info_h;
+    if(look === 'under') f.info_u = 1; else if(look === 'hover') f.info_h = 1;
     var r = await sb.from('ideas').update({ flag_counts: f }).eq('id', cardId).select('id');
     if(r.error) throw r.error;
     if(!r.data || !r.data.length) throw new Error('not yours to change');
@@ -375,36 +383,47 @@
   function chooser(cardId){
     var box = document.createElement('div');
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.35';
+    var what = document.createElement('span'); what.textContent = 'A brief description of the SUBJECT.';
+    var note = document.createElement('span');
     var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px';
     var lab = document.createElement('span'); lab.textContent = 'Show as'; row.appendChild(lab);
-    var chips = [['mark', 'ⓘ'], ['under', 'Underline']].map(function(c){
-      var b = window.FGPopupParts.chip(c[1], c[0] === 'under' ? 'Underline the card’s title words' : 'Show the ⓘ symbol');
+    var chips = [['mark', 'ⓘ', 'Show the ⓘ symbol'], ['under', 'Underline', 'Underline the card’s title words'],
+                 ['hover', 'Hover', 'Nothing shows; rest the pointer on the title. A phone keeps the ⓘ.']].map(function(c){
+      var b = window.FGPopupParts.chip(c[1], c[2]);
       b.addEventListener('click', function(e){
-        e.preventDefault(); e.stopPropagation();
+        e.preventDefault(); e.stopPropagation(); note.textContent = '';
         saveLook(cardId, c[0]).then(function(){ paint(c[0]); }).catch(function(err){ console.error('Info: could not save the look', err); note.textContent = 'Could not save that.'; });
       });
       row.appendChild(b); return { look: c[0], b: b };
     });
     function paint(look){ chips.forEach(function(c){ c.b.setAttribute('aria-pressed', c.look === look ? 'true' : 'false'); }); }
-    // The card's own switch (green check = the card shows it).
-    var on = window.FGPopupParts.check('Show on this card');
-    var note = document.createElement('span');
-    on.box.addEventListener('change', function(){
-      var want = on.box.checked; on.box.disabled = true; note.textContent = '';
-      setOnCard(cardId, want).then(function(res){
-        on.box.checked = !!(want && res.active);
-        if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
-        if(want && !res.active && window.FGCardBackFixedRows) FGCardBackFixedRows.closePopup();   // the Build one / Write it panel takes this one's place
-      }).catch(function(err){ console.error('Info: could not change the card', err); on.box.checked = !want; note.textContent = 'Could not save that.'; })
-        .then(function(){ on.box.disabled = false; });
+    // THE * HEADER: checking the line opens it (with its subbers) beside the card; a card with none yet has it built, only on this check.
+    var head = window.FGPopupParts.check('* header');
+    var words = head.row.querySelector('span'), info = null, card = null;
+    head.box.disabled = true;
+    head.box.addEventListener('change', async function(){
+      if(!head.box.checked) return;
+      head.box.disabled = true; note.textContent = '';
+      try{
+        var header = info || await ensureInfoHeader(sbClient(), card);
+        if(window.FGCardBackFixedRows) FGCardBackFixedRows.closePopup();
+        await openForTyping(header);
+      }catch(err){ console.error('Info: could not open the * header', err); head.box.checked = false; head.box.disabled = false; note.textContent = 'Could not do that.'; }
     });
-    box.appendChild(on.row); box.appendChild(row); box.appendChild(note);
+    box.appendChild(what); box.appendChild(row); box.appendChild(head.row); box.appendChild(note);
     if(sbClient() && cardId){
-      readRow(sbClient(), cardId).then(function(r){ paint(lookOf(r)); on.box.checked = !!(window.T2TFlagCounts && T2TFlagCounts.count(r, 'info') > 0); }).catch(function(){});
+      readRow(sbClient(), cardId).then(async function(r){
+        card = r; paint(lookOf(r));
+        info = await findInfo(sbClient(), cardId);
+        var topic = String(r.subject || r.text_content || '').trim().replace(/[:?]+$/, '');
+        var name = (info && info.subject) || '* ' + (topic.length > 28 ? topic.slice(0, 28) + '…' : topic);
+        words.textContent = (info ? 'Show ' : 'Build ') + name;
+        head.box.disabled = false;
+      }).catch(function(err){ console.error('Info: could not read the card', err); });
     }
     return box;
   }
 
-  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, setOnCard: setOnCard, hasFlag: hasFlag };
+  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, isWorn: function(id){ return !!worn[id]; }, setOnCard: setOnCard, hasFlag: hasFlag };
   if(document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 })();

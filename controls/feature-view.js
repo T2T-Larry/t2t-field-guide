@@ -115,7 +115,9 @@
       var pv=!x.task && window.FGOrderNumbers && FGOrderNumbers.view(x.id,'plan');
       return pv ? { shown:pv.shown, set:pv.set, two:true, keepWords:true } : ownSwitch(x, '#sb-steptime-front');
     }
-    if(p==='color' || p==='paint' || p==='az' || p==='info') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
+    // INFO ⓘ (Dec 13 2026, Larry: the OPTIONS check "should also turn the view to Front").
+    if(p==='info') return words(x, function(){ return ['info']; });
+    if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }
@@ -168,6 +170,8 @@
   function levelOf(x){
     var k=x.id+':'+x.popId; if(pending.hasOwnProperty(k)) return pending[k];
     var c=CO(), f=frontOf(x), up=!!(f.shown && f.shown()), mark=up && hasMark(x);
+    // Info is on the front only while the card really wears it (a blank * header keeps it off).
+    if(x.popId==='info') return !c.isOn(x.id,x.popId) ? 0 : (up && window.T2TInfoFlag && T2TInfoFlag.isWorn(x.id)) ? 3 : 2;
     if(f.two) return up ? 3 : 0;
     // The Library, a function, shows as FRONT only while a ribbon is really there; otherwise it is where it was placed.
     if(x.popId==='library' && c.isFunction('library')) return (up && mark) ? 3 : (c.placeOf(x.id,x.popId)==='option' ? 2 : 1);
@@ -212,6 +216,8 @@
       await CO().setLevel(x.id, popId, n, !!(opts && opts.here));
       if(n===0) inUse(x, false); else if(from===0 || n===3) inUse(x, true);
       if(f.set && n===3){ f=frontOf(x); if(f.set && !f.shown()) await f.set(true); }
+      // Info's FRONT is the card wearing it; with no words yet, its panel offers to build or write them.
+      if(popId==='info' && window.T2TInfoFlag) await T2TInfoFlag.setOnCard(x.id, n===3);
     }catch(err){ alert('Could not save it: '+((err && err.message) || err)); }
     delete pending[k];
     if(FR()) FR().sync();

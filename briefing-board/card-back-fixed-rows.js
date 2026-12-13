@@ -240,6 +240,8 @@
         if(a.probe){ try{ a.probe().then(function(v){ a._on=!!v; sync(); }); }catch(e){} a.isOn=function(){ return !!a._on; }; }   // a check box whose truth is looked up (Notes: does the card have a note?)
         var tx2=document.createElement('span'); tx2.textContent=a.label;
         lab2.appendChild(cb2); lab2.appendChild(tx2); d.appendChild(lab2);
+        // a.open: the name opens the feature's popup and the box alone is the switch.
+        if(a.open) tx2.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); a.open(); });
         cb2.addEventListener('click', function(e){
           e.preventDefault(); e.stopPropagation();
           if(a.toggle || !(a.isOn && a.isOn())) a.run();   // a.toggle (Oct 31 2026, Subject Bold / CAPS): the box flips both ways
