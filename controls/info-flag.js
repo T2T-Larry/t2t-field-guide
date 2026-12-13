@@ -17,7 +17,7 @@
 
    WHERE THE FLAG IS STORED
      flag_counts.info on the card's row: 1 = on, absent = off (controls/flag-counts.js keeps it at 0 or 1).
-     flag_counts.info_u = 1 when the author chose underlined words over the ⓘ symbol; info_h = 1 for hover only.
+     How it shows is saved as words in ideas.features (on-info-under / on-info-hover, neither = ⓘ), so a choice reaches every card beneath and new cards follow.
 
    THE INFO FEATURE (Dec 11 2026, Larry: "Info should be a distinct feature separate from the user-custom signal flags"; "when ⓘ is off in the GEAR, like
    all features, it totally hides from cards even if already present"):
@@ -73,7 +73,11 @@
     return '<span class="' + CLASS + (look === 'under' ? ' ' + UNDER : (look === 'hover' ? ' ' + HOVER : '')) + data + 'display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
   }
 
-  function lookOf(card){ var f = flagsOf(card); return f.info_u ? 'under' : (f.info_h ? 'hover' : 'mark'); }
+  function hasWord(card, w){
+    var FB = window.FGFeatureBreakers;
+    return FB ? FB.hasWord(card, w) : (',' + String((card && card.features) || '') + ',').indexOf(',' + w + ',') >= 0;
+  }
+  function lookOf(card){ return hasWord(card, 'on-info-under') ? 'under' : (hasWord(card, 'on-info-hover') ? 'hover' : 'mark'); }
   function flagsOf(card){
     var f = card && card.flag_counts;
     if(typeof f === 'string'){ try{ f = JSON.parse(f); }catch(e){ f = null; } }
@@ -369,15 +373,16 @@
 
   // The Info feature's panel (Dec 13 2026, Larry): what it is in a few words, how THIS card shows it, and its * header. The switch is the card's
   // OPTIONS check, so it is not repeated here.
+  // Set on this card and every card beneath it (Dec 13 2026, Larry: change the top and all children at once); a card below can choose its own after.
+  // The same writer as every other feature choice (controls/feature-breakers.js), so new cards follow their parent.
   async function saveLook(cardId, look){
-    var sb = sbClient(), row = await readRow(sb, cardId);
-    var f = Object.assign({}, flagsOf(row));
-    delete f.info_u; delete f.info_h;
-    if(look === 'under') f.info_u = 1; else if(look === 'hover') f.info_h = 1;
-    var r = await sb.from('ideas').update({ flag_counts: f }).eq('id', cardId).select('id');
-    if(r.error) throw r.error;
-    if(!r.data || !r.data.length) throw new Error('not yours to change');
-    row.flag_counts = f;
+    var sb = sbClient(), FB = window.FGFeatureBreakers;
+    if(!FB) throw new Error('not available here');
+    var changes = [];
+    ['under', 'hover'].forEach(function(k){ changes.push({ key:'on-info-' + k, on:look === k }, { key:'off-info-' + k, on:look !== k }); });
+    await FB.writeMany(cardId, changes);
+    var row = await readRow(sb, cardId);
+    if(lookOf({ features:row.features }) !== look) throw new Error('not yours to change');
     refreshFaces(cardId, row);
   }
   function chooser(cardId){
@@ -388,15 +393,19 @@
     var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px';
     var lab = document.createElement('span'); lab.textContent = 'Show as'; row.appendChild(lab);
     var chips = [['mark', 'ⓘ', 'Show the ⓘ symbol'], ['under', 'Underline', 'Underline the card’s title words'],
-                 ['hover', 'Hover', 'Nothing shows; rest the pointer on the title. A phone keeps the ⓘ.']].map(function(c){
-      var b = window.FGPopupParts.chip(c[1], c[2]);
+                 ['hover', 'Hover', 'Nothing shows; rest the pointer on the title. A phone keeps the ⓘ']]
+      .filter(function(c){ return c[0] !== 'hover' || canHover(); })   // a phone cannot hover, so it is not offered there
+      .map(function(c){
+      var b = window.FGPopupParts.chip(c[1], c[2] + '. Sets this card and every card beneath it.');
       b.addEventListener('click', function(e){
         e.preventDefault(); e.stopPropagation(); note.textContent = '';
-        saveLook(cardId, c[0]).then(function(){ paint(c[0]); }).catch(function(err){ console.error('Info: could not save the look', err); note.textContent = 'Could not save that.'; });
+        // A phone shows a Hover card with its ⓘ chip lit; tapping it again leaves the saved Hover choice alone.
+        if(!canHover() && c[0] === 'mark' && card && lookOf(card) === 'hover') return;
+        saveLook(cardId, c[0]).then(function(){ paint(c[0]); return readRow(sbClient(), cardId).then(function(r){ card = r; }); }).catch(function(err){ console.error('Info: could not save the look', err); note.textContent = 'Could not save that.'; });
       });
       row.appendChild(b); return { look: c[0], b: b };
     });
-    function paint(look){ chips.forEach(function(c){ c.b.setAttribute('aria-pressed', c.look === look ? 'true' : 'false'); }); }
+    function paint(look){ if(look === 'hover' && !canHover()) look = 'mark'; chips.forEach(function(c){ c.b.setAttribute('aria-pressed', c.look === look ? 'true' : 'false'); }); }
     // THE * HEADER: checking the line opens it (with its subbers) beside the card; a card with none yet has it built, only on this check.
     var head = window.FGPopupParts.check('Show description');
     var words = head.row.querySelector('span'), info = null, card = null;
