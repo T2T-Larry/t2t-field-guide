@@ -32,7 +32,7 @@
        .isOn(card)                   is the Info feature on for this card? (false hides the ⓘ everywhere)
        .chooser()                    the Info popup's body (words only)
        .hasFlag(cardId)              does this card wear the ⓘ now? (the OPTIONS check reads it)
-       .setOnCard(cardId, on)        activates this card: finds or makes its INFO header; the ⓘ shows only once it has words
+       .setOnCard(cardId, on)        activates this card when its INFO header has words; otherwise offers to build or write it
    Used by: controls/flag-face.js (card fronts), the two flag pickers and the card backs' flag pills.
    ============================================================ */
 (function(){
@@ -104,43 +104,33 @@
     return { lines: lines };
   }
 
-  // ---- the popup ---------------------------------------------------------------------------------------------------------------
-  var open_ = null;
-  function close(){
-    if(!open_) return;
-    document.removeEventListener('keydown', open_.key, true);
-    if(open_.node.parentNode) open_.node.parentNode.removeChild(open_.node);
-    open_ = null;
+  // ---- the panel ---------------------------------------------------------------------------------------------------------------
+  // Dec 13 2026, Larry: the INFO panel belongs in the OPTION workspace, the same size and shape as every other FEATURE panel. So it IS one: the Gear's
+  // panel (controls/gear-hub.js), with its ID BAND, ✕, Escape, click-outside and drag. From a card front, where no workspace is open, it keeps that size.
+  function panel(title, fill){
+    if(!window.FGGearHub) return null;
+    var card=window.FGGearHub.showPopup(1, 'Info', title || '', function(body){ fill(body); }, null);
+    if(!card.classList.contains('fg-gh-std')){
+      var scale=parseFloat(getComputedStyle(card).getPropertyValue('--fg-text-scale'))||1;
+      card.classList.add('fg-gh-std'); card.style.width='272px'; card.style.height=(156*scale)+'px';
+      var w=card.parentNode, r=w.getBoundingClientRect();
+      w.style.left=Math.max(8, (window.innerWidth-r.width)/2)+'px'; w.style.top=Math.max(8, (window.innerHeight-r.height)/3)+'px';
+    }
+    card.parentNode.style.zIndex=100002;   // over a card back and the story screens
+    return card;
   }
+  function close(){ if(window.FGGearHub) FGGearHub.closeLevel(1); }
+  function para(words){ var p=document.createElement('p'); p.style.cssText='margin:0 0 8px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.4'; p.textContent=words; return p; }
   async function open(cardId, title){
-    close();
-    var node = document.createElement('div');
-    node.setAttribute('data-fg-info-popup', '1');
-    node.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(40,28,14,.35);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
-    node.innerHTML = '<div role="dialog" aria-label="Information" style="background:#fffdf7;border:1px solid ' + BLUE + ';border-radius:10px;width:min(420px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(0,0,0,.28);font-family:inherit;color:#3B2510">'
-      + '<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid ' + BLUE + '">'
-      +   '<span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:' + BLUE + '">INFO</span>'
-      +   '<span style="text-align:center;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(title || '') + '</span>'
-      +   '<button type="button" data-fg-info-x title="Close" style="border:0;background:none;font-size:16px;cursor:pointer;color:' + BLUE + '">&#10005;</button>'
-      + '</div>'
-      + '<div data-fg-info-body style="padding:12px 14px;overflow-y:auto;font-size:13px;line-height:1.45">Reading…</div>'
-      + '</div>';
-    document.body.appendChild(node);
-    var keyHandler = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
-    document.addEventListener('keydown', keyHandler, true);
-    open_ = { node: node, key: keyHandler };
-    node.addEventListener('click', function(e){ if(e.target === node || (e.target.closest && e.target.closest('[data-fg-info-x]'))) close(); });
-
-    var body = node.querySelector('[data-fg-info-body]');
+    var body, wait=para('Reading…');
+    if(!panel(title, function(b){ body=b; b.appendChild(wait); })) return;
     var r;
     try{ r = await read(cardId); }catch(e){ r = { error: 'Could not read this explanation.' }; }
-    if(!open_ || open_.node !== node) return;   // closed while reading
-    if(r.error){ body.textContent = r.error; return; }
-    if(!r.lines.length){
-      body.textContent = 'Nothing is written here yet. Check Info ⓘ in this card’s OPTIONS to write the explanation.';
-      return;
-    }
-    body.innerHTML = r.lines.map(function(l){ return '<p style="margin:0 0 8px">' + esc(l) + '</p>'; }).join('');
+    if(!body.isConnected) return;   // closed while reading
+    wait.remove();
+    var lines = r.error ? [r.error] : r.lines;
+    if(!lines.length) lines=['Nothing is written here yet. Check Info ⓘ in this card’s OPTIONS to write the explanation.'];
+    lines.forEach(function(l){ body.appendChild(para(l)); });
   }
 
   // A tap on a live ⓘ mark opens its popup. Registered on the window in the capture phase so it runs before the tap-to-hide-flags
@@ -226,8 +216,7 @@
   }
   // ACTIVATE THIS CARD (Larry, Dec 11 2026): the card's own Info ⓘ check in its OPTIONS. An ⓘ cannot be on a card whose INFO header is blank
   // ("so an attempt to check it should offer a link to the INFO header and explain that this must be filled out to activate"). So:
-  //   checking it makes the INFO header (blank, if there is none) and makes a subber a header; the ⓘ goes on the face only when the INFO header holds words.
-  //   Blank: it stays off and the popup below says why, with a link that opens the INFO header.
+  //   The ⓘ goes on the face only when the INFO header holds words. No header, or a blank one: it stays off and the panel offers the next step.
   // Unchecking takes the ⓘ off the face; the INFO header and its words stay.
   // Returns { active:true } or { active:false, header:<the INFO header row> }.
   async function setOnCard(cardId, on, cardTitle){
@@ -239,7 +228,12 @@
       refreshFaces(cardId, row);
       return { active:false };
     }
-    var header = await ensureInfoHeader(sb, row);
+    var header = await findInfo(sb, cardId);
+    var name = cardTitle || String(row.subject || row.text_content || '').trim();
+    if(!header){   // none yet: building one is offered, never done on its own (Larry, Dec 13 2026: "I could have made a mistake")
+      offerBuild(row, name);
+      return { active:false };
+    }
     var lines = await subbersUnder(sb, header);
     if(!lines.length){   // words typed into the INFO header's own contents count too, as the popup shows them
       var own = wordsOf(header);
@@ -247,41 +241,43 @@
     }
     if(!lines.length){
       refreshFaces(cardId, row);
-      needsWords(header, cardTitle || String(row.subject || row.text_content || '').trim());
+      offerWrite(header, name);
       return { active:false, header:header };
     }
     await FC.adjust(sb, row, 'info', 1);
     refreshFaces(cardId, row);
     return { active:true };
   }
-  // BLANK INFO HEADER (Larry, Dec 11 2026: "an attempt to activate opens the INFO header for input and message popup says activation requires INFO to be added"):
-  // the INFO header opens as its own floating Inside window beside the card back, where subbers are added, and a message says why the ⓘ is not on yet.
-  async function needsWords(header, cardTitle){
-    close();
+  // NOTHING TO SHOW YET: the panel says why the ⓘ is not on, and offers one button. Nothing is made or opened until it is pressed; ✕ leaves all as it was.
+  function offer(cardTitle, words, label, act){
+    panel(cardTitle, function(body){
+      body.appendChild(para(words));
+      var b=document.createElement('button'); b.type='button'; b.className='fg-gh-btn'; b.textContent=label; b.style.cssText='display:block;margin:4px auto 0';
+      b.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation(); b.disabled=true;
+        act().catch(function(err){ console.error('Info: ', err); b.disabled=false; body.appendChild(para('Could not do that. Please try again.')); });
+      });
+      body.appendChild(b);
+    });
+  }
+  function offerBuild(row, cardTitle){
+    offer(cardTitle, 'This card has no explanation yet.', 'Build one', async function(){
+      var header=await ensureInfoHeader(sbClient(), row);
+      await openForTyping(header);
+    });
+  }
+  function offerWrite(header, cardTitle){
+    offer(cardTitle, 'Its explanation is blank. Add words, then check Info ⓘ again.', 'Write it', function(){ return openForTyping(header); });
+  }
+  // The INFO header opens as its own floating Inside window beside the card back, where subbers are added.
+  async function openForTyping(header){
     var sb = sbClient(), full = header;
     try{ var r = await sb.from('ideas').select('*').eq('id', header.id).single(); if(r && r.data) full = r.data; }catch(err){}
-    // The board draws the Inside window from its own copy of the rows; the INFO header was only just made, so it is added there.
+    // The board draws the Inside window from its own copy of the rows; a header only just made is added there.
     try{ if(typeof _sboardAllRowsById !== 'undefined' && !_sboardAllRowsById[full.id]) _sboardAllRowsById[full.id] = full; }catch(err){}
-    try{
-      if(typeof openSbHeaderPeek === 'function') openSbHeaderPeek(full, null, { floating:true });
-      else if(typeof openSbDetail === 'function') openSbDetail(full);
-    }catch(err){ console.error('Info: could not open the INFO header', err); }
-    var node = document.createElement('div');
-    node.setAttribute('data-fg-info-popup', '1');
-    node.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100000;width:min(420px,calc(100% - 24px))';
-    node.innerHTML = '<div role="alert" style="background:#fffdf7;border:1px solid ' + BLUE + ';border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-family:inherit;color:#3B2510">'
-      + '<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid ' + BLUE + '">'
-      +   '<span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:' + BLUE + '">INFO</span>'
-      +   '<span style="text-align:center;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(cardTitle || '') + '</span>'
-      +   '<button type="button" data-fg-info-x title="Close" style="border:0;background:none;font-size:16px;cursor:pointer;color:' + BLUE + '">&#10005;</button>'
-      + '</div>'
-      + '<div style="padding:10px 14px;font-size:13px;line-height:1.45">Activating the ⓘ needs words. Add subbers to this card’s INFO header (open beside), then check Info ⓘ again.</div>'
-      + '</div>';
-    document.body.appendChild(node);
-    var keyHandler = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
-    document.addEventListener('keydown', keyHandler, true);
-    open_ = { node: node, key: keyHandler };
-    node.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('[data-fg-info-x]')) close(); });
+    close();
+    if(typeof openSbHeaderPeek === 'function') openSbHeaderPeek(full, null, { floating:true });
+    else if(typeof openSbDetail === 'function') openSbDetail(full);
   }
 
   // The Info popup: only the words. The card's own check lives in its OPTIONS list (VIEW: BACK).
@@ -289,7 +285,7 @@
     var box = document.createElement('div');
     box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35';
     [ 'Check Info ⓘ in the Gear to list it in a card’s OPTIONS, then check it there to activate the card. Tap the ⓘ to read what the card means.',
-      'The words are the subbers under the card’s INFO header, kept in the Library and made for you when you check it. With no subbers the ⓘ stays off and the INFO header opens for typing.' ].forEach(function(t){
+      'The words are the subbers under the card’s INFO header, kept in the Library and built only if you choose to. With no words the ⓘ stays off.' ].forEach(function(t){
       var s = document.createElement('span'); s.textContent = t; box.appendChild(s);
     });
     return box;
