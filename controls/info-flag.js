@@ -139,7 +139,7 @@
       var id = el.getAttribute('data-info-id'), r;
       try{ r = await read(id); }catch(e){ return; }
       if(over !== el || !el.isConnected || r.error || !r.lines.length || document.querySelector('.fg-gh-pw')) return;
-      open(id, el.getAttribute('data-info-title'));
+      open(id, el.getAttribute('data-info-title'), el);
     }, 450);
   }
   if(canHover()){
@@ -197,23 +197,33 @@
   // ---- the panel ---------------------------------------------------------------------------------------------------------------
   // Dec 13 2026, Larry: the INFO panel belongs in the OPTION workspace, the same size and shape as every other FEATURE panel. So it IS one: the Gear's
   // panel (controls/gear-hub.js), with its ID BAND, ✕, Escape, click-outside and drag. From a card front, where no workspace is open, it keeps that size.
-  function panel(title, fill){
+  // anchor: the ⓘ or title the request came from. From a card front the panel opens beside it (Larry, Dec 13 2026), not mid-screen.
+  function panel(title, fill, anchor){
+    var from = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
     if(!window.FGGearHub) return null;
     var card=window.FGGearHub.showPopup(1, 'Info', title || '', function(body){ fill(body); }, null);
     if(!card.classList.contains('fg-gh-std')){
       var scale=parseFloat(getComputedStyle(card).getPropertyValue('--fg-text-scale'))||1;
       card.classList.add('fg-gh-std'); card.style.width='272px'; card.style.height=(156*scale)+'px';
       var w=card.parentNode, r=w.getBoundingClientRect();
-      w.style.left=Math.max(8, (window.innerWidth-r.width)/2)+'px'; w.style.top=Math.max(8, (window.innerHeight-r.height)/3)+'px';
+      var at = from && from.width ? beside(from, r.width, r.height) : { left:(window.innerWidth-r.width)/2, top:(window.innerHeight-r.height)/3 };
+      w.style.left=Math.max(8, at.left)+'px'; w.style.top=Math.max(8, at.top)+'px';
     }
     card.parentNode.style.zIndex=100002;   // over a card back and the story screens
     return card;
   }
+  // Just below the source and centred on it; above when there is no room below; always kept on the screen.
+  function beside(from, width, height){
+    var gap = 6, below = from.bottom + gap;
+    var top = below + height <= window.innerHeight - 8 ? below : (from.top - gap - height >= 8 ? from.top - gap - height : window.innerHeight - height - 8);
+    var left = Math.min(from.left + from.width/2 - width/2, window.innerWidth - width - 8);
+    return { left: left, top: top };
+  }
   function close(){ if(window.FGGearHub) FGGearHub.closeLevel(1); }
   function para(words){ var p=document.createElement('p'); p.style.cssText='margin:0 0 8px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.4'; p.textContent=words; return p; }
-  async function open(cardId, title){
+  async function open(cardId, title, anchor){
     var body, wait=para('Reading…');
-    if(!panel(title, function(b){ body=b; b.appendChild(wait); })) return;
+    if(!panel(title, function(b){ body=b; b.appendChild(wait); }, anchor)) return;
     var r;
     try{ r = await read(cardId); }catch(e){ r = { error: 'Could not read this explanation.' }; }
     if(!body.isConnected) return;   // closed while reading
@@ -229,7 +239,7 @@
     var m = e.target && e.target.closest ? e.target.closest(LIVE) : null;
     if(!m) return;
     e.preventDefault(); e.stopPropagation(); unpeek();
-    open(m.getAttribute('data-info-id'), m.getAttribute('data-info-title'));
+    open(m.getAttribute('data-info-id'), m.getAttribute('data-info-title'), m);
   }, true);
 
   // ---- the feature: on or off, and this card's own ⓘ -------------------------------------------------------------------------
