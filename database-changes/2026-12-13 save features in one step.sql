@@ -19,7 +19,7 @@ begin
 end $$;
 
 create or replace function public.fg_write_features(root uuid, changes jsonb)
-returns jsonb language plpgsql security invoker set search_path = public set statement_timeout = '60s' as $$
+returns jsonb language plpgsql security invoker set search_path = public set statement_timeout = '150s' as $$
 declare ids uuid[]; res jsonb;
 begin
   with recursive t(id) as (
