@@ -361,7 +361,7 @@
     else if(typeof openSbDetail === 'function') openSbDetail(full);
   }
 
-  // The Info feature's panel: how THIS card shows it, then one line on turning it on (the check itself is in the card's OPTIONS, VIEW: BACK).
+  // The Info feature's panel: whether THIS card shows it, and how.
   async function saveLook(cardId, look){
     var sb = sbClient(), row = await readRow(sb, cardId);
     var f = Object.assign({}, flagsOf(row));
@@ -386,9 +386,22 @@
       row.appendChild(b); return { look: c[0], b: b };
     });
     function paint(look){ chips.forEach(function(c){ c.b.setAttribute('aria-pressed', c.look === look ? 'true' : 'false'); }); }
-    var note = document.createElement('span'); note.textContent = 'Turn it on with Info ⓘ in the card’s OPTIONS.';
-    box.appendChild(row); box.appendChild(note);
-    if(sbClient() && cardId) readRow(sbClient(), cardId).then(function(r){ paint(lookOf(r)); }).catch(function(){});
+    // The card's own switch (green check = the card shows it).
+    var on = window.FGPopupParts.check('Show on this card');
+    var note = document.createElement('span');
+    on.box.addEventListener('change', function(){
+      var want = on.box.checked; on.box.disabled = true; note.textContent = '';
+      setOnCard(cardId, want).then(function(res){
+        on.box.checked = !!(want && res.active);
+        if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+        if(want && !res.active && window.FGCardBackFixedRows) FGCardBackFixedRows.closePopup();   // the Build one / Write it panel takes this one's place
+      }).catch(function(err){ console.error('Info: could not change the card', err); on.box.checked = !want; note.textContent = 'Could not save that.'; })
+        .then(function(){ on.box.disabled = false; });
+    });
+    box.appendChild(on.row); box.appendChild(row); box.appendChild(note);
+    if(sbClient() && cardId){
+      readRow(sbClient(), cardId).then(function(r){ paint(lookOf(r)); on.box.checked = !!(window.T2TFlagCounts && T2TFlagCounts.count(r, 'info') > 0); }).catch(function(){});
+    }
     return box;
   }
 

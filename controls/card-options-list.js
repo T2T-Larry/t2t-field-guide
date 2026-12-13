@@ -416,15 +416,10 @@
   function actions(getItem){
     function opener(key){ return function(){ if(window.FGFeaturePlace) FGFeaturePlace.open(key, 1); }; }
     // INFO ⓘ (Dec 11 2026, Larry: "Activate this card to display (i) as an OPTION"): the card's own check. On = an INFO header under the card (the card a header) and, once that header has words, the ⓘ on the card face (controls/info-flag.js). It is on the back while Info ⓘ is checked in the Gear and its VIEW is BACK.
-    var infoRow={ label:'Info \u24D8', title:'Show the \u24D8 on this card and open its INFO header', optKey:'info', icon:'', checkbox:true, toggle:true,
+    // Dec 13 2026, Larry: "Panel does not appear" -- like Color, the line opens the Info panel; the switch and the look are chosen there.
+    var infoRow={ label:'Info \u24D8', title:'Open the Info panel for this card', optKey:'info', icon:'', checkbox:true, toggle:true,
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return (i && window.T2TInfoFlag) ? T2TInfoFlag.hasFlag(i.id) : false; }); },
-      run:function(){
-        return Promise.resolve(getItem()).then(function(i){
-          if(!i || !window.T2TInfoFlag) return;
-          var on=!infoRow._on;
-          return T2TInfoFlag.setOnCard(i.id, on, i.subject || i.text_content || '').then(function(res){ infoRow._on=!!(on && res && res.active); if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });   // blank INFO header: stays unchecked, a popup explains
-        }).catch(function(err){ console.error('Info: could not change the card', err); });
-      } };
+      run:opener('info') };
     return [
       infoRow,
       { label:'Color', title:'Choose the color of this card',  optKey:'color', icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); var kc=i && i.child_colors; var kids=!!(kc && typeof kc==='object' && (kc.topic||kc.headers||kc.headers2||kc.subbers)); return Promise.resolve(!!(i && (i.color || kids))); }, run:opener('color') },   // Dec 9 2026 (Larry): any color choice, for the card or for the cards beneath it, makes it a parent and checks the box
