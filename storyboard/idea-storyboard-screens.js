@@ -900,6 +900,7 @@
             _sboardIsShareBoard = !_sboardIsPlanBoard && !!((currentProjectRowForScope && currentProjectRowForScope.storyboard_kind==='SHARE') || _sboardShareSourceFor(currentTopicRowForProject));
           }
         }catch(e){ console.warn('post-fetch project re-resolve failed', e); }
+        _sboardSyncBoardKindChrome();   // Dec 13 2026: now every row is in hand, the band and the STORY buttons are set again
       }
 
       // Derived fresh from _sboardAllRowsById either way -- after a real

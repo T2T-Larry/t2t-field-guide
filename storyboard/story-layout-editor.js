@@ -1,0 +1,770 @@
+/* ============================================================
+   STORY LAYOUT, the editor (Dec 13 2026, Larry: "build story board
+   layout board with full edit flexibility").
+
+   On a STORY board, LAYOUT opens this full screen board: screens down
+   the left, the screen being arranged in the middle, tools below.
+   Words, pictures and boxes go anywhere, at any size. It saves itself
+   as a draft; PUBLISH makes the draft the version that is shown.
+
+   Words that came from a card stay that card's words: changing them
+   here changes the card too.
+
+   The shape of a layout, drawing, saving and SHOW live in
+   story-layout-core.js.
+   ============================================================ */
+(function(){
+  var L = window.FGStoryLayout;
+  var W = L.W, H = L.H, el = L.el;
+  var S = null;   // the open editor's state; null when closed
+
+  function sb(){ return window.T2T && window.T2T.sb; }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  // The database hands keys back in its own order, so layouts are compared with keys sorted.
+  function stable(o){
+    if (Array.isArray(o)) return '[' + o.map(stable).join(',') + ']';
+    if (o && typeof o === 'object') return '{' + Object.keys(o).filter(function(k){ return o[k] !== undefined; }).sort().map(function(k){ return JSON.stringify(k) + ':' + stable(o[k]); }).join(',') + '}';
+    return JSON.stringify(o);
+  }
+  function words(c){ return String(c.subject || c.text_content || c.idea_text || '').trim(); }
+
+  function injectStyle(){
+    L.injectStyle();
+    if (document.getElementById('fg-story-editor-style')) return;
+    var s = el('style');
+    s.id = 'fg-story-editor-style';
+    s.textContent = ''
+      + '#fg-story-editor{position:fixed;inset:0;z-index:98000;background:#e9e4da;color:#1a3a5c;display:flex;flex-direction:column;font-family:Arial,Helvetica,sans-serif;font-size:13px;text-align:left}'
+      + '#fg-story-editor button,#fg-story-editor select,#fg-story-editor input{font-family:inherit;font-size:13px;color:#1a3a5c;background:#fff;border:1px solid #b9c4d0;border-radius:7px;height:32px;box-sizing:border-box}'
+      + '#fg-story-editor button{cursor:pointer;padding:0 10px;min-width:32px}'
+      + '#fg-story-editor button:hover{border-color:#1a3a5c}'
+      + '#fg-story-editor button[disabled]{opacity:.35;cursor:default}'
+      + '#fg-story-editor button.on{background:#1a3a5c;color:#fff;border-color:#1a3a5c}'
+      + '#fg-story-editor input[type=color]{width:38px;padding:2px;cursor:pointer}'
+      + '#fg-story-editor input[type=number]{width:62px;padding:0 6px}'
+      + '.se-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1a3a5c;color:#fff;padding:8px 12px}'
+      + '.se-title{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:17px;margin-right:auto}'
+      + '.se-status{font-size:12px;opacity:.85}'
+      + '#fg-story-editor .se-publish{background:#e8c547;border-color:#e8c547;font-weight:700}'
+      + '.se-main{flex:1;display:flex;min-height:0}'
+      + '.se-rail{width:176px;overflow:auto;padding:10px;background:#d9d3c6;display:flex;flex-direction:column;gap:10px;align-items:center;flex:0 0 auto}'
+      + '.se-thumb{position:relative;width:152px;height:86px;flex:0 0 auto;cursor:pointer;outline:1px solid #9aa6b4;overflow:hidden;background:#fff}'
+      + '.se-thumb.on{outline:3px solid #1a3a5c}'
+      + '.se-thumb .sl-stage{pointer-events:none}'
+      + '.se-num{position:absolute;left:0;top:0;background:#1a3a5c;color:#fff;font-size:11px;padding:1px 6px;z-index:2}'
+      + '.se-pagebtns{display:flex;gap:4px;flex:0 0 auto}'
+      + '.se-work{flex:1;position:relative;overflow:hidden;min-width:0;touch-action:none}'
+      + '.se-frame{position:absolute;box-shadow:0 6px 24px rgba(0,0,0,.25)}'
+      + '.se-frame .sl-el{cursor:move;user-select:none;-webkit-user-select:none}'
+      + '.se-frame .sl-el:hover{outline:2px dashed rgba(91,155,213,.8)}'
+      + '.se-frame .sl-words[contenteditable]{cursor:text;user-select:text;-webkit-user-select:text;background:rgba(255,255,255,.55)}'
+      + '.se-sel{position:absolute;border:2px solid #2f7fd1;box-sizing:border-box;pointer-events:none;z-index:5}'
+      + '.se-handle{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border:2px solid #2f7fd1;border-radius:50%;box-sizing:border-box;pointer-events:auto;touch-action:none}'
+      + '.se-guide{position:absolute;background:#e8509b;pointer-events:none;z-index:4}'
+      + '.se-tools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:#f7f4ee;border-top:1px solid #c9c2b4;max-height:40%;overflow:auto}'
+      + '.se-group{display:flex;gap:4px;align-items:center}'
+      + '.se-label{font-size:11px;color:#6a6458}'
+      + '.se-pick{position:absolute;z-index:20;left:12px;bottom:60px;width:min(420px,calc(100% - 24px));max-height:55%;overflow:auto;background:#fff;border:2px solid #1a3a5c;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.3)}'
+      + '.se-pick h4{margin:8px 4px 4px;font-family:"Playfair Display",Georgia,serif;font-size:14px}'
+      + '#fg-story-editor .se-pick button{display:block;width:100%;height:auto;min-height:32px;text-align:left;padding:6px 8px;margin-bottom:4px}'
+      + '@media (max-width:760px){.se-main{flex-direction:column}.se-rail{width:auto;flex-direction:row;overflow:auto;padding:6px 10px}.se-thumb{width:96px;height:54px}}';
+    document.head.appendChild(s);
+  }
+
+  /* ---------- opening ---------- */
+
+  // The first draft of a STORY board that has none. What is T2T? starts from its own intro cards, so nothing is retyped.
+  async function firstDraft(story){
+    if (story.topicId === L.INTRO_TOPIC && window.T2TIntro && T2TIntro.load) {
+      var slides = await T2TIntro.load();
+      return { v: 1, pages: slides.map(function(lines){
+        var page = L.blankPage();
+        var heights = lines.map(function(l, i){ var n = Math.ceil(l.text.length / (i ? 70 : 34)) || 1; return n * (i ? 45 : 80) + 16; });
+        var total = heights.reduce(function(a, b){ return a + b + 24; }, -24);
+        var y = Math.max(40, Math.round((H - total) / 2));
+        lines.forEach(function(line, i){
+          page.els.push(L.textEl(line.text, {
+            x: 200, y: y, w: 1200, h: heights[i], size: i ? 36 : 64, bold: !i, color: i ? '#4a4236' : '#1a3a5c',
+            cardId: line.card ? line.card.id : undefined
+          }));
+          y += heights[i] + 24;
+        });
+        return page;
+      }) };
+    }
+    var page = L.blankPage();
+    if (story.name) page.els.push(L.textEl(story.name, { x: 200, y: 360, w: 1200, h: 180, size: 72, bold: true }));
+    return { v: 1, pages: [page] };
+  }
+
+  async function open(story){
+    if (S) return;
+    injectStyle();
+    var ov = el('div'); ov.id = 'fg-story-editor';
+    ov.appendChild(el('div', 'se-top', 'Opening the layout board…'));
+    document.body.appendChild(ov);
+    try{
+      var saved = await L.read(story.id);
+      var doc = saved.draft || (saved.published && clone(saved.published)) || await firstDraft(story);
+      if (!doc.pages || !doc.pages.length) doc = { v: 1, pages: [L.blankPage()] };
+      var cards = await L.cardsFor(doc);
+      // A card may have been reworded on the board since: the card's words win.
+      doc.pages.forEach(function(p){ p.els.forEach(function(e){ if (e.cardId && cards[e.cardId] && words(cards[e.cardId])) e.text = words(cards[e.cardId]); }); });
+      S = { story: story, ov: ov, doc: doc, cards: cards, published: saved.published, page: 0, sel: [], undo: [], redo: [],
+            last: stable(doc), editing: null, timer: null, saving: Promise.resolve(), dirty: !saved.draft, scale: 1 };
+      build();
+      window.addEventListener('keydown', onKey, true);
+      window.addEventListener('resize', render);
+      window.addEventListener('beforeunload', onLeave);
+      render();
+      if (S.dirty) queueSave();
+    }catch(err){
+      console.error(err);
+      ov.textContent = '';
+      var top = el('div', 'se-top'); top.appendChild(el('span', 'se-title', 'The layout board could not open: ' + (err.message || 'try again')));
+      top.appendChild(btn('✕', 'Close', function(){ ov.remove(); }));
+      ov.appendChild(top);
+    }
+  }
+
+  async function close(){
+    if (!S) return;
+    commitText();
+    clearTimeout(S.timer);
+    await save();
+    if (S.dirty && !window.confirm('The last changes could not be saved. Close anyway?')) return;
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', render);
+    window.removeEventListener('beforeunload', onLeave);
+    S.ov.remove();
+    var redraw = S.cardsChanged;
+    S = null;
+    if (redraw && typeof renderSeaBoard === 'function') renderSeaBoard();   // the board underneath shows the new words
+  }
+  function onLeave(e){ if (S && S.dirty) { save(); e.preventDefault(); e.returnValue = ''; } }
+
+  /* ---------- saving, undo ---------- */
+
+  function status(text){ if (S) S.ui.status.textContent = text; }
+  function queueSave(){
+    S.dirty = true; status('Saving…');
+    clearTimeout(S.timer);
+    S.timer = setTimeout(save, 700);
+  }
+  function save(){
+    var st = S; if (!st) return Promise.resolve();
+    st.saving = st.saving.then(async function(){
+      if (!st.dirty) return;
+      var sent = stable(st.doc);
+      try{
+        await L.write(st.story, 'draft', clone(st.doc));
+        if (stable(st.doc) === sent) st.dirty = false;
+        if (S === st) { status(st.dirty ? 'Saving…' : 'Draft saved'); paintTop(); }
+      }catch(err){ console.error(err); if (S === st) status('Not saved: ' + (err.message || 'no connection')); }
+    });
+    return st.saving;
+  }
+
+  // Call after any change to the layout: it becomes one undo step, is drawn and saved.
+  function changed(){
+    var now = stable(S.doc);
+    if (now === S.last) { render(); return; }
+    S.undo.push(S.last); if (S.undo.length > 100) S.undo.shift();
+    S.redo = []; S.last = now;
+    render(); queueSave(); syncCards();
+  }
+  function step(from, to){
+    commitText();
+    if (!from.length) return;
+    to.push(S.last);
+    S.last = from.pop();
+    S.doc = JSON.parse(S.last);
+    S.page = Math.min(S.page, S.doc.pages.length - 1);
+    S.sel = [];
+    render(); queueSave(); syncCards();
+  }
+
+  async function syncCards(){
+    var st = S, done = {};
+    for (var p = 0; p < st.doc.pages.length; p++) {
+      var els = st.doc.pages[p].els;
+      for (var i = 0; i < els.length; i++) {
+        var e = els[i], c = e.cardId && st.cards[e.cardId];
+        if (!c || done[c.id] || !String(e.text).trim() || words(c) === String(e.text).trim()) continue;
+        done[c.id] = true;
+        if (c.locked) { status('That card is locked, so only the screen changed'); continue; }
+        var field = c.subject ? 'subject' : (c.text_content ? 'text_content' : 'idea_text');
+        var patch = {}; patch[field] = String(e.text).trim();
+        var res = await sb().from('ideas').update(patch).eq('id', c.id);
+        if (res.error) { if (S === st) status('The card could not be changed: ' + res.error.message); }
+        else { c[field] = patch[field]; st.cardsChanged = true; }
+      }
+    }
+  }
+
+  /* ---------- the frame of the board ---------- */
+
+  function btn(text, title, fn, cls){
+    var b = el('button', cls, text); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+    b.addEventListener('click', function(e){ e.stopPropagation(); fn(e); });
+    return b;
+  }
+
+  function build(){
+    var ov = S.ov; ov.textContent = '';
+    var ui = S.ui = {};
+    var top = el('div', 'se-top');
+    top.appendChild(el('span', 'se-title', 'LAYOUT · ' + (S.story.name || 'STORY')));
+    ui.status = el('span', 'se-status', 'Draft');
+    ui.undo = btn('↶', 'Undo (Ctrl Z)', function(){ step(S.undo, S.redo); });
+    ui.redo = btn('↷', 'Redo (Ctrl Y)', function(){ step(S.redo, S.undo); });
+    ui.publish = btn('PUBLISH', 'Make this draft the version that is shown', publish, 'se-publish');
+    ui.unpublish = btn('Unpublish', 'Take the published version down', takeDown);
+    [ui.status, ui.undo, ui.redo,
+     btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); }),
+     ui.publish, ui.unpublish, btn('✕', 'Close', close)].forEach(function(n){ top.appendChild(n); });
+    var main = el('div', 'se-main');
+    ui.rail = el('div', 'se-rail');
+    ui.work = el('div', 'se-work');
+    ui.work.addEventListener('pointerdown', onDown);
+    ui.work.addEventListener('dblclick', onDouble);
+    ui.work.addEventListener('dragover', function(e){ e.preventDefault(); });
+    ui.work.addEventListener('drop', function(e){
+      e.preventDefault();
+      var f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) addPicture(f, point(e));
+    });
+    main.appendChild(ui.rail); main.appendChild(ui.work);
+    ui.tools = el('div', 'se-tools');
+    ui.file = el('input'); ui.file.type = 'file'; ui.file.accept = 'image/*'; ui.file.style.display = 'none';
+    ui.file.addEventListener('change', function(){ var f = ui.file.files[0]; ui.file.value = ''; if (f) addPicture(f); });
+    ov.appendChild(top); ov.appendChild(main); ov.appendChild(ui.tools); ov.appendChild(ui.file);
+  }
+
+  function paintTop(){
+    var ui = S.ui;
+    ui.undo.disabled = !S.undo.length;
+    ui.redo.disabled = !S.redo.length;
+    ui.unpublish.style.display = S.published ? '' : 'none';
+    var same = S.published && stable(S.published) === stable(S.doc);
+    ui.publish.textContent = same ? 'Published ✓' : 'PUBLISH';
+    ui.publish.disabled = !!same;
+  }
+
+  function page(){ return S.doc.pages[S.page]; }
+  function selected(){ return page().els.filter(function(e){ return S.sel.indexOf(e.id) >= 0; }); }
+
+  function render(){
+    if (!S) return;
+    if (S.editing) return;   // never redraw under a cursor that is typing
+    paintTop(); renderRail(); renderStage(); renderTools();
+  }
+
+  function renderRail(){
+    var rail = S.ui.rail; rail.textContent = '';
+    var tw = window.innerWidth <= 760 ? 96 : 152;
+    S.doc.pages.forEach(function(p, i){
+      var t = el('div', 'se-thumb' + (i === S.page ? ' on' : ''));
+      var stage = L.drawStage(p); stage.style.transform = 'scale(' + (tw / W) + ')';
+      t.appendChild(stage);
+      t.appendChild(el('span', 'se-num', String(i + 1)));
+      t.addEventListener('click', function(){ S.page = i; S.sel = []; render(); });
+      rail.appendChild(t);
+      L.fitWords(stage);
+      if (i !== S.page) return;
+      var row = el('div', 'se-pagebtns');
+      var up = btn('▲', 'Move this screen earlier', function(){ movePage(-1); });
+      var down = btn('▼', 'Move this screen later', function(){ movePage(1); });
+      var copy = btn('⧉', 'Duplicate this screen', function(){
+        var c = clone(page()); c.id = L.uid(); c.els.forEach(function(e){ e.id = L.uid(); delete e.cardId; });
+        S.doc.pages.splice(S.page + 1, 0, c); S.page++; S.sel = []; changed();
+      });
+      var del = btn('🗑', 'Delete this screen', function(){
+        S.doc.pages.splice(S.page, 1); S.page = Math.max(0, S.page - 1); S.sel = []; changed();
+      });
+      up.disabled = i === 0; down.disabled = i === S.doc.pages.length - 1; del.disabled = S.doc.pages.length === 1;
+      row.appendChild(up); row.appendChild(down); row.appendChild(copy); row.appendChild(del);
+      rail.appendChild(row);
+    });
+    var add = window.T2TAddControl
+      ? T2TAddControl.make({ title: 'Add a screen', onClick: addPage, size: 34, sense: rail })
+      : btn('+', 'Add a screen', addPage);
+    rail.appendChild(add);
+  }
+  function addPage(){
+    var p = L.blankPage(); p.bg = page().bg;
+    S.doc.pages.splice(S.page + 1, 0, p); S.page++; S.sel = []; changed();
+  }
+  function movePage(d){
+    var a = S.doc.pages, i = S.page, j = i + d;
+    if (j < 0 || j >= a.length) return;
+    var t = a[i]; a[i] = a[j]; a[j] = t; S.page = j; changed();
+  }
+
+  function renderStage(){
+    var work = S.ui.work;
+    var pick = work.querySelector('.se-pick');
+    work.textContent = '';
+    var aw = work.clientWidth, ah = work.clientHeight;
+    var k = S.scale = Math.max(0.05, Math.min((aw - 28) / W, (ah - 28) / H));
+    var frame = S.ui.frame = el('div', 'se-frame');
+    frame.style.width = (W * k) + 'px'; frame.style.height = (H * k) + 'px';
+    frame.style.left = ((aw - W * k) / 2) + 'px'; frame.style.top = ((ah - H * k) / 2) + 'px';
+    var stage = S.ui.stage = L.drawStage(page());
+    stage.style.transform = 'scale(' + k + ')';
+    frame.appendChild(stage);
+    work.appendChild(frame);
+    L.fitWords(stage);
+    drawSelection();
+    if (pick) work.appendChild(pick);
+  }
+
+  var HANDLES = [['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5],['se',1,1],['s',.5,1],['sw',0,1],['w',0,.5]];
+  function drawSelection(){
+    var frame = S.ui.frame, k = S.scale, els = selected();
+    Array.prototype.forEach.call(frame.querySelectorAll('.se-sel'), function(n){ n.remove(); });
+    els.forEach(function(e){
+      var box = el('div', 'se-sel');
+      box.style.left = (e.x * k) + 'px'; box.style.top = (e.y * k) + 'px';
+      box.style.width = (e.w * k) + 'px'; box.style.height = (e.h * k) + 'px';
+      if (els.length === 1 && !S.editing) HANDLES.forEach(function(h){
+        var d = el('div', 'se-handle'); d.dataset.h = h[0];
+        d.style.left = (h[1] * 100) + '%'; d.style.top = (h[2] * 100) + '%';
+        d.style.cursor = h[0] + '-resize';
+        box.appendChild(d);
+      });
+      frame.appendChild(box);
+    });
+  }
+
+  /* ---------- moving and sizing ---------- */
+
+  function point(e){
+    var r = S.ui.frame.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / S.scale, y: (e.clientY - r.top) / S.scale };
+  }
+  function place(e){
+    var n = S.ui.stage.querySelector('[data-id="' + e.id + '"]'); if (!n) return;
+    n.style.left = e.x + 'px'; n.style.top = e.y + 'px'; n.style.width = e.w + 'px'; n.style.height = e.h + 'px';
+  }
+
+  // Pulls a moving box to the screen's middle and edges and to other boxes, and shows the line it caught.
+  function snap(box, moving){
+    var near = 8 / S.scale * 1, out = { dx: 0, dy: 0 };
+    ['x', 'y'].forEach(function(axis){
+      var size = axis === 'x' ? 'w' : 'h', max = axis === 'x' ? W : H, lines = [0, max / 2, max];
+      page().els.forEach(function(o){ if (moving.indexOf(o.id) < 0) lines.push(o[axis], o[axis] + o[size] / 2, o[axis] + o[size]); });
+      var best = null;
+      [box[axis], box[axis] + box[size] / 2, box[axis] + box[size]].forEach(function(mine){
+        lines.forEach(function(line){
+          var d = line - mine;
+          if (Math.abs(d) <= near && (!best || Math.abs(d) < Math.abs(best.d))) best = { d: d, line: line };
+        });
+      });
+      if (!best) return;
+      out['d' + axis] = best.d;
+      var g = el('div', 'se-guide');
+      if (axis === 'x') g.style.cssText = 'left:' + (best.line * S.scale) + 'px;top:0;bottom:0;width:1px';
+      else g.style.cssText = 'top:' + (best.line * S.scale) + 'px;left:0;right:0;height:1px';
+      S.ui.frame.appendChild(g);
+    });
+    return out;
+  }
+  function clearGuides(){ Array.prototype.forEach.call(S.ui.frame.querySelectorAll('.se-guide'), function(n){ n.remove(); }); }
+
+  function onDown(ev){
+    if (ev.button > 0 || ev.target.closest('.se-pick')) return;
+    closePick();
+    if (ev.target.closest('.sl-words[contenteditable]')) return;
+    commitText();
+    var handle = ev.target.closest('.se-handle');
+    var node = ev.target.closest('.sl-el');
+    if (handle) { ev.preventDefault(); return drag(ev, handle.dataset.h); }
+    if (!node) { if (S.sel.length) { S.sel = []; render(); } return; }
+    ev.preventDefault();
+    var id = node.dataset.id, at = S.sel.indexOf(id);
+    if (ev.shiftKey) { if (at >= 0) S.sel.splice(at, 1); else S.sel.push(id); drawSelection(); renderTools(); return; }
+    var wasOnly = S.sel.length === 1 && at === 0;
+    if (at < 0) S.sel = [id];
+    drawSelection(); renderTools();
+    drag(ev, null, wasOnly && ev.pointerType === 'touch' ? id : null);   // on a touch screen, tapping the chosen words again edits them
+  }
+
+  function drag(ev, handle, editOnTap){
+    var start = point(ev), moved = false;
+    var els = selected(), before = els.map(function(e){ return { x: e.x, y: e.y, w: e.w, h: e.h }; });
+    if (!els.length) return;
+    var ids = S.sel.slice();
+    function move(m){
+      var p = point(m), dx = p.x - start.x, dy = p.y - start.y;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 4 / S.scale) return;
+      moved = true; clearGuides();
+      if (!handle) {
+        els.forEach(function(e, i){ e.x = before[i].x + dx; e.y = before[i].y + dy; });
+        if (!m.altKey) { var s = snap(els[0], ids); els.forEach(function(e){ e.x += s.dx; e.y += s.dy; }); }
+      } else {
+        var e = els[0], b = before[0], x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+        if (handle.indexOf('w') >= 0) x1 = Math.min(x2 - 20, b.x + dx);
+        if (handle.indexOf('e') >= 0) x2 = Math.max(x1 + 20, b.x + b.w + dx);
+        if (handle.indexOf('n') >= 0) y1 = Math.min(y2 - 20, b.y + dy);
+        if (handle.indexOf('s') >= 0) y2 = Math.max(y1 + 20, b.y + b.h + dy);
+        // A picture keeps its shape from a corner, unless Shift is held.
+        if (e.type === 'image' && handle.length === 2 && !m.shiftKey && b.h) {
+          var nh = (x2 - x1) * b.h / b.w;
+          if (handle.indexOf('n') >= 0) y1 = y2 - nh; else y2 = y1 + nh;
+        }
+        e.x = x1; e.y = y1; e.w = x2 - x1; e.h = y2 - y1;
+      }
+      els.forEach(function(e){ e.x = Math.round(e.x); e.y = Math.round(e.y); e.w = Math.round(e.w); e.h = Math.round(e.h); place(e); });
+      drawSelection();
+    }
+    function up(){
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!S) return;
+      clearGuides();
+      if (moved) changed();
+      else if (editOnTap) startText(editOnTap);
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  /* ---------- typing on the screen ---------- */
+
+  function onDouble(ev){
+    if (ev.target.closest('.se-pick') || ev.target.closest('.sl-words[contenteditable]')) return;
+    var p = point(ev);
+    // The selection frame lets clicks through, so find the front-most words under the pointer.
+    var hit = page().els.filter(function(e){ return e.type === 'text' && p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h; }).pop();
+    if (hit) startText(hit.id);
+    else if (ev.target.closest('.sl-stage') && !ev.target.closest('.sl-el')) addText(p);
+  }
+  function startText(id){
+    var node = S.ui.stage.querySelector('[data-id="' + id + '"] .sl-words'); if (!node) return;
+    S.sel = [id];
+    S.editing = { id: id, node: node };
+    node.setAttribute('contenteditable', 'true');
+    node.focus();
+    var r = document.createRange(); r.selectNodeContents(node);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    drawSelection(); renderTools();
+    node.addEventListener('blur', function(e){
+      if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.se-tools')) return;   // a tool was used: keep typing
+      commitText();
+    });
+    node.addEventListener('paste', function(e){
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    });
+  }
+  function commitText(){
+    if (!S || !S.editing) return;
+    var ed = S.editing; S.editing = null;
+    var e = page().els.filter(function(x){ return x.id === ed.id; })[0];
+    if (e) {
+      var text = ed.node.innerText.replace(/\n+$/, '');
+      if (!text.trim()) { page().els.splice(page().els.indexOf(e), 1); S.sel = []; }
+      else {
+        e.text = text;
+        if (e.cardId) S.doc.pages.forEach(function(p){ p.els.forEach(function(o){ if (o.cardId === e.cardId) o.text = text; }); });
+      }
+    }
+    changed();
+  }
+
+  /* ---------- adding ---------- */
+
+  function add(e){
+    commitText();
+    // Do not drop a new thing exactly on top of another.
+    while (page().els.some(function(o){ return o.x === e.x && o.y === e.y; })) { e.x += 24; e.y += 24; }
+    page().els.push(e); S.sel = [e.id]; changed();
+    return e;
+  }
+  function addText(p){
+    var o = p ? { x: Math.round(p.x - 300), y: Math.round(p.y - 50), w: 600, h: 100 } : {};
+    var e = add(L.textEl('Your words', o));
+    startText(e.id);
+  }
+  function addBox(){
+    var e = { id: L.uid(), type: 'box', x: 500, y: 300, w: 600, h: 300, fill: '#d6eaf8', radius: 16 };
+    page().els.unshift(e);   // a box goes behind the words
+    S.sel = [e.id]; changed();
+  }
+  async function addPicture(file, at){
+    if (!/^image\//.test(file.type || '')) { status('That file is not a picture'); return; }
+    var st = S, target = page();
+    status('Adding the picture…');
+    try{
+      var auth = await sb().auth.getSession();
+      var user = auth.data && auth.data.session && auth.data.session.user;
+      if (!user) throw new Error('not signed in');
+      var url = await T2TMedia.uploadImageWithThumb(sb(), user.id, file, 'story');
+      var size = await new Promise(function(done){
+        var i = new Image(); i.onload = function(){ done([i.naturalWidth, i.naturalHeight]); }; i.onerror = function(){ done([4, 3]); }; i.src = url;
+      });
+      if (S !== st) return;
+      var k = Math.min(700 / size[0], 500 / size[1]);
+      var w = Math.round(size[0] * k), h = Math.round(size[1] * k);
+      var e = { id: L.uid(), type: 'image', src: url, fit: 'contain', radius: 0,
+                x: Math.round(at ? at.x - w / 2 : (W - w) / 2), y: Math.round(at ? at.y - h / 2 : (H - h) / 2), w: w, h: h };
+      commitText();
+      target.els.push(e); if (target === page()) S.sel = [e.id];
+      changed();
+    }catch(err){ console.error(err); status('The picture could not be added: ' + (err.message || 'try again')); }
+  }
+
+  function closePick(){ var p = S.ui.work.querySelector('.se-pick'); if (p) p.remove(); return !!p; }
+  // Every card on this STORY board, under its header, ready to put on the screen.
+  async function pickCardWords(){
+    if (closePick()) return;
+    var box = el('div', 'se-pick', 'Reading the cards…');
+    S.ui.work.appendChild(box);
+    try{
+      var heads = await sb().from('ideas').select('id,subject,text_content,idea_text').eq('cluster_id', S.story.id).eq('content_type', 'header').order('sort_order');
+      if (heads.error) throw heads.error;
+      var ids = [S.story.topicId].concat(heads.data.map(function(h){ return h.id; }));
+      var res = await sb().from('ideas').select('id,cluster_id,subject,text_content,idea_text,locked,flag_counts,features,info_id,content_type')
+        .in('cluster_id', heads.data.map(function(h){ return h.id; }).concat([S.story.topicId])).order('sort_order');
+      if (res.error) throw res.error;
+      // What is T2T? keeps its screen lines one level further down, under SCREEN 1, 2, 3.
+      var screens = res.data.filter(function(c){ return c.cluster_id === S.story.topicId && c.content_type === 'header' && c.id !== S.story.id && words(c); });
+      var more = { data: [] };
+      if (screens.length) {
+        more = await sb().from('ideas').select('id,cluster_id,subject,text_content,idea_text,locked,flag_counts,features,info_id').in('cluster_id', screens.map(function(h){ return h.id; })).order('sort_order');
+        if (more.error) throw more.error;
+      }
+      box.textContent = '';
+      var all = res.data.concat(more.data), count = 0;
+      heads.data.concat(screens).forEach(function(h){
+        if (ids.indexOf(h.id) < 0) ids.push(h.id);
+        var mine = all.filter(function(c){ return c.cluster_id === h.id && words(c); });
+        if (!mine.length) return;
+        box.appendChild(el('h4', null, words(h)));
+        mine.forEach(function(c){
+          count++;
+          box.appendChild(btn(words(c), 'Put these words on the screen', function(){
+            S.cards[c.id] = c; closePick();
+            add(L.textEl(words(c), { cardId: c.id, x: 300, y: 390, w: 1000, h: 120, size: 40 }));
+          }));
+        });
+      });
+      if (!count) box.textContent = 'This STORY board has no cards yet.';
+    }catch(err){ box.textContent = 'The cards could not be read: ' + (err.message || 'try again'); }
+  }
+
+  /* ---------- the tools ---------- */
+
+  function group(label, nodes){
+    var g = el('div', 'se-group');
+    if (label) g.appendChild(el('span', 'se-label', label));
+    nodes.forEach(function(n){ g.appendChild(n); });
+    return g;
+  }
+  // Changes every chosen thing it applies to; typing carries on if it was under way.
+  function setOn(filter, fn){
+    var ed = S.editing;
+    selected().filter(filter).forEach(fn);
+    if (ed) {
+      var e = selected()[0];
+      L.styleWords(ed.node, e); ed.node.parentNode.style.background = e.fill || '';
+      ed.node.focus(); renderTools();
+    } else changed();
+  }
+  function any(){ return true; }
+  function isText(e){ return e.type === 'text'; }
+  function toggle(label, title, key, value){
+    var texts = selected().filter(isText);
+    var on = texts.length && texts.every(function(e){ return value === undefined ? e[key] : e[key] === value; });
+    var b = btn(label, title, function(){ setOn(isText, function(e){ e[key] = value === undefined ? !on : value; }); }, on ? 'on' : '');
+    b.addEventListener('pointerdown', function(ev){ ev.preventDefault(); });   // keeps the typing cursor where it is
+    return b;
+  }
+  function colorInput(title, value, fn){
+    var i = el('input'); i.type = 'color'; i.title = title; i.setAttribute('aria-label', title);
+    i.value = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#ffffff';
+    i.addEventListener('change', function(){ fn(i.value); });
+    return i;
+  }
+
+  function renderTools(){
+    var box = S.ui.tools; box.textContent = '';
+    box.appendChild(group('Add', [
+      btn('Words', 'Add words (or double-click the screen)', function(){ addText(); }),
+      btn('Card words', 'Put a card from this STORY board on the screen', pickCardWords),
+      btn('Picture', 'Add a picture (or drop one on the screen)', function(){ S.ui.file.click(); }),
+      btn('Box', 'Add a colored box', addBox)
+    ]));
+    var els = selected();
+    if (!els.length) {
+      box.appendChild(group('Screen color', [
+        colorInput('This screen’s background', page().bg, function(v){ page().bg = v; changed(); }),
+        btn('All screens', 'Give every screen this background', function(){ var bg = page().bg; S.doc.pages.forEach(function(p){ p.bg = bg; }); changed(); })
+      ]));
+      return;
+    }
+    var first = els[0];
+    var texts = els.filter(isText);
+    if (texts.length) {
+      var t = texts[0];
+      var font = el('select'); font.title = 'Font'; font.setAttribute('aria-label', 'Font');
+      L.FONTS.forEach(function(f, i){ var o = el('option', null, f[0]); o.value = i; font.appendChild(o); });
+      font.value = t.font;
+      font.addEventListener('change', function(){ setOn(isText, function(e){ e.font = +font.value; }); });
+      var size = el('input'); size.type = 'number'; size.min = 8; size.max = 400; size.value = t.size; size.title = 'Text size';
+      size.setAttribute('aria-label', 'Text size');
+      var resize = function(v){ v = Math.max(8, Math.min(400, Math.round(v) || t.size)); setOn(isText, function(e){ e.size = v; }); };
+      size.addEventListener('change', function(){ resize(+size.value); });
+      var smaller = btn('A−', 'Smaller', function(){ resize(t.size - Math.max(2, Math.round(t.size * 0.1))); });
+      var bigger = btn('A+', 'Larger', function(){ resize(t.size + Math.max(2, Math.round(t.size * 0.1))); });
+      [smaller, bigger].forEach(function(b){ b.addEventListener('pointerdown', function(ev){ ev.preventDefault(); }); });
+      box.appendChild(group('Text', [font, smaller, size, bigger]));
+      var b = toggle('B', 'Bold', 'bold'), it = toggle('I', 'Italic', 'italic'), un = toggle('U', 'Underline', 'underline');
+      b.style.fontWeight = '700'; it.style.fontStyle = 'italic'; un.style.textDecoration = 'underline';
+      box.appendChild(group('', [b, it, un, colorInput('Text color', t.color, function(v){ setOn(isText, function(e){ e.color = v; }); })]));
+      box.appendChild(group('Words sit', [
+        toggle('⇤', 'Left', 'align', 'left'), toggle('↔', 'Center', 'align', 'center'), toggle('⇥', 'Right', 'align', 'right'),
+        toggle('⤒', 'Top', 'valign', 'top'), toggle('↕', 'Middle', 'valign', 'middle'), toggle('⤓', 'Bottom', 'valign', 'bottom')
+      ]));
+    }
+    var fill = [colorInput('Fill color behind it', first.fill, function(v){ setOn(any, function(e){ e.fill = v; }); }),
+                btn('None', 'No fill color', function(){ setOn(any, function(e){ e.fill = ''; }); })];
+    var round = btn('◜', 'Rounded corners on or off', function(){ var r = first.radius ? 0 : 24; setOn(any, function(e){ e.radius = r; }); }, first.radius ? 'on' : '');
+    box.appendChild(group('Fill', fill.concat([round])));
+    if (first.type === 'image' && els.length === 1) box.appendChild(group('Picture', [
+      btn(first.fit === 'cover' ? 'Show whole picture' : 'Fill the frame', 'Trim the picture to its frame, or show all of it', function(){ first.fit = first.fit === 'cover' ? 'contain' : 'cover'; changed(); }),
+      btn('Whole screen', 'Make the picture the background', function(){
+        first.x = 0; first.y = 0; first.w = W; first.h = H; first.fit = 'cover';
+        page().els.splice(page().els.indexOf(first), 1); page().els.unshift(first); changed();
+      })
+    ]));
+    box.appendChild(group('Place', [
+      btn('Center ↔', 'Center across the screen', function(){ commitText(); selected().forEach(function(e){ e.x = Math.round((W - e.w) / 2); }); changed(); }),
+      btn('Center ↕', 'Center down the screen', function(){ commitText(); selected().forEach(function(e){ e.y = Math.round((H - e.h) / 2); }); changed(); }),
+      btn('Forward', 'Bring in front', function(){ layer(true); }),
+      btn('Back', 'Send behind', function(){ layer(false); })
+    ]));
+    box.appendChild(group('', [
+      btn('Duplicate', 'Duplicate (Ctrl D)', duplicate),
+      btn('🗑', 'Delete (Delete key)', remove)
+    ]));
+    if (els.length === 1 && first.cardId) box.appendChild(group('', [
+      el('span', 'se-label', 'These words are a card’s.'),
+      btn('Unlink', 'Let these words differ from the card', function(){ commitText(); delete selected()[0].cardId; changed(); })
+    ]));
+  }
+
+  function layer(front){
+    commitText();
+    var chosen = selected(), rest = page().els.filter(function(e){ return chosen.indexOf(e) < 0; });
+    page().els = front ? rest.concat(chosen) : chosen.concat(rest);
+    changed();
+  }
+  function duplicate(){
+    commitText();
+    var copies = selected().map(function(e){ var c = clone(e); c.id = L.uid(); c.x += 24; c.y += 24; delete c.cardId; return c; });
+    page().els = page().els.concat(copies);
+    S.sel = copies.map(function(c){ return c.id; });
+    changed();
+  }
+  function remove(){
+    commitText();
+    page().els = page().els.filter(function(e){ return S.sel.indexOf(e.id) < 0; });
+    S.sel = [];
+    changed();
+  }
+
+  /* ---------- keys: nothing typed here reaches the board underneath ---------- */
+
+  var clipboard = [];
+  function onKey(e){
+    if (!S || document.getElementById('fg-story-show')) return;
+    e.stopPropagation();
+    var key = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
+    if (S.editing) {
+      if (e.key === 'Escape') { e.preventDefault(); commitText(); }
+      return;
+    }
+    if (/^(input|select|textarea)$/i.test(e.target.tagName) && e.target.type !== 'color') return;
+    var done = true;
+    if (e.key === 'Escape') { if (!closePick()) { if (S.sel.length) { S.sel = []; render(); } else close(); } }
+    else if (cmd && key === 'z') step(e.shiftKey ? S.redo : S.undo, e.shiftKey ? S.undo : S.redo);
+    else if (cmd && key === 'y') step(S.redo, S.undo);
+    else if (cmd && key === 'd' && S.sel.length) duplicate();
+    else if (cmd && key === 'a') { S.sel = page().els.map(function(x){ return x.id; }); render(); }
+    else if (cmd && key === 'c' && S.sel.length) clipboard = clone(selected());
+    else if (cmd && key === 'v' && clipboard.length) {
+      var copies = clone(clipboard).map(function(c){ c.id = L.uid(); delete c.cardId; return c; });
+      page().els = page().els.concat(copies); S.sel = copies.map(function(c){ return c.id; }); changed();
+    }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length) remove();
+    else if (e.key === 'Enter' && S.sel.length === 1 && selected()[0].type === 'text') startText(S.sel[0]);
+    else if (/^Arrow/.test(e.key) && S.sel.length) {
+      var d = e.shiftKey ? 10 : 1;
+      selected().forEach(function(x){
+        if (e.key === 'ArrowLeft') x.x -= d; else if (e.key === 'ArrowRight') x.x += d;
+        else if (e.key === 'ArrowUp') x.y -= d; else x.y += d;
+      });
+      changed();
+    }
+    else done = false;
+    if (done) e.preventDefault();
+  }
+
+  /* ---------- publishing ---------- */
+
+  async function publish(){
+    commitText();
+    var intro = S.story.topicId === L.INTRO_TOPIC;
+    if (!window.confirm(intro
+      ? 'PUBLISH: these screens become what every member sees from “What is T2T?”. Publish now?'
+      : 'PUBLISH: this draft becomes the version that is shown. Publish now?')) return;
+    var doc = clone(S.doc);
+    try{
+      await L.write(S.story, 'published', doc);
+      S.published = doc; status('Published'); paintTop(); syncButtons();
+    }catch(err){ status('Not published: ' + (err.message || 'try again')); }
+  }
+  async function takeDown(){
+    if (!window.confirm(S.story.topicId === L.INTRO_TOPIC
+      ? 'Take the published screens down? “What is T2T?” goes back to showing the cards.'
+      : 'Take the published version down? Your draft stays.')) return;
+    try{ await L.unpublish(S.story.id); S.published = null; status('Unpublished'); paintTop(); syncButtons(); }
+    catch(err){ status('Could not unpublish: ' + (err.message || 'try again')); }
+  }
+
+  /* ---------- the LAYOUT and SHOW buttons on a STORY board ---------- */
+
+  var shown = null, asked = 0;
+  function syncButtons(story){
+    var host = document.getElementById('sc-board-viewport');
+    var bar = document.getElementById('fg-story-buttons');
+    var again = story === undefined;   // after PUBLISH: draw them again
+    if (again) story = shown; else shown = story;
+    if (!again && bar && story && bar.getAttribute('data-story') === story.id && bar.nextSibling === host) return;
+    if (bar) bar.remove();
+    if (!story || !host || !host.parentNode) return;
+    bar = el('div'); bar.id = 'fg-story-buttons';
+    bar.setAttribute('data-story', story.id);
+    bar.style.cssText = 'display:flex;justify-content:center;gap:10px;padding:8px';
+    var style = 'font:700 13px \'Playfair Display\',Georgia,serif;color:#1a3a5c;background:#fff;border:2px solid #1a3a5c;border-radius:10px;padding:7px 18px;cursor:pointer';
+    var edit = btn('LAYOUT', 'Arrange this story’s screens', function(){ open(story); });
+    edit.style.cssText = style;
+    bar.appendChild(edit);
+    host.parentNode.insertBefore(bar, host);
+    var turn = ++asked;
+    if (sb()) L.read(story.id).then(function(saved){
+      if (turn !== asked || !bar.isConnected || !saved.published) return;
+      var show = btn('▶ SHOW', 'Play the published version', function(){
+        L.read(story.id).then(function(s){ if (s.published) L.play(s.published); });
+      });
+      show.style.cssText = style;
+      bar.appendChild(show);
+    }).catch(function(err){ console.warn('Story layout check failed', err); });
+  }
+
+  window.FGStoryEditor = { open: open, sync: syncButtons };
+})();

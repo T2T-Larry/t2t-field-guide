@@ -68,9 +68,10 @@
     try{
       var sb = window.T2T && window.T2T.sb;
       if (!sb) return FALLBACK;
-      var screens = await sb.from('ideas').select('id').eq('cluster_id', ROOT_ID).eq('content_type', 'header').order('sort_order');
+      var screens = await sb.from('ideas').select('id,storyboard_kind').eq('cluster_id', ROOT_ID).eq('content_type', 'header').order('sort_order');
       if (screens.error || !screens.data || !screens.data.length) return FALLBACK;
-      var ids = screens.data.map(function(r){ return r.id; });
+      // The topic's own STORY, PLAN and Sea of Ideas boards live here too; they are boards, not screens.
+      var ids = screens.data.filter(function(r){ return ['SHARE','PLAN','SEA'].indexOf(r.storyboard_kind) < 0; }).map(function(r){ return r.id; });
       var cards = await sb.from('ideas').select('id,cluster_id,subject,text_content,idea_text,sort_order,flag_counts,features,info_id').in('cluster_id', ids).order('sort_order');
       if (cards.error || !cards.data) return FALLBACK;
       var out = ids.map(function(id){
@@ -188,9 +189,17 @@
     document.body.appendChild(ov);
     document.addEventListener('keydown', onKey, true);
     slides = await load();
+    // Dec 13 2026: screens arranged on the STORY board's LAYOUT and PUBLISHED are shown instead of the plain card pages.
+    var doc = window.FGStoryLayout && await FGStoryLayout.publishedForTopic(ROOT_ID);
+    if (doc) {
+      if (!document.getElementById('t2t-intro')) return;   // closed while loading
+      close();
+      FGStoryLayout.play(doc, { endLabel: 'Sea of Ideas', onEnd: finish });
+      return;
+    }
     at = 0;
     render();
   }
 
-  window.T2TIntro = { open: open, close: close };
+  window.T2TIntro = { open: open, close: close, load: load };
 })();

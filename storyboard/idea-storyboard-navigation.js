@@ -740,6 +740,22 @@
         row.classList.toggle('active', !!kindEntry && row.getAttribute('data-kind')===kindEntry.value);
       });
     }
+    // Dec 13 2026: a STORY board carries its LAYOUT and SHOW buttons (story-layout-editor.js).
+    if(window.FGStoryEditor) FGStoryEditor.sync(_sboardStoryInView());
+  }
+
+  // The STORY board on screen ({id, topicId, name}), found by climbing from the row in view; null on any other board.
+  function _sboardStoryInView(){
+    if(!_sboardIsShareBoard) return null;
+    var cur=(T2TShared.currentTopicId && _sboardAllRowsById[T2TShared.currentTopicId]) || null, guard=0;
+    while(cur && guard++<50){
+      if(cur.storyboard_kind==='SHARE' && cur.source_project_id){
+        var topic=_sboardAllRowsById[cur.source_project_id];
+        return { id:cur.id, topicId:cur.source_project_id, name:String((topic && window.IDBand && IDBand.rowName(topic)) || '') };
+      }
+      cur=cur.cluster_id ? _sboardAllRowsById[cur.cluster_id] : null;
+    }
+    return null;
   }
 
   // PROJECT's ▾ arrow, Sept 3 2026 -- Larry: pressing the arrow to the
