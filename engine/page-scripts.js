@@ -42,7 +42,7 @@
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
   ['controls/linked-words.js','20261209b'],
   ['controls/window-drag.js','20261127zd'],
-  ['controls/gear-hub.js','20261213zg'],
+  ['controls/gear-hub.js','20261213zj'],
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
