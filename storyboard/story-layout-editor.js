@@ -53,10 +53,8 @@
       + '#fg-story-band button{font-weight:700;white-space:nowrap}'
       + '#fg-story-band .se-publish{background:#1a3a5c;border:1.5px solid #fff;color:#fff;min-width:112px}'
       + '#fg-story-band .se-strategy.on{background:#1a3a5c;border-color:#fff;color:#fff}'
-      + '#fg-story-band .se-status{font-size:11px;color:#1a3a5c;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 7px;opacity:1}'
       // PUBLISH with its status line under it; an empty message box takes no room.
       + '.se-status:empty{display:none}'
-      + '#fg-story-band .se-status:empty{display:none}'
       + '.se-pub{display:inline-flex;flex-direction:column;align-items:center;gap:2px}'
       + '.se-state{display:flex;align-items:center;gap:7px;font-size:11px;line-height:13px;color:#fff;white-space:nowrap}'
       + '#fg-story-band button.se-down,#fg-story-editor button.se-down{background:none;border:0;border-radius:0;height:auto;min-width:0;padding:0;font-size:11px;font-weight:400;color:inherit;text-decoration:underline}'
@@ -275,6 +273,7 @@
   }
   function drop(){
     clearTimeout(S.timer);
+    clearTimeout(sayTimer); unsay();
     if (S.watch) S.watch.disconnect();
     window.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', render);
@@ -302,9 +301,29 @@
 
   /* ---------- saving, undo ---------- */
 
-  function status(text){ if (S) S.ui.status.textContent = text; }
+  // Messages go on the board's own message line under the ID band (Larry, Dec 13 2026: no special place of their own).
+  // The full-screen board has no ID band, so it keeps one beside its buttons. Routine saving is silent.
+  var said = '', sayTimer = null;
+  function status(text, bad){
+    if (!S) return;
+    clearTimeout(sayTimer);
+    if (!S.embed) { S.ui.status.textContent = text; return; }
+    var line = document.getElementById('sc-status');
+    if (!line) return;
+    if (!text) { unsay(); return; }
+    line.textContent = said = text;
+    line.classList.remove('pending');
+    line.classList.toggle('err', !!bad);
+    if (!bad) sayTimer = setTimeout(unsay, 4000);
+  }
+  // Clear only our own words: the board uses this line for its own messages too.
+  function unsay(){
+    var line = document.getElementById('sc-status');
+    if (line && said && line.textContent === said) { line.textContent = ''; line.classList.remove('err'); }
+    said = '';
+  }
   function queueSave(){
-    S.dirty = true; status('Saving…');
+    S.dirty = true;
     clearTimeout(S.timer);
     S.timer = setTimeout(save, 700);
   }
@@ -316,8 +335,8 @@
       try{
         await L.write(st.story, 'draft', clone(st.doc));
         if (stable(st.doc) === sent) st.dirty = false;
-        if (S === st) { status(st.dirty ? 'Saving…' : ''); paintTop(); }
-      }catch(err){ console.error(err); if (S === st) status('Not saved: ' + (err.message || 'no connection')); }
+        if (S === st) paintTop();
+      }catch(err){ console.error(err); if (S === st) status('Not saved: ' + (err.message || 'no connection'), true); }
     });
     return st.saving;
   }
@@ -353,7 +372,7 @@
         var field = c.subject ? 'subject' : (c.text_content ? 'text_content' : 'idea_text');
         var patch = {}; patch[field] = String(e.text).trim();
         var res = await sb().from('ideas').update(patch).eq('id', c.id);
-        if (res.error) { if (S === st) status('The card could not be changed: ' + res.error.message); }
+        if (res.error) { if (S === st) status('The card could not be changed: ' + res.error.message, true); }
         else { c[field] = patch[field]; st.cardsChanged = true; }
       }
     }
@@ -385,7 +404,7 @@
     var pub = el('span', 'se-pub'); pub.appendChild(ui.publish); pub.appendChild(line);
     var show = btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); });
     var order = S.embed
-      ? [ui.status, ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), pub, show]
+      ? [ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), pub, show]
       : [ui.status, ui.undo, ui.redo, show, pub, btn('✕', 'Close', close)];
     order.forEach(function(n){ top.appendChild(n); });
     var main = el('div', 'se-main');
@@ -665,7 +684,7 @@
     S.sel = [e.id]; changed();
   }
   async function addPicture(file, at){
-    if (!/^image\//.test(file.type || '')) { status('That file is not a picture'); return; }
+    if (!/^image\//.test(file.type || '')) { status('That file is not a picture', true); return; }
     var st = S, target = page();
     status('Adding the picture…');
     try{
@@ -684,7 +703,7 @@
       commitText();
       target.els.push(e); if (target === page()) S.sel = [e.id];
       changed();
-    }catch(err){ console.error(err); status('The picture could not be added: ' + (err.message || 'try again')); }
+    }catch(err){ console.error(err); status('The picture could not be added: ' + (err.message || 'try again'), true); }
   }
 
   function closePick(){ var p = S.ui.work.querySelector('.se-pick'); if (p) p.remove(); return !!p; }
@@ -898,14 +917,14 @@
     try{
       await L.write(S.story, 'published', doc);
       S.published = doc; S.publishedAt = Date.now(); status(''); paintTop();
-    }catch(err){ status('Not published: ' + (err.message || 'try again')); }
+    }catch(err){ status('Not published: ' + (err.message || 'try again'), true); }
   }
   async function takeDown(){
     if (!window.confirm(S.story.id === L.HOME_STORY.id
       ? 'Take it down? “What is T2T?” goes back to showing the cards. Your screens stay here.'
       : 'Take it down? Your screens stay here.')) return;
     try{ await L.unpublish(S.story.id); S.published = null; status(''); paintTop(); }
-    catch(err){ status('Could not unpublish: ' + (err.message || 'try again')); }
+    catch(err){ status('Could not unpublish: ' + (err.message || 'try again'), true); }
   }
 
   window.FGStoryEditor = { open: open, openForCard: openForCard, chooser: chooser, mount: mount, unmount: unmount, pageIds: pageIds, refreshCards: refreshCards };
