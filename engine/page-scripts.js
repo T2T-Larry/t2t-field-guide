@@ -26,7 +26,7 @@
   ['controls/info-flag.js','20261213z'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
-  ['controls/feature-breakers.js','20261213a'],
+  ['controls/feature-breakers.js','20261213b'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
   ['controls/card-options-list.js','20261213m'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card

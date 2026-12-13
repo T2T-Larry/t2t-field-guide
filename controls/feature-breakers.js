@@ -12,7 +12,7 @@
    - ideas.features: a comma list of the features that are on for the card. A flip writes the new list to the card and every card under it (the cluster_id tree).
 
    ADDING A FEATURE LATER: one line in FEATURES below, then have its Gear row hide itself while FGFeatureBreakers.isOn(id,key) is false (see library-selector.js).
-   Public surface: window.FGFeatureBreakers  .FEATURES  .isOn(id,key)  .isOffRow(row,key)  .hasWord(row,word)  .flip(id,key,on) -> number of cards changed  .writeStored(id,word,on)  .writeMany(id,[{key,on}])  .writeOne(id,[{key,on}]) (that card only)  .openPanel(item)  .ICON
+   Public surface: window.FGFeatureBreakers  .FEATURES  .isOn(id,key)  .isOffRow(row,key)  .hasWord(row,word)  .flip(id,key,on)  .writeStored(id,word,on)  .writeMany(id,[{key,on}])  .writeOne(id,[{key,on}]) (that card only)  .openPanel(item)  .ICON
    Event: 'fg-features-changed' ({detail:{id,key,on,words}}; words = every card's new list, so card faces can follow) after a flip, so an open card back shows or hides the row at once. */
 (function(){
   var FEATURES=[
@@ -26,7 +26,7 @@
   function featureOf(key){ for(var i=0;i<FEATURES.length;i++){ if(FEATURES[i].key===key) return FEATURES[i]; } return null; }
   function isOn(id,key){ return !!(R() && R().hasFeature(id,key)); }
   function parse(str){ return String(str||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
-  // Flip: write the feature on or off for the card and every card beneath it. Returns how many cards changed.
+  // Flip: write the feature on or off for the card and every card beneath it.
   async function flip(rootId, key, on){
     if(!featureOf(key)) throw new Error('unknown feature');
     return writeStored(rootId, key, on);
@@ -75,32 +75,32 @@
     changes.forEach(function(x){ var i=out.indexOf(x.key); if(x.on && i<0) out.push(x.key); else if(!x.on && i>=0) out.splice(i,1); });
     return out;
   }
-  // A quiet "Saving\u2026" while a save is out, only when it takes more than a moment (Dec 13 2026, Larry: a long save looked stuck).
-  var saving=0, note=null, noteWait=null;
-  function busy(start){
-    saving=Math.max(0, saving+(start ? 1 : -1));
-    if(!saving){ clearTimeout(noteWait); noteWait=null; if(note && note.parentNode) note.parentNode.removeChild(note); note=null; return; }
-    if(note || noteWait) return;
-    noteWait=setTimeout(function(){
-      noteWait=null; if(!saving) return;
-      note=document.createElement('div'); note.setAttribute('role','status'); note.textContent='Saving\u2026';
-      note.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;padding:7px 18px;border-radius:999px;background:#1a3a5c;color:#fff;font:700 14px Georgia,serif;box-shadow:0 3px 12px rgba(0,0,0,.3);pointer-events:none';
-      document.body.appendChild(note);
-    }, 400);
-  }
-  // The database does the whole tree in one step (database-changes/2026-12-13 save features in one step.sql): seconds, where card by card took minutes.
+  // THIS CARD AT ONCE, THE CARDS BENEATH BEHIND THE CURTAIN (Dec 13 2026, Larry: "should not hold up action on the current card"). The card is saved
+  // first and the caller carries on; everything beneath follows in one database step (database-changes/2026-12-13 save features behind the curtain.sql).
+  // One at a time, in the order asked, so a second click lands after the first. That step never touches the card itself, so it cannot undo a newer click.
+  var behind=Promise.resolve();
   async function writeMany(rootId, changes){
-    var c=client(); if(!c) throw new Error('not signed in');
-    busy(true);
-    try{
-      var r=await c.rpc('fg_write_features', { root:rootId, changes:changes });
-      if(r.error) throw r.error;
-      var words=(r.data && r.data.words) || {};
-      // Keep the ribbon list current for the cards it already knows, and tell any open card back.
-      if(R()){ var ids=Object.keys(words); if(!words.hasOwnProperty(rootId)) ids.push(rootId); ids.forEach(function(id){ if(id===rootId || R().shelfOf(id)) R().note(id,{features:apply(parse(R().state(id).features), changes).join(',')}); }); }
-      announce(rootId, changes, words);
-      return (r.data && r.data.changed) || 0;
-    } finally { busy(false); }
+    await writeOne(rootId, changes);
+    behind=behind.then(function(){ return writeBeneath(rootId, changes); }).catch(function(err){
+      console.error('Features: the cards beneath were not updated', err);
+      tell('The cards beneath were not updated. Click the box again.');
+    });
+    return 1;
+  }
+  async function writeBeneath(rootId, changes){
+    var r=await client().rpc('fg_write_features_beneath', { root:rootId, changes:changes });
+    if(r.error) throw r.error;
+    var words=(r.data && r.data.words) || {};
+    // Keep the ribbon list current for the cards it already knows.
+    if(R()) Object.keys(words).forEach(function(id){ if(R().shelfOf(id)) R().note(id,{features:words[id]}); });
+    announce(rootId, changes, words);
+  }
+  // Said only when something went wrong.
+  function tell(text){
+    var note=document.createElement('div'); note.setAttribute('role','alert'); note.textContent=text;
+    note.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;max-width:92vw;padding:8px 18px;border-radius:999px;background:#1a3a5c;color:#fff;font:700 14px Georgia,serif;box-shadow:0 3px 12px rgba(0,0,0,.3)';
+    document.body.appendChild(note);
+    setTimeout(function(){ if(note.parentNode) note.parentNode.removeChild(note); }, 7000);
   }
 
   // ---- the panel -------------------------------------------------------------------------------------------------------------
@@ -151,8 +151,8 @@
         var want=!isOn(item.id,f.key);
         sw.disabled=true; status.textContent='Flipping '+f.label+' '+(want?'on':'off')+'…';
         try{
-          var n=await flip(item.id, f.key, want);
-          status.textContent=f.label+' is '+(want?'on':'off')+' for this card'+(n>1 ? ' and '+(n-1)+' card'+(n-1===1?'':'s')+' beneath it.' : '.');
+          await flip(item.id, f.key, want);
+          status.textContent=f.label+' is '+(want?'on':'off')+' for this card. The cards beneath follow.';
         }catch(err){ status.textContent='Could not flip it: '+err.message; }
         sw.disabled=false; paint();
       });
