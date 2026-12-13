@@ -334,6 +334,14 @@
     input.focus();
   }
 
+  /* Read the WARM UPS cards again at each check, so a topic just added or edited is in the draw. */
+  async function freshWarmUp(){
+    var on = topic;
+    try{ var s = await session(); if (s) await readCards(s.sb); }catch(e){ console.warn('Session topic: warm ups not re-read', e); }
+    var box = document.getElementById('isx-warm-box');
+    if (topic === on && box && box.checked) startWarmUp();   // unless unchecked or moved on while reading
+  }
+
   function check(text, on, change, id){
     var wrap = el('div', 'tr-row');
     var label = el('label');
@@ -352,7 +360,7 @@
   function protocolRows(list){
     list.appendChild(check('Display Topic', proto.display, function(on){ proto.display = on; paint(); saveProtocol(); }));
     list.appendChild(check('Rules of Creative Thinking', proto.rules, function(on){ proto.rules = on; paint(); saveProtocol(); }));
-    list.appendChild(check('Warm Up', !!warm, function(on){ if (on) startWarmUp(); else endWarmUp(); }, 'isx-warm-box'));
+    list.appendChild(check('Warm Up', !!warm, function(on){ if (on) freshWarmUp(); else endWarmUp(); }, 'isx-warm-box'));
   }
 
   /* The person's MASTER topic: its Sea asks the first question. */
