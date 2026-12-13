@@ -106,6 +106,7 @@
     var kids = await sb().from('ideas').select(cols).eq('cluster_id', cardId).eq('content_type', 'text').order('sort_order');
     if (kids.error) throw kids.error;
     var subs = (kids.data || []).filter(words), pages = [], title = words(one.data), i = 0;
+    if (window.T2TCardOrder && T2TCardOrder.sorts(cardId, 'subbers')) subs.sort(function(a, b){ return words(a).localeCompare(words(b), undefined, { numeric: true }); });
     do {
       var page = L.blankPage(), some = subs.slice(i, i + 6);
       if (title) page.els.push(L.textEl(title, { x: 100, y: some.length ? 60 : 330, w: 1400, h: some.length ? 160 : 240, size: some.length ? 64 : 72, bold: true, cardId: one.data.id }));
