@@ -232,11 +232,18 @@
     if (proto.rules) wall.appendChild(ruleStrip());
   }
 
-  async function saveProtocol(){
+  // One save at a time, or two quick checks can land out of order and lose the second.
+  var saving = Promise.resolve();
+  function saveProtocol(){
+    var id = topic, now = { display: proto.display, rules: proto.rules };
+    saving = saving.then(function(){ return writeProtocol(id, now); });
+  }
+
+  async function writeProtocol(id, now){
     try{
       var s = await session(); if (!s) return;
       var all = Object.assign({}, (s.user.user_metadata || {})[PROTOCOL]);
-      all[topic] = { display: proto.display, rules: proto.rules };
+      all[id] = now;
       var data = {}; data[PROTOCOL] = all;
       var r = await s.sb.auth.updateUser({ data: data });
       if (r.error) throw r.error;
