@@ -109,7 +109,7 @@
   ['plans-and-tasks/task-marker.js','20261129s'],
   ['plans-and-tasks/plan-step-marker.js','20261208r'],
   ['storyboard/idea-storyboard-saved-copy.js','20261127zl'],
-  ['storyboard/idea-storyboard-screens.js','20261213r'],
+  ['storyboard/idea-storyboard-screens.js','20261213s'],
   ['storyboard/idea-storyboard-screen-markup.js','20261211b'],
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
   ['storyboard/card-drag-and-drop.js','20261207g'],

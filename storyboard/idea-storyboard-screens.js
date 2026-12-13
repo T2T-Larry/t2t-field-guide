@@ -651,6 +651,12 @@
           }
         }catch(e){ /* leave null — ensure-calls below just skip Purpose this render */ }
       }
+      // Dec 13 2026 (a STORY board flashed back to VISION and closed its popup): a draw that began before the cards were in hand can
+      // arrive here long after a later draw loaded them, so it looks again before deciding what kind of board this is.
+      if(!currentTopicRowForProject && T2TShared.currentTopicId && _sboardAllRowsById[T2TShared.currentTopicId]){
+        currentTopicRowForProject=_sboardAllRowsById[T2TShared.currentTopicId];
+        currentProjectRowForScope=_sboardProjectRowFor(currentTopicRowForProject) || currentProjectRowForScope;
+      }
       var isAtProjectRoot=!!(currentProjectRowForScope && String(currentProjectRowForScope.id)===String(T2TShared.currentTopicId));
       // PLAN board, Aug 26 2026 -- reflects whichever project (IDEA or
       // PLAN) the traveler is currently anywhere inside, not just at its
