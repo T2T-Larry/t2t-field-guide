@@ -153,7 +153,7 @@
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213s'],   // STORY screens: drawing, saving, SHOW
-  ['storyboard/story-layout-editor.js','20261213u'],   // the LAYOUT board
+  ['storyboard/story-layout-editor.js','20261213v'],   // the LAYOUT board
   ['storyboard/story-board-view.js','20261213r'],   // the STORY board: the story, its headers below
   ['engine/intro-story.js','20261213p'],
   ['engine/t2t-hub-screen.js','20261212m'],

@@ -60,14 +60,13 @@
       + '#fg-story-pub .se-pub-head b{font:700 15px "Playfair Display",Georgia,serif;letter-spacing:1px}'
       + '#fg-story-pub button{font:700 13px Arial,Helvetica,sans-serif;color:#1a3a5c;background:#fff;border:1px solid #b9c4d0;border-radius:7px;cursor:pointer;padding:5px 10px}'
       + '.se-embed .se-tools{height:92px;padding:6px 12px}'
-      + '#fg-story-editor .se-open{width:100%;font-weight:700;letter-spacing:1px;flex:0 0 auto}'
       + '.se-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1a3a5c;color:#fff;padding:8px 12px}'
       + '.se-title{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:17px;margin-right:auto}'
       + '.se-status{font-size:12px;opacity:.85}'
       + '#fg-story-editor .se-publish{background:#e8c547;border-color:#e8c547;font-weight:700}'
       + '.se-main{flex:1;display:flex;min-height:0}'
       + '.se-rail{width:194px;overflow-x:hidden;overflow-y:auto;padding:10px;background:#d9d3c6;display:flex;flex-direction:column;gap:10px;align-items:center;flex:0 0 auto}'
-      + '.se-thumb{position:relative;width:152px;height:86px;flex:0 0 auto;cursor:pointer;outline:1px solid #9aa6b4;overflow:hidden;background:#fff}'
+      + '.se-thumb{touch-action:manipulation;user-select:none;position:relative;width:152px;height:86px;flex:0 0 auto;cursor:pointer;outline:1px solid #9aa6b4;overflow:hidden;background:#fff}'
       + '.se-thumb.on{outline:3px solid #1a3a5c}'
       + '.se-thumb .sl-stage{pointer-events:none}'
       + '.se-num{position:absolute;left:0;top:0;background:#1a3a5c;color:#fff;font-size:11px;padding:1px 6px;z-index:2}'
@@ -86,7 +85,7 @@
       + '.se-pick{position:absolute;z-index:20;left:12px;bottom:60px;width:min(420px,calc(100% - 24px));max-height:55%;overflow:auto;background:#fff;border:2px solid #1a3a5c;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.3)}'
       + '.se-pick h4{margin:8px 4px 4px;font-family:"Playfair Display",Georgia,serif;font-size:14px}'
       + '#fg-story-editor .se-pick button{display:block;width:100%;height:auto;min-height:32px;text-align:left;padding:6px 8px;margin-bottom:4px}'
-      + '@media (max-width:760px){.se-embed .se-tools{height:96px}.se-main{flex-direction:column}#fg-story-editor .se-open{width:auto}.se-rail{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 10px}.se-thumb{width:96px;height:54px}.se-tools{height:200px;align-content:flex-start}}';
+      + '@media (max-width:760px){.se-embed .se-tools{height:96px}.se-main{flex-direction:column}.se-rail{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 10px}.se-thumb{width:96px;height:54px}.se-tools{height:200px;align-content:flex-start}}';
     document.head.appendChild(s);
   }
 
@@ -477,6 +476,7 @@
   }
   function pageIds(boardId){ return S && S.board === boardId ? S.doc.pages.map(function(p){ return p.id; }) : null; }
 
+  var tapped = { id: null, at: 0 };   // the last screen card clicked, to tell a double click
   function renderRail(){
     var rail = S.ui.rail; rail.textContent = '';
     var tw = window.innerWidth <= 760 ? 96 : 152;
@@ -485,7 +485,16 @@
       var stage = L.drawStage(p); stage.style.transform = 'scale(' + (tw / W) + ')';
       t.appendChild(stage);
       t.appendChild(el('span', 'se-num', String(i + 1)));
-      t.addEventListener('click', function(){ S.page = i; S.sel = []; render(); });
+      // A screen card behaves like any card: one click picks it, a double click opens it (Larry, Dec 13 2026). Opened, it
+      // holds what I say, other ways and open questions; SHOW never plays those. The list is redrawn on the first click, so the second is timed here.
+      var opens = !!(S.embed && window.FGStoryBoard);
+      if (opens) t.title = 'Double-click to open';
+      t.addEventListener('click', function(){
+        var now = Date.now(), twice = opens && tapped.id === p.id && now - tapped.at < 450;
+        tapped = twice ? { id: null, at: 0 } : { id: p.id, at: now };
+        S.page = i; S.sel = []; render();
+        if (twice) { commitText(); FGStoryBoard.openScreen(p, i); }
+      });
       rail.appendChild(t);
       L.fitWords(stage);
       if (i !== S.page) return;
@@ -502,8 +511,6 @@
       up.disabled = i === 0; down.disabled = i === S.doc.pages.length - 1; del.disabled = S.doc.pages.length === 1;
       row.appendChild(up); row.appendChild(down); row.appendChild(copy); row.appendChild(del);
       rail.appendChild(row);
-      // Each screen opens like a header: what I say, other ways, open questions. None of it shows in SHOW.
-      if (S.embed && window.FGStoryBoard) rail.appendChild(btn('OPEN', 'Open this screen: what I say, other ways to say it, open questions', function(){ commitText(); FGStoryBoard.openScreen(p, i); }, 'se-open'));
     });
     var add = window.T2TAddControl
       ? T2TAddControl.make({ title: 'Add a screen', onClick: addPage, size: 34, sense: rail })
