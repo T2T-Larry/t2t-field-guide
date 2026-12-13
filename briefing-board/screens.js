@@ -480,7 +480,7 @@
             // is never blank). Same Yes/No pill as the Idea Card's own
             // Priority "Show on face of card".
             +'<div class="bb-field" id="bb-d-subject-row"><label>Subject</label><input type="text" id="bb-d-subject" autocomplete="off"></div>'
-            +'<div class="bb-field"><label>Task<span class="bb-added-quiet" id="bb-d-added">&mdash;</span></label><textarea id="bb-d-task"></textarea>'
+            +'<div class="bb-field"><label>Contents<span class="bb-added-quiet" id="bb-d-added">&mdash;</span></label><textarea id="bb-d-task"></textarea>'
               // "Show on front" checkbox, Sept 23 2026 -- Larry: "an
               // eyebrow: [checkbox] SHOW ON FRONT in the lower right corner
               // of the feature... needs to be there but not obvious."

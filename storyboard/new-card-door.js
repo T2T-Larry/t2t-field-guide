@@ -194,7 +194,7 @@
     openSbDetail(row);
     // Nov 17 2026 (Larry: "when adding a new idea, always start with the SUBJECT and follow with a description in CONTENTS"): the cursor starts in
     // Subject on every new card back (IDEA, NOTES, HEADER); Enter or Tab then moves on to Contents.
-    // Dec 11 2026 (Larry): a HEADER still starts in SUBJECT (its CONTENTS is the TAGLINE); a SUBBER starts in CONTENTS and its SUBJECT is optional.
+    // Dec 13 2026 (Larry): both show SUBJECT above CONTENTS; the only difference is the starting point -- a HEADER in SUBJECT, a SUBBER in CONTENTS.
     setTimeout(function(){
       if(row.content_type!=='header'){
         var td=document.getElementById('sb-text-display'), ti=document.getElementById('sb-text-input');
