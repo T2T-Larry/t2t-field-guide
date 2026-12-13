@@ -190,7 +190,7 @@
     document.addEventListener('keydown', onKey, true);
     slides = await load();
     // Dec 13 2026: screens arranged on the STORY board's LAYOUT and PUBLISHED are shown instead of the plain card pages.
-    var doc = window.FGStoryLayout && await FGStoryLayout.publishedForTopic(ROOT_ID);
+    var doc = window.FGStoryLayout && await FGStoryLayout.publishedForHome();
     if (doc) {
       if (!document.getElementById('t2t-intro')) return;   // closed while loading
       close();

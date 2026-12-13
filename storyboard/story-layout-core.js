@@ -19,7 +19,12 @@
    ============================================================ */
 (function(){
   var W = 1600, H = 900;
-  var INTRO_TOPIC = 'c91d3666-7ea0-450f-9bf7-05cba13304c9';   // What is T2T?: its published screens are read by every member
+  var INTRO_TOPIC = 'c91d3666-7ea0-450f-9bf7-05cba13304c9';   // the opening story's cards (INTRO SCREENS)
+  // THE HOME SCREEN'S STORY (Dec 13 2026, Larry published it and expected the Home Screen to follow): the WHAT IS T2T? STORY board.
+  // Its published screens are what every member sees from the Home Screen's What is T2T? button.
+  var HOME_STORY = { id: '652c7ad2-9a24-4350-867f-59c929d8b255', topicId: 'a1000000-0000-4000-8000-000000000001', name: 'WHAT IS T2T?' };
+  // One story, one layout: the INTRO SCREENS board opens the Home Screen's story rather than keeping a second set.
+  function homeOf(story){ return story && story.topicId === INTRO_TOPIC ? { id: HOME_STORY.id, topicId: HOME_STORY.topicId, name: HOME_STORY.name } : story; }
 
   var FONTS = [
     ['Playfair', "'Playfair Display', Georgia, serif"],
@@ -142,7 +147,7 @@
   async function write(story, version, doc){
     var res = await sb().from('story_layouts').upsert({
       story_id: story.id, version: version, topic_id: story.topicId, doc: doc,
-      shared: version === 'published' && story.topicId === INTRO_TOPIC,
+      shared: version === 'published' && story.id === HOME_STORY.id,
       updated_at: new Date().toISOString()
     }, { onConflict: 'story_id,version' });
     if (res.error) throw res.error;
@@ -153,11 +158,11 @@
     if (res.error) throw res.error;
   }
 
-  async function publishedForTopic(topicId){
+  async function publishedForHome(){
     try{
       if (!sb()) return null;
-      var res = await sb().from('story_layouts').select('doc').eq('topic_id', topicId).eq('version', 'published')
-        .eq('shared', true).order('updated_at', { ascending: false }).limit(1);
+      var res = await sb().from('story_layouts').select('doc').eq('story_id', HOME_STORY.id).eq('version', 'published')
+        .eq('shared', true).limit(1);
       if (res.error || !res.data || !res.data.length) return null;
       var doc = res.data[0].doc;
       return doc && doc.pages && doc.pages.length ? doc : null;
@@ -290,9 +295,9 @@
   }
 
   window.FGStoryLayout = {
-    W: W, H: H, FONTS: FONTS, INTRO_TOPIC: INTRO_TOPIC,
+    W: W, H: H, FONTS: FONTS, INTRO_TOPIC: INTRO_TOPIC, HOME_STORY: HOME_STORY, homeOf: homeOf,
     el: el, uid: uid, injectStyle: injectStyle, blankPage: blankPage, textEl: textEl,
     styleWords: styleWords, drawElement: drawElement, drawStage: drawStage, fitWords: fitWords,
-    read: read, write: write, unpublish: unpublish, publishedForTopic: publishedForTopic, cardsFor: cardsFor, play: play
+    read: read, write: write, unpublish: unpublish, publishedForHome: publishedForHome, cardsFor: cardsFor, play: play
   };
 })();

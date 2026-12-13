@@ -75,7 +75,7 @@
 
   // The first draft of a STORY board that has none. What is T2T? starts from its own intro cards, so nothing is retyped.
   async function firstDraft(story){
-    if (story.topicId === L.INTRO_TOPIC && window.T2TIntro && T2TIntro.load) {
+    if (story.id === L.HOME_STORY.id && window.T2TIntro && T2TIntro.load) {
       var slides = await T2TIntro.load();
       return { v: 1, pages: slides.map(function(lines){
         var page = L.blankPage();
@@ -136,7 +136,7 @@
       board = ids[0];
       if (!board) throw new Error('its STORY board was not found');
     }
-    if (board) return { id: board, topicId: cardId, name: words(c) };
+    if (board) return L.homeOf({ id: board, topicId: cardId, name: words(c) });
     return { id: cardId, topicId: cardId, name: words(c), seed: cardId };
   }
 
@@ -170,6 +170,7 @@
 
   async function open(story){
     if (S) return;
+    story = L.homeOf(story);
     injectStyle();
     var ov = el('div'); ov.id = 'fg-story-editor';
     ov.appendChild(el('div', 'se-top', 'Opening the layout board…'));
@@ -177,7 +178,7 @@
     try{
       var saved = await L.read(story.id);
       // A STORY board with no screens yet takes the ones already made on its topic's card.
-      if (!saved.draft && !saved.published && story.topicId !== story.id && story.topicId !== L.INTRO_TOPIC) {
+      if (!saved.draft && !saved.published && story.topicId !== story.id && story.id !== L.HOME_STORY.id) {
         var onTopic = await L.read(story.topicId);
         if (onTopic.draft || onTopic.published) { story = { id: story.topicId, topicId: story.topicId, name: story.name }; saved = onTopic; }
       }
@@ -794,7 +795,7 @@
 
   async function publish(){
     commitText();
-    var intro = S.story.topicId === L.INTRO_TOPIC;
+    var intro = S.story.id === L.HOME_STORY.id;
     if (!window.confirm(intro
       ? 'PUBLISH: these screens become what every member sees from “What is T2T?”. Publish now?'
       : 'PUBLISH: this draft becomes the version that is shown. Publish now?')) return;
@@ -805,7 +806,7 @@
     }catch(err){ status('Not published: ' + (err.message || 'try again')); }
   }
   async function takeDown(){
-    if (!window.confirm(S.story.topicId === L.INTRO_TOPIC
+    if (!window.confirm(S.story.id === L.HOME_STORY.id
       ? 'Take the published screens down? “What is T2T?” goes back to showing the cards.'
       : 'Take the published version down? Your draft stays.')) return;
     try{ await L.unpublish(S.story.id); S.published = null; status('Unpublished'); paintTop(); syncButtons(); }
@@ -819,7 +820,7 @@
     var host = document.getElementById('sc-board-viewport');
     var bar = document.getElementById('fg-story-buttons');
     var again = story === undefined;   // after PUBLISH: draw them again
-    if (again) story = shown; else shown = story;
+    if (again) story = shown; else shown = story = L.homeOf(story);
     if (!again && bar && story && bar.getAttribute('data-story') === story.id && bar.nextSibling === host) return;
     if (bar) bar.remove();
     if (!story || !host || !host.parentNode) return;

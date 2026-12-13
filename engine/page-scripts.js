@@ -152,9 +152,9 @@
   ['maps-and-library/library-readonly.js','20261129s'],
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
-  ['storyboard/story-layout-core.js','20261213a'],   // STORY screens: drawing, saving, SHOW
-  ['storyboard/story-layout-editor.js','20261213o'],   // the LAYOUT board
-  ['engine/intro-story.js','20261213j'],
+  ['storyboard/story-layout-core.js','20261213p'],   // STORY screens: drawing, saving, SHOW
+  ['storyboard/story-layout-editor.js','20261213p'],   // the LAYOUT board
+  ['engine/intro-story.js','20261213p'],
   ['engine/t2t-hub-screen.js','20261212m'],
   ['engine/desktop-screen.js','20261205j'],
   ['engine/tv-frame.js','20261129s'],
