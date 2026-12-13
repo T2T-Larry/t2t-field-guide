@@ -171,7 +171,7 @@
     var k=x.id+':'+x.popId; if(pending.hasOwnProperty(k)) return pending[k];
     var c=CO(), f=frontOf(x), up=!!(f.shown && f.shown()), mark=up && hasMark(x);
     // Info is on the front only while the card really wears it (a blank * header keeps it off).
-    if(x.popId==='info') return !c.isOn(x.id,x.popId) ? 0 : (up && window.T2TInfoFlag && T2TInfoFlag.isWorn(x.id)) ? 3 : 2;
+    if(x.popId==='info') return (up && window.T2TInfoFlag && T2TInfoFlag.isWorn(x.id)) ? 3 : c.isOn(x.id,x.popId) ? 2 : 0;
     if(f.two) return up ? 3 : 0;
     // The Library, a function, shows as FRONT only while a ribbon is really there; otherwise it is where it was placed.
     if(x.popId==='library' && c.isFunction('library')) return (up && mark) ? 3 : (c.placeOf(x.id,x.popId)==='option' ? 2 : 1);

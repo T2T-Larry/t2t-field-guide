@@ -46,7 +46,7 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261213d'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-view.js','20261213e'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261213b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
