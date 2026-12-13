@@ -2,8 +2,10 @@
    STORY LAYOUT, the editor (Dec 13 2026, Larry: "build story board
    layout board with full edit flexibility").
 
-   On a STORY board, LAYOUT opens this full screen board: screens down
-   the left, the screen being arranged in the middle, tools below.
+   The STORY board IS this board (Dec 13 2026): screens down the left, the
+   screen being arranged in the middle, tools below, set inside the STORY
+   board under its ID band (story-board-view.js). From a card's Layout
+   feature the same board opens full screen.
    Words, pictures and boxes go anywhere, at any size. It saves itself
    as a draft; PUBLISH makes the draft the version that is shown.
 
@@ -17,6 +19,8 @@
   var L = window.FGStoryLayout;
   var W = L.W, H = L.H, el = L.el;
   var S = null;   // the open editor's state; null when closed
+  var turn = 0, pending = null;            // the opening under way, if any
+  var lastSave = Promise.resolve();        // a board put away finishes saving before the next one reads
 
   function sb(){ return window.T2T && window.T2T.sb; }
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -42,6 +46,12 @@
       + '#fg-story-editor button.on{background:#1a3a5c;color:#fff;border-color:#1a3a5c}'
       + '#fg-story-editor input[type=color]{width:38px;padding:2px;cursor:pointer}'
       + '#fg-story-editor input[type=number]{width:62px;padding:0 6px}'
+      // Set inside the STORY board: it takes the room given, on the board's own color.
+      + '#fg-story-editor.se-embed{position:relative;inset:auto;z-index:auto;flex:1;min-height:0;background:transparent}'
+      + '.se-embed .se-top{background:transparent;justify-content:center;color:#1a3a5c;padding:6px 12px}'
+      + '#fg-story-editor.se-embed .se-publish{background:#1a3a5c;border-color:#1a3a5c;color:#fff;min-width:130px}'
+      + '.se-embed .se-tools{height:92px;padding:6px 12px}'
+      + '#fg-story-editor .se-open{width:100%;font-weight:700;letter-spacing:1px;flex:0 0 auto}'
       + '.se-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1a3a5c;color:#fff;padding:8px 12px}'
       + '.se-title{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:17px;margin-right:auto}'
       + '.se-status{font-size:12px;opacity:.85}'
@@ -67,7 +77,7 @@
       + '.se-pick{position:absolute;z-index:20;left:12px;bottom:60px;width:min(420px,calc(100% - 24px));max-height:55%;overflow:auto;background:#fff;border:2px solid #1a3a5c;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.3)}'
       + '.se-pick h4{margin:8px 4px 4px;font-family:"Playfair Display",Georgia,serif;font-size:14px}'
       + '#fg-story-editor .se-pick button{display:block;width:100%;height:auto;min-height:32px;text-align:left;padding:6px 8px;margin-bottom:4px}'
-      + '@media (max-width:760px){.se-main{flex-direction:column}.se-rail{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 10px}.se-thumb{width:96px;height:54px}.se-tools{height:200px;align-content:flex-start}}';
+      + '@media (max-width:760px){.se-embed .se-tools{height:96px}.se-main{flex-direction:column}#fg-story-editor .se-open{width:auto}.se-rail{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 10px}.se-thumb{width:96px;height:54px}.se-tools{height:200px;align-content:flex-start}}';
     document.head.appendChild(s);
   }
 
@@ -168,14 +178,22 @@
     return box;
   }
 
-  async function open(story){
+  // host: the STORY board's own space. Without one the board opens full screen.
+  async function open(story, host){
+    if (S && S.embed && !host) unmount();   // full screen takes over from the STORY board
     if (S) return;
+    if (pending && pending.host === (host || null) && pending.board === story.id) return;
+    if (pending) { pending.ov.remove(); pending = null; }
+    var ticket = ++turn, board = story.id;
     story = L.homeOf(story);
     injectStyle();
     var ov = el('div'); ov.id = 'fg-story-editor';
-    ov.appendChild(el('div', 'se-top', 'Opening the layout board…'));
-    document.body.appendChild(ov);
+    if (host) ov.className = 'se-embed';
+    ov.appendChild(el('div', 'se-top', host ? 'Opening the story…' : 'Opening the layout board…'));
+    (host || document.body).appendChild(ov);
+    pending = { ov: ov, host: host || null, board: board };
     try{
+      await lastSave;
       var saved = await L.read(story.id);
       // A STORY board with no screens yet takes the ones already made on its topic's card.
       if (!saved.draft && !saved.published && story.topicId !== story.id && story.id !== L.HOME_STORY.id) {
@@ -185,18 +203,27 @@
       var doc = saved.draft || (saved.published && clone(saved.published)) || await firstDraft(story);
       if (!doc.pages || !doc.pages.length) doc = { v: 1, pages: [L.blankPage()] };
       var cards = await L.cardsFor(doc);
-      // A card may have been reworded on the board since: the card's words win.
-      doc.pages.forEach(function(p){ p.els.forEach(function(e){ if (e.cardId && cards[e.cardId] && words(cards[e.cardId])) e.text = words(cards[e.cardId]); }); });
-      S = { story: story, ov: ov, doc: doc, cards: cards, published: saved.published, page: 0, sel: [], undo: [], redo: [],
-            last: stable(doc), editing: null, timer: null, saving: Promise.resolve(), dirty: !saved.draft, scale: 1 };
+      if (ticket !== turn) return;   // the traveler has moved on
+      pending = null;
+      takeCardWords(doc, cards);
+      S = { story: story, board: board, embed: !!host, hot: false, ov: ov, doc: doc, cards: cards, published: saved.published, page: 0, sel: [], undo: [], redo: [],
+            last: stable(doc), editing: null, timer: null, saving: Promise.resolve(), dirty: !saved.draft, scale: 1, pages: '' };
       build();
       window.addEventListener('keydown', onKey, true);
       window.addEventListener('resize', render);
       window.addEventListener('beforeunload', onLeave);
+      document.addEventListener('pointerdown', onPoint, true);
       render();
+      // The space changes when the board is shown again or the window narrows: the screen is redrawn to fit.
+      if (window.ResizeObserver) {
+        S.watch = new ResizeObserver(function(){ if (S && !S.editing && S.ui.work.clientWidth) renderStage(); });
+        S.watch.observe(S.ui.work);
+      }
       if (S.dirty) queueSave();
     }catch(err){
       console.error(err);
+      if (ticket !== turn) return;
+      pending = null;
       ov.textContent = '';
       var top = el('div', 'se-top'); top.appendChild(el('span', 'se-title', 'The layout board could not open: ' + (err.message || 'try again')));
       top.appendChild(btn('✕', 'Close', function(){ ov.remove(); }));
@@ -204,19 +231,61 @@
     }
   }
 
+  // A card may have been reworded on the board since: the card's words win.
+  function takeCardWords(doc, cards){
+    doc.pages.forEach(function(p){ p.els.forEach(function(e){ if (e.cardId && cards[e.cardId] && words(cards[e.cardId])) e.text = words(cards[e.cardId]); }); });
+  }
+  async function refreshCards(){
+    var st = S; if (!st) return;
+    try{
+      var cards = await L.cardsFor(st.doc);
+      if (S !== st || st.editing) return;
+      st.cards = cards; takeCardWords(st.doc, cards);
+      var now = stable(st.doc);
+      if (now !== st.last) { st.last = now; queueSave(); }
+      render();
+    }catch(err){ console.warn('Story cards could not be read', err); }
+  }
+
+  // The STORY board's own copy: kept while the board stays on the same story.
+  function mount(story, host){
+    if (S && !S.embed) return;   // the full screen board is up; it asks again when it closes
+    if (S && S.board === story.id && S.ov.parentNode === host) return;
+    if (!S && pending && pending.host === host && pending.board === story.id) return;
+    unmount();
+    open(story, host);
+  }
+  function unmount(){
+    if (pending && pending.host) { turn++; pending.ov.remove(); pending = null; }
+    if (!S || !S.embed) return;
+    var st = S;
+    commitText();
+    lastSave = save().then(function(){ if (st.dirty) window.alert('The last changes to the story could not be saved.'); });
+    drop();
+  }
+  function drop(){
+    clearTimeout(S.timer);
+    if (S.watch) S.watch.disconnect();
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', render);
+    window.removeEventListener('beforeunload', onLeave);
+    document.removeEventListener('pointerdown', onPoint, true);
+    S.ov.remove();
+    S = null;
+  }
+  // Inside the STORY board, keys belong to the story only after it has been clicked.
+  function onPoint(e){ if (S) S.hot = S.ov.contains(e.target); }
+
   async function close(){
     if (!S) return;
     commitText();
     clearTimeout(S.timer);
     await save();
     if (S.dirty && !window.confirm('The last changes could not be saved. Close anyway?')) return;
-    window.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', render);
-    window.removeEventListener('beforeunload', onLeave);
-    S.ov.remove();
     var redraw = S.cardsChanged;
-    S = null;
+    drop();
     if (redraw && typeof renderSeaBoard === 'function') renderSeaBoard();   // the board underneath shows the new words
+    if (window.FGStoryBoard) FGStoryBoard.remount();
   }
   function onLeave(e){ if (S && S.dirty) { save(); e.preventDefault(); e.returnValue = ''; } }
 
@@ -291,15 +360,15 @@
     var ov = S.ov; ov.textContent = '';
     var ui = S.ui = {};
     var top = el('div', 'se-top');
-    top.appendChild(el('span', 'se-title', 'LAYOUT · ' + (S.story.name || 'STORY')));
+    if (!S.embed) top.appendChild(el('span', 'se-title', 'LAYOUT · ' + (S.story.name || 'STORY')));
     ui.status = el('span', 'se-status', 'Draft');
     ui.undo = btn('↶', 'Undo (Ctrl Z)', function(){ step(S.undo, S.redo); });
     ui.redo = btn('↷', 'Redo (Ctrl Y)', function(){ step(S.redo, S.undo); });
-    ui.publish = btn('PUBLISH', 'Make this draft the version that is shown', publish, 'se-publish');
-    ui.unpublish = btn('Unpublish', 'Take the published version down', takeDown);
-    [ui.status, ui.undo, ui.redo,
-     btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); }),
-     ui.publish, ui.unpublish, btn('✕', 'Close', close)].forEach(function(n){ top.appendChild(n); });
+    // Once published and unchanged the button reads Published ✓, and pressing it offers to take it down.
+    ui.publish = btn('PUBLISH', 'Make this draft the version that is shown', function(){ commitText(); if (isPublished()) takeDown(); else publish(); }, 'se-publish');
+    var show = btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); });
+    var order = S.embed ? [ui.undo, ui.redo, ui.publish, show, ui.status] : [ui.status, ui.undo, ui.redo, show, ui.publish, btn('✕', 'Close', close)];
+    order.forEach(function(n){ top.appendChild(n); });
     var main = el('div', 'se-main');
     ui.rail = el('div', 'se-rail');
     ui.work = el('div', 'se-work');
@@ -322,11 +391,11 @@
     var ui = S.ui;
     ui.undo.disabled = !S.undo.length;
     ui.redo.disabled = !S.redo.length;
-    ui.unpublish.style.display = S.published ? '' : 'none';
-    var same = S.published && stable(S.published) === stable(S.doc);
+    var same = isPublished();
     ui.publish.textContent = same ? 'Published ✓' : 'PUBLISH';
-    ui.publish.disabled = !!same;
+    ui.publish.title = same ? 'Published. Press to take it down.' : 'Make this draft the version that is shown';
   }
+  function isPublished(){ return !!(S.published && stable(S.published) === stable(S.doc)); }
 
   function page(){ return S.doc.pages[S.page]; }
   function selected(){ return page().els.filter(function(e){ return S.sel.indexOf(e.id) >= 0; }); }
@@ -335,7 +404,16 @@
     if (!S) return;
     if (S.editing) return;   // never redraw under a cursor that is typing
     paintTop(); renderRail(); renderTools(); renderStage();   // tools and screen list first: they set the room the screen gets
+    tellScreens();
   }
+  // The headers under the story follow the screens: what belongs to a deleted screen comes back into view.
+  function tellScreens(){
+    var now = S.doc.pages.map(function(p){ return p.id; }).join(',');
+    if (!S.embed || now === S.pages) return;
+    S.pages = now;
+    if (window.FGStoryBoard) FGStoryBoard.screensChanged();
+  }
+  function pageIds(boardId){ return S && S.board === boardId ? S.doc.pages.map(function(p){ return p.id; }) : null; }
 
   function renderRail(){
     var rail = S.ui.rail; rail.textContent = '';
@@ -362,6 +440,8 @@
       up.disabled = i === 0; down.disabled = i === S.doc.pages.length - 1; del.disabled = S.doc.pages.length === 1;
       row.appendChild(up); row.appendChild(down); row.appendChild(copy); row.appendChild(del);
       rail.appendChild(row);
+      // Each screen opens like a header: what I say, other ways, open questions. None of it shows in SHOW.
+      if (S.embed && window.FGStoryBoard) rail.appendChild(btn('OPEN', 'Open this screen: what I say, other ways to say it, open questions', function(){ commitText(); FGStoryBoard.openScreen(p, i); }, 'se-open'));
     });
     var add = window.T2TAddControl
       ? T2TAddControl.make({ title: 'Add a screen', onClick: addPage, size: 34, sense: rail })
@@ -759,6 +839,8 @@
   var clipboard = [];
   function onKey(e){
     if (!S || document.getElementById('fg-story-show')) return;
+    // Inside the STORY board: only while the story is what was last clicked, is on screen, and nothing is open over it.
+    if (S.embed && (!S.ov.offsetParent || (!S.hot && !S.editing) || document.querySelector('.sb-overlay.active'))) return;
     e.stopPropagation();
     var key = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
     if (S.editing) {
@@ -767,7 +849,7 @@
     }
     if (/^(input|select|textarea)$/i.test(e.target.tagName) && e.target.type !== 'color') return;
     var done = true;
-    if (e.key === 'Escape') { if (!closePick()) { if (S.sel.length) { S.sel = []; render(); } else close(); } }
+    if (e.key === 'Escape') { if (!closePick()) { if (S.sel.length) { S.sel = []; render(); } else if (!S.embed) close(); } }
     else if (cmd && key === 'z') step(e.shiftKey ? S.redo : S.undo, e.shiftKey ? S.undo : S.redo);
     else if (cmd && key === 'y') step(S.redo, S.undo);
     else if (cmd && key === 'd' && S.sel.length) duplicate();
@@ -802,46 +884,16 @@
     var doc = clone(S.doc);
     try{
       await L.write(S.story, 'published', doc);
-      S.published = doc; status('Published'); paintTop(); syncButtons();
+      S.published = doc; status('Published'); paintTop();
     }catch(err){ status('Not published: ' + (err.message || 'try again')); }
   }
   async function takeDown(){
     if (!window.confirm(S.story.id === L.HOME_STORY.id
-      ? 'Take the published screens down? “What is T2T?” goes back to showing the cards.'
-      : 'Take the published version down? Your draft stays.')) return;
-    try{ await L.unpublish(S.story.id); S.published = null; status('Unpublished'); paintTop(); syncButtons(); }
+      ? 'Take it down? “What is T2T?” goes back to showing the cards. Your screens stay here.'
+      : 'Take it down? Your screens stay here.')) return;
+    try{ await L.unpublish(S.story.id); S.published = null; status('Taken down'); paintTop(); }
     catch(err){ status('Could not unpublish: ' + (err.message || 'try again')); }
   }
 
-  /* ---------- the LAYOUT and SHOW buttons on a STORY board ---------- */
-
-  var shown = null, asked = 0;
-  function syncButtons(story){
-    var host = document.getElementById('sc-board-viewport');
-    var bar = document.getElementById('fg-story-buttons');
-    var again = story === undefined;   // after PUBLISH: draw them again
-    if (again) story = shown; else shown = story = L.homeOf(story);
-    if (!again && bar && story && bar.getAttribute('data-story') === story.id && bar.nextSibling === host) return;
-    if (bar) bar.remove();
-    if (!story || !host || !host.parentNode) return;
-    bar = el('div'); bar.id = 'fg-story-buttons';
-    bar.setAttribute('data-story', story.id);
-    bar.style.cssText = 'display:flex;justify-content:center;gap:10px;padding:8px';
-    var style = 'font:700 13px \'Playfair Display\',Georgia,serif;color:#1a3a5c;background:#fff;border:2px solid #1a3a5c;border-radius:10px;padding:7px 18px;cursor:pointer';
-    var edit = btn('LAYOUT', 'Arrange this story’s screens', function(){ open(story); });
-    edit.style.cssText = style;
-    bar.appendChild(edit);
-    host.parentNode.insertBefore(bar, host);
-    var turn = ++asked;
-    if (sb()) L.read(story.id).then(function(saved){
-      if (turn !== asked || !bar.isConnected || !saved.published) return;
-      var show = btn('▶ SHOW', 'Play the published version', function(){
-        L.read(story.id).then(function(s){ if (s.published) L.play(s.published); });
-      });
-      show.style.cssText = style;
-      bar.appendChild(show);
-    }).catch(function(err){ console.warn('Story layout check failed', err); });
-  }
-
-  window.FGStoryEditor = { open: open, openForCard: openForCard, chooser: chooser, sync: syncButtons };
+  window.FGStoryEditor = { open: open, openForCard: openForCard, chooser: chooser, mount: mount, unmount: unmount, pageIds: pageIds, refreshCards: refreshCards };
 })();

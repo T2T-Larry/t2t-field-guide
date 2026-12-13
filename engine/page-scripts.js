@@ -109,18 +109,18 @@
   ['plans-and-tasks/task-marker.js','20261129s'],
   ['plans-and-tasks/plan-step-marker.js','20261208r'],
   ['storyboard/idea-storyboard-saved-copy.js','20261127zl'],
-  ['storyboard/idea-storyboard-screens.js','20261213j'],
+  ['storyboard/idea-storyboard-screens.js','20261213q'],
   ['storyboard/idea-storyboard-screen-markup.js','20261211b'],
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
   ['storyboard/card-drag-and-drop.js','20261207g'],
-  ['storyboard/idea-storyboard-board-columns.js','20261207g'],
+  ['storyboard/idea-storyboard-board-columns.js','20261213q'],
   ['controls/card-line.js','20261208u'],
   ['storyboard/idea-storyboard-shared.js','20261211b'],
   ['storyboard/idea-storyboard-signal-flags.js','20261211x'],
   ['storyboard/idea-storyboard-people.js','20261211x'],
   ['storyboard/idea-storyboard-cluster.js','20261205z'],
-  ['storyboard/story-board-template.js','20261014n'],
-  ['storyboard/idea-storyboard-navigation.js','20261213j'],
+  ['storyboard/story-board-template.js','20261213q'],
+  ['storyboard/idea-storyboard-navigation.js','20261213q'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261209a'],
   ['storyboard/idea-storyboard-header.js','20261212h'],
@@ -153,7 +153,8 @@
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213p'],   // STORY screens: drawing, saving, SHOW
-  ['storyboard/story-layout-editor.js','20261213p'],   // the LAYOUT board
+  ['storyboard/story-layout-editor.js','20261213q'],   // the LAYOUT board
+  ['storyboard/story-board-view.js','20261213q'],   // the STORY board: the story, its headers below
   ['engine/intro-story.js','20261213p'],
   ['engine/t2t-hub-screen.js','20261212m'],
   ['engine/desktop-screen.js','20261205j'],

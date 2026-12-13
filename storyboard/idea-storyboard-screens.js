@@ -254,7 +254,7 @@
   // made the database cancel them with "statement timeout", since each page
   // is a heavy ordered read. Ordered by created_at then id (index added:
   // ideas_created_at_id_idx), so pages can never overlap or skip.
-  var _SBOARD_ROW_COLS='id,created_at,user_id,content_type,image_url,text_content,idea_text,library_shared,cluster_id,heart_count,notes,sort_order,color,locked,assigned_user_id,key_slot_1,key_slot_2,key_slot_3,topic_owner_user_id,topic_scope_id,link_url,link_title,link_thumb,track_on_briefing_board,adds_notes,adds_links,adds_related,adds_flags,storyboard_kind,source_project_id,board_type,org_name,adds_org,org_header_id,org_eyebrow,logo_url,logo_w,logo_h,hide_primary_badge,show_primary_badge,priority,hide_priority_front,hide_all_initials,subject,subject_bold,subject_caps,subject_italic,subject_colon,hide_contents_front,show_order_front,step_time,show_time_front,source_date,is_gem,flag_counts,is_note,attachments,step_done,library_access,front_hidden,opens_as_sea,concept_group,tall_face,checklist_look,box_checked,child_colors,board_bg_color,card_fields,features,order_style';
+  var _SBOARD_ROW_COLS='id,created_at,user_id,content_type,image_url,text_content,idea_text,library_shared,cluster_id,heart_count,notes,sort_order,color,locked,assigned_user_id,key_slot_1,key_slot_2,key_slot_3,topic_owner_user_id,topic_scope_id,link_url,link_title,link_thumb,track_on_briefing_board,adds_notes,adds_links,adds_related,adds_flags,storyboard_kind,source_project_id,board_type,org_name,adds_org,org_header_id,org_eyebrow,logo_url,logo_w,logo_h,hide_primary_badge,show_primary_badge,priority,hide_priority_front,hide_all_initials,subject,subject_bold,subject_caps,subject_italic,subject_colon,hide_contents_front,show_order_front,step_time,show_time_front,source_date,is_gem,flag_counts,is_note,attachments,step_done,library_access,front_hidden,opens_as_sea,concept_group,tall_face,checklist_look,box_checked,child_colors,board_bg_color,card_fields,features,order_style,page_context';
   var _SBOARD_ROW_TYPES=['image','text','link','header'];
   function _sboardFillHeaderTitles(rows){
     // Oct 6 2026 (Master BB bug): a header filed with its title only in idea_text drew as "(untitled)".
@@ -1158,6 +1158,8 @@
         if(_sboardAlphaHeaderView) displayMergedRow=_sboardRowAlpha(mergedRow, purposeRow, newAdditionsRow);
 
         _sboardDisplayOrderByParent[T2TShared.currentTopicId]=displayMergedRow.map(function(h){ return h.id; });
+        // STORY board: the screens' own headers stay out of the row, and an opened header is drawn alone (story-board-view.js).
+        if(window.FGStoryBoard) displayMergedRow=FGStoryBoard.filterRow(displayMergedRow);
         displayMergedRow.forEach(function(h){
           if(newAdditionsRow && String(h.id)===String(newAdditionsRow.id)){
             // Oct 16 2026 (Larry, Oct 10: Parking Lot appears only while something is unfiled and disappears when nothing is):
@@ -1178,9 +1180,10 @@
       // [+] after Parking Lot — adds a new header at this board's level. Simpler,
       // more discoverable than the 💡 button for this one job. Locked
       // July 16, 2026.
-      groupsWrap.appendChild(_sboardMakeAddHeaderTile(HEADER_W, HEADER_H));
+      if(!(window.FGStoryBoard && FGStoryBoard.opened())) groupsWrap.appendChild(_sboardMakeAddHeaderTile(HEADER_W, HEADER_H));
 
       wrap.appendChild(groupsWrap);
+      if(window.FGStoryBoard) FGStoryBoard.place(groupsWrap);
 
       // Idea Storyboards role shortcuts strip, Sept 2 2026 -- see
       // _sboardMakeRoleShortcutTile above and _sboardRoleShortcuts,

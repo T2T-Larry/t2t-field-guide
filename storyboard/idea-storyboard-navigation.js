@@ -740,8 +740,8 @@
         row.classList.toggle('active', !!kindEntry && row.getAttribute('data-kind')===kindEntry.value);
       });
     }
-    // Dec 13 2026: a STORY board carries its LAYOUT and SHOW buttons (story-layout-editor.js).
-    if(window.FGStoryEditor) FGStoryEditor.sync(_sboardStoryInView());
+    // Dec 13 2026: the STORY board shows its story, with its headers small below (story-board-view.js).
+    if(window.FGStoryBoard) FGStoryBoard.sync(_sboardStoryInView());
   }
 
   // The STORY board on screen ({id, topicId, name}), found by climbing from the row in view; null on any other board.

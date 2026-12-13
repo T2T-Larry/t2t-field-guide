@@ -268,6 +268,7 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
 // the Library's read-only view, and a board with no other headers yet (otherwise an empty topic would have no way to add its first card).
 function _sboardParkingLotIsEmpty(row, directItems, childrenOfHeader, subHeadersOf, mergedRow){
   if(!row) return false;
+  if(window.FGStoryBoard && FGStoryBoard.onStory()) return false;   // a STORY board always shows its Parking Lot header
   if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard) return false;
   if(directItems && directItems.length) return false;
   if(((childrenOfHeader||{})[row.id]||[]).length) return false;
