@@ -69,7 +69,7 @@
       + '#isx-board.tr-topic-on #isx-prompt{display:none}'
       + '#isx-board.tr-warming #isx-tray{z-index:46}'
       + '#isx-board.tr-warming #isx-protocol{display:none}'
-      + '#isx-warm{position:absolute;inset:0;z-index:45;overflow:auto;box-sizing:border-box;padding:18px 16px 30px 196px;background:var(--isx-board,#4a90c8);text-align:center;color:#fff;font-family:"Playfair Display",Georgia,serif;font-weight:700}'
+      + '#isx-warm{position:absolute;inset:0;z-index:45;overflow:auto;box-sizing:border-box;padding:18px 16px 30px 196px;background:#5b9bd5;text-align:center;color:#fff;font-family:"Playfair Display",Georgia,serif;font-weight:700}'
       + '#isx-warm .tr-kind{letter-spacing:4px;font-size:13px}'
       + '#isx-warm .tr-note{font-weight:400;font-style:italic;font-size:13px;margin-top:4px}'
       + '#isx-warm form{display:flex;gap:8px;justify-content:center;margin:16px auto;max-width:440px}'
@@ -306,6 +306,11 @@
     });
     layer.appendChild(form); layer.appendChild(wall);
     ['wheel', 'pointerdown', 'mousedown', 'click', 'dblclick', 'keydown'].forEach(function(t){ layer.addEventListener(t, function(e){ e.stopPropagation(); }); });
+    // The same colour the board is showing, whoever set it.
+    for (var n = board; n; n = n.parentElement){
+      var c = getComputedStyle(n).backgroundColor;
+      if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)){ layer.style.background = c; break; }
+    }
     board.classList.add('tr-warming');
     board.appendChild(layer);
     warm = { on: topic, name: name, layer: layer };
