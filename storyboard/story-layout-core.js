@@ -139,8 +139,8 @@
   async function read(storyId){
     var res = await sb().from('story_layouts').select('version,doc,updated_at').eq('story_id', storyId);
     if (res.error) throw res.error;
-    var out = { draft: null, published: null };
-    (res.data || []).forEach(function(r){ out[r.version] = r.doc; });
+    var out = { draft: null, published: null, publishedAt: null };
+    (res.data || []).forEach(function(r){ out[r.version] = r.doc; if (r.version === 'published') out.publishedAt = r.updated_at; });
     return out;
   }
 

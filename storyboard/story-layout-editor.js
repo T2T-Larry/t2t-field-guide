@@ -54,6 +54,12 @@
       + '#fg-story-band .se-publish{background:#1a3a5c;border:1.5px solid #fff;color:#fff;min-width:112px}'
       + '#fg-story-band .se-strategy.on{background:#1a3a5c;border-color:#fff;color:#fff}'
       + '#fg-story-band .se-status{font-size:11px;color:#1a3a5c;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 7px;opacity:1}'
+      // PUBLISH with its status line under it; an empty message box takes no room.
+      + '.se-status:empty{display:none}'
+      + '#fg-story-band .se-status:empty{display:none}'
+      + '.se-pub{display:inline-flex;flex-direction:column;align-items:center;gap:2px}'
+      + '.se-state{display:flex;align-items:center;gap:7px;font-size:11px;line-height:13px;color:#fff;white-space:nowrap}'
+      + '#fg-story-band button.se-down,#fg-story-editor button.se-down{background:none;border:0;border-radius:0;height:auto;min-width:0;padding:0;font-size:11px;font-weight:400;color:inherit;text-decoration:underline}'
       + '.se-embed .se-tools{height:92px;padding:6px 12px}'
       + '#fg-story-editor .se-open{width:100%;font-weight:700;letter-spacing:1px;flex:0 0 auto}'
       + '.se-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1a3a5c;color:#fff;padding:8px 12px}'
@@ -210,7 +216,7 @@
       if (ticket !== turn) return;   // the traveler has moved on
       pending = null;
       takeCardWords(doc, cards);
-      S = { story: story, board: board, embed: !!host, hot: false, ov: ov, doc: doc, cards: cards, published: saved.published, page: 0, sel: [], undo: [], redo: [],
+      S = { story: story, board: board, embed: !!host, hot: false, ov: ov, doc: doc, cards: cards, published: saved.published, publishedAt: saved.publishedAt, page: 0, sel: [], undo: [], redo: [],
             last: stable(doc), editing: null, timer: null, saving: Promise.resolve(), dirty: !saved.draft, scale: 1, band: null };
       build();
       window.addEventListener('keydown', onKey, true);
@@ -310,7 +316,7 @@
       try{
         await L.write(st.story, 'draft', clone(st.doc));
         if (stable(st.doc) === sent) st.dirty = false;
-        if (S === st) { status(st.dirty ? 'Saving…' : 'Draft saved'); paintTop(); }
+        if (S === st) { status(st.dirty ? 'Saving…' : ''); paintTop(); }
       }catch(err){ console.error(err); if (S === st) status('Not saved: ' + (err.message || 'no connection')); }
     });
     return st.saving;
@@ -367,15 +373,20 @@
     var top = el('div', S.embed ? '' : 'se-top');
     if (S.embed) { if (S.band) S.band.remove(); S.band = top; top.id = 'fg-story-band'; }
     if (!S.embed) top.appendChild(el('span', 'se-title', 'LAYOUT · ' + (S.story.name || 'STORY')));
-    ui.status = el('span', 'se-status', 'Draft');
+    ui.status = el('span', 'se-status');
     ui.undo = btn('↶', 'Undo (Ctrl Z)', function(){ step(S.undo, S.redo); });
     ui.redo = btn('↷', 'Redo (Ctrl Y)', function(){ step(S.redo, S.undo); });
-    // Once published and unchanged the button reads Published ✓, and pressing it offers to take it down.
-    ui.publish = btn('PUBLISH', 'Make this draft the version that is shown', function(){ commitText(); if (isPublished()) takeDown(); else publish(); }, 'se-publish');
+    // The button always reads PUBLISH. The line under it says where things stand, with Take it down kept apart.
+    ui.publish = btn('PUBLISH', 'Make what you see the version that is shown', function(){ commitText(); if (isPublished()) status('Nothing new to publish'); else publish(); }, 'se-publish');
+    ui.state = el('span', 'se-state-text');
+    ui.down = el('button', 'se-down', 'Take it down'); ui.down.type = 'button';
+    ui.down.addEventListener('click', function(){ commitText(); takeDown(); });
+    var line = el('span', 'se-state'); line.appendChild(ui.state); line.appendChild(ui.down);
+    var pub = el('span', 'se-pub'); pub.appendChild(ui.publish); pub.appendChild(line);
     var show = btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); });
     var order = S.embed
-      ? [ui.status, ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), ui.publish, show]
-      : [ui.status, ui.undo, ui.redo, show, ui.publish, btn('✕', 'Close', close)];
+      ? [ui.status, ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), pub, show]
+      : [ui.status, ui.undo, ui.redo, show, pub, btn('✕', 'Close', close)];
     order.forEach(function(n){ top.appendChild(n); });
     var main = el('div', 'se-main');
     ui.rail = el('div', 'se-rail');
@@ -401,9 +412,9 @@
     var ui = S.ui;
     ui.undo.disabled = !S.undo.length;
     ui.redo.disabled = !S.redo.length;
-    var same = isPublished();
-    ui.publish.textContent = same ? 'Published ✓' : 'PUBLISH';
-    ui.publish.title = same ? 'Published. Press to take it down.' : 'Make this draft the version that is shown';
+    ui.state.textContent = !S.published ? 'Not published yet' : !isPublished() ? 'Changes not published'
+      : 'Published' + (S.publishedAt ? ' ' + new Date(S.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
+    ui.down.style.display = S.published ? '' : 'none';
   }
   function isPublished(){ return !!(S.published && stable(S.published) === stable(S.doc)); }
 
@@ -886,14 +897,14 @@
     var doc = clone(S.doc);
     try{
       await L.write(S.story, 'published', doc);
-      S.published = doc; status('Published'); paintTop();
+      S.published = doc; S.publishedAt = Date.now(); status(''); paintTop();
     }catch(err){ status('Not published: ' + (err.message || 'try again')); }
   }
   async function takeDown(){
     if (!window.confirm(S.story.id === L.HOME_STORY.id
       ? 'Take it down? “What is T2T?” goes back to showing the cards. Your screens stay here.'
       : 'Take it down? Your screens stay here.')) return;
-    try{ await L.unpublish(S.story.id); S.published = null; status('Taken down'); paintTop(); }
+    try{ await L.unpublish(S.story.id); S.published = null; status(''); paintTop(); }
     catch(err){ status('Could not unpublish: ' + (err.message || 'try again')); }
   }
 
