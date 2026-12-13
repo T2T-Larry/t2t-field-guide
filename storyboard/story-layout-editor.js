@@ -92,9 +92,74 @@
         return page;
       }) };
     }
+    if (story.seed) return fromCard(story.seed);
     var page = L.blankPage();
     if (story.name) page.els.push(L.textEl(story.name, { x: 200, y: 360, w: 1200, h: 180, size: 72, bold: true }));
     return { v: 1, pages: [page] };
+  }
+
+  // A card's first screens: its subject as the title, its subber cards as the lines, six to a screen.
+  async function fromCard(cardId){
+    var cols = 'id,subject,text_content,idea_text,sort_order';
+    var one = await sb().from('ideas').select(cols).eq('id', cardId).single();
+    if (one.error) throw one.error;
+    var kids = await sb().from('ideas').select(cols).eq('cluster_id', cardId).eq('content_type', 'text').order('sort_order');
+    if (kids.error) throw kids.error;
+    var subs = (kids.data || []).filter(words), pages = [], title = words(one.data), i = 0;
+    do {
+      var page = L.blankPage(), some = subs.slice(i, i + 6);
+      if (title) page.els.push(L.textEl(title, { x: 100, y: some.length ? 60 : 330, w: 1400, h: some.length ? 160 : 240, size: some.length ? 64 : 72, bold: true, cardId: one.data.id }));
+      some.forEach(function(c, n){
+        page.els.push(L.textEl(words(c), { x: 200, y: 260 + n * 100, w: 1200, h: 90, size: 34, color: '#4a4236', cardId: c.id }));
+      });
+      pages.push(page); i += 6;
+    } while (i < subs.length);
+    return { v: 1, pages: pages };
+  }
+
+  // ONE LAYOUT PER SUBJECT: a card whose STORY board already has screens opens those, not a second set.
+  async function storyFor(cardId){
+    var one = await sb().from('ideas').select('id,subject,text_content,idea_text,storyboard_kind,source_project_id').eq('id', cardId).single();
+    if (one.error) throw one.error;
+    var c = one.data;
+    if (c.storyboard_kind === 'SHARE' && c.source_project_id) return { id: c.id, topicId: c.source_project_id, name: words(c) };
+    var boards = await sb().from('ideas').select('id').eq('storyboard_kind', 'SHARE').eq('source_project_id', cardId);
+    if (boards.error) throw boards.error;
+    var ids = (boards.data || []).map(function(b){ return b.id; });
+    var has = await sb().from('story_layouts').select('story_id').in('story_id', ids.concat([cardId]));
+    if (has.error) throw has.error;
+    var held = (has.data || []).map(function(r){ return r.story_id; });
+    var board = ids.filter(function(id){ return held.indexOf(id) >= 0; })[0];
+    // What is T2T? is its STORY board's, always.
+    if (!board && cardId === L.INTRO_TOPIC) {
+      board = ids[0];
+      if (!board) throw new Error('its STORY board was not found');
+    }
+    if (board) return { id: board, topicId: cardId, name: words(c) };
+    return { id: cardId, topicId: cardId, name: words(c), seed: cardId };
+  }
+
+  async function openForCard(cardId){
+    try{ await open(await storyFor(cardId)); }
+    catch(err){ console.error(err); window.alert('The layout board could not open: ' + (err.message || 'try again')); }
+  }
+
+  // The Layout feature's popup (controls/feature-place.js): open the board, and SHOW once something is published.
+  function chooser(cardId, before){
+    injectStyle();
+    var box = el('div');
+    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px';
+    var edit = el('button', 'fg-gh-btn', 'Open the layout board'); edit.type = 'button';
+    edit.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if (before) before(); openForCard(cardId); });
+    box.appendChild(edit);
+    storyFor(cardId).then(async function(story){
+      var saved = await L.read(story.id);
+      if (!saved.published) return;
+      var show = el('button', 'fg-gh-btn', '▶ SHOW'); show.type = 'button';
+      show.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if (before) before(); L.play(saved.published); });
+      box.appendChild(show);
+    }).catch(function(err){ console.warn('Layout check failed', err); });
+    return box;
   }
 
   async function open(story){
@@ -105,6 +170,11 @@
     document.body.appendChild(ov);
     try{
       var saved = await L.read(story.id);
+      // A STORY board with no screens yet takes the ones already made on its topic's card.
+      if (!saved.draft && !saved.published && story.topicId !== story.id && story.topicId !== L.INTRO_TOPIC) {
+        var onTopic = await L.read(story.topicId);
+        if (onTopic.draft || onTopic.published) { story = { id: story.topicId, topicId: story.topicId, name: story.name }; saved = onTopic; }
+      }
       var doc = saved.draft || (saved.published && clone(saved.published)) || await firstDraft(story);
       if (!doc.pages || !doc.pages.length) doc = { v: 1, pages: [L.blankPage()] };
       var cards = await L.cardsFor(doc);
@@ -766,5 +836,5 @@
     }).catch(function(err){ console.warn('Story layout check failed', err); });
   }
 
-  window.FGStoryEditor = { open: open, sync: syncButtons };
+  window.FGStoryEditor = { open: open, openForCard: openForCard, chooser: chooser, sync: syncButtons };
 })();

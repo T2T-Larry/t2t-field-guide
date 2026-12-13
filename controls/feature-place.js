@@ -83,7 +83,7 @@
     // Headers-only features are not on a subber (controls/card-options-list.js).
     if(CO() && !CO().allowed(cardIdOf(back), popIdOf(key))) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='trivia' || p==='paint' || p==='az' || p==='info') return true;
+    if(p==='trivia' || p==='paint' || p==='az' || p==='info' || p==='layout') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(p==='plan' && planView(back)) return true;
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
@@ -222,6 +222,11 @@
     if(popId==='info'){
       var infoOn=cardIdOf(back); if(!window.T2TInfoFlag || !infoOn) return null;
       base.nodes=[stack([T2TInfoFlag.chooser(infoOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
+    }
+    // LAYOUT: open the layout board for this card, or play what is published (storyboard/story-layout-editor.js).
+    if(popId==='layout'){
+      var layOn=cardIdOf(back); if(!window.FGStoryEditor || !layOn) return null;
+      base.nodes=[stack([FGStoryEditor.chooser(layOn, function(){ FR().closePopup(); if(window.FGGearHub) FGGearHub.close(); })])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // A-Z: Headers and Subbers (controls/card-order.js).
     if(popId==='az'){

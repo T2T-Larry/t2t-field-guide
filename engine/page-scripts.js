@@ -28,7 +28,7 @@
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261213i'],
+  ['controls/card-options-list.js','20261213m'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -46,8 +46,8 @@
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261213e'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261213b'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-view.js','20261213m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261213m'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261209d'],   // each popup's one-line description, hub and lightbulb, read from the board
@@ -153,7 +153,7 @@
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213a'],   // STORY screens: drawing, saving, SHOW
-  ['storyboard/story-layout-editor.js','20261213c'],   // the LAYOUT board
+  ['storyboard/story-layout-editor.js','20261213m'],   // the LAYOUT board
   ['engine/intro-story.js','20261213j'],
   ['engine/t2t-hub-screen.js','20261212m'],
   ['engine/desktop-screen.js','20261205j'],

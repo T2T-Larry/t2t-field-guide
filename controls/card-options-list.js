@@ -55,6 +55,8 @@
     { key:'dates',    label:'Dates', parts:['start','due'] },
     { key:'due',      label:'Due Date', part:'dates' },
     { key:'image',    label:'Image', fn:true },
+    // LAYOUT (Dec 13 2026, Larry: "available from any card"): off unless checked. Its popup opens the layout board (storyboard/story-layout-editor.js).
+    { key:'layout',   label:'Layout' },
     { key:'library', label:'Library', fn:true, breaker:true, place:'utility' },   // while it is a feature, the Library breaker (controls/feature-breakers.js) is its switch
     { key:'links',    label:'Link', fn:true },
     { key:'lock',     label:'Lock',  place:'utility' },
@@ -89,6 +91,7 @@
     ['9932b85f-8437-4762-9c2a-3825f886a5bd','Custom Combos',null],
     ['2415023c-1274-4aae-8bdb-527278ffbc6e','Dates','dates'],
     ['1ffd8ec8-c641-4db4-add1-9c87d33e03e2','A-Z','az'],
+    ['6c7271ac-83e9-4ca9-b1ac-22009cc0833f','Layout','layout'],
     ['4f33e4e4-9f90-4cb0-a40b-771acbd94fda','Lock','lock'],
     ['b2e1104a-99c3-4c2d-840d-7960b2b8dc7f','Notes','notes'],
     ['67b2303b-3947-4519-a8a5-136736095a8e','Count','order'],
@@ -429,8 +432,12 @@
           if(infoRow._on && !had && window.FGFeaturePlace) FGFeaturePlace.open('info', 1);
         }).catch(function(err){ console.error('Info: could not change the card', err); });
       } };
+    // LAYOUT: the box is the switch (three checks, like every feature); the name opens its popup.
+    var layoutRow={ label:'Layout', title:'Arrange this card on screens', optKey:'layout', icon:'', checkbox:true, toggle:true, open:opener('layout'), run:opener('layout'),
+      probe:function(){ return Promise.resolve(getItem()).then(function(i){ return !!(i && isOn(i.id,'layout')); }); } };
     return [
       infoRow,
+      layoutRow,
       { label:'Color', title:'Choose the color of this card',  optKey:'color', icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); var kc=i && i.child_colors; var kids=!!(kc && typeof kc==='object' && (kc.topic||kc.headers||kc.headers2||kc.subbers)); return Promise.resolve(!!(i && (i.color || kids))); }, run:opener('color') },   // Dec 9 2026 (Larry): any color choice, for the card or for the cards beneath it, makes it a parent and checks the box
       { label:'Text',  title:'Choose how the text looks',      optKey:'text',  icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); return Promise.resolve(!!(i && (i.subject_bold||i.subject_italic))); }, run:opener('text')  }
     ];

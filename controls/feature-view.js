@@ -117,7 +117,7 @@
     }
     // INFO ⓘ (Dec 13 2026, Larry: the OPTIONS check "should also turn the view to Front").
     if(p==='info') return words(x, function(){ return ['info']; });
-    if(p==='color' || p==='paint' || p==='az') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
+    if(p==='color' || p==='paint' || p==='az' || p==='layout') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }
