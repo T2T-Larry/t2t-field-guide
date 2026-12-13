@@ -6,7 +6,7 @@
 
    A NOTES back is the SAME back as every other card (openSbDetail in idea-storyboard-card-detail.js: one ID BAND, one SUBJECT BAND, one Contents
    field, one bottom row). Only the OPTIONS differ, so this file holds only what is special about notes:
-     - which board kinds make a card a NOTE      (FGCardBack.isNotesLabel, card-back-style.js -- STORY, JOURNEY and GEMS boards)
+     - which board kinds make a card a NOTE      (FGCardBack.isNotesLabel, card-back-style.js -- JOURNEY and GEMS boards)
      - the Attachments and Gem option blocks     (_sboardNotesAdditionsHTML) and the Source date (_sboardNotesSourceDateHTML)
      - the OPTIONS rows, in order                (_sboardNotesOptionRows) -- (the Source option was deleted Nov 11 2026, Larry)
      - saving them                               (_sboardNotesBackWire): source_date, attachments, is_gem on the ideas row
@@ -15,7 +15,7 @@
    Database columns: database-changes/2026-10-25 notes card back.sql
    ============================================================ */
 
-  // Is the card being opened a NOTE? Two ways: it was written with a pencil (ideas.is_note), or it sits on a board that holds notes (STORY, JOURNEY, GEMS --
+  // Is the card being opened a NOTE? Two ways: it was written with a pencil (ideas.is_note), or it sits on a board that holds notes (JOURNEY, GEMS --
   // read from that board's own ID BAND, the same place the card back's title and color come from, so the back and its title can never disagree).
   // A header is never a note.
   function _sboardIsNotesBack(item){
@@ -209,6 +209,8 @@
       card.classList.add('fg-type-journey');
       var ttl=card.querySelector('#sb-details-eyebrow') || card.querySelector('.fg-back-title'); if(ttl) ttl.textContent='NOTES';
     }
+    // Dec 13 2026: a STORY board's cards are titled IDEA, so a note there names itself (and keeps the STORY color).
+    if(item.is_note && card.classList.contains('fg-type-story')){ var st=card.querySelector('#sb-details-eyebrow') || card.querySelector('.fg-back-title'); if(st) st.textContent='NOTES'; }
     // Dec 5 2026 (Larry: "Every note gets today's date"): the date it was written, above its SUBJECT.
     var subjIn=card.querySelector('#sb-subject-input');
     if(subjIn && item.is_note && item.created_at && !card.querySelector('.fg-note-date')){

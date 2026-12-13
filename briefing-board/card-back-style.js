@@ -40,7 +40,7 @@
   // decides the type. IDEA = blue sky, STORY = light yellow, JOURNEY = green, GEMS = purple, PLAN = brown. Adding a type = adding a line here.
   var TYPES = {
     idea:    { title:'IDEA',    paper:'#F2F8FD', bg:'#E3F0FA', accent:'#7FB2DD', ink:'#1A3A5C', sub:'#4A6D8C' },
-    story:   { title:'NOTES',   paper:'#FFFBE3', bg:'#FFF4B8', accent:'#E3C650', ink:'#5A4A0A', sub:'#8A7420' },
+    story:   { title:'IDEA',    paper:'#FFFBE3', bg:'#FFF4B8', accent:'#E3C650', ink:'#5A4A0A', sub:'#8A7420' },
     journey: { title:'NOTES',   paper:'#F1F9F1', bg:'#DDF0DD', accent:'#5FAE6A', ink:'#1F4D2A', sub:'#4A7A55' },
     gems:    { title:'NOTES',   paper:'#F7F2FC', bg:'#E8DDF5', accent:'#9B7BC8', ink:'#3D2466', sub:'#6B5390' },
     plan:    { title:'TASK',    paper:'#FBF6EF', bg:'#F7EFE6', accent:'#4A2C12', ink:'#4A2C12', sub:'#7A5A3A' }
@@ -50,6 +50,8 @@
   function typeOfKindLabel(label){ return KIND_TYPE[String(label||'').trim().toUpperCase()] || 'idea'; }
   // Oct 25 2026 (Larry: the NOTES card): the card types titled NOTES above are the board kinds that hold notes. One list, so the back's title, its color
   // and its NOTES options (idea-storyboard-notes-back.js) all come from the same place.
+  // Dec 13 2026 (Larry: "I tried to add an idea to a STORY board but it will not change from NOTE"): STORY keeps its yellow but its cards are IDEA
+  // cards; a card there is a note only when it was made or switched to one (ideas.is_note). JOURNEY and GEMS boards still hold notes.
   function isNotesLabel(label){ return TYPES[typeOfKindLabel(label)].title==='NOTES'; }
 
   function inject(){
