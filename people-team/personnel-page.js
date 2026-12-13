@@ -58,7 +58,7 @@
     ov.appendChild(box);
     FGPopup.over(ov, function(){ close(); });
     function close(){
-      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-info-changed',paintInfo);
+      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-info-changed',paintInfo); document.removeEventListener('fg-features-changed',paintInfo);
       if(window.FGGearHub) FGGearHub.close();
       window.T2TPersonnel.close=null;
     }
@@ -73,6 +73,7 @@
       head.innerHTML='<span>'+INFO_NAME+'</span> '+(page.on ? IF.markHTML(14, page.row.id, INFO_NAME, IF.lookOf(page.row)) : '');
     }
     document.addEventListener('fg-info-changed',paintInfo);
+    document.addEventListener('fg-features-changed',paintInfo);
     function onKey(e){ if(e.key==='Escape' && !document.querySelector('.fg-gh-pw')){ e.stopPropagation(); close(); } }   // an open Gear popup closes first
     document.addEventListener('keydown',onKey,true);
     document.body.appendChild(ov);

@@ -41,6 +41,8 @@
 
   var stack=[];           // open popups, bottom to top: {el, level}
   var current=null;       // the card (item) the Gear was opened for
+  // A page that is not a card (Personal Information): no card back to sit on, and its popups lie over the page.
+  function pageItem(){ return (current && current.__page && document.getElementById('t2t-personnel')) ? current : null; }
 
   function injectStyle(){
     if(document.getElementById('fg-gear-hub-style')) return;
@@ -48,6 +50,7 @@
     st.textContent=''
       +'.fg-gh-pw{position:fixed;z-index:99990;pointer-events:none}'   // a dragged popup leaves its spot clickable
       +'.fg-gh-pw>*{pointer-events:auto}'
+      +'body:has(#t2t-personnel) .fg-gh-pw{z-index:100002!important}'
       +'.fg-gh-pc{width:272px;max-width:calc(100vw - 16px);background:var(--bb-bg,#fffdf6);color:var(--bb-ink,#2b2b2b);border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.3);font-size:calc(12px * var(--fg-text-scale,1))}'
       // The folder tabs on the Settings bar: the open one joins the page beneath it.
       +'.fg-gh-ph.fg-gh-tabbed{align-items:flex-end;padding-top:3px!important;padding-bottom:0!important}'
@@ -140,9 +143,9 @@
     // Inside the display area: the first popup opens over the card's Contents field; each one after sits a little down and to the right of the one beneath.
     // Nov 21 2026 (Larry): the DISPLAY AREA is the blank space below the Contents and to the right of the OPTIONS.
     // Nov 26 2026 (Larry): that display area is now the card's OPTION SPACE (briefing-board/card-back-fixed-rows.js), on every kind of card back.
-    var ws=optionSpace(), wr=ws ? ws.getBoundingClientRect() : null;
+    var ws=pageItem() ? null : optionSpace(), wr=ws ? ws.getBoundingClientRect() : null;
     var ob=ws ? ws.querySelector('.fg-back-fixed') : null, orc=ob ? ob.getBoundingClientRect() : null;
-    var cf=document.querySelector('.sb-contents-field'), cr=(cf && cf.getClientRects().length) ? cf.getBoundingClientRect() : null;
+    var cf=pageItem() ? null : document.querySelector('.sb-contents-field'), cr=(cf && cf.getClientRects().length) ? cf.getBoundingClientRect() : null;
     var a=anchor ? anchor.getBoundingClientRect() : {right:40, top:40};
     // Nov 24 2026 (BOARD COLOR SELECTOR opened by double-clicking the board background): with no card open and no anchor there is nothing to sit beside, so the popup is centered.
     var centered=!below && !wr && !cr && !anchor;
@@ -150,7 +153,7 @@
     var left= below ? below.left+26 : (wr ? wsLeft : (cr ? cr.left : a.right+14));
     var top = below ? below.top+(wr?4:30) : (wr ? wr.top : (cr ? cr.bottom+8 : a.top-8));   // in the OPTION SPACE a layer steps down only a little, so it stays inside
     left=Math.max(8, Math.min(left, window.innerWidth-280)); top=Math.max(8, Math.min(top, window.innerHeight-120));
-    var std=standardBox(level);
+    var std=pageItem() ? null : standardBox(level);
     if(std){ left=std.left; top=std.top; centered=false; }
     var w=document.createElement('div'); w.className='fg-gh-pw'; w.style.left=left+'px'; w.style.top=top+'px'; w.style.zIndex=99990+level; w.style.visibility='hidden';
     var card=document.createElement('div'); card.className='fg-gh-pc'; card.setAttribute('data-level', String(level));
@@ -215,5 +218,5 @@
   // showPopup: any other control that needs the same popup shell (same size, shape, drag and close) asks for it here, e.g. controls/board-color-selector.js.
   function showPopup(level, fromLabel, title, fill, anchor){ return show(level, fromLabel, title, fill, anchor); }
   function closeLevel(level){ closeFrom(level); }
-  window.FGGearHub={ open:open, close:close, addFeature:addFeature, showPopup:showPopup, closeLevel:closeLevel, standardBox:standardBox, FEATURES:FEATURES };
+  window.FGGearHub={ open:open, close:close, addFeature:addFeature, showPopup:showPopup, pageItem:pageItem, closeLevel:closeLevel, standardBox:standardBox, FEATURES:FEATURES };
 })();

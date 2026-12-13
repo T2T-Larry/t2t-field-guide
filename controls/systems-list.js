@@ -58,6 +58,7 @@
   }
   var OWN_ELSEWHERE=['image','library','links'];
   function open(entry, level){
+    if(FGGearHub.pageItem()){ FGGearHub.closeLevel(level); FGGearHub.showPopup(level, 'System', entry.name, function(body){ body.textContent='Settings for this page coming later.'; }, null); return; }
     if(OWN_ELSEWHERE.indexOf(entry.key)>=0){ if(window.FGFeaturePlace) FGFeaturePlace.open(entry.key, level); return; }
     var P=window.FGFeaturePlace, FR=window.FGCardBackFixedRows; if(!P || !FR) return;
     var back=P.parts.currentBack(), m=P.parts.mainOf(back); if(!m) return;

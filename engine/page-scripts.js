@@ -23,7 +23,7 @@
   ['controls/flag-counts.js','20261213d'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261213b'],
-  ['controls/info-flag.js','20261213z'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/info-flag.js','20261213zg'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261213b'],
@@ -42,13 +42,13 @@
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS
   ['controls/linked-words.js','20261209b'],
   ['controls/window-drag.js','20261127zd'],
-  ['controls/gear-hub.js','20261130b'],
+  ['controls/gear-hub.js','20261213zg'],
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
   ['controls/feature-view.js','20261213m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261213m'],   // each feature's popup, opened from the Gear's list or the card
-  ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
+  ['controls/feature-place.js','20261213zg'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/systems-list.js','20261213zg'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261209d'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
@@ -57,7 +57,7 @@
   ['controls/color-selector.js','20261210e'],
   ['controls/paintbrush.js','20261211b'],
   ['people-team/team-button.js','20261112b'],
-  ['people-team/personnel-page.js','20261213x'],
+  ['people-team/personnel-page.js','20261213zg'],
   ['people-team/name-hub.js','20261206c'],   // double-click your name: Personal Card hub and Sign Out
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261206c'],

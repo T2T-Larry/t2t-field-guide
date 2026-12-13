@@ -448,9 +448,12 @@
     if(list.error || kids.error) throw (list.error || kids.error);
     var row = (kids.data || []).filter(function(r){ return low(r.subject) === low('* ' + name); })[0] || null;
     var u = (await sb.auth.getUser()).data.user;
-    return { list: list.data, row: row, mine: !!(u && list.data && list.data.user_id === u.id), on: !!(row && flagsOf(row).info > 0) };
+    // Unchecked on the Gear's FEATURES list (off-info) takes the ⓘ off the page.
+    var off = !!row && (',' + (row.features || '') + ',').indexOf(',off-info,') >= 0;
+    return { list: list.data, row: row, mine: !!(u && list.data && list.data.user_id === u.id), on: !!(row && flagsOf(row).info > 0 && !off) };
   }
-  async function buildPageInfo(page, name){
+  // The page's "* [name]" card, made the first time its Gear is pressed.
+  async function addPageRow(page, name){
     var sb = sbClient(), list = page.list, words = '* ' + name;
     var all = await sb.from('ideas').select('sort_order').eq('cluster_id', INFO_LIST_ID);
     if(all.error) throw all.error;
@@ -462,33 +465,19 @@
     if(ins.error) throw ins.error;
     var self = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', ins.data.id);
     if(self.error) throw self.error;
-    await openForTyping(ins.data);
+    return ins.data;
   }
-  // The page's Settings popup: Info, checked on or off, its title opening the same Info panel every card uses.
+  // THE SAME GEAR AS EVERY CARD (Dec 13 2026, Larry: "a GEAR like all others, not limited to INFO"): the page's card opens in controls/gear-hub.js,
+  // marked __page so the popups know there is no card back to sit on.
   async function pageGear(name, title, anchor){
     if(!window.FGGearHub) return;
-    function onTop(card, z){ card.parentNode.style.zIndex = z; return card; }
-    var page = await pageInfo(name);
+    var sb = sbClient(), page = await pageInfo(name);
     if(!page) return;
-    function build(){ offer(title, 'This page has no explanation yet.', 'Build one', function(){ return buildPageInfo(page, name); }); }
-    onTop(FGGearHub.showPopup(1, 'Settings', title, function(body){
-      var line = document.createElement('div'); line.className = 'fg-gh-row';
-      var box = document.createElement('input'); box.type = 'checkbox'; box.checked = page.on; box.setAttribute('aria-label', 'Info on');
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'fg-gh-btn'; b.textContent = 'Info';
-      box.addEventListener('change', async function(){
-        if(!page.row){ box.checked = false; build(); return; }
-        box.disabled = true;
-        try{ var done = await setOnCard(page.row.id, box.checked, title); box.checked = done.active; }
-        catch(err){ console.error('Info: could not save', err); box.checked = !box.checked; }
-        box.disabled = false;
-      });
-      b.addEventListener('click', function(e){
-        e.preventDefault(); e.stopPropagation();
-        if(!page.row){ build(); return; }
-        onTop(FGGearHub.showPopup(2, 'Settings', 'Info', function(inner){ inner.appendChild(chooser(page.row.id)); }, b), 100003);
-      });
-      line.appendChild(box); line.appendChild(b); body.appendChild(line);
-    }, anchor), 100002);
+    var id = page.row ? page.row.id : (await addPageRow(page, name)).id;
+    var row = await sb.from('ideas').select('*').eq('id', id).single();
+    if(row.error) throw row.error;
+    row.data.__page = { name: name, title: title };
+    FGGearHub.open(row.data, anchor);
   }
 
   window.T2TInfoFlag = { pageInfo: pageInfo, pageGear: pageGear, markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, isWorn: function(id){ return !!worn[id]; }, setOnCard: setOnCard, hasFlag: hasFlag };

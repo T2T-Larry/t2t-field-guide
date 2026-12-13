@@ -167,9 +167,22 @@
     if(window.FGLockRules) FGLockRules.guardPopup(popId, card);
     gearOpen={ popId:popId, el:card };
   }
+  // A page's Gear (controls/gear-hub.js): the same features, with no card back under them.
+  function openOnPage(popId, level, item){
+    var f=GEAR_BODY[popId] && FGGearHub.FEATURES.filter(function(x){ return x.key===GEAR_BODY[popId]; })[0];
+    FGGearHub.closeLevel(level);
+    var card=FGGearHub.showPopup(level, 'Feature', titleOf(popId), function(body){
+      if(f) f.body(item, body);
+      else if(popId==='info' && window.T2TInfoFlag) body.appendChild(T2TInfoFlag.chooser(item.id));
+      else body.textContent='Settings for this page coming later.';
+    }, null);
+    if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Feature', labelOf(popId), { id:popId });
+  }
   // level: 1 = from the card; higher = on top of that many Gear popups.
   function open(key, level){
-    var popId=popIdOf(key), back=currentBack(), m=mainOf(back); if(!m || !FR()) return;
+    var popId=popIdOf(key), page=window.FGGearHub && FGGearHub.pageItem();
+    if(page){ openOnPage(popId, level||2, page); return; }
+    var back=currentBack(), m=mainOf(back); if(!m || !FR()) return;
     level=level||1;
     var again=!!(gearOpen && gearOpen.popId===popId && gearOpen.el.isConnected);
     var openId=FR().openId ? FR().openId() : null;
