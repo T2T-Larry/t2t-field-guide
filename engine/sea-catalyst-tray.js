@@ -208,10 +208,11 @@
     if (hint && hint !== name) words.appendChild(el('span', 'tr-hint', hint));
     label.appendChild(box); label.appendChild(words);
     wrap.appendChild(label);
-    if (card.info_id && window.T2TInfoFlag) {
-      var info = el('button', '', 'ⓘ'); info.type = 'button';
-      info.setAttribute('aria-label', 'About ' + name);
-      info.addEventListener('click', function(){ window.T2TInfoFlag.open(card.id, name); });
+    // The same ⓘ as the board cards, shown the way this list's card asks (ⓘ, underline or hover): controls/info-flag.js.
+    var F = window.T2TInfoFlag, listed = card.listed || card;
+    if (card.info_id && F && F.isOn(listed)) {
+      var info = el('span');
+      info.innerHTML = F.markHTML(15, card.id, name, F.lookOf(listed));
       wrap.appendChild(info);
     }
     return wrap;
@@ -383,7 +384,7 @@
       if (found) headerId = found.id;
     }
     if (!headerId) return [];
-    var cols = 'id,subject,text_content,sort_order,info_id,home_id';
+    var cols = 'id,subject,text_content,sort_order,info_id,home_id,features';
     var r = await sb.from('ideas').select(cols).eq('cluster_id', headerId).order('sort_order');
     if (r.error) throw r.error;
     var homes = r.data.map(function(c){ return c.home_id; }).filter(Boolean);
@@ -393,7 +394,10 @@
       if (o.error) throw o.error;
       o.data.forEach(function(c){ byId[c.id] = c; });
     }
-    return r.data.map(function(c){ return (c.home_id && byId[c.home_id]) || c; })
+    return r.data.map(function(c){   // a linked cue reads its original's words, and keeps its own choice of how Info shows
+        var home = c.home_id && byId[c.home_id];
+        return home ? Object.assign({}, home, { listed: c }) : c;
+      })
       .filter(function(c){ var n = words(c); return n && n.charAt(0) !== '*'; });
   }
 

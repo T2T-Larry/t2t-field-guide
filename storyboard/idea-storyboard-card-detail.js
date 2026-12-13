@@ -983,7 +983,7 @@
         if(f.source_project_id) item.source_project_id=f.source_project_id;
         if(raiseMode==='temp'){
           var uid=(await _sb.auth.getUser()).data.user.id;
-          var lk=await _sb.from('ideas').insert({content_type:'header', cluster_id:before.cluster_id, subject:item.subject||null, text_content:item.text_content||'', subject_italic:true, subject_bold:false, home_id:item.id, storyboard_kind:item.storyboard_kind||'IDEA', project_id:item.project_id, topic_scope_id:item.topic_scope_id, user_id:uid, sort_order:before.sort_order}).select().single();
+          var lk=await _sb.from('ideas').insert({content_type:'header', cluster_id:before.cluster_id, subject:item.subject||null, text_content:item.text_content||'', subject_italic:true, subject_bold:false, home_id:item.id, flag_counts:(item.flag_counts&&item.flag_counts.info)?{info:1}:{}, storyboard_kind:item.storyboard_kind||'IDEA', project_id:item.project_id, topic_scope_id:item.topic_scope_id, user_id:uid, sort_order:before.sort_order}).select().single();
           if(lk.error) throw lk.error;
           _sboardAddRow(lk.data);
         }
