@@ -22,8 +22,8 @@
   ['controls/align-flags.js','20261129s'],
   ['controls/flag-counts.js','20261211a'],
   ['controls/flag-front-tap.js','20261120b'],
-  ['controls/flag-face.js','20261211c'],
-  ['controls/info-flag.js','20261213a'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/flag-face.js','20261213b'],
+  ['controls/info-flag.js','20261213b'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
@@ -47,7 +47,7 @@
   ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
   ['controls/feature-view.js','20261211a'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261211bx'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261213b'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261204m'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261209d'],   // each popup's one-line description, hub and lightbulb, read from the board
@@ -152,7 +152,7 @@
   ['maps-and-library/library-readonly.js','20261129s'],
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
-  ['engine/intro-story.js','20261212m'],
+  ['engine/intro-story.js','20261213b'],
   ['engine/t2t-hub-screen.js','20261212m'],
   ['engine/desktop-screen.js','20261205j'],
   ['engine/tv-frame.js','20261129s'],

@@ -17,6 +17,7 @@
 
    WHERE THE FLAG IS STORED
      flag_counts.info on the card's row: 1 = on, absent = off (controls/flag-counts.js keeps it at 0 or 1).
+     flag_counts.info_u = 1 when the author chose underlined words over the ⓘ symbol.
 
    THE INFO FEATURE (Dec 11 2026, Larry: "Info should be a distinct feature separate from the user-custom signal flags"; "when ⓘ is off in the GEAR, like
    all features, it totally hides from cards even if already present"):
@@ -27,7 +28,7 @@
        opens beside the card back for typing and a message says why). Unchecking takes the ⓘ off; the header and its words stay. The popup (chooser) only explains this.
 
    Public surface: window.T2TInfoFlag
-       .markHTML(px, cardId, title)  the ⓘ drawing; with a cardId it is a live mark that opens the popup when tapped
+       .markHTML(px, cardId, title, look)  the ⓘ drawing (look 'under' = underline the title words instead); with a cardId it is a live mark that opens the popup when tapped
        .open(cardId, title)          opens the popup for that card
        .isOn(card)                   is the Info feature on for this card? (false hides the ⓘ everywhere)
        .chooser()                    the Info popup's body (words only)
@@ -37,7 +38,8 @@
    ============================================================ */
 (function(){
   var COLS = 'id,cluster_id,subject,text_content,idea_text,sort_order,home_id,content_type';
-  var CLASS = 'fg-info-flag';
+  var CLASS = 'fg-info-flag', UNDER = 'fg-info-under', WORDS = 'fg-info-words';
+  var LIVE = '.' + CLASS + ',.' + WORDS;
   var BLUE = '#1a3a5c';
 
   function esc(s){
@@ -56,15 +58,94 @@
 
   // pointer-events:auto -- the flag rows on a card front (the TOPIC box especially) ignore taps so the card underneath gets them; the ⓘ is a button and must take its own.
   // THE ⓘ drawing: a ring with an i. With a cardId it is a live mark (class + data the tap reads).
-  function markHTML(px, cardId, title){
+  // LOOK (Larry, Dec 13 2026: the author chooses): 'under' draws no ⓘ; the card's own title words are underlined and tapped instead (underline() below).
+  function markHTML(px, cardId, title, look){
     var h = px || 14;
+    var data = '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="';
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + h + '" height="' + h + '" style="display:inline-block;vertical-align:middle" aria-hidden="true">'
       + '<circle cx="12" cy="12" r="10.5" fill="#EAF2FA" stroke="' + BLUE + '" stroke-width="2"/>'
       + '<circle cx="12" cy="7.2" r="1.7" fill="' + BLUE + '"/>'
       + '<rect x="10.6" y="10.4" width="2.8" height="8" rx="1.2" fill="' + BLUE + '"/>'
       + '</svg>';
     if(!cardId) return svg;
-    return '<span class="' + CLASS + '" data-info-id="' + esc(cardId) + '" data-info-title="' + esc(title || '') + '" style="display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
+    return '<span class="' + CLASS + (look === 'under' ? ' ' + UNDER : '') + data + 'display:inline-flex;align-items:center;cursor:pointer;pointer-events:auto">' + svg + '</span>';
+  }
+
+  function lookOf(card){ return flagsOf(card).info_u ? 'under' : 'mark'; }
+  function flagsOf(card){
+    var f = card && card.flag_counts;
+    if(typeof f === 'string'){ try{ f = JSON.parse(f); }catch(e){ f = null; } }
+    return (f && typeof f === 'object') ? f : {};
+  }
+
+  // ---- underlined words ---------------------------------------------------------------------------------------------------------
+  // Finds the title words nearest the hidden ⓘ, whichever board drew the card. Words not found (hidden on this face) = the ⓘ stays, so it is never lost.
+  function plain(s){ return low(s).replace(/[:?]+$/, '').trim(); }
+  function titleNode(mark){
+    var want = plain(mark.getAttribute('data-info-title'));
+    if(!want) return null;
+    for(var box = mark.parentNode, up = 0; box && box !== document.body && up < 6; box = box.parentNode, up++){
+      var all = box.querySelectorAll('*'), hit = null;
+      for(var i = 0; i < all.length; i++){ if(!mark.contains(all[i]) && plain(all[i].textContent) === want) hit = all[i]; }   // the deepest match is last
+      if(hit) return hit;
+      if(box.hasAttribute && box.hasAttribute('data-idea-id')) break;   // never past this card
+    }
+    return null;
+  }
+  function underline(){
+    var marks = document.querySelectorAll('.' + UNDER);
+    for(var i = 0; i < marks.length; i++){
+      var m = marks[i], t = m.__fgWords;
+      if(t && t.isConnected) continue;
+      t = titleNode(m);
+      if(!t) continue;
+      t.classList.add(WORDS);
+      t.setAttribute('data-info-id', m.getAttribute('data-info-id'));
+      t.setAttribute('data-info-title', m.getAttribute('data-info-title'));
+      m.__fgWords = t; m.style.display = 'none';
+    }
+  }
+  function watch(){
+    var st = document.createElement('style');
+    st.textContent = '.' + WORDS + '{text-decoration:underline !important;text-underline-offset:2px;cursor:pointer;pointer-events:auto}';
+    document.head.appendChild(st);
+    var waiting = false;
+    new MutationObserver(function(){
+      if(waiting) return;
+      waiting = true;
+      setTimeout(function(){ waiting = false; underline(); }, 60);
+    }).observe(document.body, { childList: true, subtree: true });
+    underline();
+  }
+
+  // ---- hover: a peek on computers (a phone has no hover, so a tap is always the way in) ------------------------------------------
+  var bubble = null, timer = null, over = null;
+  function unpeek(){ clearTimeout(timer); over = null; if(bubble){ bubble.remove(); bubble = null; } }
+  function peek(el){
+    if(el === over) return;
+    unpeek(); over = el;
+    timer = setTimeout(async function(){
+      var r;
+      try{ r = await read(el.getAttribute('data-info-id')); }catch(e){ return; }
+      if(over !== el || !el.isConnected || r.error || !r.lines.length) return;
+      var words = r.lines.join(' ');
+      if(words.length > 160) words = words.slice(0, 160).replace(/\s+\S*$/, '') + '…';
+      bubble = document.createElement('div');
+      bubble.setAttribute('data-fg-info-peek', '1');
+      bubble.style.cssText = 'position:fixed;z-index:100003;max-width:240px;box-sizing:border-box;padding:6px 9px;border:1.5px solid ' + BLUE + ';border-radius:8px;background:#fffdf7;color:#3B2510;font:12px/1.35 Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none';
+      bubble.textContent = words;
+      document.body.appendChild(bubble);
+      var a = el.getBoundingClientRect(), b = bubble.getBoundingClientRect();
+      bubble.style.left = Math.max(8, Math.min(a.left, window.innerWidth - b.width - 8)) + 'px';
+      bubble.style.top = (a.bottom + 6 + b.height > window.innerHeight ? a.top - b.height - 6 : a.bottom + 6) + 'px';
+    }, 450);
+  }
+  if(window.matchMedia && window.matchMedia('(hover: hover)').matches){
+    document.addEventListener('mouseover', function(e){
+      var el = e.target && e.target.closest ? e.target.closest(LIVE) : null;
+      if(el) peek(el); else unpeek();
+    });
+    document.addEventListener('pointerdown', unpeek, true);
   }
 
   // The card's INFO header: the one it remembers (info_id, its home in the Library), else one placed under the card. A header in Trash does not count.
@@ -136,9 +217,9 @@
   // A tap on a live ⓘ mark opens its popup. Registered on the window in the capture phase so it runs before the tap-to-hide-flags
   // code and before the card opens: this tap does only this.
   window.addEventListener('click', function(e){
-    var m = e.target && e.target.closest ? e.target.closest('.' + CLASS) : null;
+    var m = e.target && e.target.closest ? e.target.closest(LIVE) : null;
     if(!m) return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopPropagation(); unpeek();
     open(m.getAttribute('data-info-id'), m.getAttribute('data-info-title'));
   }, true);
 
@@ -280,16 +361,37 @@
     else if(typeof openSbDetail === 'function') openSbDetail(full);
   }
 
-  // The Info popup: only the words. The card's own check lives in its OPTIONS list (VIEW: BACK).
-  function chooser(){
+  // The Info feature's panel: how THIS card shows it, then one line on turning it on (the check itself is in the card's OPTIONS, VIEW: BACK).
+  async function saveLook(cardId, look){
+    var sb = sbClient(), row = await readRow(sb, cardId);
+    var f = Object.assign({}, flagsOf(row));
+    if(look === 'under') f.info_u = 1; else delete f.info_u;
+    var r = await sb.from('ideas').update({ flag_counts: f }).eq('id', cardId).select('id');
+    if(r.error) throw r.error;
+    if(!r.data || !r.data.length) throw new Error('not yours to change');
+    row.flag_counts = f;
+    refreshFaces(cardId, row);
+  }
+  function chooser(cardId){
     var box = document.createElement('div');
-    box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35';
-    [ 'Check Info ⓘ in the Gear to list it in a card’s OPTIONS, then check it there to activate the card. Tap the ⓘ to read what the card means.',
-      'The words are the subbers under the card’s INFO header, kept in the Library and built only if you choose to. With no words the ⓘ stays off.' ].forEach(function(t){
-      var s = document.createElement('span'); s.textContent = t; box.appendChild(s);
+    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.35';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px';
+    var lab = document.createElement('span'); lab.textContent = 'Show as'; row.appendChild(lab);
+    var chips = [['mark', 'ⓘ'], ['under', 'Underline']].map(function(c){
+      var b = window.FGPopupParts.chip(c[1], c[0] === 'under' ? 'Underline the card’s title words' : 'Show the ⓘ symbol');
+      b.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        saveLook(cardId, c[0]).then(function(){ paint(c[0]); }).catch(function(err){ console.error('Info: could not save the look', err); note.textContent = 'Could not save that.'; });
+      });
+      row.appendChild(b); return { look: c[0], b: b };
     });
+    function paint(look){ chips.forEach(function(c){ c.b.setAttribute('aria-pressed', c.look === look ? 'true' : 'false'); }); }
+    var note = document.createElement('span'); note.textContent = 'Turn it on with Info ⓘ in the card’s OPTIONS.';
+    box.appendChild(row); box.appendChild(note);
+    if(sbClient() && cardId) readRow(sbClient(), cardId).then(function(r){ paint(lookOf(r)); }).catch(function(){});
     return box;
   }
 
-  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, setOnCard: setOnCard, hasFlag: hasFlag };
+  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, setOnCard: setOnCard, hasFlag: hasFlag };
+  if(document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 })();

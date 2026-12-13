@@ -221,7 +221,7 @@
     // INFO ⓘ: words only; the card's own check is its OPTIONS line (controls/info-flag.js).
     if(popId==='info'){
       var infoOn=cardIdOf(back); if(!window.T2TInfoFlag || !infoOn) return null;
-      base.nodes=[stack([T2TInfoFlag.chooser()])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
+      base.nodes=[stack([T2TInfoFlag.chooser(infoOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // A-Z: Headers and Subbers (controls/card-order.js).
     if(popId==='az'){

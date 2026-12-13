@@ -124,7 +124,7 @@
     if (!card || !info || !counts || !(counts.count(card, 'info') > 0) || !info.isOn(card)) return;
     var mark = el('span');
     mark.style.marginLeft = '10px';
-    mark.innerHTML = info.markHTML(22, card.id, title);
+    mark.innerHTML = info.markHTML(22, card.id, title, info.lookOf(card));
     row.appendChild(mark);
   }
 
