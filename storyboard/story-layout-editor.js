@@ -61,13 +61,13 @@
       + '.se-sel{position:absolute;border:2px solid #2f7fd1;box-sizing:border-box;pointer-events:none;z-index:5}'
       + '.se-handle{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border:2px solid #2f7fd1;border-radius:50%;box-sizing:border-box;pointer-events:auto;touch-action:none}'
       + '.se-guide{position:absolute;background:#e8509b;pointer-events:none;z-index:4}'
-      + '.se-tools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:#f7f4ee;border-top:1px solid #c9c2b4;max-height:40%;overflow:auto}'
+      + '.se-tools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:#f7f4ee;border-top:1px solid #c9c2b4;height:128px;flex:0 0 auto;box-sizing:border-box;align-content:center;overflow:auto}'
       + '.se-group{display:flex;gap:4px;align-items:center}'
       + '.se-label{font-size:11px;color:#6a6458}'
       + '.se-pick{position:absolute;z-index:20;left:12px;bottom:60px;width:min(420px,calc(100% - 24px));max-height:55%;overflow:auto;background:#fff;border:2px solid #1a3a5c;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.3)}'
       + '.se-pick h4{margin:8px 4px 4px;font-family:"Playfair Display",Georgia,serif;font-size:14px}'
       + '#fg-story-editor .se-pick button{display:block;width:100%;height:auto;min-height:32px;text-align:left;padding:6px 8px;margin-bottom:4px}'
-      + '@media (max-width:760px){.se-main{flex-direction:column}.se-rail{width:auto;flex-direction:row;overflow:auto;padding:6px 10px}.se-thumb{width:96px;height:54px}}';
+      + '@media (max-width:760px){.se-main{flex-direction:column}.se-rail{width:auto;flex-direction:row;overflow:auto;padding:6px 10px}.se-thumb{width:96px;height:54px}.se-tools{height:200px;align-content:flex-start}}';
     document.head.appendChild(s);
   }
 
@@ -257,7 +257,7 @@
   function render(){
     if (!S) return;
     if (S.editing) return;   // never redraw under a cursor that is typing
-    paintTop(); renderRail(); renderStage(); renderTools();
+    paintTop(); renderRail(); renderTools(); renderStage();   // tools and screen list first: they set the room the screen gets
   }
 
   function renderRail(){
