@@ -383,7 +383,7 @@
   function chooser(cardId){
     var box = document.createElement('div');
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:calc(11px * var(--fg-text-scale,1));line-height:1.35';
-    var what = document.createElement('span'); what.textContent = 'A brief description of the SUBJECT.';
+    var what = document.createElement('span'); what.textContent = 'A brief description of a SUBJECT.';
     var note = document.createElement('span');
     var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px';
     var lab = document.createElement('span'); lab.textContent = 'Show as'; row.appendChild(lab);
@@ -398,7 +398,7 @@
     });
     function paint(look){ chips.forEach(function(c){ c.b.setAttribute('aria-pressed', c.look === look ? 'true' : 'false'); }); }
     // THE * HEADER: checking the line opens it (with its subbers) beside the card; a card with none yet has it built, only on this check.
-    var head = window.FGPopupParts.check('* header');
+    var head = window.FGPopupParts.check('Show description');
     var words = head.row.querySelector('span'), info = null, card = null;
     head.box.disabled = true;
     head.box.addEventListener('change', async function(){
@@ -415,9 +415,7 @@
       readRow(sbClient(), cardId).then(async function(r){
         card = r; paint(lookOf(r));
         info = await findInfo(sbClient(), cardId);
-        var topic = String(r.subject || r.text_content || '').trim().replace(/[:?]+$/, '');
-        var name = (info && info.subject) || '* ' + (topic.length > 28 ? topic.slice(0, 28) + '…' : topic);
-        words.textContent = (info ? 'Show ' : 'Build ') + name;
+        words.textContent = (info ? 'Show' : 'Build') + ' description';
         head.box.disabled = false;
       }).catch(function(err){ console.error('Info: could not read the card', err); });
     }
