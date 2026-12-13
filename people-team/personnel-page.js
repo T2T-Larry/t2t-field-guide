@@ -57,8 +57,23 @@
     box.style.cssText='background:#fff;color:#1c1c1c;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;padding:18px 20px;font-family:inherit;box-shadow:0 10px 40px rgba(0,0,0,.35)';
     ov.appendChild(box);
     FGPopup.over(ov, function(){ close(); });
-    function close(){ ov.remove(); document.removeEventListener('keydown',onKey,true); }
-    function onKey(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } }
+    function close(){
+      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-info-changed',paintInfo);
+      if(window.FGGearHub) FGGearHub.close();
+      window.T2TPersonnel.close=null;
+    }
+    window.T2TPersonnel.close=close;
+    // The ⓘ beside the page's title, when Info is switched on in this page's Gear (controls/info-flag.js).
+    var INFO_NAME='PERSONAL INFORMATION';
+    async function paintInfo(){
+      var IF=window.T2TInfoFlag, head=box.querySelector('#pp-head'); if(!IF || !head || !cfg.saveName) return;
+      var page=null; try{ page=await IF.pageInfo(INFO_NAME); }catch(e){ return; }
+      if(!page || !head.isConnected) return;
+      var gear=box.querySelector('#pp-gear'); if(gear) gear.style.display=page.mine?'':'none';
+      head.innerHTML='<span>'+INFO_NAME+'</span> '+(page.on ? IF.markHTML(14, page.row.id, INFO_NAME, IF.lookOf(page.row)) : '');
+    }
+    document.addEventListener('fg-info-changed',paintInfo);
+    function onKey(e){ if(e.key==='Escape' && !document.querySelector('.fg-gh-pw')){ e.stopPropagation(); close(); } }   // an open Gear popup closes first
     document.addEventListener('keydown',onKey,true);
     document.body.appendChild(ov);
 
@@ -106,12 +121,12 @@
           +'<input type="file" id="pp-logo-file" accept="image/*" style="display:none"></div>'
         : '';
       var footHtml=canName
-        ? '<div style="border-top:1.5px solid #ddd;margin-top:18px;padding-top:12px;text-align:center"><button type="button" id="pp-signout" style="border:1.5px solid #b8544a;color:#a8332a;background:#fff;border-radius:8px;padding:8px 22px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Sign Out</button></div>'
+        ? '<div style="border-top:1.5px solid #ddd;margin-top:18px;padding-top:12px;text-align:center;position:relative;min-height:36px"><button type="button" id="pp-gear" title="Settings" aria-label="Settings" style="display:none;position:absolute;right:0;top:12px;border:1.5px solid #999;background:#fff;color:#1c1c1c;border-radius:8px;width:36px;height:36px;font-size:19px;line-height:1;cursor:pointer">&#9881;&#65038;</button><button type="button" id="pp-signout" style="border:1.5px solid #b8544a;color:#a8332a;background:#fff;border-radius:8px;padding:8px 22px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Sign Out</button></div>'
         : '';
 
       box.innerHTML=
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'
-        +'<div><div style="font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.6">PERSONAL INFORMATION</div>'
+        +'<div><div id="pp-head" style="font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.6"><span>PERSONAL INFORMATION</span></div>'
         +'<div id="pp-title" style="font-size:22px;font-weight:800">'+esc(P.name||P.email||'(unnamed)')+'</div>'
         +'<div style="font-size:12px;opacity:.65">'+(primaries.length?('PRIMARY on '+primaries.length+' card'+(primaries.length>1?'s':'')+' · '):'')+'on '+seats.length+' card'+(seats.length===1?'':'s')+'</div></div>'
         +'<button type="button" id="pp-x" style="border:0;background:none;font-size:22px;cursor:pointer;color:#555" aria-label="Close">×</button></div>'
@@ -134,6 +149,8 @@
       var $=function(id){ return box.querySelector('#'+id); };
       function say(t,bad){ var m=$('pp-msg'); m.style.display=t?'block':'none'; m.textContent=t||''; m.style.background=bad?'#a3372b':'#2d6a4f'; m.style.color='#fff'; }
       $('pp-x').onclick=close;
+      if($('pp-gear')) $('pp-gear').onclick=function(){ if(window.T2TInfoFlag) T2TInfoFlag.pageGear(INFO_NAME, 'Personal Information', this).catch(function(e){ console.error('Settings: ', e); }); };
+      paintInfo();
 
       if($('pp-signout')) $('pp-signout').onclick=function(){ if(window.T2TSettingsMenu) window.T2TSettingsMenu.confirmSignOut(close); };
       if($('pp-logo-pick')){

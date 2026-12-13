@@ -376,6 +376,12 @@
     // The board draws the Inside window from its own copy of the rows; a header only just made is added there.
     try{ if(typeof _sboardAllRowsById !== 'undefined' && !_sboardAllRowsById[full.id]) _sboardAllRowsById[full.id] = full; }catch(err){}
     close();
+    // From a page that is not a card (Personal Information): that page steps aside, and its cards are read in so the window can draw them.
+    if(window.T2TPersonnel && T2TPersonnel.close) T2TPersonnel.close();
+    try{
+      var kids = await sb.from('ideas').select('*').eq('cluster_id', full.id);
+      if(typeof _sboardAllRowsById !== 'undefined') (kids.data || []).forEach(function(k){ if(!_sboardAllRowsById[k.id]) _sboardAllRowsById[k.id] = k; });
+    }catch(err){}
     if(typeof openSbHeaderPeek === 'function') openSbHeaderPeek(full, null, { floating:true });
     else if(typeof openSbDetail === 'function') openSbDetail(full);
   }
@@ -440,6 +446,58 @@
     return box;
   }
 
-  window.T2TInfoFlag = { markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, isWorn: function(id){ return !!worn[id]; }, setOnCard: setOnCard, hasFlag: hasFlag };
+  // ---- a page that is not a card (Dec 13 2026, Larry: the Personal Information page gets a Gear, "Info is inside it") ----------------
+  // Such a page has no card of its own, so its "* [name]" header in the INFO LIST is that card: it holds the words, the ⓘ and the look, and every member reads it.
+  async function pageInfo(name){
+    var sb = sbClient(); if(!sb) return null;
+    var list = await sb.from('ideas').select('id,user_id,project_id,topic_scope_id,storyboard_kind').eq('id', INFO_LIST_ID).maybeSingle();
+    var kids = await sb.from('ideas').select('id,subject,flag_counts,features,user_id').eq('cluster_id', INFO_LIST_ID);
+    if(list.error || kids.error) throw (list.error || kids.error);
+    var row = (kids.data || []).filter(function(r){ return low(r.subject) === low('* ' + name); })[0] || null;
+    var u = (await sb.auth.getUser()).data.user;
+    return { list: list.data, row: row, mine: !!(u && list.data && list.data.user_id === u.id), on: !!(row && flagsOf(row).info > 0) };
+  }
+  async function buildPageInfo(page, name){
+    var sb = sbClient(), list = page.list, words = '* ' + name;
+    var all = await sb.from('ideas').select('sort_order').eq('cluster_id', INFO_LIST_ID);
+    if(all.error) throw all.error;
+    var next = (all.data || []).reduce(function(m, r){ return Math.max(m, r.sort_order || 0); }, 0) + 1;
+    var ins = await sb.from('ideas').insert({
+      user_id: list.user_id, project_id: list.project_id, topic_scope_id: list.topic_scope_id, storyboard_kind: list.storyboard_kind,
+      content_type: 'header', subject: words, idea_text: words, cluster_id: INFO_LIST_ID, sort_order: next
+    }).select().single();
+    if(ins.error) throw ins.error;
+    var self = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', ins.data.id);
+    if(self.error) throw self.error;
+    await openForTyping(ins.data);
+  }
+  // The page's Settings popup: Info, checked on or off, its title opening the same Info panel every card uses.
+  async function pageGear(name, title, anchor){
+    if(!window.FGGearHub) return;
+    function onTop(card, z){ card.parentNode.style.zIndex = z; return card; }
+    var page = await pageInfo(name);
+    if(!page) return;
+    function build(){ offer(title, 'This page has no explanation yet.', 'Build one', function(){ return buildPageInfo(page, name); }); }
+    onTop(FGGearHub.showPopup(1, 'Settings', title, function(body){
+      var line = document.createElement('div'); line.className = 'fg-gh-row';
+      var box = document.createElement('input'); box.type = 'checkbox'; box.checked = page.on; box.setAttribute('aria-label', 'Info on');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fg-gh-btn'; b.textContent = 'Info';
+      box.addEventListener('change', async function(){
+        if(!page.row){ box.checked = false; build(); return; }
+        box.disabled = true;
+        try{ var done = await setOnCard(page.row.id, box.checked, title); box.checked = done.active; }
+        catch(err){ console.error('Info: could not save', err); box.checked = !box.checked; }
+        box.disabled = false;
+      });
+      b.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        if(!page.row){ build(); return; }
+        onTop(FGGearHub.showPopup(2, 'Settings', 'Info', function(inner){ inner.appendChild(chooser(page.row.id)); }, b), 100003);
+      });
+      line.appendChild(box); line.appendChild(b); body.appendChild(line);
+    }, anchor), 100002);
+  }
+
+  window.T2TInfoFlag = { pageInfo: pageInfo, pageGear: pageGear, markHTML: markHTML, open: open, isOn: isOn, chooser: chooser, lookOf: lookOf, isWorn: function(id){ return !!worn[id]; }, setOnCard: setOnCard, hasFlag: hasFlag };
   if(document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 })();

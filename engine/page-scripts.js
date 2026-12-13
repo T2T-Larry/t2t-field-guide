@@ -23,7 +23,7 @@
   ['controls/flag-counts.js','20261213d'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261213b'],
-  ['controls/info-flag.js','20261213j'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/info-flag.js','20261213x'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261208t'],
@@ -57,7 +57,7 @@
   ['controls/color-selector.js','20261210e'],
   ['controls/paintbrush.js','20261211b'],
   ['people-team/team-button.js','20261112b'],
-  ['people-team/personnel-page.js','20261206b'],
+  ['people-team/personnel-page.js','20261213x'],
   ['people-team/name-hub.js','20261206c'],   // double-click your name: Personal Card hub and Sign Out
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261206c'],
