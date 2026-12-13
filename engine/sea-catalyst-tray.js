@@ -1,32 +1,35 @@
 /* ============================================================
-   SEA CATALYST TRAY -- the "What do you want?" checklist down the
-   left side of the Sea of Ideas (Dec 12 2026, Larry: "build tray.
-   What do you want? is the title of the checklist tray"). The
-   headings spark ideas; they never file them. Ideas still land
-   anywhere and are clustered later into the first VISION board.
+   SESSION TOPIC -- the panel down the left side of a Sea of Ideas.
+   session.js calls show(). (Dec 12 2026 it began as the "What do
+   you want?" checklist; Dec 13 2026 Larry reshaped it.)
 
-   The headings are the cards of the What do you want? VISION
-   board's TEMPLATE HEADERS (library shared, so every member reads
-   them): edit a card and the tray changes. A "*" card is the
-   template's own title and is not listed. Checks are remembered on
-   the person's account, per topic. session.js calls show().
+     SESSION TOPIC (eyebrow) and the topic's name
+     AGENDA  -- three boxes on every Sea:
+       Display Topic -- the topic in large letters on the board.
+       Rules of Creative Thinking -- the four rules, from their cards.
+       Warm Up -- a practice board on a random topic from the WARM UPS
+         cards. Its ideas live only on this screen and are NEVER saved.
+     SPARKS  -- facilitation cues. The source is a header titled
+       CREATIVE SPARKS under the topic; no such header, no SPARKS. A
+       LINK card there shows the card it points to. A "*" card is INFO
+       and is not listed. Sparks never file an idea. Checks are kept on
+       the person's account, per topic.
+     NEXT    -- "Put your heart into it!" (a first heart shapes the Sea
+       into a Wish Tank; people-team/sea-of-ideas-id-band.js).
 
-   Dec 13 2026 (Larry: "build it"): the tray is a PROTOCOL tray. Three
-   boxes sit above the headings, on every Sea of Ideas:
-     Display Topic -- the topic in large letters on the board.
-     Rules of Creative Thinking -- the four rules on the board, read
-       from their cards.
-     Warm Up -- a practice board on a random topic from the WARM UPS
-       cards. Its ideas live only on this screen and are NEVER saved:
-       unchecking throws them away, checking again draws a new topic.
+   On the person's MASTER topic the session topic is "What do you
+   want?", whose CREATIVE SPARKS are library shared, so every member
+   reads them.
    ============================================================ */
 (function(){
-  var HEADINGS_ID = '022e8a04-b262-4acf-b3b5-c061eb11b8e7';
-  var TITLE = 'What do you want?';
+  var FIRST_QUESTION_ID = '3b8f1203-f054-4f46-a8a7-d80316b40cc1';  // the What do you want? header
+  var FIRST_SPARKS_ID = '0a032779-6d79-45cb-b54d-19895473dc88';                             // its CREATIVE SPARKS header
+  var FIRST_QUESTION = 'What do you want?';
+  var NEXT_LINE = 'Put your heart into it!';
   var CHECKS = 't2t_want_checks';     // { topicId: [card ids] } on the account
   var HIDDEN = 't2t-want-tray-hidden'; // this device only
   var SPOT = 't2t-want-tray-spot';     // this device only: where it was dragged to
-  var topic = null, items = null, topicName = '';
+  var topic = null, items = null, topicName = '', asked = 0;
 
   var RULES_ID = 'c7292ce6-b684-4f12-b15f-d68048373fe5';    // RULES OF CREATIVE THINKING
   var WARMUPS_ID = '6087cddc-3d56-4db9-9dcb-22b25fb4d217';  // WARM UPS
@@ -52,7 +55,9 @@
       + '#isx-tray{position:absolute;top:10px;left:10px;width:170px;max-height:calc(100% - 20px);box-sizing:border-box;z-index:6;display:flex;flex-direction:column;background:#dbeeff;border:2px solid #1a3a5c;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.22);color:#1a3a5c;font-size:calc(13px * var(--fg-text-scale,1))}'
       + '#isx-tray .tr-head{display:flex;align-items:center;gap:6px;padding:10px 8px 8px 12px;border-bottom:1.5px solid #a9cce3;cursor:grab;touch-action:none;user-select:none}'
       + '#isx-tray .tr-head:active{cursor:grabbing}'
-      + '#isx-tray .tr-title{flex:1;font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:calc(14px * var(--fg-text-scale,1))}'
+      + '#isx-tray .tr-title{flex:1;min-width:0;font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:calc(15px * var(--fg-text-scale,1));line-height:1.25}'
+      + '#isx-tray .tr-eyebrow{display:block;font-family:Georgia,serif;font-weight:700;letter-spacing:1.5px;font-size:calc(9px * var(--fg-text-scale,1));color:#5a6b7d;margin-bottom:2px}'
+      + '#isx-tray .tr-next{padding:4px 4px 0;font-style:italic}'
       + '#isx-tray button{cursor:pointer;background:transparent;border:0;color:#1a3a5c;font-family:inherit;padding:2px 6px}'
       + '#isx-tray .tr-list{overflow:auto;padding:6px 8px 10px}'
       + '#isx-tray .tr-row{display:flex;align-items:flex-start;gap:8px;padding:6px 4px}'
@@ -61,7 +66,8 @@
       + '#isx-tray .tr-name{font-weight:700}'
       + '#isx-tray .tr-hint{display:block;font-weight:400;font-style:italic;color:#5a6b7d;font-size:calc(11px * var(--fg-text-scale,1))}'
       + '#isx-tray .tr-row input:checked + span{opacity:.5}'
-      + '#isx-tray .tr-sub{margin:6px 0 2px;padding:8px 4px 2px;border-top:1.5px solid #a9cce3;font-family:"Playfair Display",Georgia,serif;font-weight:700}'
+      + '#isx-tray .tr-sub:first-child{margin-top:0;border-top:0;padding-top:2px}'
+      + '#isx-tray .tr-sub{letter-spacing:1.5px;font-size:calc(11px * var(--fg-text-scale,1));margin:6px 0 2px;padding:8px 4px 2px;border-top:1.5px solid #a9cce3;font-family:"Playfair Display",Georgia,serif;font-weight:700}'
       + '#isx-protocol{position:absolute;top:28px;left:16px;right:16px;text-align:center;pointer-events:none;z-index:5;color:#fff;font-family:"Playfair Display",Georgia,serif;font-weight:700;text-shadow:0 2px 4px rgba(26,58,92,.55)}'
       + '.tr-big{font-size:clamp(32px,6vw,60px);line-height:1.2;overflow-wrap:normal}'
       + '.tr-rules{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}'
@@ -80,7 +86,8 @@
       + '@media (max-width:699px){#isx-warm{padding:54px 12px 24px}}'
       + '#isx-tray.tr-closed{width:auto}'
       + '#isx-tray.tr-closed .tr-head{border:0;padding:4px 4px 4px 10px}'
-      + '#isx-tray.tr-closed .tr-list{display:none}';
+      + '#isx-tray.tr-closed .tr-list{display:none}'
+      + '#isx-tray.tr-closed .tr-name-of-topic{display:none}';
     document.head.appendChild(s);
   }
 
@@ -155,7 +162,10 @@
     injectStyle();
     tray = el('div'); tray.id = 'isx-tray';
     var head = el('div', 'tr-head');
-    head.appendChild(el('div', 'tr-title', 'Protocol'));
+    var title = el('div', 'tr-title');
+    title.appendChild(el('span', 'tr-eyebrow', 'SESSION TOPIC'));
+    title.appendChild(el('span', 'tr-name-of-topic'));
+    head.appendChild(title);
     var toggle = el('button', 'tr-toggle'); toggle.type = 'button';
     toggle.addEventListener('click', function(){
       var hidden = !tray.classList.contains('tr-closed');
@@ -195,7 +205,7 @@
     var words = el('span');
     words.appendChild(el('span', 'tr-name', name));
     var hint = String(card.subject ? card.text_content || '' : '').trim();
-    if (hint) words.appendChild(el('span', 'tr-hint', hint));
+    if (hint && hint !== name) words.appendChild(el('span', 'tr-hint', hint));
     label.appendChild(box); label.appendChild(words);
     wrap.appendChild(label);
     if (card.info_id && window.T2TInfoFlag) {
@@ -345,37 +355,77 @@
     list.appendChild(check('Warm Up', !!warm, function(on){ if (on) startWarmUp(); else endWarmUp(); }, 'isx-warm-box'));
   }
 
+  /* The person's MASTER topic: its Sea asks the first question. */
+  async function isMaster(sb, id){
+    var r = await sb.from('ideas').select('is_account_root').eq('id', id).maybeSingle();
+    if (r.error) throw r.error;
+    return !!(r.data && r.data.is_account_root);
+  }
+
+  function isSparksHeader(c){ return /^creative sparks\s*:?$/i.test(words(c)); }
+
+  /* The cues under the topic's CREATIVE SPARKS header, links followed to their cards. */
+  async function readSparks(sb, topicId){
+    var headerId = null;
+    if (topicId === FIRST_QUESTION_ID) headerId = FIRST_SPARKS_ID;
+    else {
+      var h = await sb.from('ideas').select('id,subject,text_content').eq('cluster_id', topicId).eq('content_type', 'header').order('sort_order');
+      if (h.error) throw h.error;
+      var found = h.data.filter(isSparksHeader)[0];
+      if (found) headerId = found.id;
+    }
+    if (!headerId) return [];
+    var cols = 'id,subject,text_content,sort_order,info_id,home_id';
+    var r = await sb.from('ideas').select(cols).eq('cluster_id', headerId).order('sort_order');
+    if (r.error) throw r.error;
+    var homes = r.data.map(function(c){ return c.home_id; }).filter(Boolean);
+    var byId = {};
+    if (homes.length){
+      var o = await sb.from('ideas').select(cols).in('id', homes);
+      if (o.error) throw o.error;
+      o.data.forEach(function(c){ byId[c.id] = c; });
+    }
+    return r.data.map(function(c){ return (c.home_id && byId[c.home_id]) || c; })
+      .filter(function(c){ var n = words(c); return n && n.charAt(0) !== '*'; });
+  }
+
   async function show(topicId, name){
     if (!topicId) return;
     var tray = build(); if (!tray) return;
-    var id = String(topicId);
-    topicName = String(name || '');
+    var id = String(topicId), mine = ++asked;
     if (warm && warm.on !== id) endWarmUp();
     if (topic === id && items){ paint(); return; }
-    if (topic !== id){ proto = { display: false, rules: false }; paint(); }
+    if (topic !== id){
+      proto = { display: false, rules: false }; topicName = String(name || ''); items = null;
+      tray.querySelector('.tr-name-of-topic').textContent = topicName;
+      tray.querySelector('.tr-list').textContent = '';
+      paint();
+    }
     topic = id;
     try{
       var s = await session(); if (!s) return;
-      var r = await s.sb.from('ideas').select('id,subject,text_content,sort_order,info_id').eq('cluster_id', HEADINGS_ID).order('sort_order');
-      if (r.error) throw r.error;
-      if (topic !== id) return;   // moved on while reading
-      try{ await readCards(s.sb); }catch(e){ console.warn('Sea tray: rules and warm ups not read', e); }
-      if (topic !== id) return;
+      var first = id === FIRST_QUESTION_ID || await isMaster(s.sb, id);
+      var sparks = [];
+      try{ sparks = await readSparks(s.sb, first ? FIRST_QUESTION_ID : id); }catch(e){ console.warn('Session topic: sparks not read', e); }
+      try{ await readCards(s.sb); }catch(e){ console.warn('Session topic: rules and warm ups not read', e); }
+      if (mine !== asked) return;   // moved on while reading
+      topicName = first ? FIRST_QUESTION : String(name || '');
+      tray.querySelector('.tr-name-of-topic').textContent = topicName;
       var saved = ((s.user.user_metadata || {})[PROTOCOL] || {})[id] || {};
       proto = { display: !!saved.display, rules: !!saved.rules };
-      items = r.data.filter(function(c){
-        var n = String(c.subject || c.text_content || '').trim();
-        return n && n.charAt(0) !== '*';
-      });
+      items = sparks;
       var done = ((s.user.user_metadata || {})[CHECKS] || {})[id] || [];
       var list = tray.querySelector('.tr-list');
       list.textContent = '';
+      list.appendChild(el('div', 'tr-sub', 'AGENDA'));
       protocolRows(list);
-      if (items.length) list.appendChild(el('div', 'tr-sub', TITLE));
+      if (items.length) list.appendChild(el('div', 'tr-sub', 'SPARKS'));
       items.forEach(function(c){ list.appendChild(row(c, done.indexOf(c.id) !== -1)); });
+      list.appendChild(el('div', 'tr-sub', 'NEXT'));
+      list.appendChild(el('div', 'tr-next', NEXT_LINE));
       restore(tray);   // the board is on screen by now, so it can be measured
       paint();
-    }catch(e){ items = null; console.error('Sea tray: could not read the headings', e); }
+    }catch(e){ items = null; console.error('Session topic: could not build the panel', e); }
   }
 
   window.T2TSeaTray = { show: show };

@@ -86,6 +86,16 @@
     setTimeout(ctl.position, 120);
   }
 
+  // Dec 13 2026 (Larry: "Wish Tank is a SEA OF IDEAS which has been shaped!"): the first heart on a Sea's idea renames it, quietly.
+  function setShaped(on){
+    var trigger = $('isx-board-kind-trigger');
+    if (!trigger) return;
+    var name = on ? 'WISH TANK' : 'SEA OF IDEAS';
+    if (trigger.textContent === name) return;
+    trigger.textContent = name;
+    if (ctl) ctl.position();
+  }
+
   function init(h){
     hooks = h || hooks;
     if (ctl) return;
@@ -121,5 +131,5 @@
   }
 
   document.addEventListener('fg-root-label', function(){ try{ render(); }catch(e){} });
-  window.T2TSeaIdBand = { init: init, render: render, position: function(){ if (ctl) ctl.position(); } };
+  window.T2TSeaIdBand = { init: init, render: render, setShaped: setShaped, position: function(){ if (ctl) ctl.position(); } };
 })();

@@ -822,6 +822,13 @@
     var row=_isxAllRowsById[id];
     for(var k in fields){ if(Object.prototype.hasOwnProperty.call(fields,k)) row[k]=fields[k]; }
   }
+  // A heart given or taken back anywhere redraws the Sea, so the heart shows and the board's name keeps up (SEA OF IDEAS or WISH TANK).
+  document.addEventListener('fg-heart-changed', function(e){
+    var d=e.detail||{}; if(!_isxAllRowsById[d.id]) return;
+    _isxPatchRow(d.id, {heart_count:d.count});
+    var screen=document.getElementById('s-idea-session');
+    if(screen && screen.getClientRects().length) _isxRenderBoard(true);
+  });
   function _isxAddRow(row){
     if(row && row.id) _isxAllRowsById[row.id]=row;
   }
@@ -1227,6 +1234,7 @@
         T2TStoryboard.ensureAssignedInitials(allRows).then(function(fetchedSomething){ if(fetchedSomething) _isxRenderBoard(true); });
       }
       var ideaRows=allRows.filter(function(r){ return r.content_type!=='header'; });
+      if(window.T2TSeaIdBand) T2TSeaIdBand.setShaped(ideaRows.some(function(r){ return r.heart_count>0 && String(r.cluster_id)!==String(trashId); }));
       var contentHeaders=allRows.filter(function(r){ return r.content_type==='header' && String(r.id)!==String(purposeId); });
       var purposeRow=purposeId ? allRows.find(function(r){ return String(r.id)===String(purposeId); }) : null;
 

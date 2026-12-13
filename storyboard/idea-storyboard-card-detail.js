@@ -1501,6 +1501,7 @@
           if(upd.error) throw upd.error;
           item.heart_count=newCount;
           if(heartCountEl) heartCountEl.textContent=newCount;
+          document.dispatchEvent(new CustomEvent('fg-heart-changed', {detail:{id:item.id, count:newCount}}));
         }catch(err){ if(statusBox) statusBox.textContent='Heart needs the heart_count Supabase column.'; }
       }
       function startHold(){ held=false; holdTimer=setTimeout(function(){ held=true; applyHeartDelta(-1); }, 550); }

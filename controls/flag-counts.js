@@ -44,6 +44,7 @@
     var res = await sb.from('ideas').update(patch).eq('id', row.id);
     if(res.error) throw res.error;
     for(var k in patch) row[k] = patch[k];
+    if(key === 'heart') document.dispatchEvent(new CustomEvent('fg-heart-changed', {detail:{id:row.id, count:n}}));
     return n;
   }
   // Small number shown beside a flag on a card face, only when there is more than one.
