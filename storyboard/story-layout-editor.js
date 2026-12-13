@@ -150,13 +150,18 @@
     injectStyle();
     var box = el('div');
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px';
-    var edit = el('button', 'fg-gh-btn', 'Open the layout board'); edit.type = 'button';
+    // Its own look: the Gear's button style is only there once the Gear has been opened.
+    var look = 'background:#fff;border:1.5px solid var(--bb-accent,#8a7a4a);border-radius:6px;padding:4px 10px;font:700 calc(11px * var(--fg-text-scale,1)) Georgia,serif;color:inherit;cursor:pointer';
+    var what = el('span', '', 'Arrange this card on screens and show it.');
+    what.style.cssText = 'font-size:calc(11px * var(--fg-text-scale,1));text-align:center';
+    box.appendChild(what);
+    var edit = el('button', '', 'Open the layout board'); edit.type = 'button'; edit.style.cssText = look;
     edit.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if (before) before(); openForCard(cardId); });
     box.appendChild(edit);
     storyFor(cardId).then(async function(story){
       var saved = await L.read(story.id);
       if (!saved.published) return;
-      var show = el('button', 'fg-gh-btn', '▶ SHOW'); show.type = 'button';
+      var show = el('button', '', '▶ SHOW'); show.type = 'button'; show.style.cssText = look;
       show.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if (before) before(); L.play(saved.published); });
       box.appendChild(show);
     }).catch(function(err){ console.warn('Layout check failed', err); });
