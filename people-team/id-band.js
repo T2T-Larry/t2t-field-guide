@@ -186,6 +186,7 @@
   // The six-board list is restored exactly as it was before the Oct 2 trial.
   window.IDBand.BOARD_KINDS = [
     {value:'SEA',            label:'SEA OF IDEAS', soon:null},
+    {value:'WISH',           label:'WISH TANK',  soon:null},   // Dec 14 2026: the hearted ideas of the Sea (engine/wish-tank.js)
     {value:'IDEA',           label:'VISION',     soon:null},
     {value:'PLAN',           label:'PLAN',         soon:null},
     {value:'BRIEFING BOARD', label:'BRIEFING',     soon:null},
@@ -198,7 +199,7 @@
   // "the board type stays on the board itself but the action is the 3 type
   // choices.")
   window.IDBand.boardName = function(boardKind){
-    var names={SEA:'SEA OF IDEAS', IDEA:'VISION', PLAN:'PLAN', 'BRIEFING BOARD':'BRIEFING', SHARE:'STORY', CAST:'JOURNEY', NOTEBOOK:'NOTEBOOK'};
+    var names={SEA:'SEA OF IDEAS', WISH:'WISH TANK', IDEA:'VISION', PLAN:'PLAN', 'BRIEFING BOARD':'BRIEFING', SHARE:'STORY', CAST:'JOURNEY', NOTEBOOK:'NOTEBOOK'};
     return names[boardKind] || boardKind;
   };
   // The kind entry whose label a board of this kind shows (exact value first,
@@ -234,9 +235,10 @@
     }
     // Sept 29 2026 -- SEA OF IDEAS is a board type too: T2TMedia.openIdeaSession
     // reads the topic to open from T2TShared.currentTopicId.
-    if(v.kind==='SEA'){
+    // Dec 14 2026: the WISH TANK is the same screen, showing the hearted ideas.
+    if(v.kind==='SEA' || v.kind==='WISH'){
       if(window.T2TShared && v.topicId) window.T2TShared.currentTopicId=v.topicId;
-      if(window.T2TMedia && window.T2TMedia.openIdeaSession) window.T2TMedia.openIdeaSession();
+      if(window.T2TMedia && window.T2TMedia.openIdeaSession) window.T2TMedia.openIdeaSession({wish:v.kind==='WISH'});
       return true;
     }
     return false;
@@ -252,9 +254,9 @@
       if(window.CastRoster && window.CastRoster.open){ window.CastRoster.open(topicId); return true; }
       return false;
     }
-    if(kind==='SEA'){
+    if(kind==='SEA' || kind==='WISH'){
       if(window.T2TShared) window.T2TShared.currentTopicId=topicId;
-      if(window.T2TMedia && window.T2TMedia.openIdeaSession){ window.T2TMedia.openIdeaSession(); return true; }
+      if(window.T2TMedia && window.T2TMedia.openIdeaSession){ window.T2TMedia.openIdeaSession({wish:kind==='WISH'}); return true; }
       return false;
     }
     if(kind==='BRIEFING BOARD'){

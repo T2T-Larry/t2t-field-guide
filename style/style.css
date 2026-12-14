@@ -664,6 +664,9 @@ body.t2t-bare-screen{background:#d0d0d0!important}
   /* Oct 7 2026 (Larry): Sea of Ideas pictures with no Subject show as the bare picture -- no white card, no border, its own proportions. */
   .isx-tile.isx-bare{padding:0;border:0;background:transparent;min-height:0;box-shadow:0 2px 6px rgba(0,0,0,.28)}
   .isx-tile.isx-bare img{height:auto;margin:0;object-fit:fill}
+  /* The heart on each Sea of Ideas / Wish Tank idea (engine/wish-tank.js). */
+  .isx-heart{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 3px;display:flex;align-items:center;justify-content:center;background:#fff;color:#a8324a;border:1px solid #c9a7ae;border-radius:11px;font-size:13px;line-height:1;font-weight:700;cursor:pointer;z-index:7;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .isx-heart.on{border-color:#a8324a;font-size:11px}
   /* Hover-resize handle (Oct 7 2026, Larry): appears in the lower-right corner of a bare picture on hover; drag to resize. */
   .isx-resize{position:absolute;right:3px;bottom:3px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.92);color:#1a3a5c;border:1px solid #1a3a5c;border-radius:4px;cursor:nwse-resize;opacity:0;transition:opacity .12s;z-index:5}
   .isx-tile.isx-bare:hover .isx-resize,.isx-tile.isx-resizing .isx-resize{opacity:1}

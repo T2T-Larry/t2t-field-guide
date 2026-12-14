@@ -200,6 +200,7 @@
       }
     }
     T2TShared.ideaCaptureCtx=null;
+    if(window.T2TWish) T2TWish.visit();   // a new visit: ideas hearted last time have moved to the Wish Tank
     _isxShowPrompt(T2TShared.isxPrompt); T2TShared.isxPrompt=null;   // one visit only
     // The ID Band has to be wired BEFORE the first paint, or that paint is a
     // silent no-op and TOPIC stays on its "—" placeholder (init is idempotent).
@@ -472,6 +473,7 @@
       user_id:user.id, content_type:row.content_type, text_content:row.text_content,
       image_url:row.image_url||null, color:row.color||null, cluster_id:row.cluster_id,
       canvas_x:Math.round(basePos.x+24), canvas_y:Math.round(basePos.y+24),
+      heart_count:(window.T2TWish ? T2TWish.newHeart() : 0),
       created_at:new Date().toISOString()
     }).select().single();
     if(ins.error){ _isxShowError('Couldn\u2019t duplicate: '+ins.error.message); return null; }
@@ -526,6 +528,7 @@
       var ins=await _sb.from('ideas').insert({
         user_id:user.id, content_type:c.content_type, text_content:c.text_content,
         image_url:c.image_url, color:c.color, cluster_id:clusterId,
+        heart_count:(window.T2TWish ? T2TWish.newHeart() : 0),
         canvas_x:40+i*24, canvas_y:40+i*24, created_at:new Date().toISOString()
       }).select().single();
       if(!ins.error){ _isxAddRow(ins.data); created.push(ins.data.id); }
@@ -635,6 +638,7 @@
     if(!chain || !chain.length) return;
     T2TShared.isxPath=chain;
     T2TShared.isxHeaderId=null; T2TShared.isxHeaderLabel='New';
+    if(window.T2TWish) T2TWish.visit();
     await _isxRenderLadder();
     _isxRenderBoard();
     _isxPersistLastTopic();
@@ -822,12 +826,22 @@
     var row=_isxAllRowsById[id];
     for(var k in fields){ if(Object.prototype.hasOwnProperty.call(fields,k)) row[k]=fields[k]; }
   }
-  // A heart given or taken back anywhere redraws the Sea, so the heart shows and the board's name keeps up (SEA OF IDEAS or WISH TANK).
+  // A heart given or taken back anywhere redraws the board, so the heart shows and the idea is on the right side (Sea or Wish Tank).
   document.addEventListener('fg-heart-changed', function(e){
     var d=e.detail||{}; if(!_isxAllRowsById[d.id]) return;
     _isxPatchRow(d.id, {heart_count:d.count});
+    if(window.T2TWish) T2TWish.heartChanged(d.id, d.count);
     var screen=document.getElementById('s-idea-session');
     if(screen && screen.getClientRects().length) _isxRenderBoard(true);
+  });
+  // NEXT on the session panel ends the brainstorm: the ideas hearted just now move over to the Wish Tank.
+  document.addEventListener('fg-sea-next', function(){
+    var screen=document.getElementById('s-idea-session');
+    if(!window.T2TWish || T2TWish.on || !screen || !screen.classList.contains('active')) return;
+    var moved=T2TWish.settle();
+    var wished=Object.keys(_isxAllRowsById).some(function(id){ return _isxAllRowsById[id].heart_count>0; });
+    _isxRenderBoard(true);
+    _isxShowToast(moved ? 'Hearted ideas moved to the Wish Tank.' : wished ? 'Your hearted ideas are in the Wish Tank.' : 'Heart an idea to start a Wish Tank.');
   });
   function _isxAddRow(row){
     if(row && row.id) _isxAllRowsById[row.id]=row;
@@ -1234,7 +1248,9 @@
         T2TStoryboard.ensureAssignedInitials(allRows).then(function(fetchedSomething){ if(fetchedSomething) _isxRenderBoard(true); });
       }
       var ideaRows=allRows.filter(function(r){ return r.content_type!=='header'; });
-      if(window.T2TSeaIdBand) T2TSeaIdBand.setShaped(ideaRows.some(function(r){ return r.heart_count>0 && String(r.cluster_id)!==String(trashId); }));
+      // SEA OF IDEAS shows what has no heart yet; WISH TANK shows the hearted ones (engine/wish-tank.js).
+      if(window.T2TWish) ideaRows=T2TWish.filter(ideaRows, trashId, _isxShowToast);
+      if(window.T2TSeaIdBand) T2TSeaIdBand.setShaped(!!(window.T2TWish && T2TWish.on));
       var contentHeaders=allRows.filter(function(r){ return r.content_type==='header' && String(r.id)!==String(purposeId); });
       var purposeRow=purposeId ? allRows.find(function(r){ return String(r.id)===String(purposeId); }) : null;
 
@@ -1639,6 +1655,7 @@
     // line with how headers already behaved.
     _isxWireTileDrag(t, row.id, linkUrl, false);
     _isxWireTileResize(t, row);
+    if(window.T2TWish) T2TWish.button(t, row, _isxShowToast);
     return t;
   }
 

@@ -86,7 +86,7 @@
     setTimeout(ctl.position, 120);
   }
 
-  // Dec 13 2026 (Larry: "Wish Tank is a SEA OF IDEAS which has been shaped!"): the first heart on a Sea's idea renames it, quietly.
+  // The band says which of the two is showing: SEA OF IDEAS, or WISH TANK (its hearted ideas).
   function setShaped(on){
     var trigger = $('isx-board-kind-trigger');
     if (!trigger) return;
@@ -103,7 +103,7 @@
     if (ctl) return;
     ctl = window.IDBand.mountControls({
       screenId:'s-idea-session',
-      kind:'SEA',
+      kind:function(){ return (window.T2TWish && T2TWish.on) ? 'WISH' : 'SEA'; },
       rowClass:'sc-cdrop-row',
       fitBaseSize:36,
       container:'isx-header-area',

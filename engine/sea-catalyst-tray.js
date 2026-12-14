@@ -57,7 +57,8 @@
       + '#isx-tray .tr-head:active{cursor:grabbing}'
       + '#isx-tray .tr-title{flex:1;min-width:0;font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:calc(15px * var(--fg-text-scale,1));line-height:1.25}'
       + '#isx-tray .tr-eyebrow{display:block;font-family:Georgia,serif;font-weight:700;letter-spacing:1.5px;font-size:calc(9px * var(--fg-text-scale,1));color:#5a6b7d;margin-bottom:2px}'
-      + '#isx-tray .tr-next{padding:4px 4px 0;font-style:italic}'
+      + '#isx-tray .tr-next{display:block;width:100%;text-align:left;padding:4px 4px 0;font:inherit;font-style:italic;color:inherit;background:none;border:0;cursor:pointer}'
+      + '#isx-tray .tr-next:hover{text-decoration:underline}'
       + '#isx-tray button{cursor:pointer;background:transparent;border:0;color:#1a3a5c;font-family:inherit;padding:2px 6px}'
       + '#isx-tray .tr-list{overflow:auto;padding:6px 8px 10px}'
       + '#isx-tray .tr-row{display:flex;align-items:flex-start;gap:8px;padding:6px 4px}'
@@ -434,7 +435,11 @@
       if (items.length) list.appendChild(el('div', 'tr-sub', 'SPARKS'));
       items.forEach(function(c){ list.appendChild(row(c, done.indexOf(c.id) !== -1)); });
       list.appendChild(el('div', 'tr-sub', 'NEXT'));
-      list.appendChild(el('div', 'tr-next', NEXT_LINE));
+      var next = el('button', 'tr-next', NEXT_LINE);
+      next.type = 'button';
+      next.title = 'Move the hearted ideas to the Wish Tank';
+      next.addEventListener('click', function(){ document.dispatchEvent(new CustomEvent('fg-sea-next')); });
+      list.appendChild(next);
       restore(tray);   // the board is on screen by now, so it can be measured
       paint();
     }catch(e){ items = null; console.error('Session topic: could not build the panel', e); }

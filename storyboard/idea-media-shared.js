@@ -258,7 +258,8 @@
   // chain (same helper the isx side already uses to resume a specific
   // board), so the traveler lands on the same Topic instead of back at the
   // Wish Tank apex. Locked July 16, 2026.
-  async function _sboardOpenIdeaSession(){
+  async function _sboardOpenIdeaSession(opts){
+    if(window.T2TWish) T2TWish.set(!!(opts && opts.wish));   // SEA OF IDEAS or WISH TANK
     var topicId=T2TShared.currentTopicId;
     if(!topicId){ T2TShared.isxPath=null; T().nav('s-idea-session'); return; }
     try{

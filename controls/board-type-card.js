@@ -10,7 +10,7 @@
 // Public surface: window.T2TBoardTypeCard  .open(kind)  .watch(fieldElement)  .refresh()
 (function(){
   var MARK='board-type:';
-  var CARD_NAMES={SEA:'Sea of Ideas', IDEA:'VISION BOARD', PLAN:'PLAN BOARD', 'BRIEFING BOARD':'BRIEFING BOARD', SHARE:'STORY BOARD', CAST:'JOURNEY BOARD'};
+  var CARD_NAMES={SEA:'Sea of Ideas', WISH:'WISH TANK BOARD', IDEA:'VISION BOARD', PLAN:'PLAN BOARD', 'BRIEFING BOARD':'BRIEFING BOARD', SHARE:'STORY BOARD', CAST:'JOURNEY BOARD'};
   var rows={};            // kind -> the card's row
   var loaded=false, loading=null, opening=false;
   var watched=[];

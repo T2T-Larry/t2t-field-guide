@@ -218,6 +218,7 @@
           text_content: text||null,
           image_url: imageUrl||null,
           cluster_id: headerId||null,
+          heart_count: (window.T2TWish && contentType!=='header') ? T2TWish.newHeart() : 0,   // added inside the Wish Tank: stays there
           created_at:new Date().toISOString()
         }).select().single();
         if(ins.error){ saveErr=ins.error.message||String(ins.error); console.error('_icSaveCard insert error:', ins.error); }
@@ -278,6 +279,7 @@
           text_content: JSON.stringify({url:url, title:finalTitle}),
           image_url: thumb||null,
           cluster_id: headerId||null,
+          heart_count: window.T2TWish ? T2TWish.newHeart() : 0,
           created_at:new Date().toISOString()
         }).select().single();
         if(ins.error){ saveErr=ins.error.message||String(ins.error); console.error('_icSaveLinkCard insert error:', ins.error); }
@@ -348,6 +350,7 @@
           text_content: JSON.stringify({url:url, title:title, file:true, name:fname, ext:_icFileExt(fname), size:file.size, kind:k.kind}),
           image_url: null,
           cluster_id: headerId||null,
+          heart_count: window.T2TWish ? T2TWish.newHeart() : 0,
           created_at:new Date().toISOString()
         }).select().single();
         if(ins.error){ saveErr=ins.error.message||String(ins.error); console.error('_icSaveFileCard insert error:', ins.error); }

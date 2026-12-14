@@ -59,6 +59,7 @@
     var recs=rest.map(function(sentence,i){
       return { user_id:uid, content_type:'text', text_content:sentence, cluster_id:(inside ? item.id : (item.cluster_id||null)),
                project_id:item.project_id||null, topic_scope_id:item.topic_scope_id||null, storyboard_kind:item.storyboard_kind||null,
+               heart_count:(window.T2TWish ? T2TWish.newHeart() : 0),
                sort_order:(inside ? i : (item.sort_order||0)), created_at:new Date(now+i+1).toISOString() };
     });
     var ins=await s.from('ideas').insert(recs).select();

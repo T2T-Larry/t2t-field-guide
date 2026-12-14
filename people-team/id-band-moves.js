@@ -33,14 +33,16 @@
     var parentId=dest.topicId || rootId || null;
     // Nov 13 2026 (Larry: a SEA is a board type; a card given a topic and a board leaves it): SEA files the card on the Topic's own Sea board, VISION and
     // NOTES file it in the Topic's Parking Lot. The two never share a home.
-    var parkId=(dest.kind==='SEA') ? await T2TData.ensureSeaHome(parentId) : await T2TData.ensureNewAdditionsHeader(parentId);
-    if(!parkId) throw new Error(dest.kind==='SEA' ? 'No Sea of Ideas board found for that topic' : 'No Parking Lot found for that topic');
-    var msg=(dest.kind==='SEA' ? 'Moved to the Sea of Ideas board. ' : dest.kind==='NOTES' ? 'Now a Note, in the Parking Lot. ' : 'Moved to the Vision Parking Lot. ');
-    if(src.origin==='idea' && hooks.moveRow){ await hooks.moveRow(parkId); hooks.done(''); return true; }
+    var wish=(dest.kind==='WISH'), sea=(wish || dest.kind==='SEA');   // Dec 14 2026: the Wish Tank is the Sea board plus a heart
+    var parkId=sea ? await T2TData.ensureSeaHome(parentId) : await T2TData.ensureNewAdditionsHeader(parentId);
+    if(!parkId) throw new Error(sea ? 'No Sea of Ideas board found for that topic' : 'No Parking Lot found for that topic');
+    var msg=(wish ? 'Moved to the Wish Tank. ' : sea ? 'Moved to the Sea of Ideas board. ' : dest.kind==='NOTES' ? 'Now a Note, in the Parking Lot. ' : 'Moved to the Vision Parking Lot. ');
+    if(src.origin==='idea' && hooks.moveRow){ await hooks.moveRow(parkId); if(wish && hooks.heart) await hooks.heart(); hooks.done(''); return true; }
     var row={user_id:u, content_type:'text', text_content:src.text||src.subject, cluster_id:parkId, created_at:new Date().toISOString(),
              notes:(src.notes||'').trim()||null, adds_notes:!!(src.notes||'').trim()};
     Object.assign(row, await withSchedule(src));
     if(src.subject && src.text) row.subject=src.subject;
+    if(wish) row.heart_count=1;
     if(dest.kind==='NOTES'){ row.is_note=true; row.storyboard_kind='IDEA'; }   // same two fields the new-card door sets for a NOTES card
     var ins=await sb.from('ideas').insert(row); if(ins.error) throw ins.error;
     await hooks.retire();
@@ -132,7 +134,7 @@
       var k=dest.kind;
       // Nov 13 2026 (Larry: "Save as note rather than hide"): a move that makes a NEW card (everything except an idea simply re-filed in place)
       // can leave details behind -- priority, dates, budget, link. keep-lost-details.js asks once: Save as a Note / Drop them / Cancel.
-      var copies=!(src.origin==='idea' && (k==='SEA' || k==='IDEA' || src.withSubbers) && hooks.moveRow);   // NOTES from a task makes a new note card, so it asks too
+      var copies=!(src.origin==='idea' && (k==='SEA' || k==='WISH' || k==='IDEA' || src.withSubbers) && hooks.moveRow);   // NOTES from a task makes a new note card, so it asks too
       if(copies && src.details && src.details.length && window.IDBand.askAboutLostDetails){
         var toLabel=(k==='BRIEFING BOARD') ? 'TASK' : (k==='PLAN') ? 'PLAN' : (k==='SHARE') ? 'STORY' : (k==='NOTES') ? 'NOTES' : 'IDEA';
         var answer=await window.IDBand.askAboutLostDetails(src.details, {to:toLabel});
@@ -143,7 +145,7 @@
           else src=Object.assign({}, src, {notes: window.IDBand.notesWithDetails(src.notes, src.details)});
         }
       }
-      if(k==='SEA' || k==='IDEA' || k==='NOTES') return await toParking(sb,u,src,dest,hooks);
+      if(k==='SEA' || k==='WISH' || k==='IDEA' || k==='NOTES') return await toParking(sb,u,src,dest,hooks);
       if(k==='PLAN' || k==='SHARE') return await toPlan(sb,u,src,dest,hooks);
       if(k==='BRIEFING BOARD') return await toBriefing(sb,u,src,dest,hooks);
       hooks.toast('Moving a card to the JOURNEY board is not built yet. It stays where it is.');
@@ -214,11 +216,19 @@
     var inSea=!!(here && window.T2TPlan && T2TPlan.isSeaContainer(here));   // Nov 13 2026: a card on a Topic's Sea board sits directly under its Sea container
     if(kind==='IDEA' && inPark){ ui.toast('This card is already in the Parking Lot of its topic.'); return false; }
     if(kind==='SEA' && inSea){ ui.toast('This card is already on the Sea of Ideas of its topic.'); return false; }
+    var heart=async function(){ if(!(row.heart_count>0) && window.T2TFlagCounts) await T2TFlagCounts.adjust(await client(), row, 'heart', 1); };
+    // Already on the Sea: the Wish Tank is just a heart away, the card does not move.
+    if(kind==='WISH' && inSea){
+      if(row.heart_count>0){ ui.toast('This card is already in the Wish Tank.'); return false; }
+      try{ await heart(); ui.done('Moved to the Wish Tank.'); return true; }
+      catch(e){ console.error(e); ui.toast('Could not heart it: '+((e&&e.message)||'unknown error')); return false; }
+    }
     var topicId=(kind==='BRIEFING BOARD') ? (ui.topicId||null) : (inPark ? (here.cluster_id||null) : inSea ? (here.source_project_id||null) : row.cluster_id);
     return await window.IDBand.moveCardToBoard(
       {id:row.id, origin:'idea', withSubbers:!!ui.withSubbers, text:(row.text_content||'').trim(), subject:(row.subject||'').trim(), notes:row.notes, hideFront:row.hide_contents_front, details:(window.IDBand.detailsOfIdea ? window.IDBand.detailsOfIdea(row) : [])},
       {kind:kind, topicId:topicId},
       {moveRow:ui.moveRow||async function(parkId){ await plainMove(row, parkId, ui); },
+       heart:heart,
        retire:async function(){
          var trashId=await T2TData.ensureTrashHeader();
          if(trashId) await plainMove(row, trashId, ui);

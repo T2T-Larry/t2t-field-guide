@@ -167,6 +167,8 @@
       if(kind==='idea' && window.FGHeaderSubberToggle && FGHeaderSubberToggle.lastIsHeader()) rec.content_type='header';
     }
     if(typeof openSbDetail!=='function') throw new Error('Card back is not loaded on this page');
+    // An idea made while standing in the Wish Tank starts with its heart, so it stays there.
+    if(rec.content_type==='text' && window.T2TWish && T2TWish.newHeart()) rec.heart_count=1;
     var row=Object.assign({}, rec);
     // The Idea Session screen keeps its own list and draws its own tiles, so it keeps the older step-by-step path.
     var legacy=isxActive();
