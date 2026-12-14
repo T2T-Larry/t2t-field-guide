@@ -433,19 +433,21 @@
     if(!subj || !body || body===subj) return '';
     return body.replace(/\s+/g,' ');
   }
+  // Dec 14 2026 (Larry: "make it part of the TOPIC card... Then it only goes in one place"): a TOPIC with no contents of its own reads "Topic"
+  // under its name, as the board type card reads "Board". Drawn here only; nothing is written into any header. A failed load shows no line.
   async function topicContents(id, force){
-    if(!id) return '';
+    if(!id) return 'Topic';
     var c=_subCache[id];
     if(!force && c && (Date.now()-c.at)<4000) return c.text;
     var sb=treeSb(), text='';
     try{
       var res = sb ? await sb.from('ideas').select('id,text_content,subject').eq('id',id).maybeSingle() : null;
-      text = (res && res.data) ? contentsOf(res.data) : '';
+      text = (res && res.data) ? (contentsOf(res.data) || 'Topic') : '';
     }catch(e){}
     _subCache[id]={text:text, at:Date.now()};
     return text;
   }
-  // topicId may be null (MASTER or no topic): the TOPIC card then shows no contents line. opts: {force:true} skips the short-lived cache.
+  // topicId may be null (MASTER or no topic): the TOPIC card then reads "Topic". opts: {force:true} skips the short-lived cache.
   window.IDBand.paintSublines = async function(topicHost, kindHost, topicId, opts){
     if(kindHost){ kindHost.setAttribute('data-idb-sub-kind','1'); setSub(kindHost, 'Board'); }
     if(!topicHost) return;

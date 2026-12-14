@@ -67,7 +67,7 @@
   ['controls/one-sentence-cards.js','20261212h'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261127a'],
-  ['people-team/id-band-controls.js','20261206d'],
+  ['people-team/id-band-controls.js','20261214a'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261208h'],
