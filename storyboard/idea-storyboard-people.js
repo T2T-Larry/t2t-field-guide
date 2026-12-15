@@ -774,7 +774,7 @@
     if(!_tmRosterIsOwner) return;
     var _sb=T().sb; if(!_sb) return;
     projectRow.owner_notes=notes;
-    try{ await _sb.from('ideas').update({owner_notes: notes}).eq('id', projectRow.id); }catch(e){}
+    try{ await FGCard.change(projectRow.id, {owner_notes: notes}); }catch(e){}
   }
   async function _tmSaveOwnerPhone(phone){
     if(!_tmRosterIsOwner) return;
@@ -1214,9 +1214,8 @@
     if(!projectRow) return;
     var _sb=T().sb; if(!_sb) return;
     try{
-      var upd=await _sb.from('ideas').update({hide_all_initials:hidden}).eq('id', projectRow.id);
+      var upd=await FGCard.change(projectRow.id, {hide_all_initials:hidden});
       if(upd.error) return;
-      _sboardPatchRow(projectRow.id, {hide_all_initials:hidden});
       if(typeof renderSeaBoard==='function') renderSeaBoard(true);
     }catch(e){}
   }

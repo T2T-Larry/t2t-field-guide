@@ -119,10 +119,7 @@
   }
 
   async function change(id, patch){
-    var r=await sb().from('ideas').update(patch).eq('id',id).select('id');
-    if(r.error) throw r.error;
-    if(!r.data || !r.data.length) throw new Error('This note cannot be changed.');
-    if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, patch);
+    await FGCard.change(id, patch, {mustMatch:'This note cannot be changed.', throws:true});
   }
   function save(id, fields){
     return change(id, { subject:String(fields.subject||'').trim()||null, text_content:fields.text||'' });
@@ -140,8 +137,7 @@
     if(note.parentId){
       var left=await sb().from('ideas').select('id,subject,text_content').eq('cluster_id',note.parentId).eq('is_note',true);
       if(!left.error && !(left.data||[]).some(function(n){ return String(n.subject||'').trim() || String(n.text_content||'').trim(); })){
-        await sb().from('ideas').update({adds_notes:false}).eq('id',note.parentId);
-        if(typeof _sboardPatchRow==='function') _sboardPatchRow(note.parentId, {adds_notes:false});
+        await FGCard.change(note.parentId, {adds_notes:false});
       }
     }
     if(typeof renderSeaBoard==='function') renderSeaBoard(true);

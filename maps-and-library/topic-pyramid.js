@@ -116,13 +116,10 @@
       }, function(){ return cache; });
     }
     function set(id, done){
-      var sb=window.T2T && window.T2T.sb;
-      if(!sb) return Promise.resolve(false);
-      return Promise.resolve(sb.from('ideas').update({step_done:!!done}).eq('id',id).select('id')).then(function(res){
-        var ok=!!(res && !res.error && res.data && res.data.length);
-        if(ok) cache[String(id)]=!!done;
-        return ok;
-      }, function(){ return false; });
+      return FGCard.change(id, {step_done:!!done}, {mustMatch:true}).then(function(res){
+        if(res.ok) cache[String(id)]=!!done;
+        return res.ok;
+      });
     }
     return {fetch:fetch, set:set, known:function(id){ return cache[String(id)]; }};
   })();

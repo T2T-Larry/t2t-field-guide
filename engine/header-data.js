@@ -246,16 +246,16 @@
         rootId=existing.data[0].id;
         if(viaName){
           if(!String(existing.data[0].subject||'').trim() && String(existing.data[0].text_content||'').trim()!=='MASTER'){
-            try{ await sb.from('ideas').update({text_content:'MASTER'}).eq('id',rootId); }catch(e){}
+            try{ await FGCard.change(rootId, {text_content:'MASTER'}); }catch(e){}
           }
-          try{ await sb.from('ideas').update({is_account_root:true}).eq('id',rootId); }catch(e){}
+          try{ await FGCard.change(rootId, {is_account_root:true}); }catch(e){}
         }
         try{ IDBand.setRootLabel(existing.data[0].subject); }catch(e){}
       } else {
         var ins=await insertHeaderRow('MASTER', null, {client:sb, userId:u.id});
         if(ins.error || !ins.data){ console.warn('ensureIdeaStoryboardsRoot insert error:', ins.error); return null; }
         rootId=ins.data.id;
-        try{ await sb.from('ideas').update({is_account_root:true}).eq('id',rootId); }catch(e){}
+        try{ await FGCard.change(rootId, {is_account_root:true}); }catch(e){}
       }
       var candidates=await sb.from('ideas').select('id,text_content,subject,storyboard_kind')
         .eq('user_id',u.id).eq('content_type','header').is('cluster_id',null).neq('id',rootId);
@@ -479,7 +479,7 @@
 
   async function _markParentDefaultsSeeded(parentId){
     if(parentId===null||parentId===undefined) return;
-    try{ await _sb().from('ideas').update({header_defaults_seeded:true}).eq('id',parentId); }catch(e){}
+    try{ await FGCard.change(parentId, {header_defaults_seeded:true}); }catch(e){}
   }
 
   async function ensurePurposeHeader(parentId){
@@ -747,7 +747,7 @@
           return t==='NEW'||t==='New Additions'||t==='Parking Lot'||(t.charAt(0)==='('&&t.charAt(t.length-1)===')');
         })[0];
         if(row){
-          if(IDBand.rowName(row)!=='Parking Lot'){ try{ await sb.from('ideas').update({subject:'Parking Lot', text_content:''}).eq('id',row.id); }catch(e){} }
+          if(IDBand.rowName(row)!=='Parking Lot'){ try{ await FGCard.change(row.id, {subject:'Parking Lot', text_content:''}); }catch(e){} }
           return row.id;
         }
       }
@@ -829,7 +829,7 @@
       var row=rows[0];
       var loose=!row.cluster_id || String(row.cluster_id)===String(row.id);
       if(rootId && loose){
-        var mv=await sb.from('ideas').update({cluster_id:rootId}).eq('id',row.id);
+        var mv=await FGCard.change(row.id, {cluster_id:rootId});
         if(mv.error) console.warn(name+' header could not be filed under MASTER:', mv.error);
       }
       return row.id;
@@ -906,7 +906,7 @@
         // idea-storyboard-9710.js) -- otherwise _sboardProjectRowFor would
         // climb straight past a freshly-created Wish Tank into Idea
         // Storyboards itself, now that Wish Tank sits one level deeper.
-        try{ await sb.from('ideas').update({project_id:wishTankId, topic_scope_id:wishTankId}).eq('id',wishTankId); }catch(e){}
+        try{ await FGCard.change(wishTankId, {project_id:wishTankId, topic_scope_id:wishTankId}); }catch(e){}
         return {id:wishTankId, error:null};
       }catch(e){ return {id:null, error:'Exception: '+(e&&e.message?e.message:String(e))}; }
     });
@@ -940,7 +940,7 @@
     T2TTabPlace.set('topic:'+projectId, topicId||'');
     try{
       var sb=_sb();
-      var res=await sb.from('ideas').update({last_input_topic_id: topicId||null}).eq('id',projectId);
+      var res=await FGCard.change(projectId, {last_input_topic_id: topicId||null});
       if(res.error) console.warn('setLastInputTopic error:', res.error);
     }catch(e){ console.warn('setLastInputTopic exception:', e); }
   }

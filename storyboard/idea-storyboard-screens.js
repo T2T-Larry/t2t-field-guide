@@ -210,9 +210,8 @@
       var root=_sboardCurrentRootRow();
       if(!root) return;
       var _sb=T().sb;
-      var upd=await _sb.from('ideas').update(patch).eq('id', root.id);
+      var upd=await FGCard.change(root.id, patch);
       if(upd.error) throw upd.error;
-      _sboardPatchRow(root.id, patch);
     },
     crop:{
       stageMaxW:340, stageMaxH:340, handleColor:'#5b9bd5', handleBorderColor:'#0d2440',

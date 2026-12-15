@@ -129,7 +129,7 @@
     function setLock(on, label){
       run(async function(c){
         var r=await c.rpc('set_card_lock', { p_id:id, p_locked:on, p_words:on, p_settings:on, p_moves:on, p_label:label });
-        if(!r.error){ noteRow(id, on); typed=null; }
+        if(!r.error){ noteRow(id, on); FGCard.apply(id, {locked:on}); typed=null; }
         return r;
       });
     }

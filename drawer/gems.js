@@ -367,7 +367,7 @@
           if (NOTE_GEM_FIELDS[k]) out[NOTE_GEM_FIELDS[k]] = fields[k];
           else if (k === 'trashed' && fields[k]) out.is_gem = false;   // removing it here un-gems the note
         });
-        if (Object.keys(out).length) await sb.from('ideas').update(out).eq('id', id);
+        if (Object.keys(out).length) await FGCard.change(id, out);
         return;
       }
       await sb.from('gems').update(fields).eq('id', id);

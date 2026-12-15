@@ -371,7 +371,7 @@
         if (c.locked) { status('That card is locked, so only the screen changed'); continue; }
         var field = c.subject ? 'subject' : (c.text_content ? 'text_content' : 'idea_text');
         var patch = {}; patch[field] = String(e.text).trim();
-        var res = await sb().from('ideas').update(patch).eq('id', c.id);
+        var res = await FGCard.change(c.id, patch);
         if (res.error) { if (S === st) status('The card could not be changed: ' + res.error.message, true); }
         else { c[field] = patch[field]; st.cardsChanged = true; }
       }

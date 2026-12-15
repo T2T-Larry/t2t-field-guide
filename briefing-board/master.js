@@ -848,7 +848,7 @@
       var ins=await sb.from('briefing_boards').insert({user_id:uid, board_type:hdr.board_type||'personal', name:(window.IDBand?IDBand.rowName(hdr):(hdr.subject||hdr.text_content))||'Untitled', storyboard_project_id:headerId}).select().single();
       if(ins.error || !ins.data){ console.error('Briefing Board: could not create linked board for this layer', ins.error); return null; }
       _bbBoards.push(ins.data);
-      try{ await sb.from('ideas').update({briefing_board_id:ins.data.id}).eq('id',headerId); }catch(e){ console.warn('Briefing Board: could not link board back onto its layer', e); }
+      try{ await FGCard.change(headerId, {briefing_board_id:ins.data.id}); }catch(e){ console.warn('Briefing Board: could not link board back onto its layer', e); }
       return ins.data;
     }catch(e){ console.error('Briefing Board: could not resolve/create board for this layer', e); return null; }
   }
@@ -974,6 +974,7 @@
       return;
     }
     c.projectHeaderId=headerId;
+    FGCard.apply(cardId, {cluster_id:headerId});   // the card's other copies (board, Sea) follow the move
     // The card's own Notes come back from the database function (Nov 11 2026: it no longer adds a "Moved from" line); keep them in step.
     if(typeof res.notes==='string'){ c.notes=res.notes; c.addNotes=true; }
     (res.step_card_ids||[]).forEach(function(id){ var s=_bbFindCardAnywhere(id); if(s) s.projectHeaderId=headerId; });
@@ -1492,7 +1493,7 @@
       try{
         var rootIns=await window.T2TData.insertHeaderRow(name, null, {client:sb, userId:uid, fields:{board_type:boardType||'personal', briefing_board_id:ins.data.id}});
         if(!rootIns.error && rootIns.data){
-          await sb.from('ideas').update({project_id:rootIns.data.id, topic_scope_id:rootIns.data.id}).eq('id',rootIns.data.id);
+          await FGCard.change(rootIns.data.id, {project_id:rootIns.data.id, topic_scope_id:rootIns.data.id});
           // Sept 5 2026 -- close the link the other direction too
           // (storyboard_project_id on the board itself), the same field
           // _bbResolveOrCreateBoardForHeader and the Idea Board's own

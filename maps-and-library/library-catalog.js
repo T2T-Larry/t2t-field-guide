@@ -409,7 +409,7 @@
         }
         var res;
         if (it) {
-          res = await client.from('ideas').update(rec).eq('id', row.id).select('id');
+          res = await FGCard.change(row.id, rec, {mustMatch:true});
         } else {
           var home = data.resources;
           rec.user_id = data.me; rec.content_type = 'text'; rec.text_content = ''; rec.cluster_id = home.id; rec.sort_order = 0;

@@ -426,7 +426,7 @@
       if(oldRow.key_slot_1 && idMap[oldRow.key_slot_1]) patch.key_slot_1=idMap[oldRow.key_slot_1];
       if(oldRow.key_slot_2 && idMap[oldRow.key_slot_2]) patch.key_slot_2=idMap[oldRow.key_slot_2];
       if(oldRow.key_slot_3 && idMap[oldRow.key_slot_3]) patch.key_slot_3=idMap[oldRow.key_slot_3];
-      if(Object.keys(patch).length){ await _sb.from('ideas').update(patch).eq('id', idMap[oldId]); }
+      if(Object.keys(patch).length){ await FGCard.change(idMap[oldId], patch); }
     }
 
     return newRoot;
@@ -585,7 +585,7 @@
     _sboardRenderOrgName();
     var _sb=T().sb;
     try{
-      var upd=await _sb.from('ideas').update({org_name:trimmed||null}).eq('id', match.id);
+      var upd=await FGCard.change(match.id, {org_name:trimmed||null});
       if(upd.error) console.error('Idea Board: could not save Organization name', upd.error);
     }catch(e){ console.error('Idea Board: could not save Organization name', e); }
   }

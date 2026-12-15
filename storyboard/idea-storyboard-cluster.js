@@ -467,9 +467,8 @@
       _sboardAddRow(ins.data);
       var newHeaderId=ins.data.id;
       for(var i=0;i<allIds.length;i++){
-        var upd=await _sb.from('ideas').update({cluster_id:newHeaderId}).eq('id',allIds[i]);
+        var upd=await FGCard.change(allIds[i], {cluster_id:newHeaderId});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(allIds[i], {cluster_id:newHeaderId});
       }
     }catch(err){}
     allIds.forEach(function(id){ delete _clusterCardPos[id]; delete _clusterSelected[id]; });
@@ -502,9 +501,8 @@
   async function _clusterNestHeader(headerId, targetBucketId, headerRow){
     var _sb=T().sb;
     try{
-      var upd=await _sb.from('ideas').update({cluster_id:targetBucketId}).eq('id',headerId);
+      var upd=await FGCard.change(headerId, {cluster_id:targetBucketId});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(headerId, {cluster_id:targetBucketId});
     }catch(err){}
     renderClusterView(headerRow);
     renderSeaBoard(true);
@@ -520,9 +518,8 @@
     try{
       var siblingCount=(_sboardIdeaOrderByParent[bucketId]||[]).length;
       for(var i=0;i<ids.length;i++){
-        var upd=await _sb.from('ideas').update({cluster_id:bucketId, sort_order:siblingCount+i}).eq('id',ids[i]);
+        var upd=await FGCard.change(ids[i], {cluster_id:bucketId, sort_order:siblingCount+i});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(ids[i], {cluster_id:bucketId, sort_order:siblingCount+i});
       }
     }catch(err){}
     ids.forEach(function(id){ delete _clusterCardPos[id]; delete _clusterSelected[id]; });

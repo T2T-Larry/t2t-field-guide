@@ -44,8 +44,7 @@
 
   async function setMembers(ids, groupId){
     if (!ids || !ids.length) return;
-    var res = await sb().from('ideas').update({ group_id: groupId || null }).in('id', ids);
-    if (res.error) throw res.error;
+    await FGCard.changeMany(ids, { group_id: groupId || null }, { throws: true });
   }
 
   async function create(topicId, name, ids){
@@ -105,8 +104,7 @@
             return (Number(a.canvas_x) || 0) - (Number(b.canvas_x) || 0);
           });
           var ids = order.map(function(r){ return r.id; });
-          var mv = await sb().from('ideas').update({ cluster_id: pid }).in('id', ids);
-          if (mv.error) throw mv.error;
+          await FGCard.changeMany(ids, { cluster_id: pid }, { throws: true });
         }
       }
     } catch (e) { console.warn('loose ideas to Parking Lot failed', e); }

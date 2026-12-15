@@ -549,8 +549,7 @@
       T().wire('sb-pq-archive', async function(){
         try{
           var archivedId=await T2TData.ensureArchivedHeader();
-          var upd=await _sb.from('ideas').update({cluster_id:archivedId}).eq('id',boardRow.id).select();
-          if(upd.error) throw upd.error;
+          await FGCard.change(boardRow.id, {cluster_id:archivedId}, {throws:true});
           if(String(T2TShared.currentTopicId||'')===String(boardRow.id)){
             T2TShared.currentTopicId=null; T2TShared.filter=null;
           }
@@ -591,10 +590,7 @@
       var name=(input&&input.value||'').trim();
       if(!name){ if(errEl) errEl.textContent='Name it first.'; return; }
       try{
-        var _sb=T().sb;
-        var upd=await _sb.from('ideas').update({text_content:name}).eq('id',boardRow.id).select();
-        if(upd.error) throw upd.error;
-        boardRow.text_content=name;
+        await FGCard.change(boardRow.id, {text_content:name}, {item:boardRow, throws:true});
         openProjectSwitcher();
       }catch(err){ if(errEl) errEl.textContent=err.message; }
     });
@@ -628,9 +624,7 @@
       try{
         if(window.FGLockRules && FGLockRules.blockedTrash(boardRow.id)) return;
         var trashId=await T2TData.ensureTrashHeader();
-        var _sb=T().sb;
-        var upd=await _sb.from('ideas').update({cluster_id:trashId}).eq('id',boardRow.id).select();
-        if(upd.error) throw upd.error;
+        await FGCard.change(boardRow.id, {cluster_id:trashId}, {throws:true});
         if(String(T2TShared.currentTopicId||'')===String(boardRow.id)){
           T2TShared.currentTopicId=null; T2TShared.filter=null;
         }
@@ -689,7 +683,7 @@
       if(r.sort_order!==null && r.sort_order!==undefined) return;
       r.sort_order=++top;
       // only if it still has no number in the database
-      _sb.from('ideas').update({sort_order:r.sort_order}).eq('id',r.id).is('sort_order',null).then(function(){}, function(){});
+      FGCard.change(r.id, {sort_order:r.sort_order}).is('sort_order',null).then(function(){}, function(){});
     });
   }
 

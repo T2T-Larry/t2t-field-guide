@@ -203,7 +203,7 @@
     // A card in the column that this person cannot change must not stop their own move.
     if(res.error && all.length>ids.length){ all=ids; res=await T().sb.rpc('set_card_order', {p_ids:all}); }
     if(res.error) throw res.error;
-    all.forEach(function(id,i){ _sboardPatchRow(id, {sort_order:i}); });
+    all.forEach(function(id,i){ FGCard.apply(id, {sort_order:i}); });   // every copy of the card takes its new number
   }
   // Undo / redo of a new order within one group puts the whole group back, not just the card that was moved.
   function _sboardPushOrderAction(label, oldIds, newIds){
@@ -317,9 +317,8 @@
       var f={cluster_id:snap.cluster_id, sort_order:snap.sort_order};
       // Oct 15 2026 -- moving a PLAN header to another TOPIC also retags it (source_project_id); undo/redo restores the tag with the location.
       if(Object.prototype.hasOwnProperty.call(snap,'source_project_id')) f.source_project_id=snap.source_project_id;
-      var upd=await _sb.from('ideas').update(f).eq('id',id);
+      var upd=await FGCard.change(id, f);
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, f);
       renderSeaBoard(true);
     }catch(e){ console.error('Storyboard: undo/redo write failed', e); }
   }
@@ -329,9 +328,8 @@
   async function _sboardApplyFields(id, fields){
     var _sb=T().sb; if(!_sb) return;
     try{
-      var upd=await _sb.from('ideas').update(fields).eq('id',id);
+      var upd=await FGCard.change(id, fields);
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, fields);
       renderSeaBoard(true);
     }catch(e){ console.error('Storyboard: undo/redo write failed', e); }
   }

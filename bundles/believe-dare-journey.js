@@ -86,7 +86,7 @@ function escapeHtml(s){
    - saved:  extra detail for the older 'fg-card-saved' event (the Gear popups' Undo); when given, that
              event is announced too, with {id, patch, item} plus these details.
    - select: true = read the saved row back (result.data is the row).
-   - mustMatch: true = a save that matched no card (not yours to change) counts as a failure.
+   - mustMatch: true (or your own message text) = a save that matched no card (not yours to change) counts as a failure.
    - throws: true = a failed save throws instead of returning {ok:false}.
    - quiet:  true = save and update the copies but do not announce (a bulk job that redraws once itself).
    - table:  another table than 'ideas' (the same steps apply).
@@ -128,11 +128,11 @@ function escapeHtml(s){
     if(!c) return fail(new Error('no connection'), opts);
     var q=c.from(opts.table||'ideas').update(patch);
     q = Array.isArray(ids) ? q.in('id', ids) : q.eq('id', ids);
-    if(opts.select || opts.mustMatch) q=q.select('id');
+    if(opts.select) q=q.select(); else if(opts.mustMatch) q=q.select('id');
     var r;
     try{ r=await q; }catch(e){ return fail(e, opts); }
     if(r.error) return fail(r.error, opts);
-    if(opts.mustMatch && (!r.data || !r.data.length)) return fail(new Error('you may not change this card'), opts);
+    if(opts.mustMatch && (!r.data || (Array.isArray(r.data) && !r.data.length))) return fail(new Error(typeof opts.mustMatch==='string' ? opts.mustMatch : 'you may not change this card'), opts);
     var list=Array.isArray(ids) ? ids : [ids];
     list.forEach(function(id){ each(id, patch); });
     list.forEach(function(id){ announce(id, patch, Array.isArray(ids) ? null : opts); });
@@ -7653,7 +7653,7 @@ function escapeHtml(s){
     function setLock(on, label){
       run(async function(c){
         var r=await c.rpc('set_card_lock', { p_id:id, p_locked:on, p_words:on, p_settings:on, p_moves:on, p_label:label });
-        if(!r.error){ noteRow(id, on); typed=null; }
+        if(!r.error){ noteRow(id, on); FGCard.apply(id, {locked:on}); typed=null; }
         return r;
       });
     }
@@ -11844,7 +11844,7 @@ in their own file-header comments the next time they're touched).
   }
   async function plainMove(row, hid, ui){
     var sb=await client();
-    var upd=await sb.from('ideas').update({cluster_id:hid}).eq('id',row.id); if(upd.error) throw upd.error;
+    var upd=await FGCard.change(row.id, {cluster_id:hid}); if(upd.error) throw upd.error;
     if(ui.patch) ui.patch(row.id,{cluster_id:hid}); row.cluster_id=hid;
   }
   window.IDBand.moveIdeaTopic = async function(row, hid, ui){
@@ -11874,7 +11874,7 @@ in their own file-header comments the next time they're touched).
         if(!row.is_note) return false;
         fields={is_note:false};
       } else return false;
-      var upd=await sb.from('ideas').update(fields).eq('id',row.id); if(upd.error) throw upd.error;
+      var upd=await FGCard.change(row.id, fields); if(upd.error) throw upd.error;
       for(var f in fields) row[f]=fields[f];
       if(ui.patch) ui.patch(row.id, fields);
       ui.done(kind==='NOTES' ? 'Now a Note.' : 'Now an Idea.');
@@ -12382,16 +12382,16 @@ in their own file-header comments the next time they're touched).
         rootId=existing.data[0].id;
         if(viaName){
           if(!String(existing.data[0].subject||'').trim() && String(existing.data[0].text_content||'').trim()!=='MASTER'){
-            try{ await sb.from('ideas').update({text_content:'MASTER'}).eq('id',rootId); }catch(e){}
+            try{ await FGCard.change(rootId, {text_content:'MASTER'}); }catch(e){}
           }
-          try{ await sb.from('ideas').update({is_account_root:true}).eq('id',rootId); }catch(e){}
+          try{ await FGCard.change(rootId, {is_account_root:true}); }catch(e){}
         }
         try{ IDBand.setRootLabel(existing.data[0].subject); }catch(e){}
       } else {
         var ins=await insertHeaderRow('MASTER', null, {client:sb, userId:u.id});
         if(ins.error || !ins.data){ console.warn('ensureIdeaStoryboardsRoot insert error:', ins.error); return null; }
         rootId=ins.data.id;
-        try{ await sb.from('ideas').update({is_account_root:true}).eq('id',rootId); }catch(e){}
+        try{ await FGCard.change(rootId, {is_account_root:true}); }catch(e){}
       }
       var candidates=await sb.from('ideas').select('id,text_content,subject,storyboard_kind')
         .eq('user_id',u.id).eq('content_type','header').is('cluster_id',null).neq('id',rootId);
@@ -12615,7 +12615,7 @@ in their own file-header comments the next time they're touched).
 
   async function _markParentDefaultsSeeded(parentId){
     if(parentId===null||parentId===undefined) return;
-    try{ await _sb().from('ideas').update({header_defaults_seeded:true}).eq('id',parentId); }catch(e){}
+    try{ await FGCard.change(parentId, {header_defaults_seeded:true}); }catch(e){}
   }
 
   async function ensurePurposeHeader(parentId){
@@ -12883,7 +12883,7 @@ in their own file-header comments the next time they're touched).
           return t==='NEW'||t==='New Additions'||t==='Parking Lot'||(t.charAt(0)==='('&&t.charAt(t.length-1)===')');
         })[0];
         if(row){
-          if(IDBand.rowName(row)!=='Parking Lot'){ try{ await sb.from('ideas').update({subject:'Parking Lot', text_content:''}).eq('id',row.id); }catch(e){} }
+          if(IDBand.rowName(row)!=='Parking Lot'){ try{ await FGCard.change(row.id, {subject:'Parking Lot', text_content:''}); }catch(e){} }
           return row.id;
         }
       }
@@ -12965,7 +12965,7 @@ in their own file-header comments the next time they're touched).
       var row=rows[0];
       var loose=!row.cluster_id || String(row.cluster_id)===String(row.id);
       if(rootId && loose){
-        var mv=await sb.from('ideas').update({cluster_id:rootId}).eq('id',row.id);
+        var mv=await FGCard.change(row.id, {cluster_id:rootId});
         if(mv.error) console.warn(name+' header could not be filed under MASTER:', mv.error);
       }
       return row.id;
@@ -13042,7 +13042,7 @@ in their own file-header comments the next time they're touched).
         // idea-storyboard-9710.js) -- otherwise _sboardProjectRowFor would
         // climb straight past a freshly-created Wish Tank into Idea
         // Storyboards itself, now that Wish Tank sits one level deeper.
-        try{ await sb.from('ideas').update({project_id:wishTankId, topic_scope_id:wishTankId}).eq('id',wishTankId); }catch(e){}
+        try{ await FGCard.change(wishTankId, {project_id:wishTankId, topic_scope_id:wishTankId}); }catch(e){}
         return {id:wishTankId, error:null};
       }catch(e){ return {id:null, error:'Exception: '+(e&&e.message?e.message:String(e))}; }
     });
@@ -13076,7 +13076,7 @@ in their own file-header comments the next time they're touched).
     T2TTabPlace.set('topic:'+projectId, topicId||'');
     try{
       var sb=_sb();
-      var res=await sb.from('ideas').update({last_input_topic_id: topicId||null}).eq('id',projectId);
+      var res=await FGCard.change(projectId, {last_input_topic_id: topicId||null});
       if(res.error) console.warn('setLastInputTopic error:', res.error);
     }catch(e){ console.warn('setLastInputTopic exception:', e); }
   }
@@ -22231,7 +22231,7 @@ document.addEventListener('keydown', function(e){
       var ins=await sb.from('briefing_boards').insert({user_id:uid, board_type:hdr.board_type||'personal', name:(window.IDBand?IDBand.rowName(hdr):(hdr.subject||hdr.text_content))||'Untitled', storyboard_project_id:headerId}).select().single();
       if(ins.error || !ins.data){ console.error('Briefing Board: could not create linked board for this layer', ins.error); return null; }
       _bbBoards.push(ins.data);
-      try{ await sb.from('ideas').update({briefing_board_id:ins.data.id}).eq('id',headerId); }catch(e){ console.warn('Briefing Board: could not link board back onto its layer', e); }
+      try{ await FGCard.change(headerId, {briefing_board_id:ins.data.id}); }catch(e){ console.warn('Briefing Board: could not link board back onto its layer', e); }
       return ins.data;
     }catch(e){ console.error('Briefing Board: could not resolve/create board for this layer', e); return null; }
   }
@@ -22357,6 +22357,7 @@ document.addEventListener('keydown', function(e){
       return;
     }
     c.projectHeaderId=headerId;
+    FGCard.apply(cardId, {cluster_id:headerId});   // the card's other copies (board, Sea) follow the move
     // The card's own Notes come back from the database function (Nov 11 2026: it no longer adds a "Moved from" line); keep them in step.
     if(typeof res.notes==='string'){ c.notes=res.notes; c.addNotes=true; }
     (res.step_card_ids||[]).forEach(function(id){ var s=_bbFindCardAnywhere(id); if(s) s.projectHeaderId=headerId; });
@@ -22875,7 +22876,7 @@ document.addEventListener('keydown', function(e){
       try{
         var rootIns=await window.T2TData.insertHeaderRow(name, null, {client:sb, userId:uid, fields:{board_type:boardType||'personal', briefing_board_id:ins.data.id}});
         if(!rootIns.error && rootIns.data){
-          await sb.from('ideas').update({project_id:rootIns.data.id, topic_scope_id:rootIns.data.id}).eq('id',rootIns.data.id);
+          await FGCard.change(rootIns.data.id, {project_id:rootIns.data.id, topic_scope_id:rootIns.data.id});
           // Sept 5 2026 -- close the link the other direction too
           // (storyboard_project_id on the board itself), the same field
           // _bbResolveOrCreateBoardForHeader and the Idea Board's own
@@ -23218,13 +23219,10 @@ document.addEventListener('keydown', function(e){
       }, function(){ return cache; });
     }
     function set(id, done){
-      var sb=window.T2T && window.T2T.sb;
-      if(!sb) return Promise.resolve(false);
-      return Promise.resolve(sb.from('ideas').update({step_done:!!done}).eq('id',id).select('id')).then(function(res){
-        var ok=!!(res && !res.error && res.data && res.data.length);
-        if(ok) cache[String(id)]=!!done;
-        return ok;
-      }, function(){ return false; });
+      return FGCard.change(id, {step_done:!!done}, {mustMatch:true}).then(function(res){
+        if(res.ok) cache[String(id)]=!!done;
+        return res.ok;
+      });
     }
     return {fetch:fetch, set:set, known:function(id){ return cache[String(id)]; }};
   })();
@@ -30205,8 +30203,7 @@ document.addEventListener('keydown', function(e){
 
   async function setMembers(ids, groupId){
     if (!ids || !ids.length) return;
-    var res = await sb().from('ideas').update({ group_id: groupId || null }).in('id', ids);
-    if (res.error) throw res.error;
+    await FGCard.changeMany(ids, { group_id: groupId || null }, { throws: true });
   }
 
   async function create(topicId, name, ids){
@@ -30266,8 +30263,7 @@ document.addEventListener('keydown', function(e){
             return (Number(a.canvas_x) || 0) - (Number(b.canvas_x) || 0);
           });
           var ids = order.map(function(r){ return r.id; });
-          var mv = await sb().from('ideas').update({ cluster_id: pid }).in('id', ids);
-          if (mv.error) throw mv.error;
+          await FGCard.changeMany(ids, { cluster_id: pid }, { throws: true });
         }
       }
     } catch (e) { console.warn('loose ideas to Parking Lot failed', e); }
@@ -33055,10 +33051,7 @@ document.addEventListener('keydown', function(e){
   }
 
   async function change(id, patch){
-    var r=await sb().from('ideas').update(patch).eq('id',id).select('id');
-    if(r.error) throw r.error;
-    if(!r.data || !r.data.length) throw new Error('This note cannot be changed.');
-    if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, patch);
+    await FGCard.change(id, patch, {mustMatch:'This note cannot be changed.', throws:true});
   }
   function save(id, fields){
     return change(id, { subject:String(fields.subject||'').trim()||null, text_content:fields.text||'' });
@@ -33076,8 +33069,7 @@ document.addEventListener('keydown', function(e){
     if(note.parentId){
       var left=await sb().from('ideas').select('id,subject,text_content').eq('cluster_id',note.parentId).eq('is_note',true);
       if(!left.error && !(left.data||[]).some(function(n){ return String(n.subject||'').trim() || String(n.text_content||'').trim(); })){
-        await sb().from('ideas').update({adds_notes:false}).eq('id',note.parentId);
-        if(typeof _sboardPatchRow==='function') _sboardPatchRow(note.parentId, {adds_notes:false});
+        await FGCard.change(note.parentId, {adds_notes:false});
       }
     }
     if(typeof renderSeaBoard==='function') renderSeaBoard(true);
@@ -35304,9 +35296,8 @@ document.addEventListener('keydown', function(e){
       var root=_sboardCurrentRootRow();
       if(!root) return;
       var _sb=T().sb;
-      var upd=await _sb.from('ideas').update(patch).eq('id', root.id);
+      var upd=await FGCard.change(root.id, patch);
       if(upd.error) throw upd.error;
-      _sboardPatchRow(root.id, patch);
     },
     crop:{
       stageMaxW:340, stageMaxH:340, handleColor:'#5b9bd5', handleBorderColor:'#0d2440',
@@ -38018,10 +38009,7 @@ document.addEventListener('keydown', function(e){
     try{
       if(!here){
         // .select(): a write filtered out by the database comes back with no error and no rows, and must not look like it worked.
-        var upd=await T().sb.from('ideas').update({cluster_id:parentId}).eq('id',id).select('id');
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Save was blocked for this card (no rows matched) -- nothing moved.');
-        _sboardPatchRow(id, {cluster_id:parentId});
+        await FGCard.change(id, {cluster_id:parentId}, {mustMatch:'Save was blocked for this card (no rows matched) -- nothing moved.', throws:true});
       }
       await _sboardSaveOrder(ids);
       if(before){
@@ -39017,7 +39005,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     // A card in the column that this person cannot change must not stop their own move.
     if(res.error && all.length>ids.length){ all=ids; res=await T().sb.rpc('set_card_order', {p_ids:all}); }
     if(res.error) throw res.error;
-    all.forEach(function(id,i){ _sboardPatchRow(id, {sort_order:i}); });
+    all.forEach(function(id,i){ FGCard.apply(id, {sort_order:i}); });   // every copy of the card takes its new number
   }
   // Undo / redo of a new order within one group puts the whole group back, not just the card that was moved.
   function _sboardPushOrderAction(label, oldIds, newIds){
@@ -39131,9 +39119,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var f={cluster_id:snap.cluster_id, sort_order:snap.sort_order};
       // Oct 15 2026 -- moving a PLAN header to another TOPIC also retags it (source_project_id); undo/redo restores the tag with the location.
       if(Object.prototype.hasOwnProperty.call(snap,'source_project_id')) f.source_project_id=snap.source_project_id;
-      var upd=await _sb.from('ideas').update(f).eq('id',id);
+      var upd=await FGCard.change(id, f);
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, f);
       renderSeaBoard(true);
     }catch(e){ console.error('Storyboard: undo/redo write failed', e); }
   }
@@ -39143,9 +39130,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   async function _sboardApplyFields(id, fields){
     var _sb=T().sb; if(!_sb) return;
     try{
-      var upd=await _sb.from('ideas').update(fields).eq('id',id);
+      var upd=await FGCard.change(id, fields);
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, fields);
       renderSeaBoard(true);
     }catch(e){ console.error('Storyboard: undo/redo write failed', e); }
   }
@@ -39748,11 +39734,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   // middle slot.
   async function _sboardWriteItemKeys(itemId, keysArr){
     var _sb=T().sb;
-    var upd=await _sb.from('ideas').update({
+    var upd=await FGCard.change(itemId, {
       key_slot_1: keysArr[0]||null,
       key_slot_2: keysArr[1]||null,
       key_slot_3: keysArr[2]||null
-    }).eq('id', itemId);
+    });
     if(upd.error) throw upd.error;
     var row=_sboardAllRowsById[itemId];
     if(row){ row.key_slot_1=keysArr[0]||null; row.key_slot_2=keysArr[1]||null; row.key_slot_3=keysArr[2]||null; }
@@ -40584,7 +40570,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(!_tmRosterIsOwner) return;
     var _sb=T().sb; if(!_sb) return;
     projectRow.owner_notes=notes;
-    try{ await _sb.from('ideas').update({owner_notes: notes}).eq('id', projectRow.id); }catch(e){}
+    try{ await FGCard.change(projectRow.id, {owner_notes: notes}); }catch(e){}
   }
   async function _tmSaveOwnerPhone(phone){
     if(!_tmRosterIsOwner) return;
@@ -41024,9 +41010,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(!projectRow) return;
     var _sb=T().sb; if(!_sb) return;
     try{
-      var upd=await _sb.from('ideas').update({hide_all_initials:hidden}).eq('id', projectRow.id);
+      var upd=await FGCard.change(projectRow.id, {hide_all_initials:hidden});
       if(upd.error) return;
-      _sboardPatchRow(projectRow.id, {hide_all_initials:hidden});
       if(typeof renderSeaBoard==='function') renderSeaBoard(true);
     }catch(e){}
   }
@@ -42780,9 +42765,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       _sboardAddRow(ins.data);
       var newHeaderId=ins.data.id;
       for(var i=0;i<allIds.length;i++){
-        var upd=await _sb.from('ideas').update({cluster_id:newHeaderId}).eq('id',allIds[i]);
+        var upd=await FGCard.change(allIds[i], {cluster_id:newHeaderId});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(allIds[i], {cluster_id:newHeaderId});
       }
     }catch(err){}
     allIds.forEach(function(id){ delete _clusterCardPos[id]; delete _clusterSelected[id]; });
@@ -42815,9 +42799,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   async function _clusterNestHeader(headerId, targetBucketId, headerRow){
     var _sb=T().sb;
     try{
-      var upd=await _sb.from('ideas').update({cluster_id:targetBucketId}).eq('id',headerId);
+      var upd=await FGCard.change(headerId, {cluster_id:targetBucketId});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(headerId, {cluster_id:targetBucketId});
     }catch(err){}
     renderClusterView(headerRow);
     renderSeaBoard(true);
@@ -42833,9 +42816,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     try{
       var siblingCount=(_sboardIdeaOrderByParent[bucketId]||[]).length;
       for(var i=0;i<ids.length;i++){
-        var upd=await _sb.from('ideas').update({cluster_id:bucketId, sort_order:siblingCount+i}).eq('id',ids[i]);
+        var upd=await FGCard.change(ids[i], {cluster_id:bucketId, sort_order:siblingCount+i});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(ids[i], {cluster_id:bucketId, sort_order:siblingCount+i});
       }
     }catch(err){}
     ids.forEach(function(id){ delete _clusterCardPos[id]; delete _clusterSelected[id]; });
@@ -43380,7 +43362,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       }
       // Self-scoping, matching every existing root: a root's own
       // project_id and topic_scope_id both point at its own id.
-      await _sb.from('ideas').update({project_id:ins.data.id, topic_scope_id:ins.data.id}).eq('id',ins.data.id);
+      await FGCard.change(ins.data.id, {project_id:ins.data.id, topic_scope_id:ins.data.id});
       // Sept 8 2026 -- one-board model: a traveler who's been through the
       // Session 275 merge has exactly one true Briefing Board, and it
       // must never grow a second, un-retired one just because a new
@@ -43423,7 +43405,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         // this stops it happening to the next new project.
         var bbIns=await _sb.from('briefing_boards').insert({user_id:user.id, board_type:boardType||'personal', name:name, storyboard_project_id:ins.data.id}).select().single();
         if(!bbIns.error && bbIns.data){
-          await _sb.from('ideas').update({briefing_board_id:bbIns.data.id}).eq('id',ins.data.id);
+          await FGCard.change(ins.data.id, {briefing_board_id:bbIns.data.id});
         } else {
           console.warn('Idea Board: could not mirror new board onto the Briefing Board', bbIns.error);
           _sboardShowToast('Topic saved, but its Briefing Board could not be created -- tell Claude so it can add one.');
@@ -44585,7 +44567,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(oldRow.key_slot_1 && idMap[oldRow.key_slot_1]) patch.key_slot_1=idMap[oldRow.key_slot_1];
       if(oldRow.key_slot_2 && idMap[oldRow.key_slot_2]) patch.key_slot_2=idMap[oldRow.key_slot_2];
       if(oldRow.key_slot_3 && idMap[oldRow.key_slot_3]) patch.key_slot_3=idMap[oldRow.key_slot_3];
-      if(Object.keys(patch).length){ await _sb.from('ideas').update(patch).eq('id', idMap[oldId]); }
+      if(Object.keys(patch).length){ await FGCard.change(idMap[oldId], patch); }
     }
 
     return newRoot;
@@ -44744,7 +44726,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     _sboardRenderOrgName();
     var _sb=T().sb;
     try{
-      var upd=await _sb.from('ideas').update({org_name:trimmed||null}).eq('id', match.id);
+      var upd=await FGCard.change(match.id, {org_name:trimmed||null});
       if(upd.error) console.error('Idea Board: could not save Organization name', upd.error);
     }catch(e){ console.error('Idea Board: could not save Organization name', e); }
   }
@@ -45545,8 +45527,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       T().wire('sb-pq-archive', async function(){
         try{
           var archivedId=await T2TData.ensureArchivedHeader();
-          var upd=await _sb.from('ideas').update({cluster_id:archivedId}).eq('id',boardRow.id).select();
-          if(upd.error) throw upd.error;
+          await FGCard.change(boardRow.id, {cluster_id:archivedId}, {throws:true});
           if(String(T2TShared.currentTopicId||'')===String(boardRow.id)){
             T2TShared.currentTopicId=null; T2TShared.filter=null;
           }
@@ -45587,10 +45568,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var name=(input&&input.value||'').trim();
       if(!name){ if(errEl) errEl.textContent='Name it first.'; return; }
       try{
-        var _sb=T().sb;
-        var upd=await _sb.from('ideas').update({text_content:name}).eq('id',boardRow.id).select();
-        if(upd.error) throw upd.error;
-        boardRow.text_content=name;
+        await FGCard.change(boardRow.id, {text_content:name}, {item:boardRow, throws:true});
         openProjectSwitcher();
       }catch(err){ if(errEl) errEl.textContent=err.message; }
     });
@@ -45624,9 +45602,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       try{
         if(window.FGLockRules && FGLockRules.blockedTrash(boardRow.id)) return;
         var trashId=await T2TData.ensureTrashHeader();
-        var _sb=T().sb;
-        var upd=await _sb.from('ideas').update({cluster_id:trashId}).eq('id',boardRow.id).select();
-        if(upd.error) throw upd.error;
+        await FGCard.change(boardRow.id, {cluster_id:trashId}, {throws:true});
         if(String(T2TShared.currentTopicId||'')===String(boardRow.id)){
           T2TShared.currentTopicId=null; T2TShared.filter=null;
         }
@@ -45685,7 +45661,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(r.sort_order!==null && r.sort_order!==undefined) return;
       r.sort_order=++top;
       // only if it still has no number in the database
-      _sb.from('ideas').update({sort_order:r.sort_order}).eq('id',r.id).is('sort_order',null).then(function(){}, function(){});
+      FGCard.change(r.id, {sort_order:r.sort_order}).is('sort_order',null).then(function(){}, function(){});
     });
   }
 
@@ -46134,9 +46110,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     try{
       var targetId=await T2TData.ensureTrashHeader();
       var _sb=T().sb;
-      var upd=await _sb.from('ideas').update({cluster_id:targetId}).eq('id',id);
+      var upd=await FGCard.change(id, {cluster_id:targetId});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, {cluster_id:targetId});
       var after={cluster_id:targetId, sort_order:before.sort_order};
       _sboardPushAction({label:'Delete', undo:function(){ return _sboardApplyRowSnapshot(id, before); }, redo:function(){ return _sboardApplyRowSnapshot(id, after); }});
       renderSeaBoard(true);
@@ -46563,9 +46538,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         clCb.addEventListener('change', async function(){
           var next=clCb.checked; _clPaint();
           try{
-            var upd=await _sb.from('ideas').update({box_checked:next}).eq('id',item.id);
+            var upd=await FGCard.change(item.id, {box_checked:next});
             if(upd.error) throw upd.error;
-            item.box_checked=next; _sboardPatchRow(item.id,{box_checked:next});
+            item.box_checked=next; 
           }catch(err){ clCb.checked=!next; _clPaint(); if(typeof _sboardShowToast==='function') _sboardShowToast('Could not save the tick.'); }
         });
         clRow.appendChild(clCb); clRow.appendChild(p); tile.appendChild(clRow);
@@ -46649,9 +46624,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         // name too, rather than the header reading "(untitled)" everywhere (Larry, Sept 30 2026).
         var _promoFields={content_type:'header'};
         if(!String(targetItem.text_content||'').trim() && String(targetItem.subject||'').trim()) _promoFields.text_content=String(targetItem.subject).trim();
-        var upd=await _sb.from('ideas').update(_promoFields).eq('id',targetItem.id).select('id');
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched) -- nothing promoted.');
+        await FGCard.change(targetItem.id, _promoFields, {mustMatch:'Save was blocked (no rows matched) -- nothing promoted.', throws:true});
         // Cache patch, Sept 19 2026 (Larry: "dropped a card into a subber
         // but it disappeared until I came back to the board later") --
         // the promotion above only ever reached Supabase; the local
@@ -47270,10 +47243,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var newParent=sel.value||null;
       if(String(newParent)===String(headerRow.cluster_id||'')){ closeSbDetail(); return; }
       try{
-        var upd=await _sb.from('ideas').update({cluster_id:newParent}).eq('id',headerRow.id).select();
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Nothing changed — the header may not have matched.');
-        _sboardPatchRow(headerRow.id, {cluster_id:newParent});
+        await FGCard.change(headerRow.id, {cluster_id:newParent}, {mustMatch:'Nothing changed — the header may not have matched.', throws:true});
         closeSbDetail();
         renderSeaBoard(true);
       }catch(err){
@@ -47419,10 +47389,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(!targetId || String(targetId)===String(headerRow.id)) throw new Error('Could not find a place for those items.');
     var touched=newOrder?newOrder:kidIds, snaps={};
     touched.forEach(function(id){ snaps[id]=_sboardSnapshotRow(id); });
-    var upd=await _sb.from('ideas').update({cluster_id:targetId}).in('id',kidIds).select('id');
-    if(upd.error) throw upd.error;
+    var upd=await FGCard.changeMany(kidIds, {cluster_id:targetId}, {select:true, throws:true});
     if(!upd.data || upd.data.length!==kidIds.length) throw new Error('Save was blocked (not every item moved).');
-    kidIds.forEach(function(id){ _sboardPatchRow(id,{cluster_id:targetId}); });
     if(newOrder){
       await _sboardSaveOrder(newOrder);
     }
@@ -47442,10 +47410,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var itemId=headerRow.id;
       var before=_sboardSnapshotRow(itemId);
       var after={cluster_id:trashId, sort_order:before?before.sort_order:null};
-      var upd=await _sb.from('ideas').update({cluster_id:trashId}).eq('id',itemId).select('id');
-      if(upd.error) throw upd.error;
-      if(!upd.data || !upd.data.length) throw new Error('Save was blocked (nothing changed).');
-      _sboardPatchRow(itemId,{cluster_id:trashId});
+      await FGCard.change(itemId, {cluster_id:trashId}, {mustMatch:'Save was blocked (nothing changed).', throws:true});
       _sboardPushAction({label:'Delete', undo:function(){ return _sboardApplyRowSnapshot(itemId, before); }, redo:function(){ return _sboardApplyRowSnapshot(itemId, after); }});
       closeSbDetail();
       renderSeaBoard(true);
@@ -47706,16 +47671,14 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var kidBefore={};
     kidIds.forEach(function(kid){ kidBefore[kid]=_sboardSnapshotRow(kid); });
     try{
-      var upd=await _sb.from('ideas').update({cluster_id:prevId, sort_order:newOrder}).eq('id',id);
+      var upd=await FGCard.change(id, {cluster_id:prevId, sort_order:newOrder});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, {cluster_id:prevId, sort_order:newOrder});
       var kidAfter={};
       for(var ki=0; ki<kidIds.length; ki++){
         var kid=kidIds[ki];
         var kidOrder=newOrder+1+ki;
-        var kidUpd=await _sb.from('ideas').update({cluster_id:prevId, sort_order:kidOrder}).eq('id',kid);
+        var kidUpd=await FGCard.change(kid, {cluster_id:prevId, sort_order:kidOrder});
         if(kidUpd.error) throw kidUpd.error;
-        _sboardPatchRow(kid, {cluster_id:prevId, sort_order:kidOrder});
         kidAfter[kid]=_sboardSnapshotRow(kid);
       }
       var after=_sboardSnapshotRow(id);
@@ -47748,9 +47711,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var before=_sboardSnapshotRow(id);
     var newOrder=_sboardTopLevelOrder.length;
     try{
-      var upd=await _sb.from('ideas').update({cluster_id:T2TShared.currentTopicId, sort_order:newOrder}).eq('id',id);
+      var upd=await FGCard.change(id, {cluster_id:T2TShared.currentTopicId, sort_order:newOrder});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, {cluster_id:T2TShared.currentTopicId, sort_order:newOrder});
       var after=_sboardSnapshotRow(id);
       _sboardPushAction({label:'Un-nest header', undo:function(){ return _sboardApplyRowSnapshot(id, before); }, redo:function(){ return _sboardApplyRowSnapshot(id, after); }});
       if(statusEl){ statusEl.textContent='Moved up to the top level.'; statusEl.classList.remove('err'); }
@@ -48195,10 +48157,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       // save). Without this, a write that matches zero rows still comes
       // back with no .error, so it looked like the move worked even
       // when nothing was touched.
-      var upd=await _sb.from('ideas').update({cluster_id:headerId, sort_order:siblingCount}).eq('id',itemId).select('id');
-      if(upd.error) throw upd.error;
-      if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched) -- nothing moved.');
-      _sboardPatchRow(itemId, {cluster_id:headerId, sort_order:siblingCount});
+      await FGCard.change(itemId, {cluster_id:headerId, sort_order:siblingCount}, {mustMatch:'Save was blocked (no rows matched) -- nothing moved.', throws:true});
       if(before){
         var after=_sboardSnapshotRow(itemId);
         _sboardPushAction({label:'Move', undo:function(){ return _sboardApplyRowSnapshot(itemId, before); }, redo:function(){ return _sboardApplyRowSnapshot(itemId, after); }});
@@ -48238,10 +48197,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(!newName){ if(errEl) errEl.textContent='Name can\'t be empty.'; return; }
       try{
         var newParent=sel.value||null;
-        var upd=await _sb.from('ideas').update({cluster_id:newParent,subject:newName,text_content:''}).eq('id',headerRow.id).select();
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Nothing changed — the header may not have matched.');
-        _sboardPatchRow(headerRow.id, {cluster_id:newParent,subject:newName,text_content:''});
+        await FGCard.change(headerRow.id, {cluster_id:newParent,subject:newName,text_content:''}, {mustMatch:'Nothing changed — the header may not have matched.', throws:true});
         closeSbDetail();
         renderSeaBoard(true);
       }catch(err){
@@ -48647,7 +48603,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var uniq=ids.filter(function(id,idx){ return ids.indexOf(id)===idx; });
         var _sb=T().sb;
         try{
-          for(var i=0;i<uniq.length;i++){ await _sb.from('ideas').update({color:c}).eq('id',uniq[i]); _sboardPatchRow(uniq[i], {color:c}); }
+          for(var i=0;i<uniq.length;i++){ await FGCard.change(uniq[i], {color:c}); }
         }catch(e){}
         T().setDefaultHeaderColor(c);
         closeSbDetail();
@@ -48723,7 +48679,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var c=sw.getAttribute('data-c');
         var _sb=T().sb;
         try{
-          for(var i=0;i<subberIds.length;i++){ await _sb.from('ideas').update({color:c}).eq('id',subberIds[i]); _sboardPatchRow(subberIds[i], {color:c}); }
+          for(var i=0;i<subberIds.length;i++){ await FGCard.change(subberIds[i], {color:c}); }
         }catch(e){}
         T().setDefaultSubberColor(c);
         closeSbDetail();
@@ -48841,7 +48797,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(!_tmRosterIsOwner) return;
       var _sb=T().sb; if(!_sb) return;
       projectRow.subject=gnEl.value; projectRow.text_content='';
-      try{ await _sb.from('ideas').update({subject: gnEl.value, text_content: ''}).eq('id', projectRow.id); }catch(e){}
+      try{ await FGCard.change(projectRow.id, {subject: gnEl.value, text_content: ''}); }catch(e){}
     });
     var confirmBtn=document.getElementById('tm-add-confirm');
     if(confirmBtn) confirmBtn.addEventListener('click', async function(){
@@ -49177,10 +49133,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         if(body) body.style.display=cb.checked?'':'none';
         var patch={}; patch[a.flag]=cb.checked;
         try{
-          var upd=await _sb.from('ideas').update(patch).eq('id',item.id);
+          var upd=await FGCard.change(item.id, patch);
           if(upd.error) throw upd.error;
           item[a.flag]=cb.checked;
-          _sboardPatchRow(item.id, patch);
         }catch(err){ if(statusBox) statusBox.textContent='Needs the '+a.flag+' Supabase column.'; }
       });
     });
@@ -52121,9 +52076,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       }
       var flag=(filled===0) ? false : (filled===1 ? true : null);
       if(flag!==null){
-        var u=await sb.from('ideas').update({adds_notes:flag}).eq('id',parentId);
+        var u=await FGCard.change(parentId, {adds_notes:flag});
         if(!u.error){
-          if(typeof _sboardPatchRow==='function') _sboardPatchRow(parentId,{adds_notes:flag});
           if(window.T2TBriefingBoard){ var bc=T2TBriefingBoard.findCard(parentId); if(bc){ bc.addNotes=flag; if(typeof renderBoard==='function') renderBoard(); } }
         }
       }
@@ -52287,9 +52241,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     function status(msg){ var s=document.getElementById('sb-note-status'); if(s) s.textContent=msg||''; }
     function save(patch){
       var prev={}; Object.keys(patch).forEach(function(k){ prev[k]=item[k]; item[k]=patch[k]; });
-      return T().sb.from('ideas').update(patch).eq('id',item.id).then(function(r){
+      return FGCard.change(item.id, patch).then(function(r){
         if(r.error){ Object.keys(prev).forEach(function(k){ item[k]=prev[k]; }); status(r.error.message); return false; }
-        _sboardPatchRow(item.id, patch); renderSeaBoard(true); return true;
+        renderSeaBoard(true); return true;
       });
     }
     // Source date.
@@ -52473,7 +52427,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     redraw();
     chains[s.id]=(chains[s.id]||Promise.resolve()).then(async function(){
       var c=sb(); if(!c) throw new Error('not signed in');
-      var r=await c.from('ideas').update({card_fields:row}).eq('id', s.id);
+      var r=await FGCard.change(s.id, {card_fields:row});
       if(r.error) throw r.error;
     }).catch(function(err){
       console.error('Card dates not saved', err);
@@ -53057,9 +53011,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
             var prev=item.front_hidden==null?null:item.front_hidden, v=arr.join(','), patch={front_hidden:v};
             item.front_hidden=v;
             var _sbx=T().sb;
-            _sbx.from('ideas').update(patch).eq('id',item.id).then(function(r){
+            FGCard.change(item.id, patch).then(function(r){
               if(r.error){ item.front_hidden=prev; var sb0=document.getElementById('sb-note-status'); if(sb0) sb0.textContent=r.error.message; return; }
-              _sboardPatchRow(item.id, patch);
               renderSeaBoard(true);
             });
           },
@@ -53109,9 +53062,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         function _ideaSetHidden(arr){
           var prev=item.front_hidden==null?null:item.front_hidden, v=arr.join(','), patch={front_hidden:v};
           item.front_hidden=v;
-          return T().sb.from('ideas').update(patch).eq('id',item.id).then(function(r){
+          return FGCard.change(item.id, patch).then(function(r){
             if(r.error){ item.front_hidden=prev; var sb0=document.getElementById('sb-note-status'); if(sb0) sb0.textContent=r.error.message; return; }
-            _sboardPatchRow(item.id, patch);
             renderSeaBoard(true);
           });
         }
@@ -53160,9 +53112,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           var prev=item.front_hidden==null?null:item.front_hidden, v=arr.join(','), patch={front_hidden:v};
           item.front_hidden=v;
           if(window.FGLibraryRibbons) FGLibraryRibbons.note(item.id, patch);   // the Library ribbon follows the front/back step at once
-          T().sb.from('ideas').update(patch).eq('id',item.id).then(function(r){
+          FGCard.change(item.id, patch).then(function(r){
             if(r.error){ item.front_hidden=prev; if(window.FGLibraryRibbons) FGLibraryRibbons.note(item.id,{front_hidden:prev}); var sb0=document.getElementById('sb-note-status'); if(sb0) sb0.textContent=r.error.message; return; }
-            _sboardPatchRow(item.id, patch);
             renderSeaBoard(true);
           });
         }
@@ -53208,9 +53159,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
             e.stopPropagation();
             var prev=item.front_hidden==null?null:item.front_hidden, v=srcShown()?'links':'', patch={front_hidden:v};
             item.front_hidden=v; paintSrcEye();
-            T().sb.from('ideas').update(patch).eq('id',item.id).then(function(r){
+            FGCard.change(item.id, patch).then(function(r){
               if(r.error){ item.front_hidden=prev; paintSrcEye(); return; }
-              _sboardPatchRow(item.id, patch); renderSeaBoard(true);
+              renderSeaBoard(true);
             });
           });
           srcBody.style.cssText='display:none;position:absolute;left:12px;right:12px;bottom:58px;z-index:30;background:var(--bb-bg,#fff);border:1px solid var(--bb-ink,#888);border-radius:6px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.28)';
@@ -53293,9 +53244,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         getCard:function(){ return sessCard; },
         save:function(c){
           var patch={front_hidden:c.frontHidden};
-          T().sb.from('ideas').update(patch).eq('id',item.id).then(function(r){
+          FGCard.change(item.id, patch).then(function(r){
             if(r && r.error){ console.error('Card session save failed', r.error); return; }
-            if(typeof _sboardPatchRow==='function') _sboardPatchRow(item.id, patch);
             if(typeof renderSeaBoard==='function') renderSeaBoard(true);
           });
         }
@@ -53455,8 +53405,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           if(window.FGNewCardDoor && FGNewCardDoor.isPending(item.id)) FGHeaderSubberToggle.remember(newType==='header');
           _reopen();
           var _ready=(window.FGNewCardDoor && FGNewCardDoor.whenReady) ? FGNewCardDoor.whenReady(item.id) : true;   // a brand-new card may still be saving itself
-          Promise.resolve(_ready).then(function(){ return _sb.from('ideas').update(typedPatch).eq('id',item.id).select(); }).then(function(upd){
-            if(upd.error) throw upd.error;
+          Promise.resolve(_ready).then(function(){ return FGCard.change(item.id, typedPatch, {throws:true}); }).then(function(){
             renderSeaBoard(true);
           }).catch(function(err){
             item.content_type=oldType; item.color=_oldColor; _reopen();
@@ -53464,8 +53413,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           });
           return;
         }
-        var upd=await _sb.from('ideas').update(typedPatch).eq('id',item.id).select();
-        if(upd.error) throw upd.error;
+        await FGCard.change(item.id, typedPatch, {throws:true});
         item.content_type=newType; item.color=null;
         // Nov 21 2026 (Larry): on a brand-new card the switch also sets what the NEXT new card starts as, so headers (or subbers) can be entered one after another.
         if(window.FGNewCardDoor && FGNewCardDoor.isPending(item.id)) FGHeaderSubberToggle.remember(newType==='header');
@@ -53473,7 +53421,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         if(typedPatch.subject!==undefined) item.subject=typedPatch.subject;
         if(fateRes){
           var _itemId=item.id;
-          async function _setType(t){ var u=await _sb.from('ideas').update({content_type:t}).eq('id',_itemId).select(); if(!u.error){ _sboardPatchRow(_itemId,{content_type:t}); } }
+          async function _setType(t){ await FGCard.change(_itemId, {content_type:t}); }
           _sboardPushAction({label:'Subber',
             undo:async function(){ await _setType(oldType); await fateRes.undo(); renderSeaBoard(true); },
             redo:async function(){ await fateRes.redo(); await _setType(newType); renderSeaBoard(true); }});
@@ -53562,9 +53510,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
             f.cluster_id=pc.id; f.source_project_id=hid;
           }
         }
-        var upd=await _sb.from('ideas').update(f).eq('id',item.id).select();
-        if(upd.error) throw upd.error;
-        _sboardPatchRow(item.id, f);
+        await FGCard.change(item.id, f, {throws:true});
         item.cluster_id=f.cluster_id;
         if(f.source_project_id) item.source_project_id=f.source_project_id;
         if(raiseMode==='temp'){
@@ -53625,8 +53571,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
             await _sboardApplyContentsFate(item, fate);
           }
           var nt=item.image_url ? 'image' : 'text';
-          var up=await _sb.from('ideas').update({content_type:nt}).eq('id',item.id).select(); if(up.error) throw up.error;
-          item.content_type=nt; _sboardPatchRow(item.id,{content_type:nt});
+          await FGCard.change(item.id, {content_type:nt}, {item:item, throws:true});
         }catch(err){ console.error(err); _sboardShowToast('Could not move it: '+((err&&err.message)||'unknown error')); _sbMoveReopened=true; try{ openSbDetail(item); }catch(e){} return; }
       }
       return IDBand.moveIdeaBoard(item, kind, bandUi({topicId:(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : (T2TShared.currentTopicId||null)}));
@@ -53660,9 +53605,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     async function _sbMoveIntoNewHeader(row){
       try{
         _sboardAddRow(row);
-        var upd=await _sb.from('ideas').update({cluster_id:row.id}).eq('id',item.id);
+        var upd=await FGCard.change(item.id, {cluster_id:row.id});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(item.id, {cluster_id:row.id});
         item.cluster_id=row.id;
         _sbMoveFromBoard=false;
         closeSbDetail();
@@ -53768,12 +53712,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           if(_sbTake.note){ patch.is_note=true; becameNote=true; }
         }
         if(window.FGNewCardDoor && FGNewCardDoor.whenReady) await FGNewCardDoor.whenReady(item.id);   // a card made a moment ago is still being saved
-        var upd=await _sb.from('ideas').update(patch).eq('id',item.id);
+        var upd=await FGCard.change(item.id, patch);
         if(upd.error) throw upd.error;
         item.text_content=patch.text_content;
         if(patch.content_type) item.content_type=patch.content_type;
         if(becameNote) item.is_note=true;
-        _sboardPatchRow(item.id, patch);
         if(_sbTake){ try{ if(patch.is_note) item.is_note=true; await FGOneSentence.finish(item, _sbTake); }catch(e){ if(statusBox) statusBox.textContent='The extra sentences could not be filed: '+e.message; } }
         (function(){
           var itemId=item.id, before=beforeFields, after={text_content:patch.text_content, content_type:patch.content_type||beforeFields.content_type};
@@ -53793,10 +53736,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     // Remove a header's picture, Oct 9 2026 (see the Picture row in the Contents body above).
     T().wire('sb-hdr-pic-remove', async function(){
       try{
-        var rm=await _sb.from('ideas').update({image_url:null}).eq('id',item.id);
+        var rm=await FGCard.change(item.id, {image_url:null});
         if(rm.error) throw rm.error;
         item.image_url=null;
-        _sboardPatchRow(item.id, {image_url:null});
         closeSbDetail();
         renderSeaBoard(true);
       }catch(err){ if(statusBox) statusBox.textContent=err.message; }
@@ -53822,7 +53764,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var patch={image_url:url};
         if(!isHeaderType && item.content_type!=='image' && item.content_type!=='link') patch.content_type='image';
         if(sourceUrl && !isHeaderType){ patch.link_url=sourceUrl; patch.link_title=sourceUrl; }
-        var upd=await _sb.from('ideas').update(patch).eq('id',item.id);
+        var upd=await FGCard.change(item.id, patch);
         if(upd.error) throw upd.error;
         item.image_url=url;
         if(patch.content_type) item.content_type=patch.content_type;
@@ -53878,10 +53820,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       async function saveSubjectFields(fields, before){
         try{
           if(window.FGNewCardDoor && FGNewCardDoor.whenReady) await FGNewCardDoor.whenReady(item.id);   // a card made a moment ago is still being saved
-          var upd=await _sb.from('ideas').update(fields).eq('id',item.id);
+          var upd=await FGCard.change(item.id, fields);
           if(upd.error) throw upd.error;
           for(var k in fields) item[k]=fields[k];
-          _sboardPatchRow(item.id, fields);
           // The top card's SUBJECT is the top-level label: show the new one everywhere at once, no reload.
           if(window.IDBand && ('subject' in fields) && typeof _sboardIdeaStoryboardsRootId!=='undefined' && _sboardIdeaStoryboardsRootId && String(item.id)===String(_sboardIdeaStoryboardsRootId)) IDBand.setRootLabel(fields.subject);
           (function(){
@@ -53962,10 +53903,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       }
       async function saveFields(fields, before){
         try{
-          var upd=await _sb.from('ideas').update(fields).eq('id',item.id);
+          var upd=await FGCard.change(item.id, fields);
           if(upd.error) throw upd.error;
           for(var k in fields) item[k]=fields[k];
-          _sboardPatchRow(item.id, fields);
           (function(){
             var itemId=item.id, after=fields;
             _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, after); }});
@@ -53997,10 +53937,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var next=inp.value.trim(), before={step_time:item.step_time||''};
         if(next===before.step_time) return;
         try{
-          var upd=await _sb.from('ideas').update({step_time:next}).eq('id',item.id);
+          var upd=await FGCard.change(item.id, {step_time:next});
           if(upd.error) throw upd.error;
           item.step_time=next;
-          _sboardPatchRow(item.id, {step_time:next});
           var itemId=item.id;
           _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, {step_time:next}); }});
           renderSeaBoard(true);
@@ -54018,10 +53957,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         tip();
         var show=cb.checked, before={show_time_front:!show};
         try{
-          var upd=await _sb.from('ideas').update({show_time_front:show}).eq('id',item.id);
+          var upd=await FGCard.change(item.id, {show_time_front:show});
           if(upd.error) throw upd.error;
           item.show_time_front=show;
-          _sboardPatchRow(item.id, {show_time_front:show});
           var itemId=item.id;
           _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, {show_time_front:show}); }});
           renderSeaBoard(true);
@@ -54038,10 +53976,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var next=!!cb.checked, before={step_done:!!item.step_done};
         if(next===before.step_done) return;
         try{
-          var upd=await _sb.from('ideas').update({step_done:next}).eq('id',item.id);
+          var upd=await FGCard.change(item.id, {step_done:next});
           if(upd.error) throw upd.error;
           item.step_done=next;
-          _sboardPatchRow(item.id, {step_done:next});
           var itemId=item.id;
           _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, {step_done:next}); }});
           renderSeaBoard(true);
@@ -54064,7 +54001,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     T().wire('sb-bb-assign', async function(){
       try{
         var newVal=!item.track_on_briefing_board;
-        var upd=await _sb.from('ideas').update({track_on_briefing_board:newVal}).eq('id',item.id);
+        var upd=await FGCard.change(item.id, {track_on_briefing_board:newVal});
         if(upd.error) throw upd.error;
         item.track_on_briefing_board=newVal;
         openSbDetail(item);
@@ -54094,7 +54031,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       async function applyHeartDelta(delta){
         try{
           var newCount=Math.max(0,(item.heart_count||0)+delta);
-          var upd=await _sb.from('ideas').update({heart_count:newCount}).eq('id',item.id);
+          var upd=await FGCard.change(item.id, {heart_count:newCount});
           if(upd.error) throw upd.error;
           item.heart_count=newCount;
           if(heartCountEl) heartCountEl.textContent=newCount;
@@ -54118,10 +54055,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var newNotes=e.target.value;
       if(newNotes===beforeNotes) return;
       try{
-        var upd=await _sb.from('ideas').update({notes:newNotes}).eq('id',item.id);
+        var upd=await FGCard.change(item.id, {notes:newNotes});
         if(upd.error) throw upd.error;
         item.notes=newNotes;
-        _sboardPatchRow(item.id, {notes:newNotes});
         (function(){
           var itemId=item.id, before={notes:beforeNotes}, after={notes:newNotes};
           _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, after); }});
@@ -54162,10 +54098,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var beforeFields={link_url:item.link_url||null, link_title:item.link_title||null, link_thumb:item.link_thumb||null};
         var patch={link_url:newUrl, link_title:newTitle, link_thumb:newThumb};
         try{
-          var upd=await _sb.from('ideas').update(patch).eq('id',item.id);
+          var upd=await FGCard.change(item.id, patch);
           if(upd.error) throw upd.error;
           item.link_url=newUrl; item.link_title=newTitle; item.link_thumb=newThumb;
-          _sboardPatchRow(item.id, patch);
           (function(){
             var itemId=item.id, before=beforeFields, after=patch;
             _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, after); }});
@@ -54210,9 +54145,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         if(!targetId && T2TData.ensureHeaderNamed) targetId=await T2TData.ensureHeaderNamed('Parking Lot', _parkTopic);
         if(!targetId && !isParked) throw new Error('Could not find or create a Parking Lot here.');
         var newCluster=isParked?null:targetId;
-        var upd=await _sb.from('ideas').update({cluster_id:newCluster}).eq('id',item.id);
+        var upd=await FGCard.change(item.id, {cluster_id:newCluster});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(item.id, {cluster_id:newCluster});
         item.cluster_id=newCluster;
         closeSbDetail();
         renderSeaBoard(true);
@@ -54226,9 +54160,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       try{
         var targetId=await T2TData.ensureTrashHeader();
         var newCluster=isTrashed?null:targetId;
-        var upd=await _sb.from('ideas').update({cluster_id:newCluster}).eq('id',item.id);
+        var upd=await FGCard.change(item.id, {cluster_id:newCluster});
         if(upd.error) throw upd.error;
-        _sboardPatchRow(item.id, {cluster_id:newCluster});
         item.cluster_id=newCluster;
         (function(){
           var itemId=item.id, before={cluster_id:beforeCluster, sort_order:beforeSort}, after={cluster_id:newCluster, sort_order:beforeSort};
@@ -54328,10 +54261,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           var b=ev.target.closest && ev.target.closest('button[data-v]'); if(!b) return;
           var v=b.getAttribute('data-v'); if(v===cur) return;
           var val=(v==='inherit')?null:v;
-          var upd=await _sb.from('ideas').update({library_access:val}).eq('id', item.id).select('id,library_access,library_shared');
-          if(upd.error || !upd.data || !upd.data.length){ _sboardShowToast('Could not change access.'); return; }
-          cur=v; item.library_access=val; item.library_shared=upd.data[0].library_shared;
-          _sboardPatchRow(item.id, {library_access:val, library_shared:upd.data[0].library_shared});
+          var upd=await FGCard.change(item.id, {library_access:val}, {select:true, mustMatch:true});
+          if(!upd.ok){ _sboardShowToast('Could not change access.'); return; }
+          cur=v; item.library_access=val; item.library_shared=upd.data.library_shared;
+          FGCard.apply(item.id, {library_shared:upd.data.library_shared});   // the database works this one out; every copy gets it
           paint();
           _sboardShowToast(v==='cast'?'CAST: only people seated on this branch can see it.':v==='member'?'MEMBER: every traveler with an account can read it.':'Access now follows the header above.');
         });
@@ -54386,10 +54319,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       {
         var beforeColor=item.color;
         try{
-          var upd=await _sb.from('ideas').update({color:c}).eq('id',item.id);
+          var upd=await FGCard.change(item.id, {color:c});
           if(upd.error) throw upd.error;
           item.color=c;
-          _sboardPatchRow(item.id, {color:c});
           (function(){
             var itemId=item.id, before={color:beforeColor}, after={color:c};
             _sboardPushAction({label:'Edit', undo:function(){ return _sboardApplyFields(itemId, before); }, redo:function(){ return _sboardApplyFields(itemId, after); }});
@@ -54850,9 +54782,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
             tk=await FGOneSentence.take(_typed, {header:_closedRow.content_type==='header', quiet:true});
             fields.text_content=tk.text; if(tk.note) fields.is_note=true;
           }
-          var r=await T().sb.from('ideas').update(fields).eq('id',_sbClosedId);
+          var r=await FGCard.change(_sbClosedId, fields);
           if(r && r.error) return;
-          _sboardPatchRow(_sbClosedId,fields);
           if(tk && _closedRow){ try{ await FGOneSentence.finish(_closedRow, tk); }catch(e){ console.warn('one sentence per card', e); } }
           try{ renderSeaBoard(true); }catch(e){}
         });
@@ -54982,10 +54913,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var r=await s.from('ideas').select('id,content_type,subject,text_content').eq('id',p.id).maybeSingle();
       var row=r && r.data;
       if(!row || row.content_type!=='header' || String(row.subject||'').trim()) return;
-      var u=await s.from('ideas').update({content_type:'text', color:null}).eq('id',p.id);
-      if(u.error) throw u.error;
-      var held=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
-      if(held){ held.content_type='text'; held.color=null; }
+      await FGCard.change(p.id, {content_type:'text', color:null}, {throws:true});
       if(p.kind==='header') toast('A header needs a SUBJECT, so this card was saved as a subber.');   // Dec 9 2026 (Larry): a note only when the person asked for a header; the quiet "last used" default says nothing
       if(typeof renderSeaBoard==='function'){ try{ renderSeaBoard(true); }catch(e){} }
       if(typeof _isxRenderBoard==='function'){ try{ _isxRenderBoard(true); }catch(e){} }
@@ -55163,11 +55091,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     try{
       var s=sb(); if(!s) return;
       await whenReady(p.id);
-      var up=await s.from('ideas').update({cluster_id:hid}).eq('id',p.id);
-      if(up.error) throw up.error;
-      var row=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
-      if(typeof _sboardPatchRow==='function') _sboardPatchRow(p.id, {cluster_id:hid});
-      if(row) row.cluster_id=hid;
+      await FGCard.change(p.id, {cluster_id:hid}, {throws:true});
       // The back reads its TOPIC from the card when it opens, so close it (the board then files and shows the card) and open it again.
       if(typeof closeSbDetail==='function') closeSbDetail();
       if(typeof renderSeaBoard==='function'){ try{ renderSeaBoard(true); }catch(e){} }
@@ -56586,7 +56510,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   function _isxSavePos(rowId, x, y){
     var _sb=T().sb;
     if(!_sb) return;
-    _sb.from('ideas').update({canvas_x:Math.round(x), canvas_y:Math.round(y)}).eq('id',rowId)
+    FGCard.change(rowId, {canvas_x:Math.round(x), canvas_y:Math.round(y)})
       .then(function(res){ if(res&&res.error) console.warn('Position save failed for', rowId, res.error.message); })
       .catch(function(e){ console.warn('Position save failed for', rowId, e); });
   }
@@ -56795,7 +56719,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var ids=(res.data||[]).filter(function(r){ return excludedNames.indexOf(IDBand.rowName(r))===-1; }).map(function(r){ return r.id; });
       for(var i=0;i<ids.length;i++){
         delete _isxCardPos[ids[i]];
-        await _sb.from('ideas').update({canvas_x:null, canvas_y:null}).eq('id',ids[i]);
+        await FGCard.change(ids[i], {canvas_x:null, canvas_y:null});
         _isxPatchRow(ids[i], {canvas_x:null, canvas_y:null});
       }
       _isxRenderBoard(true);
@@ -56834,7 +56758,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         sw.onclick=async function(){
           var c=sw.getAttribute('data-c');
           try{
-            for(var i=0;i<uniq.length;i++){ await _sb.from('ideas').update({color:c}).eq('id',uniq[i]); _isxPatchRow(uniq[i], {color:c}); }
+            for(var i=0;i<uniq.length;i++){ await FGCard.change(uniq[i], {color:c}); _isxPatchRow(uniq[i], {color:c}); }
           }catch(e){}
           T().setDefaultHeaderColor(c);
           T2TStoryboard.closeDetail();
@@ -57423,7 +57347,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         tile.classList.remove('isx-resizing');
         if(now===w0) return;
         row.tile_w=now;
-        try{ var up=await T().sb.from('ideas').update({tile_w:now}).eq('id',row.id); if(up.error) throw up.error; }
+        try{ var up=await FGCard.change(row.id, {tile_w:now}); if(up.error) throw up.error; }
         catch(err){ console.warn('Resize save failed:', err); }
       }
       document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
@@ -57762,10 +57686,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(targetRow.content_type!=='header'){
         var updates={content_type:'header', color:null};   // Nov 24 2026: a card that becomes a header takes the header color of its parents
         if(name) updates.text_content=name;
-        var upd=await _sb.from('ideas').update(updates).eq('id',targetRow.id);
+        var upd=await FGCard.change(targetRow.id, updates);
         if(upd.error) throw upd.error;
       } else if(name){
-        var upd2=await _sb.from('ideas').update({text_content:name}).eq('id',targetRow.id);
+        var upd2=await FGCard.change(targetRow.id, {text_content:name});
         if(upd2.error) throw upd2.error;
       }
       delete _isxCardPos[draggedId];
@@ -57798,10 +57722,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var row=await _isxFetchRow(rowId);
     if(!row) return;
     if(row.content_type!=='header'){
-      var _sb=T().sb;
       try{
-        var upd=await _sb.from('ideas').update({content_type:'header', color:null}).eq('id', rowId).select().single();
-        if(upd.error) throw upd.error;
+        var upd=await FGCard.change(rowId, {content_type:'header', color:null}, {select:true, throws:true});
         row=upd.data;
         _isxAddRow(row);
       }catch(e){
@@ -58459,7 +58381,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           if (NOTE_GEM_FIELDS[k]) out[NOTE_GEM_FIELDS[k]] = fields[k];
           else if (k === 'trashed' && fields[k]) out.is_gem = false;   // removing it here un-gems the note
         });
-        if (Object.keys(out).length) await sb.from('ideas').update(out).eq('id', id);
+        if (Object.keys(out).length) await FGCard.change(id, out);
         return;
       }
       await sb.from('gems').update(fields).eq('id', id);
@@ -60503,7 +60425,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         }
         var res;
         if (it) {
-          res = await client.from('ideas').update(rec).eq('id', row.id).select('id');
+          res = await FGCard.change(row.id, rec, {mustMatch:true});
         } else {
           var home = data.resources;
           rec.user_id = data.me; rec.content_type = 'text'; rec.text_content = ''; rec.cluster_id = home.id; rec.sort_order = 0;
@@ -62846,7 +62768,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         if (c.locked) { status('That card is locked, so only the screen changed'); continue; }
         var field = c.subject ? 'subject' : (c.text_content ? 'text_content' : 'idea_text');
         var patch = {}; patch[field] = String(e.text).trim();
-        var res = await sb().from('ideas').update(patch).eq('id', c.id);
+        var res = await FGCard.change(c.id, patch);
         if (res.error) { if (S === st) status('The card could not be changed: ' + res.error.message, true); }
         else { c[field] = patch[field]; st.cardsChanged = true; }
       }

@@ -162,11 +162,11 @@
   // middle slot.
   async function _sboardWriteItemKeys(itemId, keysArr){
     var _sb=T().sb;
-    var upd=await _sb.from('ideas').update({
+    var upd=await FGCard.change(itemId, {
       key_slot_1: keysArr[0]||null,
       key_slot_2: keysArr[1]||null,
       key_slot_3: keysArr[2]||null
-    }).eq('id', itemId);
+    });
     if(upd.error) throw upd.error;
     var row=_sboardAllRowsById[itemId];
     if(row){ row.key_slot_1=keysArr[0]||null; row.key_slot_2=keysArr[1]||null; row.key_slot_3=keysArr[2]||null; }

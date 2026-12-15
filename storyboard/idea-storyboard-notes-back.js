@@ -99,9 +99,8 @@
       }
       var flag=(filled===0) ? false : (filled===1 ? true : null);
       if(flag!==null){
-        var u=await sb.from('ideas').update({adds_notes:flag}).eq('id',parentId);
+        var u=await FGCard.change(parentId, {adds_notes:flag});
         if(!u.error){
-          if(typeof _sboardPatchRow==='function') _sboardPatchRow(parentId,{adds_notes:flag});
           if(window.T2TBriefingBoard){ var bc=T2TBriefingBoard.findCard(parentId); if(bc){ bc.addNotes=flag; if(typeof renderBoard==='function') renderBoard(); } }
         }
       }
@@ -265,9 +264,9 @@
     function status(msg){ var s=document.getElementById('sb-note-status'); if(s) s.textContent=msg||''; }
     function save(patch){
       var prev={}; Object.keys(patch).forEach(function(k){ prev[k]=item[k]; item[k]=patch[k]; });
-      return T().sb.from('ideas').update(patch).eq('id',item.id).then(function(r){
+      return FGCard.change(item.id, patch).then(function(r){
         if(r.error){ Object.keys(prev).forEach(function(k){ item[k]=prev[k]; }); status(r.error.message); return false; }
-        _sboardPatchRow(item.id, patch); renderSeaBoard(true); return true;
+        renderSeaBoard(true); return true;
       });
     }
     // Source date.

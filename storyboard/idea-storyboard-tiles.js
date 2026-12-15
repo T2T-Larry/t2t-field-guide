@@ -56,9 +56,8 @@
     try{
       var targetId=await T2TData.ensureTrashHeader();
       var _sb=T().sb;
-      var upd=await _sb.from('ideas').update({cluster_id:targetId}).eq('id',id);
+      var upd=await FGCard.change(id, {cluster_id:targetId});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, {cluster_id:targetId});
       var after={cluster_id:targetId, sort_order:before.sort_order};
       _sboardPushAction({label:'Delete', undo:function(){ return _sboardApplyRowSnapshot(id, before); }, redo:function(){ return _sboardApplyRowSnapshot(id, after); }});
       renderSeaBoard(true);
@@ -485,9 +484,9 @@
         clCb.addEventListener('change', async function(){
           var next=clCb.checked; _clPaint();
           try{
-            var upd=await _sb.from('ideas').update({box_checked:next}).eq('id',item.id);
+            var upd=await FGCard.change(item.id, {box_checked:next});
             if(upd.error) throw upd.error;
-            item.box_checked=next; _sboardPatchRow(item.id,{box_checked:next});
+            item.box_checked=next; 
           }catch(err){ clCb.checked=!next; _clPaint(); if(typeof _sboardShowToast==='function') _sboardShowToast('Could not save the tick.'); }
         });
         clRow.appendChild(clCb); clRow.appendChild(p); tile.appendChild(clRow);
@@ -571,9 +570,7 @@
         // name too, rather than the header reading "(untitled)" everywhere (Larry, Sept 30 2026).
         var _promoFields={content_type:'header'};
         if(!String(targetItem.text_content||'').trim() && String(targetItem.subject||'').trim()) _promoFields.text_content=String(targetItem.subject).trim();
-        var upd=await _sb.from('ideas').update(_promoFields).eq('id',targetItem.id).select('id');
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched) -- nothing promoted.');
+        await FGCard.change(targetItem.id, _promoFields, {mustMatch:'Save was blocked (no rows matched) -- nothing promoted.', throws:true});
         // Cache patch, Sept 19 2026 (Larry: "dropped a card into a subber
         // but it disappeared until I came back to the board later") --
         // the promotion above only ever reached Supabase; the local

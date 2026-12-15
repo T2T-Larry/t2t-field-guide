@@ -427,7 +427,7 @@
       }
       // Self-scoping, matching every existing root: a root's own
       // project_id and topic_scope_id both point at its own id.
-      await _sb.from('ideas').update({project_id:ins.data.id, topic_scope_id:ins.data.id}).eq('id',ins.data.id);
+      await FGCard.change(ins.data.id, {project_id:ins.data.id, topic_scope_id:ins.data.id});
       // Sept 8 2026 -- one-board model: a traveler who's been through the
       // Session 275 merge has exactly one true Briefing Board, and it
       // must never grow a second, un-retired one just because a new
@@ -470,7 +470,7 @@
         // this stops it happening to the next new project.
         var bbIns=await _sb.from('briefing_boards').insert({user_id:user.id, board_type:boardType||'personal', name:name, storyboard_project_id:ins.data.id}).select().single();
         if(!bbIns.error && bbIns.data){
-          await _sb.from('ideas').update({briefing_board_id:bbIns.data.id}).eq('id',ins.data.id);
+          await FGCard.change(ins.data.id, {briefing_board_id:bbIns.data.id});
         } else {
           console.warn('Idea Board: could not mirror new board onto the Briefing Board', bbIns.error);
           _sboardShowToast('Topic saved, but its Briefing Board could not be created -- tell Claude so it can add one.');

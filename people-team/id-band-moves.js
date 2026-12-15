@@ -173,7 +173,7 @@
   }
   async function plainMove(row, hid, ui){
     var sb=await client();
-    var upd=await sb.from('ideas').update({cluster_id:hid}).eq('id',row.id); if(upd.error) throw upd.error;
+    var upd=await FGCard.change(row.id, {cluster_id:hid}); if(upd.error) throw upd.error;
     if(ui.patch) ui.patch(row.id,{cluster_id:hid}); row.cluster_id=hid;
   }
   window.IDBand.moveIdeaTopic = async function(row, hid, ui){
@@ -203,7 +203,7 @@
         if(!row.is_note) return false;
         fields={is_note:false};
       } else return false;
-      var upd=await sb.from('ideas').update(fields).eq('id',row.id); if(upd.error) throw upd.error;
+      var upd=await FGCard.change(row.id, fields); if(upd.error) throw upd.error;
       for(var f in fields) row[f]=fields[f];
       if(ui.patch) ui.patch(row.id, fields);
       ui.done(kind==='NOTES' ? 'Now a Note.' : 'Now an Idea.');

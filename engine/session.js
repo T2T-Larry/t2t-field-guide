@@ -851,7 +851,7 @@
   function _isxSavePos(rowId, x, y){
     var _sb=T().sb;
     if(!_sb) return;
-    _sb.from('ideas').update({canvas_x:Math.round(x), canvas_y:Math.round(y)}).eq('id',rowId)
+    FGCard.change(rowId, {canvas_x:Math.round(x), canvas_y:Math.round(y)})
       .then(function(res){ if(res&&res.error) console.warn('Position save failed for', rowId, res.error.message); })
       .catch(function(e){ console.warn('Position save failed for', rowId, e); });
   }
@@ -1060,7 +1060,7 @@
       var ids=(res.data||[]).filter(function(r){ return excludedNames.indexOf(IDBand.rowName(r))===-1; }).map(function(r){ return r.id; });
       for(var i=0;i<ids.length;i++){
         delete _isxCardPos[ids[i]];
-        await _sb.from('ideas').update({canvas_x:null, canvas_y:null}).eq('id',ids[i]);
+        await FGCard.change(ids[i], {canvas_x:null, canvas_y:null});
         _isxPatchRow(ids[i], {canvas_x:null, canvas_y:null});
       }
       _isxRenderBoard(true);
@@ -1099,7 +1099,7 @@
         sw.onclick=async function(){
           var c=sw.getAttribute('data-c');
           try{
-            for(var i=0;i<uniq.length;i++){ await _sb.from('ideas').update({color:c}).eq('id',uniq[i]); _isxPatchRow(uniq[i], {color:c}); }
+            for(var i=0;i<uniq.length;i++){ await FGCard.change(uniq[i], {color:c}); _isxPatchRow(uniq[i], {color:c}); }
           }catch(e){}
           T().setDefaultHeaderColor(c);
           T2TStoryboard.closeDetail();
@@ -1688,7 +1688,7 @@
         tile.classList.remove('isx-resizing');
         if(now===w0) return;
         row.tile_w=now;
-        try{ var up=await T().sb.from('ideas').update({tile_w:now}).eq('id',row.id); if(up.error) throw up.error; }
+        try{ var up=await FGCard.change(row.id, {tile_w:now}); if(up.error) throw up.error; }
         catch(err){ console.warn('Resize save failed:', err); }
       }
       document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
@@ -2027,10 +2027,10 @@
       if(targetRow.content_type!=='header'){
         var updates={content_type:'header', color:null};   // Nov 24 2026: a card that becomes a header takes the header color of its parents
         if(name) updates.text_content=name;
-        var upd=await _sb.from('ideas').update(updates).eq('id',targetRow.id);
+        var upd=await FGCard.change(targetRow.id, updates);
         if(upd.error) throw upd.error;
       } else if(name){
-        var upd2=await _sb.from('ideas').update({text_content:name}).eq('id',targetRow.id);
+        var upd2=await FGCard.change(targetRow.id, {text_content:name});
         if(upd2.error) throw upd2.error;
       }
       delete _isxCardPos[draggedId];
@@ -2063,10 +2063,8 @@
     var row=await _isxFetchRow(rowId);
     if(!row) return;
     if(row.content_type!=='header'){
-      var _sb=T().sb;
       try{
-        var upd=await _sb.from('ideas').update({content_type:'header', color:null}).eq('id', rowId).select().single();
-        if(upd.error) throw upd.error;
+        var upd=await FGCard.change(rowId, {content_type:'header', color:null}, {select:true, throws:true});
         row=upd.data;
         _isxAddRow(row);
       }catch(e){

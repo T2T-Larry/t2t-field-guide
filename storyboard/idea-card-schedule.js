@@ -123,7 +123,7 @@
     redraw();
     chains[s.id]=(chains[s.id]||Promise.resolve()).then(async function(){
       var c=sb(); if(!c) throw new Error('not signed in');
-      var r=await c.from('ideas').update({card_fields:row}).eq('id', s.id);
+      var r=await FGCard.change(s.id, {card_fields:row});
       if(r.error) throw r.error;
     }).catch(function(err){
       console.error('Card dates not saved', err);

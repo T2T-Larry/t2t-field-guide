@@ -73,10 +73,7 @@
       var newParent=sel.value||null;
       if(String(newParent)===String(headerRow.cluster_id||'')){ closeSbDetail(); return; }
       try{
-        var upd=await _sb.from('ideas').update({cluster_id:newParent}).eq('id',headerRow.id).select();
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Nothing changed — the header may not have matched.');
-        _sboardPatchRow(headerRow.id, {cluster_id:newParent});
+        await FGCard.change(headerRow.id, {cluster_id:newParent}, {mustMatch:'Nothing changed — the header may not have matched.', throws:true});
         closeSbDetail();
         renderSeaBoard(true);
       }catch(err){
@@ -222,10 +219,8 @@
     if(!targetId || String(targetId)===String(headerRow.id)) throw new Error('Could not find a place for those items.');
     var touched=newOrder?newOrder:kidIds, snaps={};
     touched.forEach(function(id){ snaps[id]=_sboardSnapshotRow(id); });
-    var upd=await _sb.from('ideas').update({cluster_id:targetId}).in('id',kidIds).select('id');
-    if(upd.error) throw upd.error;
+    var upd=await FGCard.changeMany(kidIds, {cluster_id:targetId}, {select:true, throws:true});
     if(!upd.data || upd.data.length!==kidIds.length) throw new Error('Save was blocked (not every item moved).');
-    kidIds.forEach(function(id){ _sboardPatchRow(id,{cluster_id:targetId}); });
     if(newOrder){
       await _sboardSaveOrder(newOrder);
     }
@@ -245,10 +240,7 @@
       var itemId=headerRow.id;
       var before=_sboardSnapshotRow(itemId);
       var after={cluster_id:trashId, sort_order:before?before.sort_order:null};
-      var upd=await _sb.from('ideas').update({cluster_id:trashId}).eq('id',itemId).select('id');
-      if(upd.error) throw upd.error;
-      if(!upd.data || !upd.data.length) throw new Error('Save was blocked (nothing changed).');
-      _sboardPatchRow(itemId,{cluster_id:trashId});
+      await FGCard.change(itemId, {cluster_id:trashId}, {mustMatch:'Save was blocked (nothing changed).', throws:true});
       _sboardPushAction({label:'Delete', undo:function(){ return _sboardApplyRowSnapshot(itemId, before); }, redo:function(){ return _sboardApplyRowSnapshot(itemId, after); }});
       closeSbDetail();
       renderSeaBoard(true);
@@ -509,16 +501,14 @@
     var kidBefore={};
     kidIds.forEach(function(kid){ kidBefore[kid]=_sboardSnapshotRow(kid); });
     try{
-      var upd=await _sb.from('ideas').update({cluster_id:prevId, sort_order:newOrder}).eq('id',id);
+      var upd=await FGCard.change(id, {cluster_id:prevId, sort_order:newOrder});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, {cluster_id:prevId, sort_order:newOrder});
       var kidAfter={};
       for(var ki=0; ki<kidIds.length; ki++){
         var kid=kidIds[ki];
         var kidOrder=newOrder+1+ki;
-        var kidUpd=await _sb.from('ideas').update({cluster_id:prevId, sort_order:kidOrder}).eq('id',kid);
+        var kidUpd=await FGCard.change(kid, {cluster_id:prevId, sort_order:kidOrder});
         if(kidUpd.error) throw kidUpd.error;
-        _sboardPatchRow(kid, {cluster_id:prevId, sort_order:kidOrder});
         kidAfter[kid]=_sboardSnapshotRow(kid);
       }
       var after=_sboardSnapshotRow(id);
@@ -551,9 +541,8 @@
     var before=_sboardSnapshotRow(id);
     var newOrder=_sboardTopLevelOrder.length;
     try{
-      var upd=await _sb.from('ideas').update({cluster_id:T2TShared.currentTopicId, sort_order:newOrder}).eq('id',id);
+      var upd=await FGCard.change(id, {cluster_id:T2TShared.currentTopicId, sort_order:newOrder});
       if(upd.error) throw upd.error;
-      _sboardPatchRow(id, {cluster_id:T2TShared.currentTopicId, sort_order:newOrder});
       var after=_sboardSnapshotRow(id);
       _sboardPushAction({label:'Un-nest header', undo:function(){ return _sboardApplyRowSnapshot(id, before); }, redo:function(){ return _sboardApplyRowSnapshot(id, after); }});
       if(statusEl){ statusEl.textContent='Moved up to the top level.'; statusEl.classList.remove('err'); }
@@ -998,10 +987,7 @@
       // save). Without this, a write that matches zero rows still comes
       // back with no .error, so it looked like the move worked even
       // when nothing was touched.
-      var upd=await _sb.from('ideas').update({cluster_id:headerId, sort_order:siblingCount}).eq('id',itemId).select('id');
-      if(upd.error) throw upd.error;
-      if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched) -- nothing moved.');
-      _sboardPatchRow(itemId, {cluster_id:headerId, sort_order:siblingCount});
+      await FGCard.change(itemId, {cluster_id:headerId, sort_order:siblingCount}, {mustMatch:'Save was blocked (no rows matched) -- nothing moved.', throws:true});
       if(before){
         var after=_sboardSnapshotRow(itemId);
         _sboardPushAction({label:'Move', undo:function(){ return _sboardApplyRowSnapshot(itemId, before); }, redo:function(){ return _sboardApplyRowSnapshot(itemId, after); }});
@@ -1041,10 +1027,7 @@
       if(!newName){ if(errEl) errEl.textContent='Name can\'t be empty.'; return; }
       try{
         var newParent=sel.value||null;
-        var upd=await _sb.from('ideas').update({cluster_id:newParent,subject:newName,text_content:''}).eq('id',headerRow.id).select();
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Nothing changed — the header may not have matched.');
-        _sboardPatchRow(headerRow.id, {cluster_id:newParent,subject:newName,text_content:''});
+        await FGCard.change(headerRow.id, {cluster_id:newParent,subject:newName,text_content:''}, {mustMatch:'Nothing changed — the header may not have matched.', throws:true});
         closeSbDetail();
         renderSeaBoard(true);
       }catch(err){
@@ -1450,7 +1433,7 @@
         var uniq=ids.filter(function(id,idx){ return ids.indexOf(id)===idx; });
         var _sb=T().sb;
         try{
-          for(var i=0;i<uniq.length;i++){ await _sb.from('ideas').update({color:c}).eq('id',uniq[i]); _sboardPatchRow(uniq[i], {color:c}); }
+          for(var i=0;i<uniq.length;i++){ await FGCard.change(uniq[i], {color:c}); }
         }catch(e){}
         T().setDefaultHeaderColor(c);
         closeSbDetail();
@@ -1526,7 +1509,7 @@
         var c=sw.getAttribute('data-c');
         var _sb=T().sb;
         try{
-          for(var i=0;i<subberIds.length;i++){ await _sb.from('ideas').update({color:c}).eq('id',subberIds[i]); _sboardPatchRow(subberIds[i], {color:c}); }
+          for(var i=0;i<subberIds.length;i++){ await FGCard.change(subberIds[i], {color:c}); }
         }catch(e){}
         T().setDefaultSubberColor(c);
         closeSbDetail();
@@ -1644,7 +1627,7 @@
       if(!_tmRosterIsOwner) return;
       var _sb=T().sb; if(!_sb) return;
       projectRow.subject=gnEl.value; projectRow.text_content='';
-      try{ await _sb.from('ideas').update({subject: gnEl.value, text_content: ''}).eq('id', projectRow.id); }catch(e){}
+      try{ await FGCard.change(projectRow.id, {subject: gnEl.value, text_content: ''}); }catch(e){}
     });
     var confirmBtn=document.getElementById('tm-add-confirm');
     if(confirmBtn) confirmBtn.addEventListener('click', async function(){
@@ -1980,10 +1963,9 @@
         if(body) body.style.display=cb.checked?'':'none';
         var patch={}; patch[a.flag]=cb.checked;
         try{
-          var upd=await _sb.from('ideas').update(patch).eq('id',item.id);
+          var upd=await FGCard.change(item.id, patch);
           if(upd.error) throw upd.error;
           item[a.flag]=cb.checked;
-          _sboardPatchRow(item.id, patch);
         }catch(err){ if(statusBox) statusBox.textContent='Needs the '+a.flag+' Supabase column.'; }
       });
     });

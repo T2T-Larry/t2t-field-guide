@@ -84,10 +84,7 @@
       var r=await s.from('ideas').select('id,content_type,subject,text_content').eq('id',p.id).maybeSingle();
       var row=r && r.data;
       if(!row || row.content_type!=='header' || String(row.subject||'').trim()) return;
-      var u=await s.from('ideas').update({content_type:'text', color:null}).eq('id',p.id);
-      if(u.error) throw u.error;
-      var held=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
-      if(held){ held.content_type='text'; held.color=null; }
+      await FGCard.change(p.id, {content_type:'text', color:null}, {throws:true});
       if(p.kind==='header') toast('A header needs a SUBJECT, so this card was saved as a subber.');   // Dec 9 2026 (Larry): a note only when the person asked for a header; the quiet "last used" default says nothing
       if(typeof renderSeaBoard==='function'){ try{ renderSeaBoard(true); }catch(e){} }
       if(typeof _isxRenderBoard==='function'){ try{ _isxRenderBoard(true); }catch(e){} }
@@ -265,11 +262,7 @@
     try{
       var s=sb(); if(!s) return;
       await whenReady(p.id);
-      var up=await s.from('ideas').update({cluster_id:hid}).eq('id',p.id);
-      if(up.error) throw up.error;
-      var row=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
-      if(typeof _sboardPatchRow==='function') _sboardPatchRow(p.id, {cluster_id:hid});
-      if(row) row.cluster_id=hid;
+      await FGCard.change(p.id, {cluster_id:hid}, {throws:true});
       // The back reads its TOPIC from the card when it opens, so close it (the board then files and shows the card) and open it again.
       if(typeof closeSbDetail==='function') closeSbDetail();
       if(typeof renderSeaBoard==='function'){ try{ renderSeaBoard(true); }catch(e){} }

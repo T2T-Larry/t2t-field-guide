@@ -140,10 +140,7 @@
     try{
       if(!here){
         // .select(): a write filtered out by the database comes back with no error and no rows, and must not look like it worked.
-        var upd=await T().sb.from('ideas').update({cluster_id:parentId}).eq('id',id).select('id');
-        if(upd.error) throw upd.error;
-        if(!upd.data || !upd.data.length) throw new Error('Save was blocked for this card (no rows matched) -- nothing moved.');
-        _sboardPatchRow(id, {cluster_id:parentId});
+        await FGCard.change(id, {cluster_id:parentId}, {mustMatch:'Save was blocked for this card (no rows matched) -- nothing moved.', throws:true});
       }
       await _sboardSaveOrder(ids);
       if(before){
