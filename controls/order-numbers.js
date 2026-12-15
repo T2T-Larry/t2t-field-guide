@@ -141,7 +141,7 @@
   }
   function shows(row, ids, level){ return work(row, ids, level)!==null; }
   // ---- saving ----
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   var saving=Promise.resolve();
   // change = {key: value}; a null value takes the key away. One save at a time, each read fresh from the card.
   function save(id, change){

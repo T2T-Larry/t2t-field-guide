@@ -28,9 +28,7 @@
 (function(){
   var TAP = 'fg-flag-front-tap';
 
-  function esc(s){
-    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
+  function esc(s){ return escapeHtml(s); }
   function shapeCSS(shape, color){
     var core = window.T2TSignalFlagCore;
     return core ? core.shapeCSS(shape, color) : ('background:' + color + ';');

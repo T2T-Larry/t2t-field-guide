@@ -44,9 +44,7 @@
   function canHover(){ return !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); }
   var BLUE = '#1a3a5c';
 
-  function esc(s){
-    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
+  function esc(s){ return escapeHtml(s); }
   function low(s){ return String(s == null ? '' : s).replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
   // The INFO header is named like a footnote: "* To Be" (Larry, Dec 11 2026). Older names ("INFO", "To Be INFO") are still found.
   function isInfoName(s){ return s === 'info' || /(^| )info$/.test(s) || /^\* /.test(s); }
@@ -250,7 +248,6 @@
     if(card.features !== undefined) return CO.isOnWords(card.features, 'info', 'idea');
     return card.id ? CO.isOn(card.id, 'info') : true;
   }
-  function sbClient(){ return (window.T2T && window.T2T.sb) || null; }
   // After the ⓘ is added or taken away: the open boards keep their own copies of the row, so they are told, then drawn again.
   function refreshFaces(id, row){
     try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(id, { flag_counts: row.flag_counts }); }catch(e){}

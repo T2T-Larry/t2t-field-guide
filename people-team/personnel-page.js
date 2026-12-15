@@ -58,17 +58,43 @@
     ov.appendChild(box);
     FGPopup.over(ov, function(){ close(); });
     function close(){
-      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-info-changed',paintInfo); document.removeEventListener('fg-features-changed',paintInfo);
+      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-card-saved',onCardSaved); document.removeEventListener('fg-info-changed',paintInfo); document.removeEventListener('fg-features-changed',paintInfo);
       if(window.FGGearHub) FGGearHub.close();
       window.T2TPersonnel.close=null;
     }
     window.T2TPersonnel.close=close;
+    // Dec 15 2026 (card "Make the Personal Information page follow its Color and Text choices"): this page now wears the choices made in its Gear.
+    // TEXT SIZE (the screen setting): every font size here is scaled by --fg-text-scale, the same way the boards do it.
+    function scaleText(root){
+      var els=root.querySelectorAll('[style*="font-size"]');
+      for(var i=0;i<els.length;i++){
+        var m=/^(\d+(?:\.\d+)?)px$/.exec(els[i].style.fontSize||'');
+        if(m) els[i].style.fontSize='calc('+m[1]+'px * var(--fg-text-scale,1))';
+      }
+    }
+    // COLOR: the page card's color (its own, else the one it inherits) tints the page; TEXT: its Bold / Italic choices dress the title.
+    var lookRow=null;
+    function tint(hex){   // a pale wash of the chosen color, so the dark text always stays readable
+      var m=/^#([0-9a-f]{6})$/i.exec(hex||''); if(!m) return '';
+      var n=parseInt(m[1],16), r=n>>16&255, g=n>>8&255, b=n&255;
+      function mix(c){ return Math.round(c*0.22+255*0.78); }
+      return 'rgb('+mix(r)+','+mix(g)+','+mix(b)+')';
+    }
+    function paintLook(){
+      var C=window.T2TColorLook, L=window.T2TSubjectLook;
+      if(C && lookRow){ var col=''; try{ col=C.effective(lookRow)||''; }catch(e){} box.style.background=tint(col)||'#fff'; box.style.borderTop=col?('6px solid '+col):''; }
+      var t=box.querySelector('#pp-title');
+      if(t && L && lookRow){ try{ L.paint(t, lookRow); }catch(e){} }
+    }
+    function onCardSaved(e){ var d=e && e.detail; if(lookRow && d && d.id===lookRow.id){ if(d.item) lookRow=d.item; paintLook(); } }
+    document.addEventListener('fg-card-saved',onCardSaved);
     // The ⓘ beside the page's title, when Info is switched on in this page's Gear (controls/info-flag.js).
     var INFO_NAME='PERSONAL INFORMATION';
     async function paintInfo(){
       var IF=window.T2TInfoFlag, head=box.querySelector('#pp-head'); if(!IF || !head || !cfg.saveName) return;
       var page=null; try{ page=await IF.pageInfo(INFO_NAME); }catch(e){ return; }
       if(!page || !head.isConnected) return;
+      if(page.row){ lookRow=page.row; paintLook(); }
       var gear=box.querySelector('#pp-gear'); if(gear) gear.style.display=page.mine?'':'none';
       head.innerHTML='<span>'+INFO_NAME+'</span> '+(page.on ? IF.markHTML(14, page.row.id, INFO_NAME, IF.lookOf(page.row)) : '');
     }
@@ -147,6 +173,7 @@
         +'<button type="button" id="pp-save" style="border:0;background:#2d6a4f;color:#fff;border-radius:6px;padding:7px 18px;font-weight:700;cursor:pointer">Save</button></div>'
         +'<div id="pp-replace"></div>'+footHtml;
 
+      scaleText(box); paintLook();
       var $=function(id){ return box.querySelector('#'+id); };
       function say(t,bad){ var m=$('pp-msg'); m.style.display=t?'block':'none'; m.textContent=t||''; m.style.background=bad?'#a3372b':'#2d6a4f'; m.style.color='#fff'; }
       $('pp-x').onclick=close;

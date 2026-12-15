@@ -52,6 +52,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
    later (backpack.js merges into it), exactly as before.
    ============================================================ */
 function T(){ return window.T2T; }
+
+/* Dec 15 2026 (Code health card "identical copies of two small helpers"):
+   the database connection and the HTML text cleaner were each re-declared
+   inside many files. They live ONCE here; those files now call these. */
+function sbClient(){ return (window.T2T && window.T2T.sb) || null; }   // the one database connection, or null
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');   // text made safe to place inside a page
+}
 ;
 
 /* ==== controls/tab-place.js ==== */
@@ -796,9 +804,7 @@ function T(){ return window.T2T; }
 (function(){
   var TAP = 'fg-flag-front-tap';
 
-  function esc(s){
-    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
+  function esc(s){ return escapeHtml(s); }
   function shapeCSS(shape, color){
     var core = window.T2TSignalFlagCore;
     return core ? core.shapeCSS(shape, color) : ('background:' + color + ';');
@@ -931,9 +937,7 @@ function T(){ return window.T2T; }
   function canHover(){ return !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); }
   var BLUE = '#1a3a5c';
 
-  function esc(s){
-    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
+  function esc(s){ return escapeHtml(s); }
   function low(s){ return String(s == null ? '' : s).replace(/ⓘ/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
   // The INFO header is named like a footnote: "* To Be" (Larry, Dec 11 2026). Older names ("INFO", "To Be INFO") are still found.
   function isInfoName(s){ return s === 'info' || /(^| )info$/.test(s) || /^\* /.test(s); }
@@ -1137,7 +1141,6 @@ function T(){ return window.T2T; }
     if(card.features !== undefined) return CO.isOnWords(card.features, 'info', 'idea');
     return card.id ? CO.isOn(card.id, 'info') : true;
   }
-  function sbClient(){ return (window.T2T && window.T2T.sb) || null; }
   // After the ⓘ is added or taken away: the open boards keep their own copies of the row, so they are told, then drawn again.
   function refreshFaces(id, row){
     try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(id, { flag_counts: row.flag_counts }); }catch(e){}
@@ -2194,7 +2197,7 @@ function T(){ return window.T2T; }
   var cache={};   // id -> {shelf, on (adds_library), hidden (front_hidden text), features (the breakers switched on, a comma list)}
   var COLS='id,library_shelf,adds_library,front_hidden,features';
 
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function rowToState(r){ return {shelf:r.library_shelf||null, on:!!r.adds_library, hidden:r.front_hidden||'', features:r.features||''}; }
   function ribbonSVG(shelf){
     var s=SHELVES[shelf]; if(!s) return '';
@@ -2306,7 +2309,7 @@ function T(){ return window.T2T; }
   var ICON='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><rect x="9" y="6" width="6" height="12" rx="1.5"/><line x1="12" y1="6" x2="12" y2="12"/></svg>';
 
   function R(){ return window.FGLibraryRibbons; }
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function featureOf(key){ for(var i=0;i<FEATURES.length;i++){ if(FEATURES[i].key===key) return FEATURES[i]; } return null; }
   function isOn(id,key){ return !!(R() && R().hasFeature(id,key)); }
   function parse(str){ return String(str||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
@@ -3099,7 +3102,7 @@ function T(){ return window.T2T; }
   var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var rows={}, chains={}, user=null, ready=false, loading=false, wanted={}, asked={}, watched={}, timer=null;
 
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function announce(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); }
   async function me(){
     var sb=client(); if(!sb) return null;
@@ -3294,7 +3297,7 @@ function T(){ return window.T2T; }
     try{ if(typeof renderSeaBoard==='function' && typeof _sboardAllRowsById!=='undefined' && Object.keys(_sboardAllRowsById||{}).length) renderSeaBoard(true); }catch(e){ console.error(e); }
   }
   document.addEventListener('fg-date-style-changed', function(){ repaintBoards(); repaintWritten(); });
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   async function load(){
     var sb=client(); if(!sb || loading) return;
     loading=true;
@@ -4167,7 +4170,7 @@ function T(){ return window.T2T; }
    Public surface: window.FGCustomDates  .of(id) .save(id,list) .block(id, prefix, changed) .lines(id) */
 (function(){
   var byId={}, loadedFor=null, chains={}, serial=0;
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function of(id){ return (id && byId[id]) ? byId[id].map(function(r){ return Object.assign({}, r); }) : []; }
   function redraw(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); }   // card fronts are drawn again
 
@@ -4427,7 +4430,7 @@ function T(){ return window.T2T; }
   }
   function shows(row, ids, level){ return work(row, ids, level)!==null; }
   // ---- saving ----
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   var saving=Promise.resolve();
   // change = {key: value}; a null value takes the key away. One save at a time, each read fresh from the card.
   function save(id, change){
@@ -7027,7 +7030,7 @@ function T(){ return window.T2T; }
   var rows=[], loading=null;
   try{ var saved=JSON.parse(localStorage.getItem(CACHE)); if(Array.isArray(saved)) rows=saved; }catch(e){}
 
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function low(s){ return String(s||'').trim().toLowerCase(); }
   function make(tag, cls, text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text) n.textContent=text; return n; }
   function button(cls, text, title){ var b=make('button', cls, text); b.type='button'; if(title) b.title=title; return b; }
@@ -8712,17 +8715,43 @@ function T(){ return window.T2T; }
     ov.appendChild(box);
     FGPopup.over(ov, function(){ close(); });
     function close(){
-      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-info-changed',paintInfo); document.removeEventListener('fg-features-changed',paintInfo);
+      ov.remove(); document.removeEventListener('keydown',onKey,true); document.removeEventListener('fg-card-saved',onCardSaved); document.removeEventListener('fg-info-changed',paintInfo); document.removeEventListener('fg-features-changed',paintInfo);
       if(window.FGGearHub) FGGearHub.close();
       window.T2TPersonnel.close=null;
     }
     window.T2TPersonnel.close=close;
+    // Dec 15 2026 (card "Make the Personal Information page follow its Color and Text choices"): this page now wears the choices made in its Gear.
+    // TEXT SIZE (the screen setting): every font size here is scaled by --fg-text-scale, the same way the boards do it.
+    function scaleText(root){
+      var els=root.querySelectorAll('[style*="font-size"]');
+      for(var i=0;i<els.length;i++){
+        var m=/^(\d+(?:\.\d+)?)px$/.exec(els[i].style.fontSize||'');
+        if(m) els[i].style.fontSize='calc('+m[1]+'px * var(--fg-text-scale,1))';
+      }
+    }
+    // COLOR: the page card's color (its own, else the one it inherits) tints the page; TEXT: its Bold / Italic choices dress the title.
+    var lookRow=null;
+    function tint(hex){   // a pale wash of the chosen color, so the dark text always stays readable
+      var m=/^#([0-9a-f]{6})$/i.exec(hex||''); if(!m) return '';
+      var n=parseInt(m[1],16), r=n>>16&255, g=n>>8&255, b=n&255;
+      function mix(c){ return Math.round(c*0.22+255*0.78); }
+      return 'rgb('+mix(r)+','+mix(g)+','+mix(b)+')';
+    }
+    function paintLook(){
+      var C=window.T2TColorLook, L=window.T2TSubjectLook;
+      if(C && lookRow){ var col=''; try{ col=C.effective(lookRow)||''; }catch(e){} box.style.background=tint(col)||'#fff'; box.style.borderTop=col?('6px solid '+col):''; }
+      var t=box.querySelector('#pp-title');
+      if(t && L && lookRow){ try{ L.paint(t, lookRow); }catch(e){} }
+    }
+    function onCardSaved(e){ var d=e && e.detail; if(lookRow && d && d.id===lookRow.id){ if(d.item) lookRow=d.item; paintLook(); } }
+    document.addEventListener('fg-card-saved',onCardSaved);
     // The ⓘ beside the page's title, when Info is switched on in this page's Gear (controls/info-flag.js).
     var INFO_NAME='PERSONAL INFORMATION';
     async function paintInfo(){
       var IF=window.T2TInfoFlag, head=box.querySelector('#pp-head'); if(!IF || !head || !cfg.saveName) return;
       var page=null; try{ page=await IF.pageInfo(INFO_NAME); }catch(e){ return; }
       if(!page || !head.isConnected) return;
+      if(page.row){ lookRow=page.row; paintLook(); }
       var gear=box.querySelector('#pp-gear'); if(gear) gear.style.display=page.mine?'':'none';
       head.innerHTML='<span>'+INFO_NAME+'</span> '+(page.on ? IF.markHTML(14, page.row.id, INFO_NAME, IF.lookOf(page.row)) : '');
     }
@@ -8801,6 +8830,7 @@ function T(){ return window.T2T; }
         +'<button type="button" id="pp-save" style="border:0;background:#2d6a4f;color:#fff;border-radius:6px;padding:7px 18px;font-weight:700;cursor:pointer">Save</button></div>'
         +'<div id="pp-replace"></div>'+footHtml;
 
+      scaleText(box); paintLook();
       var $=function(id){ return box.querySelector('#'+id); };
       function say(t,bad){ var m=$('pp-msg'); m.style.display=t?'block':'none'; m.textContent=t||''; m.style.background=bad?'#a3372b':'#2d6a4f'; m.style.color='#fff'; }
       $('pp-x').onclick=close;
@@ -51231,7 +51261,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     {key:'share',    label:'Share',    tip:'Tell others what was decided. Results in communication.'},
     {key:'dare',     label:'Dare',     tip:'The courage to proceed, once it aligns. If it does not align, the gear slips back to a previous cog.'}
   ];
-  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function esc(s){ return escapeHtml(s); }
   function words(c){ return String(c&&c.frontHidden||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
   function stepOf(c){
     var w=words(c);

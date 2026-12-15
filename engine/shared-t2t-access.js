@@ -10,3 +10,11 @@
    later (backpack.js merges into it), exactly as before.
    ============================================================ */
 function T(){ return window.T2T; }
+
+/* Dec 15 2026 (Code health card "identical copies of two small helpers"):
+   the database connection and the HTML text cleaner were each re-declared
+   inside many files. They live ONCE here; those files now call these. */
+function sbClient(){ return (window.T2T && window.T2T.sb) || null; }   // the one database connection, or null
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');   // text made safe to place inside a page
+}

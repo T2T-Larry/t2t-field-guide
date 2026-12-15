@@ -11,7 +11,7 @@
 module.exports=
 [
   ['engine/supabase-library.js','20260913b'],
-  ['engine/shared-t2t-access.js','20261010a'],
+  ['engine/shared-t2t-access.js','20261215b'],
   ['controls/tab-place.js','20261201f'],   // each tab remembers its own screen and board
   ['controls/popup-close.js','20261129t'],   // the ONE code every popup closes by
   ['controls/add-control.js','20261003a'],
@@ -54,7 +54,7 @@ module.exports=
   ['controls/color-selector.js','20261210e'],
   ['controls/paintbrush.js','20261211b'],
   ['people-team/team-button.js','20261112b'],
-  ['people-team/personnel-page.js','20261213zg'],
+  ['people-team/personnel-page.js','20261215a'],
   ['people-team/name-hub.js','20261213zi'],   // double-click your name: Personal Card hub and Sign Out
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261206c'],

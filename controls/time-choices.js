@@ -12,7 +12,7 @@
   var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var rows={}, chains={}, user=null, ready=false, loading=false, wanted={}, asked={}, watched={}, timer=null;
 
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function announce(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); }
   async function me(){
     var sb=client(); if(!sb) return null;

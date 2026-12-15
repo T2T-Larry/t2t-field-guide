@@ -38,7 +38,7 @@
   var rows=[], loading=null;
   try{ var saved=JSON.parse(localStorage.getItem(CACHE)); if(Array.isArray(saved)) rows=saved; }catch(e){}
 
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function low(s){ return String(s||'').trim().toLowerCase(); }
   function make(tag, cls, text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text) n.textContent=text; return n; }
   function button(cls, text, title){ var b=make('button', cls, text); b.type='button'; if(title) b.title=title; return b; }

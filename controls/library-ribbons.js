@@ -26,7 +26,7 @@
   var cache={};   // id -> {shelf, on (adds_library), hidden (front_hidden text), features (the breakers switched on, a comma list)}
   var COLS='id,library_shelf,adds_library,front_hidden,features';
 
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function rowToState(r){ return {shelf:r.library_shelf||null, on:!!r.adds_library, hidden:r.front_hidden||'', features:r.features||''}; }
   function ribbonSVG(shelf){
     var s=SHELVES[shelf]; if(!s) return '';

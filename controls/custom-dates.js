@@ -11,7 +11,7 @@
    Public surface: window.FGCustomDates  .of(id) .save(id,list) .block(id, prefix, changed) .lines(id) */
 (function(){
   var byId={}, loadedFor=null, chains={}, serial=0;
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   function of(id){ return (id && byId[id]) ? byId[id].map(function(r){ return Object.assign({}, r); }) : []; }
   function redraw(){ document.dispatchEvent(new CustomEvent('fg-date-style-changed')); }   // card fronts are drawn again
 

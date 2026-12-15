@@ -87,7 +87,7 @@
     try{ if(typeof renderSeaBoard==='function' && typeof _sboardAllRowsById!=='undefined' && Object.keys(_sboardAllRowsById||{}).length) renderSeaBoard(true); }catch(e){ console.error(e); }
   }
   document.addEventListener('fg-date-style-changed', function(){ repaintBoards(); repaintWritten(); });
-  function client(){ return (window.T2T && window.T2T.sb) || null; }
+  function client(){ return sbClient(); }
   async function load(){
     var sb=client(); if(!sb || loading) return;
     loading=true;

@@ -17,7 +17,7 @@
     {key:'share',    label:'Share',    tip:'Tell others what was decided. Results in communication.'},
     {key:'dare',     label:'Dare',     tip:'The courage to proceed, once it aligns. If it does not align, the gear slips back to a previous cog.'}
   ];
-  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function esc(s){ return escapeHtml(s); }
   function words(c){ return String(c&&c.frontHidden||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
   function stepOf(c){
     var w=words(c);
