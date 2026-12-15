@@ -6815,6 +6815,7 @@ function escapeHtml(s){
     ['c419f4de-a2f5-48f9-94ac-2bb0f5c2834d','Image','image'],
     ['17712cf4-5dfb-480c-8b69-8a5068c057a2','Library','library'],
     ['8d6ca401-4fd4-4290-bb44-1f7277f8c0d1','Link','links'],
+    ['2b380278-839f-472c-9c0b-8eeca0d1d5e5','PARKING LOT'],
     ['ac561f72-9680-4229-8e8e-19b12cdc8590','PRINT & EXPORT'],
     ['2df03569-5402-42f0-8544-b85f9da4f1e0','SHARE'],
     ['f3c8ac3f-75d4-4478-bb9c-94c42abe413e','STORY BOARD'],
