@@ -16620,6 +16620,9 @@ in their own file-header comments the next time they're touched).
       // tooltip "Add new card", lifted a little (margin-bottom) so the whole circle sits on screen.
       +'.bb-add-tile{flex-shrink:0;align-self:center;width:30px;height:30px;margin:6px 0 16px;padding:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:transparent;border:1.5px dashed var(--bb-accent);border-radius:50%;color:var(--bb-accent);font-size:calc(15px * var(--fg-text-scale,1));font-weight:700;line-height:1;cursor:pointer;opacity:.9;transition:opacity .15s,background .15s;font-family:var(--bb-body-font)}'
       +'.bb-add-tile:hover{background:rgba(201,168,124,0.2);opacity:1}'
+      +'.bb-done-archive{text-align:center;margin:0 0 6px;font-size:calc(11px * var(--fg-text-scale,1));color:var(--bb-ink);font-family:var(--bb-body-font)}'
+      +'.bb-done-archive-btn{padding:3px 9px;background:transparent;border:1px solid var(--bb-accent);border-radius:10px;color:var(--bb-accent);font-size:inherit;font-family:inherit;cursor:pointer}'
+      +'.bb-done-archive-btn:hover{background:rgba(201,168,124,0.2)}'
       /* Fixed Trash can, July 20, 2026 -- same "small round drop target,
          bottom-right" convention as 9711's isx-trash-fixed. Anchored to
          #s-briefing-board itself (not #bb-board-wrap, which scrolls
@@ -28040,6 +28043,41 @@ document.addEventListener('keydown', function(e){
     for(var i=0;i<foreign.length;i++) await _bbPersistForeignPosition(foreign[i]);
     for(var j=0;j<shared.length;j++) await _bbPersistSharedPosition(shared[j]);
   }
+  // Archive all DONE (Dec 15 2026, Larry: "batch archive DONE cards"). One small button under the DONE head; first click asks
+  // "Archive N?" inline (Yes / No, no pop-up), Yes archives every DONE card on this board the same way VERIFIED does one card.
+  // Skips trashed and routine cards (a routine resets for its next cycle instead). Archived cards stay in the Archive.
+  function _bbDoneArchivable(){
+    return _bbCardsList().filter(function(c){ return c.col==='done' && !c.archived && !c.trashedAt && !c.routine; });
+  }
+  function _bbArchiveAllDone(){
+    var list=_bbDoneArchivable();
+    if(!list.length) return;
+    list.forEach(function(c){
+      if(!c.completedDate) c.completedDate=_bbToday();
+      c.verified=true;
+      c.archived=true;
+    });
+    _bbSaveLocal(_bbCardsList());
+    renderBoard();
+  }
+  function _bbWireDoneArchiveAll(wrap){
+    var box=wrap.querySelector('#bb-done-archive'); if(!box) return;
+    var n=_bbDoneArchivable().length;
+    if(!n) return;
+    function showButton(){
+      box.innerHTML='<button type="button" class="bb-done-archive-btn" title="Archive every card in Done">Archive all ('+n+')</button>';
+      box.querySelector('button').addEventListener('click', showAsk);
+    }
+    function showAsk(){
+      box.innerHTML='<span class="bb-done-archive-ask">Archive '+n+'?</span> '
+        +'<button type="button" class="bb-done-archive-btn" data-yes="1">Yes</button> '
+        +'<button type="button" class="bb-done-archive-btn" data-yes="0">No</button>';
+      box.querySelector('[data-yes="1"]').addEventListener('click', _bbArchiveAllDone);
+      box.querySelector('[data-yes="0"]').addEventListener('click', showButton);
+    }
+    showButton();
+  }
+
   function renderBoard(){
     var wrap=document.getElementById('bb-cols'); if(!wrap) return;
     if(window.FGLockRules) FGLockRules.refresh();
@@ -28100,10 +28138,12 @@ document.addEventListener('keydown', function(e){
       col.className='bb-col';
       col.setAttribute('data-col', cd.key);
       col.innerHTML='<div class="bb-col-head">'+cd.label+'</div>'
+        +(cd.key==='done' ? '<div class="bb-done-archive" id="bb-done-archive"></div>' : '')
         +'<div class="bb-col-cards" data-col="'+cd.key+'"></div>'
         +(cd.key==='new' ? '<button type="button" class="bb-add-tile" id="bb-add-tile" title="Add new card" aria-label="Add new card">+</button>' : '');
       wrap.appendChild(col);
     });
+    _bbWireDoneArchiveAll(wrap);
     // Lasso bulk-move target, Sept 2026 -- while 1+ cards are lasso-
     // selected (see _bbLassoSelected above), clicking a column's head
     // sends the whole selection there together, no drag needed.

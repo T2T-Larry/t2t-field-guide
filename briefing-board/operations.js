@@ -886,6 +886,41 @@
     for(var i=0;i<foreign.length;i++) await _bbPersistForeignPosition(foreign[i]);
     for(var j=0;j<shared.length;j++) await _bbPersistSharedPosition(shared[j]);
   }
+  // Archive all DONE (Dec 15 2026, Larry: "batch archive DONE cards"). One small button under the DONE head; first click asks
+  // "Archive N?" inline (Yes / No, no pop-up), Yes archives every DONE card on this board the same way VERIFIED does one card.
+  // Skips trashed and routine cards (a routine resets for its next cycle instead). Archived cards stay in the Archive.
+  function _bbDoneArchivable(){
+    return _bbCardsList().filter(function(c){ return c.col==='done' && !c.archived && !c.trashedAt && !c.routine; });
+  }
+  function _bbArchiveAllDone(){
+    var list=_bbDoneArchivable();
+    if(!list.length) return;
+    list.forEach(function(c){
+      if(!c.completedDate) c.completedDate=_bbToday();
+      c.verified=true;
+      c.archived=true;
+    });
+    _bbSaveLocal(_bbCardsList());
+    renderBoard();
+  }
+  function _bbWireDoneArchiveAll(wrap){
+    var box=wrap.querySelector('#bb-done-archive'); if(!box) return;
+    var n=_bbDoneArchivable().length;
+    if(!n) return;
+    function showButton(){
+      box.innerHTML='<button type="button" class="bb-done-archive-btn" title="Archive every card in Done">Archive all ('+n+')</button>';
+      box.querySelector('button').addEventListener('click', showAsk);
+    }
+    function showAsk(){
+      box.innerHTML='<span class="bb-done-archive-ask">Archive '+n+'?</span> '
+        +'<button type="button" class="bb-done-archive-btn" data-yes="1">Yes</button> '
+        +'<button type="button" class="bb-done-archive-btn" data-yes="0">No</button>';
+      box.querySelector('[data-yes="1"]').addEventListener('click', _bbArchiveAllDone);
+      box.querySelector('[data-yes="0"]').addEventListener('click', showButton);
+    }
+    showButton();
+  }
+
   function renderBoard(){
     var wrap=document.getElementById('bb-cols'); if(!wrap) return;
     if(window.FGLockRules) FGLockRules.refresh();
@@ -946,10 +981,12 @@
       col.className='bb-col';
       col.setAttribute('data-col', cd.key);
       col.innerHTML='<div class="bb-col-head">'+cd.label+'</div>'
+        +(cd.key==='done' ? '<div class="bb-done-archive" id="bb-done-archive"></div>' : '')
         +'<div class="bb-col-cards" data-col="'+cd.key+'"></div>'
         +(cd.key==='new' ? '<button type="button" class="bb-add-tile" id="bb-add-tile" title="Add new card" aria-label="Add new card">+</button>' : '');
       wrap.appendChild(col);
     });
+    _bbWireDoneArchiveAll(wrap);
     // Lasso bulk-move target, Sept 2026 -- while 1+ cards are lasso-
     // selected (see _bbLassoSelected above), clicking a column's head
     // sends the whole selection there together, no drag needed.

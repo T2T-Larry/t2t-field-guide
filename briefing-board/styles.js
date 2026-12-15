@@ -747,6 +747,9 @@
       // tooltip "Add new card", lifted a little (margin-bottom) so the whole circle sits on screen.
       +'.bb-add-tile{flex-shrink:0;align-self:center;width:30px;height:30px;margin:6px 0 16px;padding:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:transparent;border:1.5px dashed var(--bb-accent);border-radius:50%;color:var(--bb-accent);font-size:calc(15px * var(--fg-text-scale,1));font-weight:700;line-height:1;cursor:pointer;opacity:.9;transition:opacity .15s,background .15s;font-family:var(--bb-body-font)}'
       +'.bb-add-tile:hover{background:rgba(201,168,124,0.2);opacity:1}'
+      +'.bb-done-archive{text-align:center;margin:0 0 6px;font-size:calc(11px * var(--fg-text-scale,1));color:var(--bb-ink);font-family:var(--bb-body-font)}'
+      +'.bb-done-archive-btn{padding:3px 9px;background:transparent;border:1px solid var(--bb-accent);border-radius:10px;color:var(--bb-accent);font-size:inherit;font-family:inherit;cursor:pointer}'
+      +'.bb-done-archive-btn:hover{background:rgba(201,168,124,0.2)}'
       /* Fixed Trash can, July 20, 2026 -- same "small round drop target,
          bottom-right" convention as 9711's isx-trash-fixed. Anchored to
          #s-briefing-board itself (not #bb-board-wrap, which scrolls
