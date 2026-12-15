@@ -948,10 +948,29 @@
   /* Walks cluster_id from a Topic up to its root project, returning
      [{id,text}, ...] ordered apex..topic — the exact shape _isxPath
      needs to resume a session at the right depth, not just the root. */
+  // Dec 15 2026 (Larry: shorten the wait on the clock): the whole chain comes back in ONE request (database function ancestor_chain,
+  // see database-changes/2026-12-15 ancestor chain in one step.sql). It used to be one request per level, about 8 in a row at every
+  // page load. If the function is not there (or fails), the old walk below runs exactly as before; a missing function is remembered
+  // so it is asked about only once.
+  var _ancestorRpcMissing=false;
   async function ancestorChain(topicId){
     var chain=[];
     try{
       var sb=_sb(); var u=await _currentUser(); if(!u) return chain;
+      if(!_ancestorRpcMissing && topicId){
+        try{
+          var rpc=await sb.rpc('ancestor_chain',{p_id:topicId});
+          if(!rpc.error && Array.isArray(rpc.data)){
+            // rows come nearest-first (depth 0 = the topic itself); the chain is root-first
+            rpc.data.slice().sort(function(a,b){ return b.depth-a.depth; }).forEach(function(r){
+              chain.push({id:r.id, text:((window.IDBand?IDBand.rowName(r):(r.subject||r.text_content)))});
+            });
+            return chain;
+          }
+          if(rpc.error && /function|ancestor_chain|schema cache|404/i.test(String(rpc.error.message||rpc.error.code||''))) _ancestorRpcMissing=true;
+        }catch(e){ _ancestorRpcMissing=true; }
+        chain=[];
+      }
       var curId=topicId, guard=0;
       while(curId && guard<50){
         guard++;
