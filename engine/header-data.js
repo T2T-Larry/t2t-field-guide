@@ -977,6 +977,8 @@
         var res=await sb.from('ideas').select('id,text_content,subject,cluster_id').eq('id',curId).eq('user_id',u.id).single();
         if(res.error || !res.data) break;
         chain.unshift({id:res.data.id, text:((window.IDBand?IDBand.rowName(res.data):(res.data.subject||res.data.text_content)))});
+        // Dec 15 2026: the account root is its own parent, so this walk used to repeat it 50 times (about 7 seconds). Stop at the root.
+        if(res.data.cluster_id===res.data.id) break;
         curId=res.data.cluster_id;
       }
     }catch(e){ console.warn('ancestorChain exception:', e); }
