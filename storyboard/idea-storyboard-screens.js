@@ -276,6 +276,8 @@
   // Oct 28 2026: timing marks for measuring a slow Reset (read window.__t2tMarks in the console).
   function _sboardMark(name){ try{ (window.__t2tMarks=window.__t2tMarks||[]).push([name, Math.round(performance.now())]); }catch(e){} }
   var _sboardRowsInFlight=null, _sboardRowsFirstLoadDone=false;
+  var _sboardAfterFirstDraw=null;   // Dec 15 2026: set while the big download is being held back until the first draw (see renderSeaBoard)
+  var _sboardPrefetched=null;       // Dec 15 2026: the rows a finished download just brought, handed to the one refresh that follows it
   // Nov 26 2026 (Larry: slow board loading). Asking for "cards 15,001 to
   // 16,000" makes the database walk, and permission-check, all 15,000 before
   // them, so every batch was slower than the last. Now the cards already held
@@ -354,6 +356,10 @@
     return all;
   }
   function _sboardFetchAllIdeaRows(_sb){
+    if(_sboardPrefetched){
+      var _pre=_sboardPrefetched; _sboardPrefetched=null;
+      if(Date.now()-_pre.at<5000) return Promise.resolve(_pre.rows.slice());
+    }
     if(!_sboardRowsFirstLoadDone && _sboardRowsInFlight) return _sboardRowsInFlight.then(function(a){ return a.slice(); });
     var p=_sboardFetchAllIdeaRowsNow(_sb);
     if(!_sboardRowsFirstLoadDone){
@@ -389,6 +395,9 @@
           T2TSavedBoardCopy.save(userId, fresh);
           if(T2TSavedBoardCopy.fingerprint(fresh)!==T2TSavedBoardCopy.fingerprint(copyRows)){
             _sboardMark('saved copy was out of date -> quiet refresh');
+            // Dec 15 2026: the refresh used to download all ~23,000 cards a second time (about 20 requests). The rows just
+            // downloaded are handed to it instead, for the next few seconds only.
+            _sboardPrefetched={rows:fresh, at:Date.now()};
             renderSeaBoard();
           }else{
             _sboardMark('saved copy matches -> nothing to do');
@@ -693,8 +702,25 @@
         // runs alongside them instead of waiting for them to finish. Rows
         // the ensure-calls touch are re-read by id and laid over it further
         // down, so a header they just created or renamed is never missed.
-        var _freshRowsPromise=_sboardFetchAllIdeaRows(_sb);
+        // Dec 15 2026 (Larry: shorten the wait on the clock): when this device already holds a saved copy, the board draws from
+        // the copy, so the big download is held back until the board is on screen. Started at the same moment as the ensure-calls
+        // (as before), its 4 parallel page reads queued the ensure-calls behind them and delayed the first draw by about a second.
+        // No saved copy (or not the first load of the page): it starts at once, exactly as before.
+        var _freshStarted=false, _freshResolve, _freshReject;
+        var _freshRowsPromise=new Promise(function(res,rej){ _freshResolve=res; _freshReject=rej; });
         _freshRowsPromise.catch(function(){});   // the real await (and its error handling) is below
+        var _startFreshDownload=function(){
+          if(_freshStarted) return; _freshStarted=true;
+          _sboardFetchAllIdeaRows(_sb).then(_freshResolve,_freshReject);
+        };
+        if(!_sboardRowsFirstLoadDone && window.T2TSavedBoardCopy){
+          var _earlierStarter=_sboardAfterFirstDraw;   // a second draw may begin before the first one finishes: start both downloads' waiters
+          _sboardAfterFirstDraw=function(){ if(_earlierStarter) _earlierStarter(); _startFreshDownload(); };
+          setTimeout(_startFreshDownload, 8000);   // never leave the download waiting if the draw never finishes
+          Promise.resolve(T2TSavedBoardCopy.get(user.id)).catch(function(){ return null; }).then(function(c){ if(!c) _startFreshDownload(); });
+        }else{
+          _startFreshDownload();
+        }
 
         // Ensure-calls run concurrently, added July 12, 2026 — these three
         // are fully independent (none needs another's result), but were
@@ -1246,6 +1272,7 @@
       _sboardMark('header chrome done');
       _sboardScheduleBadgeFetch(_badgeRows);
       try{ if(!_sboardClockReleased){ _sboardClockReleased=true; if(window.T2T && T2T.releaseBootHold) T2T.releaseBootHold(); } }catch(e){}
+      if(_sboardAfterFirstDraw){ var _go=_sboardAfterFirstDraw; _sboardAfterFirstDraw=null; setTimeout(_go,0); }
     }catch(err){
       if(statusEl){ statusEl.textContent=err.message; statusEl.classList.add('err'); }
     }
