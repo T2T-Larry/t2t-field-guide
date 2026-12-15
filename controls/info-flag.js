@@ -278,8 +278,7 @@
       content_type: 'header', subject: name, idea_text: name, cluster_id: parent, sort_order: next, features: row.features || null
     }).select().single();
     if(ins.error) throw ins.error;
-    var kept = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', row.id);
-    if(kept.error) throw kept.error;
+    await FGCard.change(row.id, { info_id: ins.data.id }, { item: row, throws: true });
     // A card whose INFO header sits under it holds cards, so it is a header from then on.
     if(!mine) await makeHeader(sb, row);
     return ins.data;
@@ -308,9 +307,7 @@
     if(['text','image','link'].indexOf(row.content_type) < 0) return;
     var patch = { content_type: 'header' };
     if(!String(row.text_content || '').trim() && String(row.subject || '').trim()) patch.text_content = String(row.subject).trim();
-    var r = await sb.from('ideas').update(patch).eq('id', row.id).select();
-    if(r.error) throw r.error;
-    try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(row.id, patch); }catch(e){}
+    await FGCard.change(row.id, patch, { throws: true });
   }
   // ACTIVATE THIS CARD (Larry, Dec 11 2026): the card's own Info ⓘ check in its OPTIONS. An ⓘ cannot be on a card whose INFO header is blank
   // ("so an attempt to check it should offer a link to the INFO header and explain that this must be filled out to activate"). So:
@@ -470,8 +467,7 @@
       content_type: 'header', subject: words, idea_text: words, cluster_id: INFO_LIST_ID, sort_order: next
     }).select().single();
     if(ins.error) throw ins.error;
-    var self = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', ins.data.id);
-    if(self.error) throw self.error;
+    await FGCard.change(ins.data.id, { info_id: ins.data.id }, { throws: true });
     return ins.data;
   }
   // THE SAME GEAR AS EVERY CARD (Dec 13 2026, Larry: "a GEAR like all others, not limited to INFO"): the page's card opens in controls/gear-hub.js,

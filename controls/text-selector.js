@@ -33,12 +33,8 @@
       status.textContent='Saving…';
       try{
         if(window.FGNewCardDoor && FGNewCardDoor.whenReady) await FGNewCardDoor.whenReady(item.id);
-        var sb=window.T2T && window.T2T.sb; if(!sb) throw new Error('not signed in');
-        var upd=await sb.from('ideas').update(patch).eq('id', item.id);
-        if(upd.error) throw upd.error;
-        for(k in patch) item[k]=patch[k];
+        await FGCard.change(item.id, patch, {throws:true, item:item, saved:{before:before, text:true}});
         status.textContent='';
-        document.dispatchEvent(new CustomEvent('fg-card-saved',{detail:{id:item.id, patch:patch, before:before, item:item, text:true}}));
       }catch(err){ status.textContent='Could not save: '+err.message; }
       paint();
       if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();

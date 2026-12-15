@@ -80,7 +80,6 @@
     if(window.FGFeatureView) FGFeatureView.paint();
   }
   function changed(id, value){
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, { child_colors:value }); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-card-painted', { detail:{ id:id, childColors:value } }));
   }
   async function readCard(id){
@@ -91,9 +90,7 @@
   }
   async function writeColors(id, colors){
     var value=Object.keys(colors).length ? colors : null;
-    var r=await sb().from('ideas').update({ child_colors:value }).eq('id', id).select('id');
-    if(r.error) throw r.error;
-    if(!r.data || !r.data.length) throw new Error('you cannot change this card');
+    await FGCard.change(id, { child_colors:value }, {mustMatch:true, throws:true});
     changed(id, value);
   }
   function isOff(features){ var w=','+(features||'')+','; return w.indexOf(',off-paint,')>=0 || w.indexOf(',idle-paint,')>=0; }

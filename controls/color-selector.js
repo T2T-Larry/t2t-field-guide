@@ -74,13 +74,9 @@
   function refresh(origin){ if(origin && origin.__bb) return; try{ if(typeof renderSeaBoard==='function') renderSeaBoard(true); }catch(e){} }   // a task card repaints its own board
 
   async function save(item, field, value, origin){
-    var c=sb(); if(!c) throw new Error('no connection');
     var upd={}; upd[field]=value;
-    var r=await c.from('ideas').update(upd).eq('id', item.id);
-    if(r.error) throw r.error;
     item[field]=value;
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(item.id, upd); }catch(e){}
-    try{ document.dispatchEvent(new CustomEvent('fg-card-saved',{detail:{id:item.id, patch:upd, item:origin||item}})); }catch(e){}
+    await FGCard.change(item.id, upd, {throws:true, saved:{}, item:origin||item});   // the Gear's Undo listens for the card it was opened from
   }
   // Nov 24 2026 (Larry: "The TOPIC is a card like any other card!", then "Should change that card and children, not parent"): every card is a
   // potential TOPIC, so the TOPIC choice paints the card the popup was opened from, and its children pick it up through the rule above.

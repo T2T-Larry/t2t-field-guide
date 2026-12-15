@@ -152,11 +152,8 @@
       var o=parse(r.data && r.data.order_style);
       Object.keys(change).forEach(function(k){ if(change[k]===null || change[k]==='' && k!=='style') delete o[k]; else o[k]=change[k]; });
       var v=Object.keys(o).length ? o : null;
-      var u=await c.from('ideas').update({order_style:v}).eq('id', id).select('id');
-      if(u.error) throw u.error;
-      if(!u.data || !u.data.length) throw new Error('Save was blocked (no rows matched).');
+      await FGCard.change(id, {order_style:v}, {mustMatch:true, throws:true});
       remember(id, v);
-      if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {order_style:v});
     });
     saving=job;
     return job;

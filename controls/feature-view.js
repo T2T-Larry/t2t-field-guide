@@ -92,9 +92,7 @@
       shown:function(){ return !boardOff() && !!(item.show_primary_badge || planDefault()); },
       set:async function(v){
         if(v && boardOff()) await _sboardSetHideAllInitials(false);
-        var r=await T2T.sb.from('ideas').update({show_primary_badge:v}).eq('id', x.id);
-        if(r.error) throw r.error;
-        item.show_primary_badge=v; _sboardPatchRow(x.id, {show_primary_badge:v}); renderSeaBoard(true);
+        await FGCard.change(x.id, {show_primary_badge:v}, {item:item, throws:true}); renderSeaBoard(true);
       }
     };
   }

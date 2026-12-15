@@ -42,10 +42,7 @@
     ctx.setHidden(next);                       // the card on screen changes first, so the tap feels instant
     ctx.redraw();
     try{
-      var sb = window.T2TFlagFrontTap.sb && window.T2TFlagFrontTap.sb();
-      if(!sb) throw new Error('No database connection.');
-      var res = await sb.from('ideas').update({ front_hidden: next }).eq('id', ctx.id);
-      if(res.error) throw res.error;
+      await FGCard.change(ctx.id, { front_hidden: next }, { throws: true });
     }catch(e){
       console.error('Tap to hide: could not hide this on the front of the card', e);
       ctx.setHidden(prev == null ? null : prev); // put the card back the way it was

@@ -47,9 +47,7 @@
     var keep=list.filter(function(r){ return r.name || r.date; });
     if(keep.length) byId[id]=keep; else delete byId[id];
     chains[id]=(chains[id]||Promise.resolve()).then(async function(){
-      var r=await client().from('ideas').update({custom_dates:keep.length ? keep : null}).eq('id', id).select('id');
-      if(r.error) throw r.error;
-      if(!r.data.length) throw new Error('you may not change this card');
+      await FGCard.change(id, {custom_dates:keep.length ? keep : null}, {mustMatch:true, throws:true});
     }).then(redraw).catch(function(e){ console.error('Custom date not saved', e); alert('The custom date was not saved: '+((e && e.message) || e)); });
     return chains[id];
   }

@@ -21,6 +21,7 @@
    - saved:  extra detail for the older 'fg-card-saved' event (the Gear popups' Undo); when given, that
              event is announced too, with {id, patch, item} plus these details.
    - select: true = read the saved row back (result.data is the row).
+   - mustMatch: true = a save that matched no card (not yours to change) counts as a failure.
    - throws: true = a failed save throws instead of returning {ok:false}.
    - quiet:  true = save and update the copies but do not announce (a bulk job that redraws once itself).
    - table:  another table than 'ideas' (the same steps apply).
@@ -62,10 +63,11 @@
     if(!c) return fail(new Error('no connection'), opts);
     var q=c.from(opts.table||'ideas').update(patch);
     q = Array.isArray(ids) ? q.in('id', ids) : q.eq('id', ids);
-    if(opts.select) q=q.select();
+    if(opts.select || opts.mustMatch) q=q.select('id');
     var r;
     try{ r=await q; }catch(e){ return fail(e, opts); }
     if(r.error) return fail(r.error, opts);
+    if(opts.mustMatch && (!r.data || !r.data.length)) return fail(new Error('you may not change this card'), opts);
     var list=Array.isArray(ids) ? ids : [ids];
     list.forEach(function(id){ each(id, patch); });
     list.forEach(function(id){ announce(id, patch, Array.isArray(ids) ? null : opts); });

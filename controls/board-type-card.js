@@ -83,8 +83,7 @@
     var root=await d.ensureIdeaStoryboardsRoot(); if(!root) throw new Error('no MASTER');
     var home=await d.ensureHeaderNamed('BOARD TYPES', root); if(!home) throw new Error('could not make BOARD TYPES');
     var id=await d.ensureHeaderNamed(CARD_NAMES[kind], home); if(!id) throw new Error('could not make the card');
-    var r=await sb().from('ideas').update({page_context:MARK+kind, features:'on-color,opt-color'}).eq('id', id);
-    if(r.error) throw r.error;
+    await FGCard.change(id, {page_context:MARK+kind, features:'on-color,opt-color'}, {throws:true});
     return find(userId, kind);
   }
 

@@ -105,9 +105,7 @@
       var on=cb.checked, prev=R().state(it.id).on;
       R().note(it.id, {adds_library:on}); it.adds_library=on;
       try{
-        var c=window.T2T && T2T.sb; if(!c) throw new Error('not signed in');
-        var upd=await c.from('ideas').update({adds_library:on}).eq('id', it.id);
-        if(upd.error) throw upd.error;
+        await FGCard.change(it.id, {adds_library:on}, {throws:true});
       }catch(err){ R().note(it.id, {adds_library:prev}); it.adds_library=prev; status('Could not save the Library row: '+err.message); }
     });
     // Show what this card already holds (the back is reused card to card, so look it up fresh).

@@ -98,11 +98,10 @@
     cache[id]=s; paintSoon();
   }
   async function setShelf(id, shelf){
-    var c=client(); if(!c) throw new Error('not signed in');
     var before=state(id).shelf;
     note(id, {library_shelf:shelf});
-    var r=await c.from('ideas').update({library_shelf:shelf||null}).eq('id', id);
-    if(r.error){ note(id, {library_shelf:before}); throw r.error; }
+    var r=await FGCard.change(id, {library_shelf:shelf||null});
+    if(!r.ok){ note(id, {library_shelf:before}); throw r.error; }
   }
 
   // The board redraws itself many times (load, refresh, drag): watch it and paint again, once per burst of changes.

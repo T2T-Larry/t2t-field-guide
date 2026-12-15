@@ -50,13 +50,9 @@
 
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
   async function save(item, hex){
-    var c=sb(); if(!c) throw new Error('no connection');
     var v=hex||null;
-    var r=await c.from('ideas').update({board_bg_color:v}).eq('id', item.id);
-    if(r.error) throw r.error;
-    item.board_bg_color=v;
+    await FGCard.change(item.id, {board_bg_color:v}, {item:item, throws:true});
     var a=all(); if(a && a[item.id]) a[item.id].board_bg_color=v;
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(item.id, {board_bg_color:v}); }catch(e){}
     repaint();
   }
   function repaint(){

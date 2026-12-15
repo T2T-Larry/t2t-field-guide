@@ -86,6 +86,7 @@ function escapeHtml(s){
    - saved:  extra detail for the older 'fg-card-saved' event (the Gear popups' Undo); when given, that
              event is announced too, with {id, patch, item} plus these details.
    - select: true = read the saved row back (result.data is the row).
+   - mustMatch: true = a save that matched no card (not yours to change) counts as a failure.
    - throws: true = a failed save throws instead of returning {ok:false}.
    - quiet:  true = save and update the copies but do not announce (a bulk job that redraws once itself).
    - table:  another table than 'ideas' (the same steps apply).
@@ -127,10 +128,11 @@ function escapeHtml(s){
     if(!c) return fail(new Error('no connection'), opts);
     var q=c.from(opts.table||'ideas').update(patch);
     q = Array.isArray(ids) ? q.in('id', ids) : q.eq('id', ids);
-    if(opts.select) q=q.select();
+    if(opts.select || opts.mustMatch) q=q.select('id');
     var r;
     try{ r=await q; }catch(e){ return fail(e, opts); }
     if(r.error) return fail(r.error, opts);
+    if(opts.mustMatch && (!r.data || !r.data.length)) return fail(new Error('you may not change this card'), opts);
     var list=Array.isArray(ids) ? ids : [ids];
     list.forEach(function(id){ each(id, patch); });
     list.forEach(function(id){ announce(id, patch, Array.isArray(ids) ? null : opts); });
@@ -628,9 +630,7 @@ function escapeHtml(s){
       if(!_userId || row.user_id !== _userId) return;          // only the card's owner stamps it
       _stamping[row.id] = true;
       var f = Object.assign({}, _fc(row)); want.forEach(function(id){ if(!(f[id] > 0)) f[id] = 1; });
-      var res = await sb.from('ideas').update({ flag_counts: f, align_flags_set: true }).eq('id', row.id);
-      if(res.error) throw res.error;
-      row.flag_counts = f; row.align_flags_set = true;
+      await FGCard.change(row.id, { flag_counts: f, align_flags_set: true }, { item: row, throws: true });
     }catch(e){ console.error('Align flags: could not store a card\'s flags', e); }
     finally{ if(row) delete _stamping[row.id]; }
   }
@@ -640,9 +640,7 @@ function escapeHtml(s){
     if(!row.align_flags_set) implied(parts).forEach(function(i){ if(!(f[i] > 0)) f[i] = 1; });   // save what was only a preview first
     var n = Math.max(0, (f[id] | 0) + delta);
     if(n > 0) f[id] = n; else delete f[id];
-    var res = await sb.from('ideas').update({ flag_counts: f, align_flags_set: true }).eq('id', row.id);
-    if(res.error) throw res.error;
-    row.flag_counts = f; row.align_flags_set = true;
+    await FGCard.change(row.id, { flag_counts: f, align_flags_set: true }, { item: row, throws: true });
     return n;
   }
 
@@ -761,9 +759,7 @@ function escapeHtml(s){
       patch.flag_counts = f;
       if(key === 'gem') patch.is_gem = n > 0;
     }
-    var res = await sb.from('ideas').update(patch).eq('id', row.id);
-    if(res.error) throw res.error;
-    for(var k in patch) row[k] = patch[k];
+    await FGCard.change(row.id, patch, { item: row, throws: true });
     if(key === 'heart') document.dispatchEvent(new CustomEvent('fg-heart-changed', {detail:{id:row.id, count:n}}));
     return n;
   }
@@ -837,10 +833,7 @@ function escapeHtml(s){
     ctx.setHidden(next);                       // the card on screen changes first, so the tap feels instant
     ctx.redraw();
     try{
-      var sb = window.T2TFlagFrontTap.sb && window.T2TFlagFrontTap.sb();
-      if(!sb) throw new Error('No database connection.');
-      var res = await sb.from('ideas').update({ front_hidden: next }).eq('id', ctx.id);
-      if(res.error) throw res.error;
+      await FGCard.change(ctx.id, { front_hidden: next }, { throws: true });
     }catch(e){
       console.error('Tap to hide: could not hide this on the front of the card', e);
       ctx.setHidden(prev == null ? null : prev); // put the card back the way it was
@@ -1261,8 +1254,7 @@ function escapeHtml(s){
       content_type: 'header', subject: name, idea_text: name, cluster_id: parent, sort_order: next, features: row.features || null
     }).select().single();
     if(ins.error) throw ins.error;
-    var kept = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', row.id);
-    if(kept.error) throw kept.error;
+    await FGCard.change(row.id, { info_id: ins.data.id }, { item: row, throws: true });
     // A card whose INFO header sits under it holds cards, so it is a header from then on.
     if(!mine) await makeHeader(sb, row);
     return ins.data;
@@ -1291,9 +1283,7 @@ function escapeHtml(s){
     if(['text','image','link'].indexOf(row.content_type) < 0) return;
     var patch = { content_type: 'header' };
     if(!String(row.text_content || '').trim() && String(row.subject || '').trim()) patch.text_content = String(row.subject).trim();
-    var r = await sb.from('ideas').update(patch).eq('id', row.id).select();
-    if(r.error) throw r.error;
-    try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(row.id, patch); }catch(e){}
+    await FGCard.change(row.id, patch, { throws: true });
   }
   // ACTIVATE THIS CARD (Larry, Dec 11 2026): the card's own Info ⓘ check in its OPTIONS. An ⓘ cannot be on a card whose INFO header is blank
   // ("so an attempt to check it should offer a link to the INFO header and explain that this must be filled out to activate"). So:
@@ -1453,8 +1443,7 @@ function escapeHtml(s){
       content_type: 'header', subject: words, idea_text: words, cluster_id: INFO_LIST_ID, sort_order: next
     }).select().single();
     if(ins.error) throw ins.error;
-    var self = await sb.from('ideas').update({ info_id: ins.data.id }).eq('id', ins.data.id);
-    if(self.error) throw self.error;
+    await FGCard.change(ins.data.id, { info_id: ins.data.id }, { throws: true });
     return ins.data;
   }
   // THE SAME GEAR AS EVERY CARD (Dec 13 2026, Larry: "a GEAR like all others, not limited to INFO"): the page's card opens in controls/gear-hub.js,
@@ -2396,11 +2385,10 @@ function escapeHtml(s){
     cache[id]=s; paintSoon();
   }
   async function setShelf(id, shelf){
-    var c=client(); if(!c) throw new Error('not signed in');
     var before=state(id).shelf;
     note(id, {library_shelf:shelf});
-    var r=await c.from('ideas').update({library_shelf:shelf||null}).eq('id', id);
-    if(r.error){ note(id, {library_shelf:before}); throw r.error; }
+    var r=await FGCard.change(id, {library_shelf:shelf||null});
+    if(!r.ok){ note(id, {library_shelf:before}); throw r.error; }
   }
 
   // The board redraws itself many times (load, refresh, drag): watch it and paint again, once per burst of changes.
@@ -2455,9 +2443,7 @@ function escapeHtml(s){
     if(r.error) throw r.error;
     if(!r.data) throw new Error('card not found');
     var v=apply(parse(r.data.features), changes).join(',');
-    var upd=await c.from('ideas').update({features:v||null}).eq('id', id).select('id');
-    if(upd.error) throw upd.error;
-    if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched).');
+    await FGCard.change(id, {features:v||null}, {mustMatch:true, throws:true});
     if(R()) R().note(id,{features:v});
     announce(id, changes, (function(){ var w={}; w[id]=v; return w; })());
     return v;
@@ -4333,9 +4319,7 @@ function escapeHtml(s){
     var keep=list.filter(function(r){ return r.name || r.date; });
     if(keep.length) byId[id]=keep; else delete byId[id];
     chains[id]=(chains[id]||Promise.resolve()).then(async function(){
-      var r=await client().from('ideas').update({custom_dates:keep.length ? keep : null}).eq('id', id).select('id');
-      if(r.error) throw r.error;
-      if(!r.data.length) throw new Error('you may not change this card');
+      await FGCard.change(id, {custom_dates:keep.length ? keep : null}, {mustMatch:true, throws:true});
     }).then(redraw).catch(function(e){ console.error('Custom date not saved', e); alert('The custom date was not saved: '+((e && e.message) || e)); });
     return chains[id];
   }
@@ -4568,11 +4552,8 @@ function escapeHtml(s){
       var o=parse(r.data && r.data.order_style);
       Object.keys(change).forEach(function(k){ if(change[k]===null || change[k]==='' && k!=='style') delete o[k]; else o[k]=change[k]; });
       var v=Object.keys(o).length ? o : null;
-      var u=await c.from('ideas').update({order_style:v}).eq('id', id).select('id');
-      if(u.error) throw u.error;
-      if(!u.data || !u.data.length) throw new Error('Save was blocked (no rows matched).');
+      await FGCard.change(id, {order_style:v}, {mustMatch:true, throws:true});
       remember(id, v);
-      if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {order_style:v});
     });
     saving=job;
     return job;
@@ -5048,9 +5029,7 @@ function escapeHtml(s){
       var on=cb.checked, prev=R().state(it.id).on;
       R().note(it.id, {adds_library:on}); it.adds_library=on;
       try{
-        var c=window.T2T && T2T.sb; if(!c) throw new Error('not signed in');
-        var upd=await c.from('ideas').update({adds_library:on}).eq('id', it.id);
-        if(upd.error) throw upd.error;
+        await FGCard.change(it.id, {adds_library:on}, {throws:true});
       }catch(err){ R().note(it.id, {adds_library:prev}); it.adds_library=prev; status('Could not save the Library row: '+err.message); }
     });
     // Show what this card already holds (the back is reused card to card, so look it up fresh).
@@ -5183,9 +5162,7 @@ function escapeHtml(s){
       var prev=chosen; chosen=id; status.textContent=''; paint(); rememberLast(id);
       try{
         var patch={ org_header_id:id, adds_org:!!id };
-        var r=await sb().from('ideas').update(patch).eq('id', cardId);
-        if(r.error) throw r.error;
-        if(typeof _sboardPatchRow==='function') _sboardPatchRow(cardId, patch);
+        await FGCard.change(cardId, patch, {throws:true});
         var cb=document.getElementById(checkboxId);
         if(current() && cb && cb.checked!==!!id){ cb.checked=!!id; cb.dispatchEvent(new Event('change',{bubbles:true})); }
         repaintBands();
@@ -5224,10 +5201,7 @@ function escapeHtml(s){
         var path=user.id+'/org-logo-'+id+'-'+Date.now()+'.png';
         var up=await sb().storage.from('sea-of-ideas').upload(path, small); if(up.error) throw up.error;
         var url=sb().storage.from('sea-of-ideas').getPublicUrl(path).data.publicUrl;
-        var r=await sb().from('ideas').update({image_url:url}).eq('id', id).select('id');
-        if(r.error) throw r.error;
-        if(!r.data || !r.data.length) throw new Error('this organization is not yours to change');
-        if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {image_url:url});
+        await FGCard.change(id, {image_url:url}, {mustMatch:true, throws:true});
         await load(); status.textContent=''; paint(); repaintBands();
       }catch(err){ fail('Logo upload failed', err); }
     });
@@ -6387,9 +6361,7 @@ function escapeHtml(s){
       shown:function(){ return !boardOff() && !!(item.show_primary_badge || planDefault()); },
       set:async function(v){
         if(v && boardOff()) await _sboardSetHideAllInitials(false);
-        var r=await T2T.sb.from('ideas').update({show_primary_badge:v}).eq('id', x.id);
-        if(r.error) throw r.error;
-        item.show_primary_badge=v; _sboardPatchRow(x.id, {show_primary_badge:v}); renderSeaBoard(true);
+        await FGCard.change(x.id, {show_primary_badge:v}, {item:item, throws:true}); renderSeaBoard(true);
       }
     };
   }
@@ -7914,12 +7886,8 @@ function escapeHtml(s){
       status.textContent='Saving…';
       try{
         if(window.FGNewCardDoor && FGNewCardDoor.whenReady) await FGNewCardDoor.whenReady(item.id);
-        var sb=window.T2T && window.T2T.sb; if(!sb) throw new Error('not signed in');
-        var upd=await sb.from('ideas').update(patch).eq('id', item.id);
-        if(upd.error) throw upd.error;
-        for(k in patch) item[k]=patch[k];
+        await FGCard.change(item.id, patch, {throws:true, item:item, saved:{before:before, text:true}});
         status.textContent='';
-        document.dispatchEvent(new CustomEvent('fg-card-saved',{detail:{id:item.id, patch:patch, before:before, item:item, text:true}}));
       }catch(err){ status.textContent='Could not save: '+err.message; }
       paint();
       if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
@@ -7997,13 +7965,9 @@ function escapeHtml(s){
 
   function sb(){ return (window.T2T && window.T2T.sb) || null; }
   async function save(item, hex){
-    var c=sb(); if(!c) throw new Error('no connection');
     var v=hex||null;
-    var r=await c.from('ideas').update({board_bg_color:v}).eq('id', item.id);
-    if(r.error) throw r.error;
-    item.board_bg_color=v;
+    await FGCard.change(item.id, {board_bg_color:v}, {item:item, throws:true});
     var a=all(); if(a && a[item.id]) a[item.id].board_bg_color=v;
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(item.id, {board_bg_color:v}); }catch(e){}
     repaint();
   }
   function repaint(){
@@ -8102,13 +8066,9 @@ function escapeHtml(s){
   function refresh(origin){ if(origin && origin.__bb) return; try{ if(typeof renderSeaBoard==='function') renderSeaBoard(true); }catch(e){} }   // a task card repaints its own board
 
   async function save(item, field, value, origin){
-    var c=sb(); if(!c) throw new Error('no connection');
     var upd={}; upd[field]=value;
-    var r=await c.from('ideas').update(upd).eq('id', item.id);
-    if(r.error) throw r.error;
     item[field]=value;
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(item.id, upd); }catch(e){}
-    try{ document.dispatchEvent(new CustomEvent('fg-card-saved',{detail:{id:item.id, patch:upd, item:origin||item}})); }catch(e){}
+    await FGCard.change(item.id, upd, {throws:true, saved:{}, item:origin||item});   // the Gear's Undo listens for the card it was opened from
   }
   // Nov 24 2026 (Larry: "The TOPIC is a card like any other card!", then "Should change that card and children, not parent"): every card is a
   // potential TOPIC, so the TOPIC choice paints the card the popup was opened from, and its children pick it up through the rule above.
@@ -8398,7 +8358,6 @@ function escapeHtml(s){
     if(window.FGFeatureView) FGFeatureView.paint();
   }
   function changed(id, value){
-    try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, { child_colors:value }); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-card-painted', { detail:{ id:id, childColors:value } }));
   }
   async function readCard(id){
@@ -8409,9 +8368,7 @@ function escapeHtml(s){
   }
   async function writeColors(id, colors){
     var value=Object.keys(colors).length ? colors : null;
-    var r=await sb().from('ideas').update({ child_colors:value }).eq('id', id).select('id');
-    if(r.error) throw r.error;
-    if(!r.data || !r.data.length) throw new Error('you cannot change this card');
+    await FGCard.change(id, { child_colors:value }, {mustMatch:true, throws:true});
     changed(id, value);
   }
   function isOff(features){ var w=','+(features||'')+','; return w.indexOf(',off-paint,')>=0 || w.indexOf(',idle-paint,')>=0; }
@@ -10851,8 +10808,7 @@ in their own file-header comments the next time they're touched).
     var root=await d.ensureIdeaStoryboardsRoot(); if(!root) throw new Error('no MASTER');
     var home=await d.ensureHeaderNamed('BOARD TYPES', root); if(!home) throw new Error('could not make BOARD TYPES');
     var id=await d.ensureHeaderNamed(CARD_NAMES[kind], home); if(!id) throw new Error('could not make the card');
-    var r=await sb().from('ideas').update({page_context:MARK+kind, features:'on-color,opt-color'}).eq('id', id);
-    if(r.error) throw r.error;
+    await FGCard.change(id, {page_context:MARK+kind, features:'on-color,opt-color'}, {throws:true});
     return find(userId, kind);
   }
 

@@ -97,9 +97,7 @@
       var prev=chosen; chosen=id; status.textContent=''; paint(); rememberLast(id);
       try{
         var patch={ org_header_id:id, adds_org:!!id };
-        var r=await sb().from('ideas').update(patch).eq('id', cardId);
-        if(r.error) throw r.error;
-        if(typeof _sboardPatchRow==='function') _sboardPatchRow(cardId, patch);
+        await FGCard.change(cardId, patch, {throws:true});
         var cb=document.getElementById(checkboxId);
         if(current() && cb && cb.checked!==!!id){ cb.checked=!!id; cb.dispatchEvent(new Event('change',{bubbles:true})); }
         repaintBands();
@@ -138,10 +136,7 @@
         var path=user.id+'/org-logo-'+id+'-'+Date.now()+'.png';
         var up=await sb().storage.from('sea-of-ideas').upload(path, small); if(up.error) throw up.error;
         var url=sb().storage.from('sea-of-ideas').getPublicUrl(path).data.publicUrl;
-        var r=await sb().from('ideas').update({image_url:url}).eq('id', id).select('id');
-        if(r.error) throw r.error;
-        if(!r.data || !r.data.length) throw new Error('this organization is not yours to change');
-        if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {image_url:url});
+        await FGCard.change(id, {image_url:url}, {mustMatch:true, throws:true});
         await load(); status.textContent=''; paint(); repaintBands();
       }catch(err){ fail('Logo upload failed', err); }
     });

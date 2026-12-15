@@ -41,9 +41,7 @@
     if(r.error) throw r.error;
     if(!r.data) throw new Error('card not found');
     var v=apply(parse(r.data.features), changes).join(',');
-    var upd=await c.from('ideas').update({features:v||null}).eq('id', id).select('id');
-    if(upd.error) throw upd.error;
-    if(!upd.data || !upd.data.length) throw new Error('Save was blocked (no rows matched).');
+    await FGCard.change(id, {features:v||null}, {mustMatch:true, throws:true});
     if(R()) R().note(id,{features:v});
     announce(id, changes, (function(){ var w={}; w[id]=v; return w; })());
     return v;

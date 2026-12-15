@@ -127,9 +127,7 @@
       if(!_userId || row.user_id !== _userId) return;          // only the card's owner stamps it
       _stamping[row.id] = true;
       var f = Object.assign({}, _fc(row)); want.forEach(function(id){ if(!(f[id] > 0)) f[id] = 1; });
-      var res = await sb.from('ideas').update({ flag_counts: f, align_flags_set: true }).eq('id', row.id);
-      if(res.error) throw res.error;
-      row.flag_counts = f; row.align_flags_set = true;
+      await FGCard.change(row.id, { flag_counts: f, align_flags_set: true }, { item: row, throws: true });
     }catch(e){ console.error('Align flags: could not store a card\'s flags', e); }
     finally{ if(row) delete _stamping[row.id]; }
   }
@@ -139,9 +137,7 @@
     if(!row.align_flags_set) implied(parts).forEach(function(i){ if(!(f[i] > 0)) f[i] = 1; });   // save what was only a preview first
     var n = Math.max(0, (f[id] | 0) + delta);
     if(n > 0) f[id] = n; else delete f[id];
-    var res = await sb.from('ideas').update({ flag_counts: f, align_flags_set: true }).eq('id', row.id);
-    if(res.error) throw res.error;
-    row.flag_counts = f; row.align_flags_set = true;
+    await FGCard.change(row.id, { flag_counts: f, align_flags_set: true }, { item: row, throws: true });
     return n;
   }
 

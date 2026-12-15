@@ -41,9 +41,7 @@
       patch.flag_counts = f;
       if(key === 'gem') patch.is_gem = n > 0;
     }
-    var res = await sb.from('ideas').update(patch).eq('id', row.id);
-    if(res.error) throw res.error;
-    for(var k in patch) row[k] = patch[k];
+    await FGCard.change(row.id, patch, { item: row, throws: true });
     if(key === 'heart') document.dispatchEvent(new CustomEvent('fg-heart-changed', {detail:{id:row.id, count:n}}));
     return n;
   }
