@@ -53574,6 +53574,16 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           await FGCard.change(item.id, {content_type:nt}, {item:item, throws:true});
         }catch(err){ console.error(err); _sboardShowToast('Could not move it: '+((err&&err.message)||'unknown error')); _sbMoveReopened=true; try{ openSbDetail(item); }catch(e){} return; }
       }
+      // Dec 15 2026 (Larry: "A subber cannot open another board until it is a header" ... "Make it a quiet toggle"): a subber given a PLAN or STORY board
+      // quietly becomes a header first (no question, no flash), then travels to that board as a header. If the move does not happen it goes back to a subber.
+      if((kind==='PLAN' || kind==='SHARE') && item.content_type!=='header' && !item.image_url){
+        var wasType=item.content_type;
+        try{ await FGCard.change(item.id, {content_type:'header'}, {item:item, throws:true}); }
+        catch(err){ console.error(err); _sboardShowToast('Could not move it: '+((err&&err.message)||'unknown error')); return; }
+        var moved=await IDBand.moveIdeaBoard(item, kind, Object.assign({}, bandUi({topicId:(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : (T2TShared.currentTopicId||null)}), {withSubbers:true}));
+        if(!moved){ try{ await FGCard.change(item.id, {content_type:wasType}, {item:item, throws:true}); }catch(e2){ console.error(e2); } }
+        return moved;
+      }
       return IDBand.moveIdeaBoard(item, kind, bandUi({topicId:(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : (T2TShared.currentTopicId||null)}));
     }
     T().wire('sb-d-topic-btn', openTopicPicker);
