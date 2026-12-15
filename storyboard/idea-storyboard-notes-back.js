@@ -102,7 +102,7 @@
         var u=await sb.from('ideas').update({adds_notes:flag}).eq('id',parentId);
         if(!u.error){
           if(typeof _sboardPatchRow==='function') _sboardPatchRow(parentId,{adds_notes:flag});
-          if(typeof _bbFindCardAnywhere==='function'){ var bc=_bbFindCardAnywhere(parentId); if(bc){ bc.addNotes=flag; if(typeof renderBoard==='function') renderBoard(); } }
+          if(window.T2TBriefingBoard){ var bc=T2TBriefingBoard.findCard(parentId); if(bc){ bc.addNotes=flag; if(typeof renderBoard==='function') renderBoard(); } }
         }
       }
       if(typeof renderSeaBoard==='function') renderSeaBoard(true);

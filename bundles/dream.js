@@ -1144,7 +1144,7 @@ function escapeHtml(s){
   // After the ⓘ is added or taken away: the open boards keep their own copies of the row, so they are told, then drawn again.
   function refreshFaces(id, row){
     try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(id, { flag_counts: row.flag_counts }); }catch(e){}
-    try{ if(typeof _bbFindCardAnywhere === 'function'){ var c = _bbFindCardAnywhere(id); if(c) c.flag_counts = row.flag_counts; } }catch(e){}
+    try{ if(window.T2TBriefingBoard){ var c = T2TBriefingBoard.findCard(id); if(c) c.flag_counts = row.flag_counts; } }catch(e){}
     try{ if(typeof renderBoard === 'function' && document.querySelector('.bb-card')) renderBoard(); }catch(e){}
     try{ if(typeof renderSeaBoard === 'function') renderSeaBoard(true); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-info-changed', { detail: { id: id } }));
@@ -2647,7 +2647,7 @@ function escapeHtml(s){
   function optOf(key){ for(var i=0;i<OPTIONS.length;i++){ if(OPTIONS[i].key===key) return OPTIONS[i]; } return null; }
   function words(id){ var f=R() ? R().state(id).features : ''; return ','+String(f||'')+','; }
   // A task card is one the Briefing Board is holding; every other card is an idea card.
-  function kindOf(id){ return (typeof _bbFindCardAnywhere==='function' && _bbFindCardAnywhere(id)) ? 'task' : 'idea'; }
+  function kindOf(id){ return (window.T2TBriefingBoard && T2TBriefingBoard.findCard(id)) ? 'task' : 'idea'; }
   // HEADERS ONLY (Dec 8 2026, Larry: "A subber should never be allowed to select a header only feature"): these arrange the cards under a header.
   var HEADERS_ONLY=['order','az'];
   function isSubber(id){
@@ -5854,7 +5854,7 @@ function escapeHtml(s){
     if(window.FGCardBackFixedRows) FGCardBackFixedRows.closePopup();
     if(window.FGGearHub) FGGearHub.close();
     function shown(){ var c=document.getElementById('bb-cols'); return !!(c && c.getClientRects().length); }
-    function ready(){ return shown() && typeof openCalendarPanel==='function' && typeof _bbCurrentBoardId!=='undefined' && _bbCurrentBoardId && document.getElementById('bb-calendar-overlay'); }
+    function ready(){ return shown() && typeof openCalendarPanel==='function' && window.T2TBriefingBoard && T2TBriefingBoard.isBoardOpen() && document.getElementById('bb-calendar-overlay'); }
     if(ready()) return openCalendarPanel();
     if(!shown() && window.T2T && window.T2T.nav) window.T2T.nav('s-briefing-board');
     var tries=0, timer=setInterval(function(){
@@ -6000,7 +6000,7 @@ function escapeHtml(s){
     injectStyle();
     var task=String(datesRow.bodies[0]||'').indexOf('bb-d-')===0, P=task ? 'bb-d' : 'idc';
     function options(){ return window.FGCardOptions || null; }
-    function card(){ return (task && typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(cardId) : null; }
+    function card(){ return (task && window.T2TBriefingBoard) ? T2TBriefingBoard.findCard(cardId) : null; }
     function field(name){ return document.getElementById(P+'-'+name); }
     function typed(name){ var f=field(name); return f ? String(f.value||'').trim() : ''; }
     function dated(name){ return FGDates.get(field(name)); }
@@ -6217,7 +6217,7 @@ function escapeHtml(s){
   // PEOPLE = the initials on the card front.
   function people(x){
     if(x.task){
-      var card=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(x.id) : null;
+      var card=(window.T2TBriefingBoard ? T2TBriefingBoard.findCard(x.id) : null);
       if(!card) return nothing('Initials are not shown on this card');
       return {
         shown:function(){ return !card.hidePrimaryBadge; },
@@ -6299,7 +6299,7 @@ function escapeHtml(s){
 
   // The card in hand: the board's task card, or the idea card whose back is open.
   function heldCard(x){
-    if(x.task) return (typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(x.id) : null;
+    if(x.task) return (window.T2TBriefingBoard ? T2TBriefingBoard.findCard(x.id) : null);
     var item=x.m.inst.cfg.getItem ? x.m.inst.cfg.getItem() : null;
     return (item && item.id===x.id) ? item : null;
   }
@@ -7422,7 +7422,7 @@ function escapeHtml(s){
   }
   function noteRow(id, on){
     try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {locked:on}); }catch(e){}
-    try{ var card=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(id) : null; if(card){ card.locked=on; card.lockReason=''; } }catch(e){}
+    try{ var card=(window.T2TBriefingBoard ? T2TBriefingBoard.findCard(id) : null); if(card){ card.locked=on; card.lockReason=''; } }catch(e){}
   }
   function line(text, cls){ var d=document.createElement('div'); d.className=cls||'fg-lock-line'; d.textContent=text; return d; }
   function panel(cardId){
@@ -10177,7 +10177,7 @@ in their own file-header comments the next time they're touched).
     if(!fb || !fb.hasWord) return true;
     if(switchedOff(cardId)) return false;
     if(has(cardId,'on-az') || has(cardId,'on-order')) return true;
-    return !!(typeof window._bbFindCardAnywhere === 'function' && window._bbFindCardAnywhere(cardId));
+    return !!(window.T2TBriefingBoard && T2TBriefingBoard.findCard(cardId));
   }
   // A card's own choice. A checked box counts only while the feature is on there (it is kept for later); an unchecked one always counts.
   function own(cardId, which){
@@ -29791,6 +29791,19 @@ document.addEventListener('keydown', function(e){
     if(typeof renderBoard==='function') renderBoard();
     var ready=Promise.all(pending.concat([ (sync && sync.then) ? sync.catch(function(){}) : Promise.resolve() ])).then(function(){ return true; });
     return {id:newCardId, ready:ready};
+  };
+
+  // Dec 15 2026 (BB card "Storyboard reaches into BB privates"): the last four private helpers outside files were still calling directly
+  // (_bbFindCardAnywhere, _bbCardsList, _bbCurrentBoardId, _bbSaveLocal). They now come through here, so a rename on the BB side is fixed in this one file.
+  // findCard(id): the Briefing card with that id on any loaded board, or null (also null when the Briefing Board code is not on this page).
+  BB.findCard=function(id){ return (typeof _bbFindCardAnywhere==='function') ? (_bbFindCardAnywhere(id)||null) : null; };
+  // isBoardOpen(): true once a Briefing Board is open this session (the BB's own list save then has a board to write to).
+  BB.isBoardOpen=function(){ return _live(); };
+  // removeCardLocal(id): take one card out of the open board's list and save it. Resolves true when it did, false when there was no open board.
+  BB.removeCardLocal=function(id){
+    if(!_live() || typeof _bbCardsList!=='function' || typeof _bbSaveLocal!=='function') return false;
+    _bbSaveLocal(_bbCardsList().filter(function(c){ return c.id!==id; }), [id]);
+    return true;
   };
 
   // Open a Briefing Card's back in place from any screen (Oct 18 2026 -- moved here from
@@ -51864,7 +51877,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var u=await sb.from('ideas').update({adds_notes:flag}).eq('id',parentId);
         if(!u.error){
           if(typeof _sboardPatchRow==='function') _sboardPatchRow(parentId,{adds_notes:flag});
-          if(typeof _bbFindCardAnywhere==='function'){ var bc=_bbFindCardAnywhere(parentId); if(bc){ bc.addNotes=flag; if(typeof renderBoard==='function') renderBoard(); } }
+          if(window.T2TBriefingBoard){ var bc=T2TBriefingBoard.findCard(parentId); if(bc){ bc.addNotes=flag; if(typeof renderBoard==='function') renderBoard(); } }
         }
       }
       if(typeof renderSeaBoard==='function') renderSeaBoard(true);
@@ -54644,7 +54657,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
    Public surface: window.FGNewCardDoor  .open(opts) -> Promise<boolean>   .next()   .backClosed(cardId, typedText)   .isPending(cardId)   .whenReady(cardId)
      opts are the same ones IdeaCapture.open takes: {mode, headerId, headerLabel, boardId, projectId, onSaved, onClosed}.
      open() resolves false when it could not make the card, and IdeaCapture then falls back to its older form.
-   Reads shared globals by name (openSbDetail, _bbFindCardAnywhere, ...), always behind a typeof check, same as its sibling files.
+   Reads shared globals by name (openSbDetail, ...) behind a typeof check, and the Briefing Board only through T2TBriefingBoard (briefing-board/public-api.js), same as its sibling files.
    ============================================================ */
 (function(){
   var KINDS=[ {key:'idea', label:'IDEA'}, {key:'task', label:'TASK'}, {key:'note', label:'NOTES'}, {key:'header', label:'HEADER'} ];   // Oct 31 2026 (Larry): the add-header (+) opens this same card, set to HEADER
@@ -54757,7 +54770,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(!created) throw new Error('Could not make the task');
     // With the Briefing Board already loaded the card is in its list the instant it is made, so the back opens at once and the save finishes
     // behind it (Oct 25 2026: the kind switch felt slow). Only when the board is not loaded yet must the save land first.
-    var live=(typeof _bbCurrentBoardId!=='undefined' && !!_bbCurrentBoardId);
+    var live=!!BB.isBoardOpen();
     var finish=created.ready.then(function(ok){
       if(ok===false){ toast('Sorry — that task could not be saved.'); return false; }
       followSaved(created.id);
@@ -54982,7 +54995,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   }
   async function isEmpty(p){
     if(p.kind==='task'){
-      var c=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(p.id) : null;
+      var c=(window.T2TBriefingBoard ? T2TBriefingBoard.findCard(p.id) : null);
       if(!c) return await isEmptyTaskInDatabase(p.id);   // not on the loaded board (reload, other page): look at the saved rows instead
       return !String(c.task||'').trim() && !String(c.subject||'').trim() && !String(c.notes||'').trim() && !c.priority && !c.linkUrl && !c.due && !c.situation && !(window.FGCustomDates && FGCustomDates.of(p.id).length);
     }
@@ -55010,7 +55023,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var ids = p.kind==='task' ? ['bb-d-notes','bb-d-situation','bb-d-link-url','bb-d-due','bb-d-start','bb-d-budget']
                               : ['sb-source-date','sb-link-input','sb-notes-input'];
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(e && String(e.value||'').trim()) return false; }
-    var c=(p.kind==='task' && typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(p.id) : null;
+    var c=(p.kind==='task' && window.T2TBriefingBoard) ? T2TBriefingBoard.findCard(p.id) : null;
     if(c && (c.priority || c.linkUrl)) return false;
     if(window.FGCustomDates && FGCustomDates.of(p.id).length) return false;
     var row=(p.kind!=='task' && typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
@@ -55022,8 +55035,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var s=sb();
     try{
       if(p.kind==='task'){
-        if(typeof _bbCardsList==='function' && typeof _bbSaveLocal==='function' && typeof _bbCurrentBoardId!=='undefined' && _bbCurrentBoardId){
-          _bbSaveLocal(_bbCardsList().filter(function(c){ return c.id!==p.id; }), [p.id]);
+        if(window.T2TBriefingBoard && T2TBriefingBoard.removeCardLocal(p.id)){
           if(typeof renderBoard==='function') renderBoard();
         }
         if(s){

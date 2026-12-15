@@ -82,6 +82,19 @@
     return {id:newCardId, ready:ready};
   };
 
+  // Dec 15 2026 (BB card "Storyboard reaches into BB privates"): the last four private helpers outside files were still calling directly
+  // (_bbFindCardAnywhere, _bbCardsList, _bbCurrentBoardId, _bbSaveLocal). They now come through here, so a rename on the BB side is fixed in this one file.
+  // findCard(id): the Briefing card with that id on any loaded board, or null (also null when the Briefing Board code is not on this page).
+  BB.findCard=function(id){ return (typeof _bbFindCardAnywhere==='function') ? (_bbFindCardAnywhere(id)||null) : null; };
+  // isBoardOpen(): true once a Briefing Board is open this session (the BB's own list save then has a board to write to).
+  BB.isBoardOpen=function(){ return _live(); };
+  // removeCardLocal(id): take one card out of the open board's list and save it. Resolves true when it did, false when there was no open board.
+  BB.removeCardLocal=function(id){
+    if(!_live() || typeof _bbCardsList!=='function' || typeof _bbSaveLocal!=='function') return false;
+    _bbSaveLocal(_bbCardsList().filter(function(c){ return c.id!==id; }), [id]);
+    return true;
+  };
+
   // Open a Briefing Card's back in place from any screen (Oct 18 2026 -- moved here from
   // plans-and-tasks/needs-plan-goals.js, which used to reach into the _bb* privates itself).
   // The back's overlay lives in #fg-root on every page, but the Briefing Board's own data load

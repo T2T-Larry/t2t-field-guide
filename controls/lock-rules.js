@@ -114,7 +114,7 @@
   }
   function noteRow(id, on){
     try{ if(typeof _sboardPatchRow==='function') _sboardPatchRow(id, {locked:on}); }catch(e){}
-    try{ var card=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(id) : null; if(card){ card.locked=on; card.lockReason=''; } }catch(e){}
+    try{ var card=(window.T2TBriefingBoard ? T2TBriefingBoard.findCard(id) : null); if(card){ card.locked=on; card.lockReason=''; } }catch(e){}
   }
   function line(text, cls){ var d=document.createElement('div'); d.className=cls||'fg-lock-line'; d.textContent=text; return d; }
   function panel(cardId){

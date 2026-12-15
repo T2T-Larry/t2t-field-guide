@@ -20,12 +20,12 @@ module.exports=
   ['controls/flag-counts.js','20261213d'],
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261213b'],
-  ['controls/info-flag.js','20261213zo'],   // the ⓘ flag: opens the card's INFO header in a popup
+  ['controls/info-flag.js','20261215b'],   // the ⓘ flag: opens the card's INFO header in a popup
   ['controls/links.js','20261208j'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261213b'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261213m'],
+  ['controls/card-options-list.js','20261215b'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -41,14 +41,14 @@ module.exports=
   ['controls/window-drag.js','20261127zd'],
   ['controls/gear-hub.js','20261213zj'],
   ['controls/gear-board-tools.js','20261127zo'],
-  ['controls/time-popups.js','20261205f'],   // DATE, CLOCK and CALENDAR: the TIME system
-  ['controls/dates-popup.js','20261205c'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261213m'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/time-popups.js','20261215b'],   // DATE, CLOCK and CALENDAR: the TIME system
+  ['controls/dates-popup.js','20261215b'],   // what the Dates popup holds
+  ['controls/feature-view.js','20261215b'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
   ['controls/feature-place.js','20261213zg'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261213zg'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/popup-about.js','20261209d'],   // each popup's one-line description, hub and lightbulb, read from the board
-  ['controls/lock-rules.js','20261205p'],   // LOCK RULES: the one place screens ask what is locked
+  ['controls/lock-rules.js','20261215b'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261210e'],
@@ -60,7 +60,7 @@ module.exports=
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261214w'],
-  ['controls/card-order.js','20261209a'],
+  ['controls/card-order.js','20261215b'],
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261214w'],
@@ -93,7 +93,7 @@ module.exports=
   ['briefing-board/operations.js','20261211x'],
   ['briefing-board/live-refresh.js','20261025a'],
   ['briefing-board/board.js','20261201g'],
-  ['briefing-board/public-api.js','20261201g'],
+  ['briefing-board/public-api.js','20261215b'],
   ['storyboard/sea-of-ideas-cluster-groups.js','20261113a'],
   ['controls/lasso-select.js','20261129s'],
   ['controls/lasso-adapters.js','20261029b'],
@@ -133,10 +133,10 @@ module.exports=
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],
   ['storyboard/note-hub.js','20261129s'],
-  ['storyboard/idea-storyboard-notes-back.js','20261213a'],
+  ['storyboard/idea-storyboard-notes-back.js','20261215b'],
   ['storyboard/idea-card-schedule.js','20261211a'],
   ['storyboard/idea-storyboard-card-detail.js','20261215a'],
-  ['storyboard/new-card-door.js','20261215a'],
+  ['storyboard/new-card-door.js','20261215b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261214w',['index', 'dream']],
   ['engine/sea-catalyst-tray.js','20261214w',['index', 'dream']],

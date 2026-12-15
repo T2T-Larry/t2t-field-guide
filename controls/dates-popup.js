@@ -65,7 +65,7 @@
     injectStyle();
     var task=String(datesRow.bodies[0]||'').indexOf('bb-d-')===0, P=task ? 'bb-d' : 'idc';
     function options(){ return window.FGCardOptions || null; }
-    function card(){ return (task && typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(cardId) : null; }
+    function card(){ return (task && window.T2TBriefingBoard) ? T2TBriefingBoard.findCard(cardId) : null; }
     function field(name){ return document.getElementById(P+'-'+name); }
     function typed(name){ var f=field(name); return f ? String(f.value||'').trim() : ''; }
     function dated(name){ return FGDates.get(field(name)); }

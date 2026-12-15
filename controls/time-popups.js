@@ -148,7 +148,7 @@
     if(window.FGCardBackFixedRows) FGCardBackFixedRows.closePopup();
     if(window.FGGearHub) FGGearHub.close();
     function shown(){ var c=document.getElementById('bb-cols'); return !!(c && c.getClientRects().length); }
-    function ready(){ return shown() && typeof openCalendarPanel==='function' && typeof _bbCurrentBoardId!=='undefined' && _bbCurrentBoardId && document.getElementById('bb-calendar-overlay'); }
+    function ready(){ return shown() && typeof openCalendarPanel==='function' && window.T2TBriefingBoard && T2TBriefingBoard.isBoardOpen() && document.getElementById('bb-calendar-overlay'); }
     if(ready()) return openCalendarPanel();
     if(!shown() && window.T2T && window.T2T.nav) window.T2T.nav('s-briefing-board');
     var tries=0, timer=setInterval(function(){

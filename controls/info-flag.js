@@ -251,7 +251,7 @@
   // After the ⓘ is added or taken away: the open boards keep their own copies of the row, so they are told, then drawn again.
   function refreshFaces(id, row){
     try{ if(typeof _sboardPatchRow === 'function') _sboardPatchRow(id, { flag_counts: row.flag_counts }); }catch(e){}
-    try{ if(typeof _bbFindCardAnywhere === 'function'){ var c = _bbFindCardAnywhere(id); if(c) c.flag_counts = row.flag_counts; } }catch(e){}
+    try{ if(window.T2TBriefingBoard){ var c = T2TBriefingBoard.findCard(id); if(c) c.flag_counts = row.flag_counts; } }catch(e){}
     try{ if(typeof renderBoard === 'function' && document.querySelector('.bb-card')) renderBoard(); }catch(e){}
     try{ if(typeof renderSeaBoard === 'function') renderSeaBoard(true); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-info-changed', { detail: { id: id } }));

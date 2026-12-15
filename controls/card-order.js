@@ -120,7 +120,7 @@
     if(!fb || !fb.hasWord) return true;
     if(switchedOff(cardId)) return false;
     if(has(cardId,'on-az') || has(cardId,'on-order')) return true;
-    return !!(typeof window._bbFindCardAnywhere === 'function' && window._bbFindCardAnywhere(cardId));
+    return !!(window.T2TBriefingBoard && T2TBriefingBoard.findCard(cardId));
   }
   // A card's own choice. A checked box counts only while the feature is on there (it is kept for later); an unchecked one always counts.
   function own(cardId, which){

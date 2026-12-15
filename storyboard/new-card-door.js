@@ -17,7 +17,7 @@
    Public surface: window.FGNewCardDoor  .open(opts) -> Promise<boolean>   .next()   .backClosed(cardId, typedText)   .isPending(cardId)   .whenReady(cardId)
      opts are the same ones IdeaCapture.open takes: {mode, headerId, headerLabel, boardId, projectId, onSaved, onClosed}.
      open() resolves false when it could not make the card, and IdeaCapture then falls back to its older form.
-   Reads shared globals by name (openSbDetail, _bbFindCardAnywhere, ...), always behind a typeof check, same as its sibling files.
+   Reads shared globals by name (openSbDetail, ...) behind a typeof check, and the Briefing Board only through T2TBriefingBoard (briefing-board/public-api.js), same as its sibling files.
    ============================================================ */
 (function(){
   var KINDS=[ {key:'idea', label:'IDEA'}, {key:'task', label:'TASK'}, {key:'note', label:'NOTES'}, {key:'header', label:'HEADER'} ];   // Oct 31 2026 (Larry): the add-header (+) opens this same card, set to HEADER
@@ -130,7 +130,7 @@
     if(!created) throw new Error('Could not make the task');
     // With the Briefing Board already loaded the card is in its list the instant it is made, so the back opens at once and the save finishes
     // behind it (Oct 25 2026: the kind switch felt slow). Only when the board is not loaded yet must the save land first.
-    var live=(typeof _bbCurrentBoardId!=='undefined' && !!_bbCurrentBoardId);
+    var live=!!BB.isBoardOpen();
     var finish=created.ready.then(function(ok){
       if(ok===false){ toast('Sorry — that task could not be saved.'); return false; }
       followSaved(created.id);
@@ -355,7 +355,7 @@
   }
   async function isEmpty(p){
     if(p.kind==='task'){
-      var c=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(p.id) : null;
+      var c=(window.T2TBriefingBoard ? T2TBriefingBoard.findCard(p.id) : null);
       if(!c) return await isEmptyTaskInDatabase(p.id);   // not on the loaded board (reload, other page): look at the saved rows instead
       return !String(c.task||'').trim() && !String(c.subject||'').trim() && !String(c.notes||'').trim() && !c.priority && !c.linkUrl && !c.due && !c.situation && !(window.FGCustomDates && FGCustomDates.of(p.id).length);
     }
@@ -383,7 +383,7 @@
     var ids = p.kind==='task' ? ['bb-d-notes','bb-d-situation','bb-d-link-url','bb-d-due','bb-d-start','bb-d-budget']
                               : ['sb-source-date','sb-link-input','sb-notes-input'];
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(e && String(e.value||'').trim()) return false; }
-    var c=(p.kind==='task' && typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(p.id) : null;
+    var c=(p.kind==='task' && window.T2TBriefingBoard) ? T2TBriefingBoard.findCard(p.id) : null;
     if(c && (c.priority || c.linkUrl)) return false;
     if(window.FGCustomDates && FGCustomDates.of(p.id).length) return false;
     var row=(p.kind!=='task' && typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[p.id] : null;
@@ -395,8 +395,7 @@
     var s=sb();
     try{
       if(p.kind==='task'){
-        if(typeof _bbCardsList==='function' && typeof _bbSaveLocal==='function' && typeof _bbCurrentBoardId!=='undefined' && _bbCurrentBoardId){
-          _bbSaveLocal(_bbCardsList().filter(function(c){ return c.id!==p.id; }), [p.id]);
+        if(window.T2TBriefingBoard && T2TBriefingBoard.removeCardLocal(p.id)){
           if(typeof renderBoard==='function') renderBoard();
         }
         if(s){

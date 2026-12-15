@@ -71,7 +71,7 @@
   // PEOPLE = the initials on the card front.
   function people(x){
     if(x.task){
-      var card=(typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(x.id) : null;
+      var card=(window.T2TBriefingBoard ? T2TBriefingBoard.findCard(x.id) : null);
       if(!card) return nothing('Initials are not shown on this card');
       return {
         shown:function(){ return !card.hidePrimaryBadge; },
@@ -153,7 +153,7 @@
 
   // The card in hand: the board's task card, or the idea card whose back is open.
   function heldCard(x){
-    if(x.task) return (typeof _bbFindCardAnywhere==='function') ? _bbFindCardAnywhere(x.id) : null;
+    if(x.task) return (window.T2TBriefingBoard ? T2TBriefingBoard.findCard(x.id) : null);
     var item=x.m.inst.cfg.getItem ? x.m.inst.cfg.getItem() : null;
     return (item && item.id===x.id) ? item : null;
   }

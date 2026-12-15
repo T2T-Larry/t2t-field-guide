@@ -153,7 +153,7 @@
   function optOf(key){ for(var i=0;i<OPTIONS.length;i++){ if(OPTIONS[i].key===key) return OPTIONS[i]; } return null; }
   function words(id){ var f=R() ? R().state(id).features : ''; return ','+String(f||'')+','; }
   // A task card is one the Briefing Board is holding; every other card is an idea card.
-  function kindOf(id){ return (typeof _bbFindCardAnywhere==='function' && _bbFindCardAnywhere(id)) ? 'task' : 'idea'; }
+  function kindOf(id){ return (window.T2TBriefingBoard && T2TBriefingBoard.findCard(id)) ? 'task' : 'idea'; }
   // HEADERS ONLY (Dec 8 2026, Larry: "A subber should never be allowed to select a header only feature"): these arrange the cards under a header.
   var HEADERS_ONLY=['order','az'];
   function isSubber(id){
