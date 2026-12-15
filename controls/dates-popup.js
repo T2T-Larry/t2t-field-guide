@@ -5,6 +5,7 @@
    - Each date is typed in three boxes, month, day and year in the person's order; today shows faintly until one is entered (date-parts.js).
    - A dashed (+) under Due Date adds a custom date with its own name (custom-dates.js).
    - Every date has its time box. A time is optional: left blank, the date has none. No time on the format row hides the boxes.
+   - A click on a time that is filled in flips the clock between 12 and 24 hours, with no words on screen; a double-click edits it (Dec 15 2026, Larry).
    - Completed and Hang Up since: dates a task card records by itself, shown while they apply.
    - A red line when a checked date has passed (a late task card also turns pink), whether or not the dates are on the card front.
    - THE LIGHT BULB beside the magnifying glass opens DATE FORMAT, a page over the popup (Dec 5 2026, Larry: "Rearranging a format is kind of an idea,
@@ -172,6 +173,26 @@
       // After the card has taken the new value: the warning line, and the green check on the card's OPTIONS list.
       setTimeout(function(){ if(used) save(used, true); paintLines(); if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); },0);
     }
+    // A click on a time that is filled in flips the clock between 12 and 24 hours, with no words on screen (Dec 15 2026, Larry: "On Time field with
+    // no instructions. Click to change view from 12 to 24 hr view"). A double-click, or arriving by keyboard, edits the time; an empty box types as usual.
+    function clockTap(pop){
+      var wait=null;
+      function filled(t){ return !!t && t.tagName==='INPUT' && t.classList.contains('bb-date-time') && !!t.value.trim() && t!==document.activeElement; }
+      pop.addEventListener('mouseover', function(e){ e.target.style.cursor=filled(e.target) ? 'pointer' : ''; });
+      pop.addEventListener('mousedown', function(e){ if(filled(e.target)) e.preventDefault(); }, true);   // a click flips the clock; it does not start typing
+      pop.addEventListener('click', function(e){
+        if(!filled(e.target) || !window.FGTime || !window.FGDates) return;
+        clearTimeout(wait);
+        wait=setTimeout(function(){   // after the double-click window, so editing never flips it twice
+          var s=FGDates.style(cardId);
+          FGTime.set(cardId, { clock:s.clock==='12' ? '24' : '12' });
+        }, 250);
+      });
+      pop.addEventListener('dblclick', function(e){
+        if(!e.target.classList || !e.target.classList.contains('bb-date-time')) return;
+        clearTimeout(wait); e.target.focus(); e.target.select();
+      });
+    }
     function showFields(){ datesRow.bodies.forEach(function(id){ var b=document.getElementById(id); if(b) b.style.display=''; }); }
     // Runs each time the popup opens.
     function opened(){
@@ -182,6 +203,7 @@
         pop.addEventListener('change', dateChanged);
         pop.addEventListener('input', paintLines);
         bulb(pop);
+        clockTap(pop);
       }
       ['fg-features-changed','fg-date-style-changed'].forEach(function(name){
         document.addEventListener(name, function onChange(){
