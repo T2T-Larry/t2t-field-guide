@@ -873,6 +873,19 @@
     if(typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
   });
   function _bbFeatureOn(c, key){ return !window.FGCardOptions || FGCardOptions.isOnWords(_bbWordsById[c.id], key, 'task'); }
+  // The Briefing Board's copies of a card (picture, look, option words, paint) follow EVERY card change, from anywhere (engine/card-change.js).
+  function _bbMirrorCard(id, patch){
+    if(typeof _bbFindCardAnywhere!=='function' || !_bbFindCardAnywhere(id)) return;
+    var shown=false;
+    if('image_url' in patch){ if(patch.image_url){ _bbPicById[id]=patch.image_url; _bbPicAsked[id]=true; } else delete _bbPicById[id]; shown=true; }
+    if('features' in patch){ _bbWordsById[id]=patch.features; shown=true; }
+    if('child_colors' in patch){ _bbPaintById[id]=(patch.child_colors && patch.child_colors.self) || ''; shown=true; }
+    var look=null;
+    ['subject_bold','subject_caps','subject_italic'].forEach(function(k){ if(k in patch){ look=look||Object.assign({}, _bbLookById[id]); look[k]=patch[k]; } });
+    if(look){ _bbLookById[id]=look; shown=true; }
+    if(shown && typeof renderBoard==='function' && document.querySelector('.bb-card')) renderBoard();
+  }
+  if(window.FGCard) FGCard.mirror(_bbMirrorCard);
   document.addEventListener('fg-features-changed', function(e){
     var words=e.detail && e.detail.words; if(!words) return;
     Object.keys(words).forEach(function(id){ _bbWordsById[id]=words[id]; });
@@ -904,18 +917,12 @@
     var sb=T().sb; if(!sb) throw new Error('Not signed in.');
     var user=(await sb.auth.getUser()).data.user; if(!user) throw new Error('Not signed in.');
     var url=await window.T2TMedia.uploadImageWithThumb(sb, user.id, file, file.name||'pasted-image');
-    var up=await sb.from('ideas').update({image_url:url}).eq('id', cardId);
-    if(up.error) throw up.error;
-    _bbPicById[cardId]=url; _bbPicAsked[cardId]=true;
-    renderBoard();
+    await FGCard.change(cardId, {image_url:url}, {throws:true});   // the one door: saves, updates every copy, redraws
     return url;
   }
   async function _bbRemovePicture(cardId){
     var sb=T().sb; if(!sb) throw new Error('Not signed in.');
-    var up=await sb.from('ideas').update({image_url:null}).eq('id', cardId);
-    if(up.error) throw up.error;
-    delete _bbPicById[cardId];
-    renderBoard();
+    await FGCard.change(cardId, {image_url:null}, {throws:true});
   }
   function _bbRowToCardRaw(row){
     return {
@@ -1306,8 +1313,7 @@
       var got=await sb.from('ideas').select('features,image_url').eq('id', from.id).maybeSingle();
       if(got.error) throw got.error;
       if(!got.data) return;
-      var up=await sb.from('ideas').update({features:got.data.features, image_url:got.data.image_url}).eq('id', copyId);
-      if(up.error) throw up.error;
+      await FGCard.change(copyId, {features:got.data.features, image_url:got.data.image_url}, {throws:true});
       if(window.T2TCardDuplicate) T2TCardDuplicate.announce(copyId, got.data.features);
     }).catch(function(e){ console.error('Briefing Board: could not finish the duplicate', e); });
   }

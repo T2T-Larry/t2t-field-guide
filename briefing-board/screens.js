@@ -771,7 +771,7 @@
             sendFile:function(file){ _bbSetPicture(_bbOpenCardId, file).then(paintCardPic).catch(function(err){ console.error('Briefing Board: picture not added', err); var s=q('bb-d-added'); if(s) s.title=String(err&&err.message||err); }); },
             setPicture:function(url){
               var sb=T().sb, id=_bbOpenCardId; if(!sb||!id) return Promise.resolve();
-              return sb.from('ideas').update({image_url:url}).eq('id', id).then(function(r){ if(r.error) throw r.error; _bbPicById[id]=url; _bbPicAsked[id]=true; renderBoard(); paintCardPic(); });
+              return FGCard.change(id, {image_url:url}, {throws:true}).then(function(){ paintCardPic(); });
             },
             afterLink:function(){ var fr=bbw.querySelector('.fg-link-row'); if(fr && fr.__paint) fr.__paint(); T2TLinks.paintFaces(document, function(id){ var c=_bbFindCardAnywhere(id); return !!(c && FGCardBackOptions.isBackOnly(c.frontHidden,'link')); }); }
           });

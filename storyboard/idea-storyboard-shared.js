@@ -193,6 +193,7 @@
     // A moved card takes on its new list's numbering (Dec 8 2026).
     if(moved && window.FGOrderNumbers) FGOrderNumbers.moved(id);
   }
+  if(window.FGCard) FGCard.mirror(_sboardPatchRow);   // the board's copy follows every card change (engine/card-change.js)
   // THE ONE WAY a new order is saved (Nov 29 2026, Larry: "Move card to 2nd place in order but it did not move"): ids[0] becomes number 0, and so on,
   // in ONE request, all or nothing (database function set_card_order). Saving one card at a time let a redraw in the middle see half-new numbers and
   // write the old order back over the move.

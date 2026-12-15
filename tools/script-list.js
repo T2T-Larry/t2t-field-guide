@@ -12,6 +12,7 @@ module.exports=
 [
   ['engine/supabase-library.js','20260913b'],
   ['engine/shared-t2t-access.js','20261215b'],
+  ['engine/card-change.js','20261215c'],   // THE ONE WAY a card is changed: saves, updates every copy, announces once
   ['controls/tab-place.js','20261201f'],   // each tab remembers its own screen and board
   ['controls/popup-close.js','20261129t'],   // the ONE code every popup closes by
   ['controls/add-control.js','20261003a'],

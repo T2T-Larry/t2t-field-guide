@@ -48,8 +48,8 @@
   }
   async function _bbGearApply(cardId, patch){
     var sb=T().sb; if(!sb) return;
-    var r=await sb.from('ideas').update(patch).eq('id', cardId);
-    if(r.error){ console.error('Briefing Board: undo not saved', r.error); return; }
+    var r=await FGCard.change(cardId, patch);
+    if(!r.ok){ console.error('Briefing Board: undo not saved', r.error); return; }
     _bbGearSync(cardId, patch);
   }
 

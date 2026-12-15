@@ -132,11 +132,8 @@
         if(id.indexOf('step:')===0){
           var stepId=id.slice(5), on=btn.getAttribute('data-state')!=='2';
           btn.setAttribute('data-state', on?'2':'0');
-          var sb=_sb();
-          if(sb){
-            var res=await sb.from('ideas').update({step_done:on}).eq('id', stepId);
-            if(res.error){ console.error('Briefing Board: plan step save failed', res.error); btn.setAttribute('data-state', on?'0':'2'); }
-          }
+          var res=await FGCard.change(stepId, {step_done:on});
+          if(!res.ok){ console.error('Briefing Board: plan step save failed', res.error); btn.setAttribute('data-state', on?'0':'2'); }
           return;
         }
         var k=id.replace('reason-','');

@@ -826,6 +826,7 @@
     var row=_isxAllRowsById[id];
     for(var k in fields){ if(Object.prototype.hasOwnProperty.call(fields,k)) row[k]=fields[k]; }
   }
+  if(window.FGCard) FGCard.mirror(_isxPatchRow);   // the Dream board's copy follows every card change (engine/card-change.js)
   // A heart given or taken back anywhere redraws the board, so the heart shows and the idea is on the right side (Sea or Wish Tank).
   document.addEventListener('fg-heart-changed', function(e){
     var d=e.detail||{}; if(!_isxAllRowsById[d.id]) return;
