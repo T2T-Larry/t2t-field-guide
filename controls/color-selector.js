@@ -6,7 +6,7 @@
 // A card with Color switched OFF lines up with its parent the same way (Nov 27 2026); its own choices stay saved for when Color is switched on.
 //
 // DATA: ideas.color = this card's own color. ideas.child_colors = {topic, headers, subbers} = what this card sets for the cards beneath it
-// (database-changes/2026-11-23-ideas-child-colors.sql). A card is a TOPIC when it is a root or has an owner, a HEADER when its content_type is
+// (database-changes/2026-11-23 ideas child colors.sql). A card is a TOPIC when it is a root or has an owner, a HEADER when its content_type is
 // 'header', and a SUBBER otherwise.
 // NOT BUILT YET (waiting on Larry's answers, see the open card): BRAND palette and its lock, the source line tap-to-jump, ID BAND / background wiring.
 // The COLOR WHEEL (any color) shows only where the 'color-wheel' breaker is on for the card (controls/feature-breakers.js).

@@ -253,6 +253,7 @@
       var written=hover && SHOW_PURPOSE[low(a.name)];
       words.textContent=(a.line || '') + (written && purposeLine ? '\n' + purposeLine : ''); words.hidden=(hover && !written) || !words.textContent;
       words.classList.toggle('fg-about-written', !!written);   // written out on the panel itself: upright, not the italic of a quiet hint
+      if(window.FGFeatureWords && !words.hidden) FGFeatureWords.mark(words);   // a feature name in CAPITALS opens its popup (controls/feature-words.js)
       if(hover && t) t.title=a.line || '';
       top.hidden=words.hidden && bulb.hidden;
       if(asked===a.hub) return; asked=a.hub;

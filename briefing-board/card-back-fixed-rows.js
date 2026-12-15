@@ -552,6 +552,9 @@
     // card still holds. Lock has no VIEW button: its check is the lock itself.
     if(key==='lock') return inUseInPopup(inst, key, back) ? 2 : 0;
     var level=V.level(P.popIdOf(key), back);
+    // The check says what the popup's VIEW button says (Dec 15 2026): a feature in use but kept in the Gear shows BACK there, so it is gray here, not empty.
+    // Only a function at level 1 (Gear only) is OFF in the popup, so only it stays empty.
+    if(level===1 && !(window.FGCardOptions && FGCardOptions.isFunction && FGCardOptions.isFunction(P.popIdOf(key)))) return BY_POPUP.indexOf(key)>=0 ? (inUseInPopup(inst, key, back) ? 2 : 0) : 1;
     if(level<2) return 0;
     if(BY_POPUP.indexOf(key)>=0) return inUseInPopup(inst, key, back) ? 2 : 0;
     return (level===2 && V.canFront(P.popIdOf(key), back)) ? 1 : 2;
