@@ -21,7 +21,7 @@ module.exports=
   ['controls/flag-front-tap.js','20261120b'],
   ['controls/flag-face.js','20261213b'],
   ['controls/info-flag.js','20261215b'],   // the ⓘ flag: opens the card's INFO header in a popup
-  ['controls/links.js','20261208j'],
+  ['controls/links.js','20261215c'],
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261213b'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
@@ -136,7 +136,7 @@ module.exports=
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261215b'],
   ['storyboard/idea-card-schedule.js','20261211a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261215a'],
+  ['storyboard/idea-storyboard-card-detail.js','20261215c'],
   ['storyboard/new-card-door.js','20261215b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261214w',['index', 'dream']],

@@ -532,7 +532,7 @@
         FGCardBackFixedRows.build(bbw, {
           key:'idea', eyebrow:true, className:'fg-idea-options', rows:_idRows,
           actions: notesBack ? [] : [].concat([{ label:'Notes', optKey:'notes', checkbox:true, toggle:true, probe:function(){ return _sboardCardHasNotes(item.id); }, title:'Write a note on this card', run:function(){ var _np=card.querySelector('#sb-notes-pencil'); if(_np) _np.click(); } }], (window.FGCardOptions ? FGCardOptions.actions(function(){ return item; }) : [])),   // Nov 24 2026 (Larry): Color and Text are options too.  Nov 11 2026 (Larry: "notes in options"): NOTES is a row in the OPTIONS checklist; it runs the same code the bottom pencil did (that pencil is now hidden)
-          link: { cardId:function(){ return item.id; }, cardSubject:function(){ var i=document.getElementById('sb-subject-input'); return String((i?i.value:item.subject)||''); }, cardTopic:function(){ return item.cluster_id||null; }, fromKind:'SB', theme:'idea' },
+          link: { cardId:function(){ return item.id; }, cardSubject:function(){ var i=document.getElementById('sb-subject-input'); return String((i?i.value:item.subject)||''); }, cardTopic:function(){ return item.cluster_id||null; }, fromKind:'SB', theme:'idea', afterPaint:function(){ if(typeof _sbPaintContentsLinks==='function') _sbPaintContentsLinks(); } },
           priority: _priNode ? { node:_priNode, getValue:function(){ return item.priority||''; } } : null,
           getItem: function(){ return item; },
           getHidden: _ideaHidden,
@@ -1253,9 +1253,20 @@
           catch(err){ if(statusBox) statusBox.textContent='That picture could not be added. Use the picture button.'; }
         },
         setPicture:_sbSetPictureUrl,
-        afterLink:function(){ var fr=_pasteCard && _pasteCard.querySelector('.fg-link-row'); if(fr && fr.__paint) fr.__paint(); T2TLinks.paintFaces(document, null); }
+        // Dec 15 2026 (Larry: a linked article pasted into CONTENTS shows a link symbol in CONTENTS and its title in SUBJECT): the link appears under CONTENTS,
+        // and an empty SUBJECT is named after the page (only a real page title, never just the site name; a SUBJECT already typed is left alone).
+        afterLink:function(made){
+          var fr=_pasteCard && _pasteCard.querySelector('.fg-link-row'); if(fr && fr.__paint) fr.__paint(); T2TLinks.paintFaces(document, null);
+          _sbPaintContentsLinks();
+          if(made && made.fromContents && made.found){
+            var si=document.getElementById('sb-subject-input');
+            if(si && !si.value.trim()){ si.value=made.title; si.dispatchEvent(new Event('input')); si.dispatchEvent(new Event('blur')); }   // the blur is the same save a typed SUBJECT gets
+          }
+        }
       });
     }
+    function _sbPaintContentsLinks(){ var ed=document.getElementById('sb-text-edit'); if(ed && window.T2TLinks && T2TLinks.paintContentsChips) T2TLinks.paintContentsChips(ed, item.id); }
+    _sbPaintContentsLinks();
 
     // LOCK (Nov 29 2026): the button opens LOCK RULES, the same panel on every card (controls/lock-rules.js).
     T().wire('sb-lock', function(){ if(window.FGFeaturePlace) FGFeaturePlace.open('lock', 1); });

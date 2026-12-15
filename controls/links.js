@@ -150,19 +150,54 @@
     var cur=Object.assign(none(), cache[ideaId]||{}); cur[slot]={url:url, title:title||null, thumb:thumb||null}; cache[ideaId]=cur;
   }
   // Pasted web address -> the card's first free LINK slot. Returns the slot number, or 0 when all three are taken (said quietly).
-  async function addWeb(ideaId, rawUrl){
-    var url=cleanUrl(rawUrl); if(!url || !ideaId) return 0;
+  // Dec 15 2026 (Larry: a linked article pasted into CONTENTS puts its title in SUBJECT): the title of any ordinary page comes from the
+  // page-title-resolver function (edge-functions/page title resolver.ts). Returns the title, or '' when the page cannot be read (some sites refuse).
+  async function pageTitle(url){
+    try{
+      var c=sb(); if(!c) return '';
+      var res=await tmo(c.functions.invoke('page-title-resolver', {body:{url:url}}), 8000);
+      return (res && res.data && res.data.title) ? String(res.data.title).trim() : '';
+    }catch(e){ return ''; }
+  }
+  // The ONE door for a pasted web address. Returns {slot, title, found}: slot 0 = nothing saved; title = what the link is called; found = a real page title (not just the site name).
+  async function addWebFull(ideaId, rawUrl){
+    var url=cleanUrl(rawUrl); if(!url || !ideaId) return {slot:0, title:'', found:false};
     var l=await get(ideaId, true), slot=0;
     // Nov 6 2026: LINK 3 is the free slot (1 and 2 carry the VISION and PLAN defaults), so a pasted address fills 3 first.
     [3,2,1].forEach(function(sl){ if(!slot && !l[sl]) slot=sl; });
-    if(!slot){ toast('All three links are used. Remove one to add another.'); return 0; }
+    if(!slot){ toast('All three links are used. Remove one to add another.'); return {slot:0, title:'', found:false}; }
     var title=null, thumb=null;
     try{
       var meta=(window.T2TMedia && T2TMedia.resolveOEmbed) ? await tmo(T2TMedia.resolveOEmbed(url), 6000) : null;
       if(meta){ title=meta.title||null; thumb=meta.thumbnail_url||null; }
     }catch(e){}
+    if(!title) title=await pageTitle(url)||null;
     await setWebLink(ideaId, slot, url, title||hostOf(url), thumb);
-    return slot;
+    return {slot:slot, title:title||hostOf(url), found:!!title};
+  }
+  async function addWeb(ideaId, rawUrl){ return (await addWebFull(ideaId, rawUrl)).slot; }
+  // Dec 15 2026 (Larry: "some symbol of the link appear in contents"): a card's outside web links show under its CONTENTS as small colored-arrow chips
+  // (the arrow is the link's own slot color, the same arrow as on the card front). Click a chip to open the article. One code for every card back.
+  // afterEl = the element the chips follow (the CONTENTS box); redrawn whenever a link is added.
+  async function paintContentsChips(afterEl, ideaId){
+    if(!afterEl || !ideaId) return;
+    var host=afterEl.parentNode, old=host.querySelector('.fg-contents-links'); if(old) old.remove();
+    var l=await get(ideaId, true), webs=[3,2,1].filter(function(s){ return l[s] && l[s].url; });
+    if(!webs.length) return;
+    old=host.querySelector('.fg-contents-links'); if(old) old.remove();   // a second paint may have landed while this one waited
+    var row=document.createElement('div'); row.className='fg-contents-links';
+    row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px;width:100%';
+    webs.forEach(function(s){
+      var w=l[s], a=document.createElement('a');
+      a.href=w.url; a.target='_blank'; a.rel='noopener'; a.title=w.url;
+      a.style.cssText='display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px;border:1.5px solid '+COLORS[s]+';border-radius:999px;background:#fff;color:#1a3a5c;text-decoration:none;font-size:calc(12px * var(--fg-text-scale,1))';
+      a.innerHTML=arrowSVG(s, 14)+'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(short(w.title||hostOf(w.url), 60))+'</span><span aria-hidden="true">↗</span>';
+      a.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); openWeb(w.url); });
+      a.addEventListener('mousedown', function(e){ e.stopPropagation(); });
+      a.addEventListener('dblclick', function(e){ e.stopPropagation(); });
+      row.appendChild(a);
+    });
+    afterEl.insertAdjacentElement('afterend', row);
   }
   function kindLabel(kind){ return (window.IDBand && IDBand.boardName) ? IDBand.boardName(kind) : kind; }
 
@@ -477,6 +512,7 @@
       var l=await get(id, true);
       if(mine!==paintSeq) return;
       note.textContent = tableMissing ? 'needs one database step' : '';
+      if(cfg.afterPaint){ try{ cfg.afterPaint(); }catch(e){} }   // Dec 15 2026: the chips under CONTENTS follow every change here (a link removed, one added)
       var any=false; mini.innerHTML='';
       [1,2,3].forEach(function(sl){ if(l[sl]){ any=true; mini.insertAdjacentHTML('beforeend', arrowSVG(sl,14)); } });
       if(any && !isOpen && !touched){ isOpen=true; body.style.display=''; }   // a card with links opens its LINK row, like any row that holds something
@@ -720,7 +756,7 @@
     return {kind:'link', url:u};
   }
   // o = {cardId(), setPicture(url, sourceUrl) | null, afterLink()}
-  async function takeUrl(o, c){
+  async function takeUrl(o, c, fromContents){
     try{
       // Larry, Nov 6 2026: "I do not like the link to the entire page" -- the card keeps the ONE GIF, not the page it came from.
       if(c.kind==='picture' && o.setPicture){ await o.setPicture(c.url, null); return; }
@@ -735,8 +771,9 @@
         toast('That GIF could not be read. Right-click the GIF, choose Copy image address, and paste that.');
         return;
       }
-      var slot=await addWeb(o.cardId(), c.url);
-      if(slot){ toast('Saved as '+NAMES[slot]+'.'); if(o.afterLink) o.afterLink(); }
+      var made=await addWebFull(o.cardId(), c.url);
+      // afterLink gets what was saved, so a card back can show the link in CONTENTS and name an empty SUBJECT after the page (fromContents = pasted into the CONTENTS box).
+      if(made.slot){ toast('Saved as '+NAMES[made.slot]+'.'); if(o.afterLink) o.afterLink({slot:made.slot, url:c.url, title:made.title, found:made.found, fromContents:!!fromContents}); }
     }catch(err){ console.error('Links: paste failed', err); toast('That did not save. Try again.'); }
   }
   // o = {root: the card back element, dropZone: element that takes drops (default root), cardId(), sendFile(file) | null, setPicture(url, sourceUrl) | null, afterLink()}
@@ -760,7 +797,7 @@
       if(!text || /\s/.test(text)) return;
       var c=classify(text); if(!c) return;
       e.preventDefault(); e.stopPropagation();
-      takeUrl(o, c);
+      takeUrl(o, c, !!(typing && t.id==='sb-text-input'));
     }
     document.addEventListener('paste', onPaste, true);
     var zone=(o.dropZone && o.dropZone()) || o.root;
@@ -776,5 +813,5 @@
       if(c){ e.preventDefault(); e.stopPropagation(); takeUrl(o, c); }
     });
   }
-  window.T2TLinks={COLORS:COLORS, arrowSVG:arrowSVG, addWeb:addWeb, openWeb:openWeb, classify:classify, wirePaste:wirePaste, buildRow:buildRow, paintFaces:paintFaces, ensureDefault:ensureDefault, get:get, set:setLink, jump:jump, find:find, pickTarget:pickTarget, describe:describe, forget:function(id){ if(id) delete info[id]; else info={}; }};
+  window.T2TLinks={COLORS:COLORS, arrowSVG:arrowSVG, addWeb:addWeb, openWeb:openWeb, classify:classify, wirePaste:wirePaste, addWebFull:addWebFull, pageTitle:pageTitle, paintContentsChips:paintContentsChips, hostOf:hostOf, buildRow:buildRow, paintFaces:paintFaces, ensureDefault:ensureDefault, get:get, set:setLink, jump:jump, find:find, pickTarget:pickTarget, describe:describe, forget:function(id){ if(id) delete info[id]; else info={}; }};
 })();
