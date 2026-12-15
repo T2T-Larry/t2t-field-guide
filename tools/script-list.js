@@ -135,8 +135,8 @@ module.exports=
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261213a'],
   ['storyboard/idea-card-schedule.js','20261211a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261213zc'],
-  ['storyboard/new-card-door.js','20261214w'],
+  ['storyboard/idea-storyboard-card-detail.js','20261215a'],
+  ['storyboard/new-card-door.js','20261215a'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261214w',['index', 'dream']],
   ['engine/sea-catalyst-tray.js','20261214w',['index', 'dream']],
@@ -161,5 +161,6 @@ module.exports=
   ['engine/tv-frame.js','20261129s'],
   ['controls/screen-fit.js','20261107a'],
   ['drawer/bookmarks.js','20261129s'],
-  ['engine/update-watcher.js','20261101i']
-  ];
+  ['engine/update-watcher.js','20261101i'],
+  ['engine/dream-page-screens.js','20261215a',['dream']],   // the Dream page's screen setup, moved out of dream.html; keep it LAST
+];

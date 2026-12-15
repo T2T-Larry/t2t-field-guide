@@ -1056,7 +1056,7 @@
           return shown==='IDEA' ? 'IDEA' : null;   // a card that sits on a board of notes, or any other look, is not switched from here
         },
         onPick:function(v){
-          if(v==='TASK') moveViaBand('BRIEFING BOARD');
+          if(v==='TASK'){ if(!(window.FGNewCardDoor && FGNewCardDoor.convertBlank && FGNewCardDoor.convertBlank(item,'task'))) moveViaBand('BRIEFING BOARD'); }
           else IDBand.setIdeaKind(item, v, bandUi());
         }});
     })();

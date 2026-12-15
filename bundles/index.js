@@ -53387,7 +53387,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           return shown==='IDEA' ? 'IDEA' : null;   // a card that sits on a board of notes, or any other look, is not switched from here
         },
         onPick:function(v){
-          if(v==='TASK') moveViaBand('BRIEFING BOARD');
+          if(v==='TASK'){ if(!(window.FGNewCardDoor && FGNewCardDoor.convertBlank && FGNewCardDoor.convertBlank(item,'task'))) moveViaBand('BRIEFING BOARD'); }
           else IDBand.setIdeaKind(item, v, bandUi());
         }});
     })();
@@ -55166,7 +55166,30 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     }finally{ busy=false; }
   }
 
-  window.FGNewCardDoor={ ownsLabel:ownsLabel, open:open, next:next, backClosed:backClosed, whenReady:whenReady, isPending:function(id){ return !!pending && pending.id===id; } };
+  // Dec 15 2026 (cards "Let a new blank card switch from IDEA to TASK" / "Make choosing TASK on a new, empty idea card change it to a task"):
+  // a blank IDEA card that the door no longer holds as pending (the page was reloaded, or the card was opened again) reached the move-to-TASK
+  // path, which has no text to carry and only said so. A blank card has nothing to move, so it is taken back as the open empty card and changed
+  // by the very same switch a brand-new card uses. Returns true when it handled the pick, false when the card is not blank (the normal move runs).
+  function convertBlank(item, key){
+    try{
+      if(!item || item.content_type==='header' || item.is_gem || item.image_url || item.link_url || item.priority || item.source_date) return false;
+      if(String(item.text_content||'').trim() || String(item.subject||'').trim() || String(item.notes||'').trim()) return false;
+      var att=item.attachments; if(typeof att==='string'){ try{ att=JSON.parse(att); }catch(e){ att=[]; } }
+      if(Array.isArray(att) && att.length) return false;
+      if(typeof document!=='undefined'){   // typed on the open back but not saved yet counts as not blank
+        var live=['sb-subject-input','sb-text-input'];
+        for(var i=0;i<live.length;i++){ var e=document.getElementById(live[i]); if(e && String(e.value||'').trim()) return false; }
+      }
+      if(!(pending && pending.id===item.id)){
+        if(pending || switching) return false;   // another empty card is open; leave this one to the normal path
+        var home=item.cluster_id||null;
+        setPending({kind:'idea', id:item.id, ctx:{mode:'idea', boardId:home, headerId:home}});
+      }
+      switchKind(key);
+      return true;
+    }catch(e){ console.warn('NEW card: could not convert a blank card', e); return false; }
+  }
+  window.FGNewCardDoor={ convertBlank:convertBlank, ownsLabel:ownsLabel, open:open, next:next, backClosed:backClosed, whenReady:whenReady, isPending:function(id){ return !!pending && pending.id===id; } };
 })();
 ;
 
