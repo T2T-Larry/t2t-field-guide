@@ -6,13 +6,49 @@
 -- (ideas.star_made) can be removed by it; task_fields.star_from remembers where the card was, so undo can put it back.
 alter table public.ideas add column if not exists star_made boolean;
 alter table public.task_fields add column if not exists star_from uuid;
+-- The one home for a name, anywhere in the member's own tree. It starts from the few headers with that name and climbs up from each
+-- (walking the whole tree downward took over five seconds). Definer rights for speed, so it is held to the caller's own headers.
+create or replace function public.subject_star_home(p_name text, p_topic uuid)
+returns table(header uuid, path text) language sql stable security definer set search_path to 'public' as $h$
+  with recursive up as (
+    select id, cluster_id, 0 as d from ideas where id = p_topic and user_id = auth.uid()
+    union all
+    select i.id, i.cluster_id, u.d + 1 from ideas i join up u on i.id = u.cluster_id where u.cluster_id <> u.id and u.d < 40),
+  root as (select id from up order by d desc limit 1),
+  cand as (
+    select id, cluster_id from ideas
+     where user_id = auth.uid() and content_type = 'header' and home_id is null and not coalesce(subject_italic,false) and id <> p_topic
+       and lower(btrim(coalesce(nullif(btrim(subject),''), text_content, ''))) = lower(btrim(p_name))
+       and not coalesce(storyboard_kind in ('PLAN','SHARE','SEA') and source_project_id = cluster_id, false)),
+  climb as (
+    select c.id as cand, c.cluster_id as at, 1 as d, array[]::text[] as path, false as plan, false as lib, false as x, false as hidden, false as top
+      from cand c
+    union all
+    select k.cand, i.cluster_id, k.d + 1,
+           case when i.cluster_id is null or i.cluster_id = i.id then k.path
+                else (case when coalesce(i.storyboard_kind = 'PLAN' and i.source_project_id = i.cluster_id, false) then 'PLAN' else n.label end) || k.path end,
+           k.plan or coalesce(i.storyboard_kind = 'PLAN' and i.source_project_id = i.cluster_id, false),
+           k.lib or lower(n.label) = 'library', k.x or lower(n.label) like 'x %',
+           k.hidden or coalesce(i.storyboard_kind in ('SHARE','SEA') and i.source_project_id = i.cluster_id, false)
+             or lower(n.label) in ('new','new additions','parking lot','collaborator','stakeholder','purpose','trash','archive','archives','archived'),
+           i.id = (select id from root)
+      from climb k join ideas i on i.id = k.at
+      cross join lateral (select btrim(coalesce(nullif(btrim(i.subject),''), i.text_content, '')) as label) n
+     where not k.top and k.d < 40)
+  select k.cand, array_to_string(k.path, ' > ') from climb k
+   where k.top and not k.hidden
+   order by k.lib, k.x, k.plan, k.d, (select count(*) from ideas z where z.cluster_id = k.cand) desc
+   limit 1
+$h$;
+revoke all on function public.subject_star_home(text,uuid) from public, anon;
+grant execute on function public.subject_star_home(text,uuid) to authenticated;
 create or replace function public.subject_star(p_card uuid, p_name text, p_action text default 'look',
   p_fate text default null, p_dest uuid default null, p_trash uuid default null)
 returns jsonb language plpgsql set search_path to 'public' as $fn$
 declare
   v_name text := btrim(coalesce(p_name,'')); v_topic uuid; v_uid uuid;
   t record; v_parent uuid; v_hdr uuid; v_state text := 'none'; v_kids uuid[]; v_can_leave boolean := false; r record;
-  v_where text; v_elsewhere boolean := false; v_from uuid; v_made boolean := false; v_root uuid;
+  v_where text; v_elsewhere boolean := false; v_from uuid; v_made boolean := false;
 begin
   select coalesce(tf.project_header_id, i.cluster_id), i.user_id into v_topic, v_uid
     from ideas i join task_fields tf on tf.idea_id = i.id where i.id = p_card;
@@ -31,33 +67,7 @@ begin
 
   -- One home: not under this TOPIC, so look through the whole tree for a header with this name (never a link, a board container, Trash or an archive).
   if v_state = 'none' then
-    with recursive up as (
-      select id, cluster_id, 0 as d from ideas where id = v_topic
-      union all
-      select i.id, i.cluster_id, u.d + 1 from ideas i join up u on i.id = u.cluster_id where u.cluster_id <> u.id and u.d < 40)
-    select id into v_root from up order by d desc limit 1;
-
-    with recursive tree as (
-      select v_root as id, 0 as d, array[]::text[] as path, false as plan, false as lib, false as x, false as container, false as link, ''::text as nm
-      union all
-      select c.id, t2.d + 1,
-             t2.path || case when c.is_plan_box then 'PLAN' else c.label end,
-             t2.plan or c.is_plan_box, t2.lib or c.nm = 'library', t2.x or c.nm like 'x %', c.is_plan_box, c.is_link, c.nm
-        from tree t2
-        join lateral (
-          select i.id, btrim(coalesce(nullif(btrim(i.subject),''), i.text_content, '')) as label,
-                 lower(btrim(coalesce(nullif(btrim(i.subject),''), i.text_content, ''))) as nm,
-                 (i.home_id is not null or coalesce(i.subject_italic,false)) as is_link,
-                 coalesce(i.storyboard_kind = 'PLAN' and i.source_project_id = i.cluster_id, false) as is_plan_box,
-                 coalesce(i.storyboard_kind in ('SHARE','SEA') and i.source_project_id = i.cluster_id, false) as is_other_box
-            from ideas i where i.cluster_id = t2.id and i.id <> t2.id and i.content_type = 'header'
-        ) c on not c.is_other_box and c.nm not in ('new','new additions','parking lot','collaborator','stakeholder','purpose','trash','archive','archives','archived')
-       where t2.d < 30)
-    select tree.id, array_to_string(tree.path[1:cardinality(tree.path)-1], ' > ') into v_hdr, v_where
-      from tree
-     where tree.d > 0 and tree.nm = lower(v_name) and not tree.container and not tree.link and tree.id <> v_topic
-     order by tree.lib, tree.x, tree.plan, tree.d, (select count(*) from ideas k where k.cluster_id = tree.id) desc
-     limit 1;
+    select h.header, h.path into v_hdr, v_where from subject_star_home(v_name, v_topic) h;
     if v_hdr is not null then
       v_state := 'exists'; v_elsewhere := true;
       select cluster_id into v_parent from ideas where id = v_hdr;
