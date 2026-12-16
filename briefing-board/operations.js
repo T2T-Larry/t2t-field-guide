@@ -921,8 +921,46 @@
     showButton();
   }
 
+  // Everything a card face shows that is looked up after the cards themselves (initials, hang-up levels, pictures, topic names).
+  // Each redraws the board when it finds something; the returned promise settles when all of them have answered.
+  function _bbWarmCards(cards){
+    var work=[_bbEnsureProjectNames(cards.map(function(c){ return c.projectHeaderId; })).then(function(found){ if(found) renderBoard(); })];
+    // Primary-doer warm-up, Session 234 (Aug 21) -- same fire-and-forget
+    // fetch-then-conditional-re-render pattern session.js already uses
+    // for the Idea Board (T2TStoryboard.ensureCardPrimary), generalized
+    // here via ensureCardPrimaryRaw for card_type:'briefing_card'. Feeds
+    // both the corner badge (dotHTML below) and _bbSourceFilterCards's
+    // person-mode match.
+    if(window.T2TStoryboard && T2TStoryboard.ensureCardPrimaryRaw){
+      var _bbPrimaryIds=cards.map(function(c){ return c.id; }).filter(Boolean);
+      // Sept 21 2026 fix -- this call was missing its 3rd argument
+      // (sourceHeaderIdByCardId), which the tacit-assignment climb needs
+      // for any card_type other than 'idea' (see
+      // _sboardEnsureEffectivePrimaryRaw's own comment: "ignored... for
+      // cardType 'idea', which climbs its own rows directly" -- meaning
+      // every OTHER cardType, including 'briefing_card', needs it
+      // supplied). Without it, a Briefing Card with nobody starred and no
+      // one directly on its own Cast just silently resolved to nobody,
+      // instead of climbing to whichever header it came from to inherit
+      // that header's Primary/Doer, same as the Idea Board already does.
+      var _bbSourceHeaderIdByCardId={};
+      cards.forEach(function(c){ if(c.sourceHeaderId) _bbSourceHeaderIdByCardId[c.id]=c.sourceHeaderId; });
+      work.push(T2TStoryboard.ensureCardPrimaryRaw('briefing_card', _bbPrimaryIds, _bbSourceHeaderIdByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); }));
+      // Nov 3 2026 (Larry): a card with an open nag-up (in Hang Up, or showing a VISION badge) also shows the Key Stakeholder who must answer it, as a second pink initial, until the response is completed.
+      // The climb starts at the topic the card sits in: its source header, else the project header it is filed under.
+      var _bbHangStartByCardId={};
+      cards.forEach(function(c){ if((c.col==='hangups' || c.needsVision || (c.hangupLevel||0)>0 || !(T2TStoryboard.cardPrimaryUidRaw && T2TStoryboard.cardPrimaryUidRaw('briefing_card', c.id))) && !c._foreign){ var st=c.sourceHeaderId||c.projectHeaderId; if(st) _bbHangStartByCardId[c.id]=st; } });
+      var _bbHangIds=Object.keys(_bbHangStartByCardId);
+      work.push(_bbLoadHangupLevels());
+      work.push(_bbLoadPictures(cards.map(function(c){ return c.id; })));   // Nov 21 2026: task-card pictures (card.js)
+      if(_bbHangIds.length && T2TStoryboard.ensureUnhooker) work.push(T2TStoryboard.ensureUnhooker(_bbHangIds, _bbHangStartByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); }));
+    }
+    return Promise.all(work).catch(function(e){ console.warn('Briefing Board: card details did not all load', e); });
+  }
+
   function renderBoard(){
     var wrap=document.getElementById('bb-cols'); if(!wrap) return;
+    if(_bbHoldPaint) return;   // the last saved board stays up until the fresh one is complete (master.js)
     if(window.FGLockRules) FGLockRules.refresh();
     try{ _bbSyncScopeButton(); }catch(e){ console.warn('scope eyeball sync failed', e); }
     // Preserve each column's own scroll position across this full
@@ -946,36 +984,7 @@
     var _keyLib=_bbLoadKeyLibrary();
     _bbAutoEscalateDates();
     var cards=_bbShownCards();
-    // Primary-doer warm-up, Session 234 (Aug 21) -- same fire-and-forget
-    // fetch-then-conditional-re-render pattern session.js already uses
-    // for the Idea Board (T2TStoryboard.ensureCardPrimary), generalized
-    // here via ensureCardPrimaryRaw for card_type:'briefing_card'. Feeds
-    // both the corner badge (dotHTML below) and _bbSourceFilterCards's
-    // person-mode match.
-    if(window.T2TStoryboard && T2TStoryboard.ensureCardPrimaryRaw){
-      var _bbPrimaryIds=cards.map(function(c){ return c.id; }).filter(Boolean);
-      // Sept 21 2026 fix -- this call was missing its 3rd argument
-      // (sourceHeaderIdByCardId), which the tacit-assignment climb needs
-      // for any card_type other than 'idea' (see
-      // _sboardEnsureEffectivePrimaryRaw's own comment: "ignored... for
-      // cardType 'idea', which climbs its own rows directly" -- meaning
-      // every OTHER cardType, including 'briefing_card', needs it
-      // supplied). Without it, a Briefing Card with nobody starred and no
-      // one directly on its own Cast just silently resolved to nobody,
-      // instead of climbing to whichever header it came from to inherit
-      // that header's Primary/Doer, same as the Idea Board already does.
-      var _bbSourceHeaderIdByCardId={};
-      cards.forEach(function(c){ if(c.sourceHeaderId) _bbSourceHeaderIdByCardId[c.id]=c.sourceHeaderId; });
-      T2TStoryboard.ensureCardPrimaryRaw('briefing_card', _bbPrimaryIds, _bbSourceHeaderIdByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); });
-      // Nov 3 2026 (Larry): a card with an open nag-up (in Hang Up, or showing a VISION badge) also shows the Key Stakeholder who must answer it, as a second pink initial, until the response is completed.
-      // The climb starts at the topic the card sits in: its source header, else the project header it is filed under.
-      var _bbHangStartByCardId={};
-      cards.forEach(function(c){ if((c.col==='hangups' || c.needsVision || (c.hangupLevel||0)>0 || !(T2TStoryboard.cardPrimaryUidRaw && T2TStoryboard.cardPrimaryUidRaw('briefing_card', c.id))) && !c._foreign){ var st=c.sourceHeaderId||c.projectHeaderId; if(st) _bbHangStartByCardId[c.id]=st; } });
-      var _bbHangIds=Object.keys(_bbHangStartByCardId);
-      _bbLoadHangupLevels();
-      _bbLoadPictures(cards.map(function(c){ return c.id; }));   // Nov 21 2026: task-card pictures (card.js)
-      if(_bbHangIds.length && T2TStoryboard.ensureUnhooker) T2TStoryboard.ensureUnhooker(_bbHangIds, _bbHangStartByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); });
-    }
+    _bbWarmCards(cards);
     COLUMNS.forEach(function(cd){
       var col=document.createElement('div');
       col.className='bb-col';
@@ -1002,6 +1011,7 @@
       });
     });
     _bbFitColumnWidths();
+    _bbSaveSnapshotSoon();
     // July 22, 2026 (later), Larry: wants to freely drag a card to a
     // new position WITHIN a column, not just between columns. Position
     // is now c.sortOrder (manual, set by dragging -- see the drop

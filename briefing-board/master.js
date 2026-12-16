@@ -67,6 +67,87 @@
   // self-heals on next reload" idiom as _bbIdeaStoryboardsRootId and
   // _bbRelationsCache just below.
   var _bbProjectNameById = {};
+  // Dec 16 2026 (Larry: speed up the task board): topic names are asked for only for the cards on the board, not for every header.
+  var _bbNameAsked = {};
+  function _bbEnsureProjectNames(ids){
+    var sb=T().sb; if(!sb) return Promise.resolve(false);
+    var want=[], waits=[];
+    (ids||[]).forEach(function(id){
+      if(!id) return;
+      if(_bbNameAsked[id]){ if(_bbNameAsked[id]!==true) waits.push(_bbNameAsked[id]); }
+      else if(want.indexOf(id)<0) want.push(id);
+    });
+    for(var i=0;i<want.length;i+=100){
+      (function(chunk){
+        var p=Promise.resolve(sb.from('ideas').select('id,subject,text_content,idea_text,link_title').in('id', chunk)).then(function(res){
+          if(res.error) throw res.error;
+          var found=false;
+          (res.data||[]).forEach(function(h){
+            var name=String(h.subject||'').trim() || h.text_content || String(h.idea_text||h.link_title||'').trim();
+            if(name && _bbProjectNameById[h.id]!==name){ _bbProjectNameById[h.id]=name; found=true; }
+          });
+          chunk.forEach(function(id){ _bbNameAsked[id]=true; });
+          return found;
+        }).catch(function(e){ chunk.forEach(function(id){ delete _bbNameAsked[id]; }); console.warn('Briefing Board: could not load topic names', e); return false; });
+        chunk.forEach(function(id){ _bbNameAsked[id]=p; });
+        waits.push(p);
+      })(want.slice(i,i+100));
+    }
+    return Promise.all(waits).then(function(found){ return found.some(Boolean); });
+  }
+
+  // Dec 16 2026 (Larry: show the last saved board at once, then quietly update it). After each draw the columns are kept on this device;
+  // the next opening shows that picture (look only, nothing clickable) until the fresh board is complete.
+  var _bbHoldPaint = false, _bbSnapUid = null, _bbSnapTimer = null;
+  function _bbSaveSnapshotSoon(){
+    clearTimeout(_bbSnapTimer);
+    _bbSnapTimer=setTimeout(function(){
+      try{
+        var wrap=document.getElementById('bb-cols');
+        if(!_bbSnapUid || !wrap || _bbHoldPaint || !_bbCurrentBoardId || (_bbPersonFilterIds && _bbPersonFilterIds.length)) return;
+        var html=wrap.innerHTML;
+        if(html.length>1500000 || html.indexOf('bb-card')<0) return;
+        localStorage.setItem('bbSnap:'+_bbSnapUid, JSON.stringify({board:_bbCurrentBoardId, project:T2TTabPlace.get('bbProject')||'', html:html}));
+      }catch(e){}
+    }, 1500);
+  }
+  function _bbShowSnapshot(wrap){
+    try{
+      var snap=JSON.parse(localStorage.getItem('bbSnap:'+_bbSnapUid)||'null');
+      if(!snap || !snap.html) return false;
+      var board=sessionStorage.getItem('bbCurrentBoardId'), project=T2TTabPlace.get('bbProject');
+      if((board && board!==snap.board) || (project!==null && project!==snap.project)) return false;   // this tab was on something else
+      wrap.innerHTML=snap.html;
+      wrap.style.pointerEvents='none';
+      return true;
+    }catch(e){ return false; }
+  }
+  async function _bbInitBoardsAndData(){
+    var wrap=document.getElementById('bb-cols');
+    // Only when there are no cards on screen yet: coming back to a board already drawn keeps it as it is.
+    var fresh=wrap && !wrap.querySelector('.bb-card'), shown=false, release=null;
+    _bbNameAsked={};
+    if(fresh){
+      _bbHoldPaint=true;
+      release=setTimeout(function(){ _bbHoldPaint=false; wrap.style.pointerEvents=''; }, 15000);   // never stay stuck on the picture
+      try{
+        var session=(await T().sb.auth.getSession()).data.session;
+        _bbSnapUid=(session && session.user) ? session.user.id : null;
+        if(_bbSnapUid) shown=_bbShowSnapshot(wrap);
+      }catch(e){}
+    }
+    try{ await _bbLoadBoardsAndData(); }
+    finally{
+      if(fresh){
+        // With a picture up, wait (briefly) for initials and the rest, so the swap changes only what really changed.
+        if(shown && _bbCurrentBoardId) await Promise.race([_bbWarmCards(_bbShownCards()), new Promise(function(r){ setTimeout(r,3000); })]);
+        clearTimeout(release);
+        _bbHoldPaint=false;
+        wrap.style.pointerEvents='';
+        renderBoard();
+      }
+    }
+  }
   // Adoption edges, Aug 16 2026 -- Larry opened T2T and expected
   // Field Guide and Professional History to show in the PROJECT
   // list underneath it; they didn't, because that list only ever
@@ -705,19 +786,25 @@
     _bbRenderLogo();
     _bbRenderTravelerName();
     _bbRenderParentField();
-    await _bbRenderTopicField();
-    // Sept 15 2026 -- see the same reordering note on the migration path
-    // above; VIEW's label has to be set before _bbPositionIdBandRow
-    // measures it.
-    _bbSyncViewTriggerLabel();
-    _bbPositionIdBandRow();
-    await _bbLoadMasterRollupCards();
-    await _bbLoadKeyLinkCounts(_bbCards.map(function(c){ return c.id; }));
-    // Sept 22 2026 -- same reasoning as the migration branch above: resolve
-    // a restored person filter's match set before the first render.
-    if(_bbPersonFilterIds && _bbPersonFilterIds.length) await _bbRecomputeFilterMatches();
-    await _bbLoadForeignCardsForPersonalBoard(board);
-    await _bbLoadSharedInCardsForProjectBoard(board);
+    // Dec 16 2026: these used to run one after another; only the steps that need each other still wait.
+    await Promise.all([
+      (async function(){
+        await _bbRenderTopicField();
+        // Sept 15 2026 -- see the same reordering note on the migration path
+        // above; VIEW's label has to be set before _bbPositionIdBandRow
+        // measures it.
+        _bbSyncViewTriggerLabel();
+        _bbPositionIdBandRow();
+        await _bbLoadMasterRollupCards();
+        await _bbLoadKeyLinkCounts(_bbCards.map(function(c){ return c.id; }));
+        // Sept 22 2026 -- same reasoning as the migration branch above: resolve
+        // a restored person filter's match set before the first render.
+        if(_bbPersonFilterIds && _bbPersonFilterIds.length) await _bbRecomputeFilterMatches();
+      })(),
+      _bbLoadForeignCardsForPersonalBoard(board),
+      _bbLoadSharedInCardsForProjectBoard(board),
+      _bbEnsureProjectNames(_bbCards.map(function(c){ return c.projectHeaderId; }))
+    ]);
     renderBoard();
   }
 
@@ -1220,7 +1307,7 @@
     trigger.setAttribute('aria-label','PRIMARY — '+(name||'unassigned')+' — click to change');
   }
 
-  async function _bbInitBoardsAndData(){
+  async function _bbLoadBoardsAndData(){
     var uid=await _bbCurrentUserId();
     // _bbRenderLogo() added to every early-exit branch below, Sept 8
     // 2026: the logo slot now starts hidden (see .bb-logo-slot's own
@@ -1252,7 +1339,6 @@
     var _bbColorsP=T2TData.ensureBoardTypeColorsLoaded('bb_theme');
     var sb=T().sb;
     var _bbRootP=Promise.resolve().then(function(){ return T2TData.ensureIdeaStoryboardsRoot(); }).catch(function(e){ console.warn('Briefing Board: could not resolve the Idea Storyboards root', e); return null; });
-    var _bbHeadersP=Promise.resolve().then(function(){ return T2TData.fetchAllHeaders(); }).catch(function(e){ console.warn('Briefing Board: could not load project names for card eyebrows', e); return null; });
     var _bbRelP=Promise.resolve(sb.from('board_relations').select('*').eq('status','approved')).catch(function(e){ console.error('Briefing Board: could not load board relations', e); return {error:e, data:[]}; });
     var _bbBoardsP=Promise.resolve(sb.from('briefing_boards').select('*').eq('retired', false).order('created_at',{ascending:true}));
     _bbBoardsP.catch(function(){});   // awaited (and handled) below
@@ -1280,18 +1366,6 @@
       // nested layer correctly. Safe to call every session -- self-
       // healing/idempotent per that function's own doc comment.
       _bbIdeaStoryboardsRootId = await _bbRootP;
-      // Sept 8 2026 -- see _bbProjectNameById's own comment above: this
-      // is what lets a card's eyebrow name its actual project (Field
-      // Guide, Wish Tank, ...) instead of falling back to the one
-      // shared MASTER board's name for every card that has no
-      // topicLabel of its own.
-      try{
-        var _hdrs=await _bbHeadersP;
-        // Oct 18 2026 (Larry): a header's SUBJECT is its name whenever the
-        // subject is not blank; its content only when there is no subject.
-        var _nameMap={}; (_hdrs||[]).forEach(function(h){ _nameMap[h.id]=String(h.subject||'').trim()||h.text_content||''; });
-        _bbProjectNameById=_nameMap;
-      }catch(e){ console.warn('Briefing Board: could not load project names for card eyebrows', e); }
       // Aug 16 2026 -- adopted parent-child edges, so the PROJECT
       // picker can show a board's children alongside its type-mates.
       // RLS already scopes this to relations touching a board this

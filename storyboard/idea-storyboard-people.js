@@ -229,8 +229,25 @@
     return (typeof _sboardAllRowsById!=='undefined' && _sboardAllRowsById[id]) || null;
   }
   var _sboardParentAsking={};   // id -> the question already on its way
+  // Dec 16 2026 (Larry: speed up the task board): the parent and owner of every card above a set of cards, asked for in ONE request
+  // (database function ancestor_links), so a climb does not ask one level at a time. Answers are kept for 30 seconds only.
+  var _sboardLinked={};
+  async function _sboardPrimeAncestors(ids){
+    var seen={}, list=[];
+    var add=function(id){ if(id && !seen[id]){ seen[id]=true; list.push(id); } };
+    _sboardWithHeldAncestors(ids).forEach(add);
+    try{
+      var res=await T().sb.rpc('ancestor_links', {p_ids:ids});
+      if(!res.error && res.data) res.data.forEach(function(r){
+        var link={cluster_id:r.cluster_id, user_id:r.user_id};
+        _sboardLinked[r.id]=link; add(r.id);
+        setTimeout(function(){ if(_sboardLinked[r.id]===link) delete _sboardLinked[r.id]; }, 30000);
+      });
+    }catch(e){ console.warn('could not read the cards above; asking one at a time', e); }
+    return list;
+  }
   async function _sboardParentRow(id){
-    var held=_sboardHeldRow(id);
+    var held=_sboardHeldRow(id) || _sboardLinked[id];
     if(held) return {data:held, error:null};
     if(!_sboardParentAsking[id]){
       var done=function(){ delete _sboardParentAsking[id]; };
@@ -365,7 +382,7 @@
       if(cardType==='idea') known=summaries;
       else{
         var startIds=climbNeeded.map(function(id){ return sourceHeaderIdByCardId && sourceHeaderIdByCardId[id]; }).filter(Boolean);
-        if(startIds.length) known=await _sboardFetchRoleSummaries('idea', _sboardWithHeldAncestors(startIds));
+        if(startIds.length) known=await _sboardFetchRoleSummaries('idea', await _sboardPrimeAncestors(startIds));
       }
       var climbResults=await _sboardRunLimited(climbNeeded, 20, function(id){
         var startId = (cardType==='idea') ? id : ((sourceHeaderIdByCardId && sourceHeaderIdByCardId[id]) || null);
@@ -406,7 +423,7 @@
     var toWarm=[];
     // Nov 3 2026 (Larry): the climb no longer stops at the first stakeholder. It keeps going to the top of the topic, collecting the whole
     // LINE a Hang Up can be passed up (nearest stakeholder first, the person at the top last; the same person twice in a row counts once).
-    var known=await _sboardFetchRoleSummaries('idea', _sboardWithHeldAncestors(need.map(function(id){ return startHeaderIdByCardId[id]; })));
+    var known=await _sboardFetchRoleSummaries('idea', await _sboardPrimeAncestors(need.map(function(id){ return startHeaderIdByCardId[id]; })));
     var results=await _sboardRunLimited(need, 5, async function(id){
       var cur=startHeaderIdByCardId[id], guard=0, chain=[], top=null;
       while(cur && guard<25 && _sb){

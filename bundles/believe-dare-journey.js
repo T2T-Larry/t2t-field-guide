@@ -21650,6 +21650,87 @@ document.addEventListener('keydown', function(e){
   // self-heals on next reload" idiom as _bbIdeaStoryboardsRootId and
   // _bbRelationsCache just below.
   var _bbProjectNameById = {};
+  // Dec 16 2026 (Larry: speed up the task board): topic names are asked for only for the cards on the board, not for every header.
+  var _bbNameAsked = {};
+  function _bbEnsureProjectNames(ids){
+    var sb=T().sb; if(!sb) return Promise.resolve(false);
+    var want=[], waits=[];
+    (ids||[]).forEach(function(id){
+      if(!id) return;
+      if(_bbNameAsked[id]){ if(_bbNameAsked[id]!==true) waits.push(_bbNameAsked[id]); }
+      else if(want.indexOf(id)<0) want.push(id);
+    });
+    for(var i=0;i<want.length;i+=100){
+      (function(chunk){
+        var p=Promise.resolve(sb.from('ideas').select('id,subject,text_content,idea_text,link_title').in('id', chunk)).then(function(res){
+          if(res.error) throw res.error;
+          var found=false;
+          (res.data||[]).forEach(function(h){
+            var name=String(h.subject||'').trim() || h.text_content || String(h.idea_text||h.link_title||'').trim();
+            if(name && _bbProjectNameById[h.id]!==name){ _bbProjectNameById[h.id]=name; found=true; }
+          });
+          chunk.forEach(function(id){ _bbNameAsked[id]=true; });
+          return found;
+        }).catch(function(e){ chunk.forEach(function(id){ delete _bbNameAsked[id]; }); console.warn('Briefing Board: could not load topic names', e); return false; });
+        chunk.forEach(function(id){ _bbNameAsked[id]=p; });
+        waits.push(p);
+      })(want.slice(i,i+100));
+    }
+    return Promise.all(waits).then(function(found){ return found.some(Boolean); });
+  }
+
+  // Dec 16 2026 (Larry: show the last saved board at once, then quietly update it). After each draw the columns are kept on this device;
+  // the next opening shows that picture (look only, nothing clickable) until the fresh board is complete.
+  var _bbHoldPaint = false, _bbSnapUid = null, _bbSnapTimer = null;
+  function _bbSaveSnapshotSoon(){
+    clearTimeout(_bbSnapTimer);
+    _bbSnapTimer=setTimeout(function(){
+      try{
+        var wrap=document.getElementById('bb-cols');
+        if(!_bbSnapUid || !wrap || _bbHoldPaint || !_bbCurrentBoardId || (_bbPersonFilterIds && _bbPersonFilterIds.length)) return;
+        var html=wrap.innerHTML;
+        if(html.length>1500000 || html.indexOf('bb-card')<0) return;
+        localStorage.setItem('bbSnap:'+_bbSnapUid, JSON.stringify({board:_bbCurrentBoardId, project:T2TTabPlace.get('bbProject')||'', html:html}));
+      }catch(e){}
+    }, 1500);
+  }
+  function _bbShowSnapshot(wrap){
+    try{
+      var snap=JSON.parse(localStorage.getItem('bbSnap:'+_bbSnapUid)||'null');
+      if(!snap || !snap.html) return false;
+      var board=sessionStorage.getItem('bbCurrentBoardId'), project=T2TTabPlace.get('bbProject');
+      if((board && board!==snap.board) || (project!==null && project!==snap.project)) return false;   // this tab was on something else
+      wrap.innerHTML=snap.html;
+      wrap.style.pointerEvents='none';
+      return true;
+    }catch(e){ return false; }
+  }
+  async function _bbInitBoardsAndData(){
+    var wrap=document.getElementById('bb-cols');
+    // Only when there are no cards on screen yet: coming back to a board already drawn keeps it as it is.
+    var fresh=wrap && !wrap.querySelector('.bb-card'), shown=false, release=null;
+    _bbNameAsked={};
+    if(fresh){
+      _bbHoldPaint=true;
+      release=setTimeout(function(){ _bbHoldPaint=false; wrap.style.pointerEvents=''; }, 15000);   // never stay stuck on the picture
+      try{
+        var session=(await T().sb.auth.getSession()).data.session;
+        _bbSnapUid=(session && session.user) ? session.user.id : null;
+        if(_bbSnapUid) shown=_bbShowSnapshot(wrap);
+      }catch(e){}
+    }
+    try{ await _bbLoadBoardsAndData(); }
+    finally{
+      if(fresh){
+        // With a picture up, wait (briefly) for initials and the rest, so the swap changes only what really changed.
+        if(shown && _bbCurrentBoardId) await Promise.race([_bbWarmCards(_bbShownCards()), new Promise(function(r){ setTimeout(r,3000); })]);
+        clearTimeout(release);
+        _bbHoldPaint=false;
+        wrap.style.pointerEvents='';
+        renderBoard();
+      }
+    }
+  }
   // Adoption edges, Aug 16 2026 -- Larry opened T2T and expected
   // Field Guide and Professional History to show in the PROJECT
   // list underneath it; they didn't, because that list only ever
@@ -22288,19 +22369,25 @@ document.addEventListener('keydown', function(e){
     _bbRenderLogo();
     _bbRenderTravelerName();
     _bbRenderParentField();
-    await _bbRenderTopicField();
-    // Sept 15 2026 -- see the same reordering note on the migration path
-    // above; VIEW's label has to be set before _bbPositionIdBandRow
-    // measures it.
-    _bbSyncViewTriggerLabel();
-    _bbPositionIdBandRow();
-    await _bbLoadMasterRollupCards();
-    await _bbLoadKeyLinkCounts(_bbCards.map(function(c){ return c.id; }));
-    // Sept 22 2026 -- same reasoning as the migration branch above: resolve
-    // a restored person filter's match set before the first render.
-    if(_bbPersonFilterIds && _bbPersonFilterIds.length) await _bbRecomputeFilterMatches();
-    await _bbLoadForeignCardsForPersonalBoard(board);
-    await _bbLoadSharedInCardsForProjectBoard(board);
+    // Dec 16 2026: these used to run one after another; only the steps that need each other still wait.
+    await Promise.all([
+      (async function(){
+        await _bbRenderTopicField();
+        // Sept 15 2026 -- see the same reordering note on the migration path
+        // above; VIEW's label has to be set before _bbPositionIdBandRow
+        // measures it.
+        _bbSyncViewTriggerLabel();
+        _bbPositionIdBandRow();
+        await _bbLoadMasterRollupCards();
+        await _bbLoadKeyLinkCounts(_bbCards.map(function(c){ return c.id; }));
+        // Sept 22 2026 -- same reasoning as the migration branch above: resolve
+        // a restored person filter's match set before the first render.
+        if(_bbPersonFilterIds && _bbPersonFilterIds.length) await _bbRecomputeFilterMatches();
+      })(),
+      _bbLoadForeignCardsForPersonalBoard(board),
+      _bbLoadSharedInCardsForProjectBoard(board),
+      _bbEnsureProjectNames(_bbCards.map(function(c){ return c.projectHeaderId; }))
+    ]);
     renderBoard();
   }
 
@@ -22803,7 +22890,7 @@ document.addEventListener('keydown', function(e){
     trigger.setAttribute('aria-label','PRIMARY — '+(name||'unassigned')+' — click to change');
   }
 
-  async function _bbInitBoardsAndData(){
+  async function _bbLoadBoardsAndData(){
     var uid=await _bbCurrentUserId();
     // _bbRenderLogo() added to every early-exit branch below, Sept 8
     // 2026: the logo slot now starts hidden (see .bb-logo-slot's own
@@ -22835,7 +22922,6 @@ document.addEventListener('keydown', function(e){
     var _bbColorsP=T2TData.ensureBoardTypeColorsLoaded('bb_theme');
     var sb=T().sb;
     var _bbRootP=Promise.resolve().then(function(){ return T2TData.ensureIdeaStoryboardsRoot(); }).catch(function(e){ console.warn('Briefing Board: could not resolve the Idea Storyboards root', e); return null; });
-    var _bbHeadersP=Promise.resolve().then(function(){ return T2TData.fetchAllHeaders(); }).catch(function(e){ console.warn('Briefing Board: could not load project names for card eyebrows', e); return null; });
     var _bbRelP=Promise.resolve(sb.from('board_relations').select('*').eq('status','approved')).catch(function(e){ console.error('Briefing Board: could not load board relations', e); return {error:e, data:[]}; });
     var _bbBoardsP=Promise.resolve(sb.from('briefing_boards').select('*').eq('retired', false).order('created_at',{ascending:true}));
     _bbBoardsP.catch(function(){});   // awaited (and handled) below
@@ -22863,18 +22949,6 @@ document.addEventListener('keydown', function(e){
       // nested layer correctly. Safe to call every session -- self-
       // healing/idempotent per that function's own doc comment.
       _bbIdeaStoryboardsRootId = await _bbRootP;
-      // Sept 8 2026 -- see _bbProjectNameById's own comment above: this
-      // is what lets a card's eyebrow name its actual project (Field
-      // Guide, Wish Tank, ...) instead of falling back to the one
-      // shared MASTER board's name for every card that has no
-      // topicLabel of its own.
-      try{
-        var _hdrs=await _bbHeadersP;
-        // Oct 18 2026 (Larry): a header's SUBJECT is its name whenever the
-        // subject is not blank; its content only when there is no subject.
-        var _nameMap={}; (_hdrs||[]).forEach(function(h){ _nameMap[h.id]=String(h.subject||'').trim()||h.text_content||''; });
-        _bbProjectNameById=_nameMap;
-      }catch(e){ console.warn('Briefing Board: could not load project names for card eyebrows', e); }
       // Aug 16 2026 -- adopted parent-child edges, so the PROJECT
       // picker can show a board's children alongside its type-mates.
       // RLS already scopes this to relations touching a board this
@@ -28385,8 +28459,46 @@ document.addEventListener('keydown', function(e){
     showButton();
   }
 
+  // Everything a card face shows that is looked up after the cards themselves (initials, hang-up levels, pictures, topic names).
+  // Each redraws the board when it finds something; the returned promise settles when all of them have answered.
+  function _bbWarmCards(cards){
+    var work=[_bbEnsureProjectNames(cards.map(function(c){ return c.projectHeaderId; })).then(function(found){ if(found) renderBoard(); })];
+    // Primary-doer warm-up, Session 234 (Aug 21) -- same fire-and-forget
+    // fetch-then-conditional-re-render pattern session.js already uses
+    // for the Idea Board (T2TStoryboard.ensureCardPrimary), generalized
+    // here via ensureCardPrimaryRaw for card_type:'briefing_card'. Feeds
+    // both the corner badge (dotHTML below) and _bbSourceFilterCards's
+    // person-mode match.
+    if(window.T2TStoryboard && T2TStoryboard.ensureCardPrimaryRaw){
+      var _bbPrimaryIds=cards.map(function(c){ return c.id; }).filter(Boolean);
+      // Sept 21 2026 fix -- this call was missing its 3rd argument
+      // (sourceHeaderIdByCardId), which the tacit-assignment climb needs
+      // for any card_type other than 'idea' (see
+      // _sboardEnsureEffectivePrimaryRaw's own comment: "ignored... for
+      // cardType 'idea', which climbs its own rows directly" -- meaning
+      // every OTHER cardType, including 'briefing_card', needs it
+      // supplied). Without it, a Briefing Card with nobody starred and no
+      // one directly on its own Cast just silently resolved to nobody,
+      // instead of climbing to whichever header it came from to inherit
+      // that header's Primary/Doer, same as the Idea Board already does.
+      var _bbSourceHeaderIdByCardId={};
+      cards.forEach(function(c){ if(c.sourceHeaderId) _bbSourceHeaderIdByCardId[c.id]=c.sourceHeaderId; });
+      work.push(T2TStoryboard.ensureCardPrimaryRaw('briefing_card', _bbPrimaryIds, _bbSourceHeaderIdByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); }));
+      // Nov 3 2026 (Larry): a card with an open nag-up (in Hang Up, or showing a VISION badge) also shows the Key Stakeholder who must answer it, as a second pink initial, until the response is completed.
+      // The climb starts at the topic the card sits in: its source header, else the project header it is filed under.
+      var _bbHangStartByCardId={};
+      cards.forEach(function(c){ if((c.col==='hangups' || c.needsVision || (c.hangupLevel||0)>0 || !(T2TStoryboard.cardPrimaryUidRaw && T2TStoryboard.cardPrimaryUidRaw('briefing_card', c.id))) && !c._foreign){ var st=c.sourceHeaderId||c.projectHeaderId; if(st) _bbHangStartByCardId[c.id]=st; } });
+      var _bbHangIds=Object.keys(_bbHangStartByCardId);
+      work.push(_bbLoadHangupLevels());
+      work.push(_bbLoadPictures(cards.map(function(c){ return c.id; })));   // Nov 21 2026: task-card pictures (card.js)
+      if(_bbHangIds.length && T2TStoryboard.ensureUnhooker) work.push(T2TStoryboard.ensureUnhooker(_bbHangIds, _bbHangStartByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); }));
+    }
+    return Promise.all(work).catch(function(e){ console.warn('Briefing Board: card details did not all load', e); });
+  }
+
   function renderBoard(){
     var wrap=document.getElementById('bb-cols'); if(!wrap) return;
+    if(_bbHoldPaint) return;   // the last saved board stays up until the fresh one is complete (master.js)
     if(window.FGLockRules) FGLockRules.refresh();
     try{ _bbSyncScopeButton(); }catch(e){ console.warn('scope eyeball sync failed', e); }
     // Preserve each column's own scroll position across this full
@@ -28410,36 +28522,7 @@ document.addEventListener('keydown', function(e){
     var _keyLib=_bbLoadKeyLibrary();
     _bbAutoEscalateDates();
     var cards=_bbShownCards();
-    // Primary-doer warm-up, Session 234 (Aug 21) -- same fire-and-forget
-    // fetch-then-conditional-re-render pattern session.js already uses
-    // for the Idea Board (T2TStoryboard.ensureCardPrimary), generalized
-    // here via ensureCardPrimaryRaw for card_type:'briefing_card'. Feeds
-    // both the corner badge (dotHTML below) and _bbSourceFilterCards's
-    // person-mode match.
-    if(window.T2TStoryboard && T2TStoryboard.ensureCardPrimaryRaw){
-      var _bbPrimaryIds=cards.map(function(c){ return c.id; }).filter(Boolean);
-      // Sept 21 2026 fix -- this call was missing its 3rd argument
-      // (sourceHeaderIdByCardId), which the tacit-assignment climb needs
-      // for any card_type other than 'idea' (see
-      // _sboardEnsureEffectivePrimaryRaw's own comment: "ignored... for
-      // cardType 'idea', which climbs its own rows directly" -- meaning
-      // every OTHER cardType, including 'briefing_card', needs it
-      // supplied). Without it, a Briefing Card with nobody starred and no
-      // one directly on its own Cast just silently resolved to nobody,
-      // instead of climbing to whichever header it came from to inherit
-      // that header's Primary/Doer, same as the Idea Board already does.
-      var _bbSourceHeaderIdByCardId={};
-      cards.forEach(function(c){ if(c.sourceHeaderId) _bbSourceHeaderIdByCardId[c.id]=c.sourceHeaderId; });
-      T2TStoryboard.ensureCardPrimaryRaw('briefing_card', _bbPrimaryIds, _bbSourceHeaderIdByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); });
-      // Nov 3 2026 (Larry): a card with an open nag-up (in Hang Up, or showing a VISION badge) also shows the Key Stakeholder who must answer it, as a second pink initial, until the response is completed.
-      // The climb starts at the topic the card sits in: its source header, else the project header it is filed under.
-      var _bbHangStartByCardId={};
-      cards.forEach(function(c){ if((c.col==='hangups' || c.needsVision || (c.hangupLevel||0)>0 || !(T2TStoryboard.cardPrimaryUidRaw && T2TStoryboard.cardPrimaryUidRaw('briefing_card', c.id))) && !c._foreign){ var st=c.sourceHeaderId||c.projectHeaderId; if(st) _bbHangStartByCardId[c.id]=st; } });
-      var _bbHangIds=Object.keys(_bbHangStartByCardId);
-      _bbLoadHangupLevels();
-      _bbLoadPictures(cards.map(function(c){ return c.id; }));   // Nov 21 2026: task-card pictures (card.js)
-      if(_bbHangIds.length && T2TStoryboard.ensureUnhooker) T2TStoryboard.ensureUnhooker(_bbHangIds, _bbHangStartByCardId).then(function(fetchedSomething){ if(fetchedSomething) renderBoard(); });
-    }
+    _bbWarmCards(cards);
     COLUMNS.forEach(function(cd){
       var col=document.createElement('div');
       col.className='bb-col';
@@ -28466,6 +28549,7 @@ document.addEventListener('keydown', function(e){
       });
     });
     _bbFitColumnWidths();
+    _bbSaveSnapshotSoon();
     // July 22, 2026 (later), Larry: wants to freely drag a card to a
     // new position WITHIN a column, not just between columns. Position
     // is now c.sortOrder (manual, set by dragging -- see the drop
@@ -35863,6 +35947,9 @@ document.addEventListener('keydown', function(e){
   var _sboardBootRender=null, _sboardFirstDrawDone=false, _sboardClockReleased=false;
   function renderSeaBoard(fromCache){
     if(window.FGLockRules) FGLockRules.refresh();
+    // Dec 16 2026 (Larry: speed up the task board): nothing is downloaded or drawn for a board that is not on screen. The signal-flag list,
+    // among others, asked for a redraw from the task board, which pulled every card on the account. Opening a board draws it then.
+    if(!['s-sea-of-ideas-cluster','s-idea-session'].some(function(id){ var s=document.getElementById(id); return s && s.classList.contains('active'); })) return Promise.resolve();
     if(!fromCache && !_sboardFirstDrawDone){
       var _tid=String(T2TShared.currentTopicId);
       if(_sboardBootRender && _sboardBootRender.topic===_tid) return _sboardBootRender.promise;
@@ -40260,8 +40347,25 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     return (typeof _sboardAllRowsById!=='undefined' && _sboardAllRowsById[id]) || null;
   }
   var _sboardParentAsking={};   // id -> the question already on its way
+  // Dec 16 2026 (Larry: speed up the task board): the parent and owner of every card above a set of cards, asked for in ONE request
+  // (database function ancestor_links), so a climb does not ask one level at a time. Answers are kept for 30 seconds only.
+  var _sboardLinked={};
+  async function _sboardPrimeAncestors(ids){
+    var seen={}, list=[];
+    var add=function(id){ if(id && !seen[id]){ seen[id]=true; list.push(id); } };
+    _sboardWithHeldAncestors(ids).forEach(add);
+    try{
+      var res=await T().sb.rpc('ancestor_links', {p_ids:ids});
+      if(!res.error && res.data) res.data.forEach(function(r){
+        var link={cluster_id:r.cluster_id, user_id:r.user_id};
+        _sboardLinked[r.id]=link; add(r.id);
+        setTimeout(function(){ if(_sboardLinked[r.id]===link) delete _sboardLinked[r.id]; }, 30000);
+      });
+    }catch(e){ console.warn('could not read the cards above; asking one at a time', e); }
+    return list;
+  }
   async function _sboardParentRow(id){
-    var held=_sboardHeldRow(id);
+    var held=_sboardHeldRow(id) || _sboardLinked[id];
     if(held) return {data:held, error:null};
     if(!_sboardParentAsking[id]){
       var done=function(){ delete _sboardParentAsking[id]; };
@@ -40396,7 +40500,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(cardType==='idea') known=summaries;
       else{
         var startIds=climbNeeded.map(function(id){ return sourceHeaderIdByCardId && sourceHeaderIdByCardId[id]; }).filter(Boolean);
-        if(startIds.length) known=await _sboardFetchRoleSummaries('idea', _sboardWithHeldAncestors(startIds));
+        if(startIds.length) known=await _sboardFetchRoleSummaries('idea', await _sboardPrimeAncestors(startIds));
       }
       var climbResults=await _sboardRunLimited(climbNeeded, 20, function(id){
         var startId = (cardType==='idea') ? id : ((sourceHeaderIdByCardId && sourceHeaderIdByCardId[id]) || null);
@@ -40437,7 +40541,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var toWarm=[];
     // Nov 3 2026 (Larry): the climb no longer stops at the first stakeholder. It keeps going to the top of the topic, collecting the whole
     // LINE a Hang Up can be passed up (nearest stakeholder first, the person at the top last; the same person twice in a row counts once).
-    var known=await _sboardFetchRoleSummaries('idea', _sboardWithHeldAncestors(need.map(function(id){ return startHeaderIdByCardId[id]; })));
+    var known=await _sboardFetchRoleSummaries('idea', await _sboardPrimeAncestors(need.map(function(id){ return startHeaderIdByCardId[id]; })));
     var results=await _sboardRunLimited(need, 5, async function(id){
       var cur=startHeaderIdByCardId[id], guard=0, chain=[], top=null;
       while(cur && guard<25 && _sb){

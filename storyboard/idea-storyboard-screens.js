@@ -542,6 +542,9 @@
   var _sboardBootRender=null, _sboardFirstDrawDone=false, _sboardClockReleased=false;
   function renderSeaBoard(fromCache){
     if(window.FGLockRules) FGLockRules.refresh();
+    // Dec 16 2026 (Larry: speed up the task board): nothing is downloaded or drawn for a board that is not on screen. The signal-flag list,
+    // among others, asked for a redraw from the task board, which pulled every card on the account. Opening a board draws it then.
+    if(!['s-sea-of-ideas-cluster','s-idea-session'].some(function(id){ var s=document.getElementById(id); return s && s.classList.contains('active'); })) return Promise.resolve();
     if(!fromCache && !_sboardFirstDrawDone){
       var _tid=String(T2TShared.currentTopicId);
       if(_sboardBootRender && _sboardBootRender.topic===_tid) return _sboardBootRender.promise;
