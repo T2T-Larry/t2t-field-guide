@@ -135,6 +135,7 @@
         var session=(await T().sb.auth.getSession()).data.session;
         _bbSnapUid=(session && session.user) ? session.user.id : null;
         if(_bbSnapUid) shown=_bbShowSnapshot(wrap);
+        if(shown && T().showScreenNow) T().showScreenNow();   // otherwise the page-load clock keeps the picture hidden
       }catch(e){}
     }
     try{ await _bbLoadBoardsAndData(); }

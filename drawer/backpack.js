@@ -1697,6 +1697,7 @@
     registerMap:registerMap, registerMore:registerMore,
     registerPageNum:registerPageNum, registerUtilScreen:registerUtilScreen,
     registerTrivia:registerTrivia, registerScreenActivate:registerScreenActivate,
+    showScreenNow:function(){ hideTravelSpinner('force'); },   // a screen that already has something to show ends the page-load clock early
     setPrimaryPages:function(arr){_primaryPages=arr;},
     loadMemberProfile:loadMemberProfile,
     loadVisitedFromSupabase:loadVisitedFromSupabase,

@@ -15824,6 +15824,7 @@ in their own file-header comments the next time they're touched).
     registerMap:registerMap, registerMore:registerMore,
     registerPageNum:registerPageNum, registerUtilScreen:registerUtilScreen,
     registerTrivia:registerTrivia, registerScreenActivate:registerScreenActivate,
+    showScreenNow:function(){ hideTravelSpinner('force'); },   // a screen that already has something to show ends the page-load clock early
     setPrimaryPages:function(arr){_primaryPages=arr;},
     loadMemberProfile:loadMemberProfile,
     loadVisitedFromSupabase:loadVisitedFromSupabase,
@@ -21718,6 +21719,7 @@ document.addEventListener('keydown', function(e){
         var session=(await T().sb.auth.getSession()).data.session;
         _bbSnapUid=(session && session.user) ? session.user.id : null;
         if(_bbSnapUid) shown=_bbShowSnapshot(wrap);
+        if(shown && T().showScreenNow) T().showScreenNow();   // otherwise the page-load clock keeps the picture hidden
       }catch(e){}
     }
     try{ await _bbLoadBoardsAndData(); }
