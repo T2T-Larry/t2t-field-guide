@@ -122,7 +122,7 @@ module.exports=
   ['storyboard/story-board-template.js','20261213r'],
   ['storyboard/idea-storyboard-navigation.js','20261215a'],
   ['storyboard/idea-storyboard-plan-and-story-boards.js','20261216a'],
-  ['storyboard/idea-storyboard-project-hub-and-switcher.js','20261215a'],
+  ['storyboard/idea-storyboard-project-hub-and-switcher.js','20261216a'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261209a'],
   ['storyboard/idea-storyboard-header.js','20261212h'],

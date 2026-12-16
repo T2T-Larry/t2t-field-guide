@@ -45915,7 +45915,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if(r.sort_order!==null && r.sort_order!==undefined) return;
       r.sort_order=++top;
       // only if it still has no number in the database
-      FGCard.change(r.id, {sort_order:r.sort_order}).is('sort_order',null).then(function(){}, function(){});
+      _sb.from('ideas').update({sort_order:r.sort_order}).eq('id',r.id).is('sort_order',null).then(function(){}, function(){});
     });
   }
 
