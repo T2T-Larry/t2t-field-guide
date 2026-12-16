@@ -12217,7 +12217,7 @@ in their own file-header comments the next time they're touched).
     });
   }
   async function click(){
-    if(!cfg || busy || !name()) return;
+    if(!cfg || busy || !name() || !cfg.stillOpen(cfg.cardId)) return;
     var c=cfg, id=c.cardId, subject=name();
     busy=true; paint();
     try{
@@ -22538,6 +22538,11 @@ document.addEventListener('keydown', function(e){
   // with this board's own dropdown look. The old flat project list (_bbRenderDropdown) is gone from here. What a pick DOES stays the
   // existing logic: single-board travelers get _bbSetCardProjectHeader, everyone else _bbMoveCardToProject.
   async function _bbRenderCardProjectField(c){
+    // Dec 16 2026 (Larry): the star after SUBJECT (controls/subject-star.js) -- empty makes the SUBJECT a header and this card's TOPIC, full undoes it.
+    // Runs before any waiting below, so the star never stays pointed at the card that was open before.
+    var subjInput=document.getElementById('bb-d-subject');
+    if(window.FGSubjectStar && subjInput) FGSubjectStar.show({ sb:T().sb, cardId:c.id, input:subjInput, isHangup:c.col==='hangups', toast:_bbShowToast,
+      stillOpen:function(id){ return _bbOpenCardId===id; }, moved:_bbSubjectStarMoved });
     var trigger=document.getElementById('bb-d-project-trigger');
     if(!trigger || !window.FGCardBack) return;
     var homeBoardId = c._homeBoardId || _bbCurrentBoardId;
@@ -22554,10 +22559,6 @@ document.addEventListener('keydown', function(e){
     trigger.textContent=label||'TOPIC';
     trigger.title=label||'TOPIC';
     var hereId=(pv.value && String(pv.value).indexOf('hdr:')===0) ? String(pv.value).slice(4) : null;
-    // Dec 16 2026 (Larry): the star after SUBJECT (controls/subject-star.js) -- empty makes the SUBJECT a header and this card's TOPIC, full undoes it.
-    var subjInput=document.getElementById('bb-d-subject');
-    if(window.FGSubjectStar && subjInput) FGSubjectStar.show({ sb:T().sb, cardId:c.id, input:subjInput, isHangup:c.col==='hangups', toast:_bbShowToast,
-      stillOpen:function(id){ return _bbOpenCardId===id; }, moved:_bbSubjectStarMoved });
     // Nov 22 2026 (Larry: "ID BANDS should all work the same"): the TOPIC's contents line and the word Board, from the one shared routine.
     if(window.IDBand && IDBand.paintSublines) IDBand.paintSublines(trigger, document.getElementById('fg-back-kind-btn'), hereId);
     // Oct 15 2026: the (+) is the shared one (IDBand.addTopicUnder via the TOPIC list). The new topic goes under the Idea Storyboards root.

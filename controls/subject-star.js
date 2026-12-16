@@ -81,7 +81,7 @@
     });
   }
   async function click(){
-    if(!cfg || busy || !name()) return;
+    if(!cfg || busy || !name() || !cfg.stillOpen(cfg.cardId)) return;
     var c=cfg, id=c.cardId, subject=name();
     busy=true; paint();
     try{

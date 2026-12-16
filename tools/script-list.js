@@ -74,7 +74,7 @@ module.exports=
   ['controls/subject-look.js','20261207h'],
   ['controls/header-rule.js','20261212h'],
   ['controls/header-subber-toggle.js','20261121a'],
-  ['controls/subject-star.js','20261216a'],   // the star after SUBJECT on a task card
+  ['controls/subject-star.js','20261216b'],   // the star after SUBJECT on a task card
   ['engine/header-data.js','20261206d'],
   ['controls/text-fit.js','20261120a'],
   ['controls/auto-grow-field.js','20261106a'],
@@ -88,7 +88,7 @@ module.exports=
   ['briefing-board/card.js','20261211b'],
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261211c'],
-  ['briefing-board/master.js','20261208q'],
+  ['briefing-board/master.js','20261216a'],
   ['maps-and-library/topic-pyramid.js','20261206e'],
   ['briefing-board/master-navigation.js','20261206c'],
   ['people-team/cast-pick-list.js','20261112b'],
