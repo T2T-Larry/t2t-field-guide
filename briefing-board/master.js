@@ -98,7 +98,7 @@
 
   // Dec 16 2026 (Larry: show the last saved board at once, then quietly update it). After each draw the columns are kept on this device;
   // the next opening shows that picture (look only, nothing clickable) until the fresh board is complete.
-  var _bbHoldPaint = false, _bbSnapUid = null, _bbSnapTimer = null;
+  var _bbHoldPaint = false, _bbLoadedOnce = false, _bbSnapUid = null, _bbSnapTimer = null;
   function _bbSaveSnapshotSoon(){
     clearTimeout(_bbSnapTimer);
     _bbSnapTimer=setTimeout(function(){
@@ -124,8 +124,9 @@
   }
   async function _bbInitBoardsAndData(){
     var wrap=document.getElementById('bb-cols');
-    // Only when there are no cards on screen yet: coming back to a board already drawn keeps it as it is.
-    var fresh=wrap && !wrap.querySelector('.bb-card'), shown=false, release=null;
+    // Only for the first load of the page: coming back to a board already drawn keeps it as it is. (Judged by a flag, not by what is on
+    // screen -- something can draw cards before this runs.)
+    var fresh=!!wrap && !_bbLoadedOnce, shown=false, release=null;
     _bbNameAsked={};
     if(fresh){
       _bbHoldPaint=true;
@@ -142,6 +143,7 @@
         // With a picture up, wait (briefly) for initials and the rest, so the swap changes only what really changed.
         if(shown && _bbCurrentBoardId) await Promise.race([_bbWarmCards(_bbShownCards()), new Promise(function(r){ setTimeout(r,3000); })]);
         clearTimeout(release);
+        _bbLoadedOnce=true;
         _bbHoldPaint=false;
         wrap.style.pointerEvents='';
         renderBoard();
