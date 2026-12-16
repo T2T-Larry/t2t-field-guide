@@ -983,6 +983,21 @@
     if(res.moved_plan) _bbShowToast('Moved the card and its plan.');
   }
 
+  // Dec 16 2026: the star moved this card to (or back from) its SUBJECT header. The card back stays open; only its TOPIC and the board repaint.
+  async function _bbSubjectStarMoved(cardId, headerId, name){
+    var c=_bbFindCardAnywhere(cardId);
+    if(!c) return;
+    c.projectHeaderId=headerId;
+    if(name){ c.subject=name; _bbProjectNameById[headerId]=name; }
+    FGCard.apply(cardId, {cluster_id:headerId});
+    if(window.T2TStoryboard && T2TStoryboard.noteRow){
+      try{ var r=await T().sb.from('ideas').select('*').eq('id', headerId).maybeSingle(); if(r.data) T2TStoryboard.noteRow(r.data); }catch(e){ console.error('Briefing Board: could not load the header', e); }
+    }
+    _bbSaveLocal(_bbCardsList());
+    renderBoard();
+    if(_bbOpenCardId===cardId) await _bbRenderCardProjectField(c);
+  }
+
   async function _bbMoveCardToProject(cardId, value){
     var v=String(value), targetBoard=null;
     if(v.indexOf('hdr:')===0) targetBoard=await _bbResolveOrCreateBoardForHeader(v.slice(4));
@@ -1030,6 +1045,10 @@
     trigger.textContent=label||'TOPIC';
     trigger.title=label||'TOPIC';
     var hereId=(pv.value && String(pv.value).indexOf('hdr:')===0) ? String(pv.value).slice(4) : null;
+    // Dec 16 2026 (Larry): the star after SUBJECT (controls/subject-star.js) -- empty makes the SUBJECT a header and this card's TOPIC, full undoes it.
+    var subjInput=document.getElementById('bb-d-subject');
+    if(window.FGSubjectStar && subjInput) FGSubjectStar.show({ sb:T().sb, cardId:c.id, input:subjInput, isHangup:c.col==='hangups', toast:_bbShowToast,
+      stillOpen:function(id){ return _bbOpenCardId===id; }, moved:_bbSubjectStarMoved });
     // Nov 22 2026 (Larry: "ID BANDS should all work the same"): the TOPIC's contents line and the word Board, from the one shared routine.
     if(window.IDBand && IDBand.paintSublines) IDBand.paintSublines(trigger, document.getElementById('fg-back-kind-btn'), hereId);
     // Oct 15 2026: the (+) is the shared one (IDBand.addTopicUnder via the TOPIC list). The new topic goes under the Idea Storyboards root.

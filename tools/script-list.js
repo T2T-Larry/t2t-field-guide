@@ -74,6 +74,7 @@ module.exports=
   ['controls/subject-look.js','20261207h'],
   ['controls/header-rule.js','20261212h'],
   ['controls/header-subber-toggle.js','20261121a'],
+  ['controls/subject-star.js','20261216a'],   // the star after SUBJECT on a task card
   ['engine/header-data.js','20261206d'],
   ['controls/text-fit.js','20261120a'],
   ['controls/auto-grow-field.js','20261106a'],
