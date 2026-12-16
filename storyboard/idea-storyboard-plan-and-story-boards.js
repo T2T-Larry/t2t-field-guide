@@ -86,7 +86,11 @@
     }
     // A Plan or STORY container is never itself the Topic: serve the Topic it points to.
     var src=_sboardPlanSourceFor(topicRow) || _sboardShareSourceFor(topicRow);
-    if(src) topicRow=src;
+    if(src){
+      // Dec 16 2026 (stars on PLAN steps): standing on a starred step, STORY is that step's own story, not the whole Topic's.
+      var _step=!topicRowArg && _sboardPlanHeaderInView(), _twin=_step ? _sboardFindBlueSkyHeaderFor(_step, src) : null;
+      topicRow=_twin || src;
+    }
     var _sb=T().sb;
     try{
       var existing=await _sb.from('ideas').select('*').eq('content_type','header')
@@ -219,21 +223,29 @@
     return null;
   }
   function _sboardBlueSkyNameKey(t){ return String(t||'').replace(/[:?\s]+$/,'').trim().toUpperCase(); }
+  // The VISION header under topicRow that pairs with this plan header (same name, or one name starts with the other), or null.
+  function _sboardFindBlueSkyHeaderFor(planHeader, topicRow){
+    var key=_sboardBlueSkyNameKey(IDBand.rowName(planHeader));
+    if(!key || !topicRow) return null;
+    var kids=_sboardBlueSkyKids(topicRow), i, k2;
+    for(i=0;i<kids.length;i++) if(_sboardBlueSkyNameKey(IDBand.rowName(kids[i]))===key) return kids[i];
+    for(i=0;i<kids.length;i++){
+      k2=_sboardBlueSkyNameKey(IDBand.rowName(kids[i]));
+      if(k2.length>=6 && key.length>=6 && (k2.indexOf(key)===0 || key.indexOf(k2)===0)) return kids[i];
+    }
+    return null;
+  }
+  function _sboardBlueSkyKids(topicRow){
+    return Object.keys(_sboardAllRowsById).map(function(id){ return _sboardAllRowsById[id]; }).filter(function(r){
+      return r && r.cluster_id===topicRow.id && r.content_type==='header' && r.storyboard_kind!=='PLAN' && r.storyboard_kind!=='SHARE' && r.storyboard_kind!=='SEA';
+    });
+  }
   // The Blue Sky header under topicRow that matches this plan header (same name, or one name starts with the other); creates it when missing
   // (red = "Blue Sky header not yet built", Larry Oct 14 2026) so every plan has one.
   async function _sboardEnsureBlueSkyHeaderFor(planHeader, topicRow){
     if(!planHeader || !topicRow) return null;
-    var key=_sboardBlueSkyNameKey(IDBand.rowName(planHeader));
-    if(!key) return null;
-    var kids=Object.keys(_sboardAllRowsById).map(function(id){ return _sboardAllRowsById[id]; }).filter(function(r){
-      return r && r.cluster_id===topicRow.id && r.content_type==='header' && r.storyboard_kind!=='PLAN' && r.storyboard_kind!=='SHARE' && r.storyboard_kind!=='SEA';
-    });
-    var i, k2, found=null;
-    for(i=0;i<kids.length && !found;i++) if(_sboardBlueSkyNameKey(IDBand.rowName(kids[i]))===key) found=kids[i];
-    for(i=0;i<kids.length && !found;i++){
-      k2=_sboardBlueSkyNameKey(IDBand.rowName(kids[i]));
-      if(k2.length>=6 && key.length>=6 && (k2.indexOf(key)===0 || key.indexOf(k2)===0)) found=kids[i];
-    }
+    if(!_sboardBlueSkyNameKey(IDBand.rowName(planHeader))) return null;
+    var found=_sboardFindBlueSkyHeaderFor(planHeader, topicRow), kids=_sboardBlueSkyKids(topicRow);
     if(found) return found;
     var _sb=T().sb;
     var authRes=await _sb.auth.getUser();
@@ -831,4 +843,61 @@
       var relRes=await sb.from('board_relations').select('*').eq('status','approved');
       _sboardRelationsCache=relRes.error?_sboardRelationsCache:(relRes.data||[]);
     }catch(e){ console.warn('Idea Board: could not reload board relations', e); }
+  }
+
+  // STARS ON PLAN STEPS, Dec 16 2026 (Larry: "Should a PLAN have stars to toggle a major step into a TOPIC with a potential VISION and STORY of
+  // its own?"). The pairing already exists: a plan header's VISION header of the same name under the Topic the plan serves. Full star = that header
+  // is there (so the step is listed in the TOPIC selector); empty = it is only a step. Nothing is stored beyond the header itself.
+  function _sboardPlanStepStar(item){
+    var input=document.getElementById('sb-subject-input');
+    if(!window.FGSubjectStar || !input || !item || item.content_type!=='header' || item.home_id || T2TPlan.isContainer(item)) return;
+    var cur=_sboardAllRowsById[item.cluster_id], guard=0, inPlan=false;
+    while(cur && guard++<40){ if(T2TPlan.isPlanContainer(cur)){ inPlan=true; break; } cur=cur.cluster_id && cur.cluster_id!==cur.id ? _sboardAllRowsById[cur.cluster_id] : null; }
+    var topic=inPlan ? _sboardPlanSourceFor(item) : null;
+    if(!topic || IDBand.rowName(item)==='Parking Lot') return;
+    var named=function(name){ return { subject:name, text_content:'' }; };
+    FGSubjectStar.show({
+      sb:T().sb, cardId:item.id, input:input,
+      fallbackName:function(){ return item.text_content; },
+      stillOpen:function(id){ return _sboardActiveId===id && document.body.contains(input); },
+      toast:_sboardShowToast,
+      custom:{
+        look:async function(name){
+          var twin=_sboardFindBlueSkyHeaderFor(named(name), topic);
+          return twin ? {state:'own', title:'This step is in the TOPIC selector. Click to take it out.'}
+                      : {state:'none', title:'List this step in the TOPIC selector, with its own VISION and STORY'};
+        },
+        toggle:async function(name, state){
+          var _sb=T().sb;
+          if(state!=='own'){
+            var made=await _sboardEnsureBlueSkyHeaderFor(named(name), topic);
+            if(!made) throw new Error('the header could not be made');
+            _sboardShowToast('"'+name+'" is now in the TOPIC selector');
+            return;
+          }
+          var twin=_sboardFindBlueSkyHeaderFor(named(name), topic);
+          if(!twin) return;
+          // Only an empty header leaves the list this way (an empty Parking Lot or Purpose does not count): nothing is ever moved or lost.
+          var inside=await _sb.from('ideas').select('id,content_type,subject,text_content').eq('cluster_id', twin.id);
+          if(inside.error) throw inside.error;
+          var held=0;
+          for(var i=0;i<(inside.data||[]).length;i++){
+            var k=inside.data[i];
+            if(k.content_type==='header' && /^(parking lot|purpose)$/i.test(IDBand.rowName(k))){
+              var g=await _sb.from('ideas').select('id',{count:'exact', head:true}).eq('cluster_id', k.id);
+              if(g.error) throw g.error;
+              if(!g.count) continue;
+            }
+            held++;
+          }
+          if(held){ _sboardShowToast('"'+IDBand.rowName(twin)+'" already holds '+held+' item'+(held===1?'':'s')+', so it stays a TOPIC'); return; }
+          var trash=await T2TData.ensureTrashHeader();
+          var up=await _sb.from('ideas').update({cluster_id:trash}).eq('id', twin.id).select('id');
+          if(up.error) throw up.error;
+          if(!up.data || !up.data.length) throw new Error('no permission');
+          _sboardAllRowsById[twin.id].cluster_id=trash;
+          _sboardShowToast('Taken out of the TOPIC selector');
+        }
+      }
+    });
   }

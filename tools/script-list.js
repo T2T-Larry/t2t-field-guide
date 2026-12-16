@@ -66,7 +66,7 @@ module.exports=
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261214w'],
-  ['people-team/id-band-controls.js','20261214a'],
+  ['people-team/id-band-controls.js','20261216a'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261214w'],
@@ -74,7 +74,7 @@ module.exports=
   ['controls/subject-look.js','20261207h'],
   ['controls/header-rule.js','20261212h'],
   ['controls/header-subber-toggle.js','20261121a'],
-  ['controls/subject-star.js','20261216c'],   // the star after SUBJECT on a task card
+  ['controls/subject-star.js','20261216d'],   // the star after SUBJECT on a task card
   ['engine/header-data.js','20261206d'],
   ['controls/text-fit.js','20261120a'],
   ['controls/auto-grow-field.js','20261106a'],
@@ -121,7 +121,7 @@ module.exports=
   ['storyboard/idea-storyboard-cluster.js','20261205z'],
   ['storyboard/story-board-template.js','20261213r'],
   ['storyboard/idea-storyboard-navigation.js','20261215a'],
-  ['storyboard/idea-storyboard-plan-and-story-boards.js','20261215a'],
+  ['storyboard/idea-storyboard-plan-and-story-boards.js','20261216a'],
   ['storyboard/idea-storyboard-project-hub-and-switcher.js','20261215a'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261209a'],
@@ -138,7 +138,7 @@ module.exports=
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261215b'],
   ['storyboard/idea-card-schedule.js','20261211a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261215c'],
+  ['storyboard/idea-storyboard-card-detail.js','20261216a'],
   ['storyboard/new-card-door.js','20261215b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261214w',['index', 'dream']],

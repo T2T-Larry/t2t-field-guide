@@ -712,6 +712,7 @@
       FGCreativeProcess.paintBack(sessCard, 0, ctx);
     })();
     ov.classList.add('active');
+    if(typeof _sboardPlanStepStar==='function') _sboardPlanStepStar(item);   // Dec 16 2026: the star on a PLAN step
     // Nov 21 2026 (Larry: "default to do not show"): a header's back opens centred, alone. The Inside popup is the INSIDE option below; turning it on moves the back left to make room.
     // Drag, Aug 19 2026 (Larry): IDEA CARD never had this -- every Briefing
     // Card overlay drags via _bbMakeDraggable in briefing-board.js, this

@@ -11068,7 +11068,7 @@ in their own file-header comments the next time they're touched).
     if(!sb || !want) return [];
     var rows=[], from=0, page=1000;
     for(var guard=0; guard<8; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,subject_bold,subject_italic,home_id').eq('content_type','header').range(from, from+page-1);
+      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id').eq('content_type','header').range(from, from+page-1);
       if(res.error) throw res.error;
       rows=rows.concat(res.data||[]);
       if(!res.data || res.data.length<page) break;
@@ -11086,11 +11086,14 @@ in their own file-header comments the next time they're touched).
       while(p && g++<80){
         if(TREE_RESERVED[IDBand.rowName(p)]) return true;
         if(/^(trash|archive|archives|archived)$/.test(_normName(treeLabel(p)))) return true;
-        if(window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(p)) return true;
+        // Dec 16 2026 (Larry): PLAN headers are found by search. A PLAN board's own holder row is not a header to pick, and STORY / SEA holders stay shut.
+        if(isBox(p) && (p===r || !T2TPlan.isPlanContainer(p))) return true;
         p=byId[p.cluster_id];
       }
       return false;
     }
+    function isBox(p){ return !!(window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(p)); }
+    function segment(p){ return (isBox(p) && T2TPlan.isPlanContainer(p)) ? 'PLAN' : treeLabel(p); }
     var rootId=opts.rootId ? String(opts.rootId) : null;
     if(!rootId && (opts.excludeIds||[]).length && byId[opts.excludeIds[0]]) rootId=topOf(byId[opts.excludeIds[0]]);
     // a header inside an excluded one is excluded too
@@ -11117,7 +11120,7 @@ in their own file-header comments the next time they're touched).
       if(!score) return;
       // Nov 2 2026 (Larry: matches looked identical): the WHOLE way down from the top, MASTER > topic > header > header > ... so every match says where it lives.
       var path=[], p=byId[r.cluster_id], g=0;
-      while(p && g++<30){ if(p.cluster_id && String(p.cluster_id)!==String(p.id)) path.unshift(treeLabel(p)); if(String(p.cluster_id)===String(p.id)) break; p=byId[p.cluster_id]; }   // the top card is its own parent: never listed, and the climb stops there   // starts at the MASTER TOPIC (Larry: forget MASTER itself)
+      while(p && g++<30){ if(p.cluster_id && String(p.cluster_id)!==String(p.id)) path.unshift(segment(p)); if(String(p.cluster_id)===String(p.id)) break; p=byId[p.cluster_id]; }   // the top card is its own parent: never listed, and the climb stops there   // starts at the MASTER TOPIC (Larry: forget MASTER itself)
       out.push({id:r.id, name:treeLabel(r), path:path.join(' > '), score:score, subject_bold:r.subject_bold, subject_italic:r.subject_italic, home_id:r.home_id||null});   // Nov 4 2026: the name keeps its look in the results (MAIN bold, a LINK italic)
     });
     // Nov 13 2026 (Larry: "one tree home with multiple links possible"): a HOME always comes before the LINKS to it, and a master header leads; both survive the cut to 8.
@@ -11139,10 +11142,12 @@ in their own file-header comments the next time they're touched).
       }));
       function _inLibrary(m){ return (m.path ? m.path.split(' > ') : []).some(function(seg){ return _normName(_unNumbered(seg))==='library'; }); }
       function _depth(m){ return m.path ? m.path.split(' > ').filter(Boolean).length : 0; }
+      function _inPlan(m){ return (m.path ? m.path.split(' > ') : []).indexOf('PLAN')>=0; }
       function _inArchivedX(m){ return (m.path ? m.path.split(' > ') : []).some(function(seg){ return /^x\s/i.test(String(seg).trim()); }); }
       exact.sort(function(a,b){
         var an=_inLibrary(a)?1:0, bn=_inLibrary(b)?1:0; if(an!==bn) return an-bn;
         var ax=_inArchivedX(a)?1:0, bx=_inArchivedX(b)?1:0; if(ax!==bx) return ax-bx;
+        var ap=_inPlan(a)?1:0, bp=_inPlan(b)?1:0; if(ap!==bp) return ap-bp;   // the VISION header is the home; its PLAN step is the other face of it
         var al=(_normName(_unNumbered(a.name))===typed)?0:1, bl=(_normName(_unNumbered(b.name))===typed)?0:1; if(al!==bl) return al-bl;
         var ad=_depth(a), bd=_depth(b); if(ad!==bd) return ad-bd;
         return (b.inside||0)-(a.inside||0);
@@ -12139,7 +12144,9 @@ in their own file-header comments the next time they're touched).
    Empty = no header for this SUBJECT yet. Full = the header is there. The work itself is one database function, subject_star.
 
    FGSubjectStar.show({ sb, cardId, input, isHangup, stillOpen(id), moved(cardId, headerId, name), toast(msg) })
-     Call it each time a card back is painted; it puts the star beside the input's eyebrow and sets empty or full. */
+     Call it each time a card back is painted; it puts the star beside the input's eyebrow and sets empty or full.
+   A PLAN step's back uses the same star with its own two actions instead of the database function:
+     custom:{ look(name) -> {state:'own'|'none', title}, toggle(name, state) }, fallbackName() when the SUBJECT box is empty. */
 (function(){
   var cfg=null, state=null, busy=false, seq=0;
 
@@ -12160,19 +12167,23 @@ in their own file-header comments the next time they're touched).
       b.addEventListener('mousedown', function(e){ e.stopPropagation(); });
       b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); click(); });
       label.appendChild(b);
+    }
+    if(!cfg.input.__fgStar){
+      cfg.input.__fgStar=true;
       cfg.input.addEventListener('change', look);
-      cfg.input.addEventListener('input', function(){ state=null; paint(); clearTimeout(b.__t); b.__t=setTimeout(look, 500); });
+      cfg.input.addEventListener('input', function(){ state=null; paint(); clearTimeout(cfg.input.__t); cfg.input.__t=setTimeout(look, 500); });
     }
     return b;
   }
-  function name(){ return String(cfg.input.value||'').trim(); }
+  function name(){ return String(cfg.input.value||(cfg.fallbackName ? cfg.fallbackName() : '')||'').trim(); }
   function paint(){
     var b=button(); if(!b) return;
-    var s=state && state.state, full=(s==='own' || s==='exists'), locked=(s==='own' && cfg.isHangup);
+    var s=state && state.state, full=(s==='own' || s==='exists'), locked=(s==='own' && (cfg.isHangup || (state && state.can_undo===false)));
     b.textContent=full ? '★' : '☆';
     b.disabled=busy || !name() || locked;
-    b.title=!name() ? 'Type a SUBJECT first' : locked ? 'A Hang Up is always a header' : s==='own' ? 'This SUBJECT is a header. Click to undo.'
-      : s==='exists' ? 'A header with this SUBJECT already exists. Click to use it.' : 'Make this SUBJECT a header';
+    b.title=!name() ? 'Type a SUBJECT first' : (state && state.title) ? state.title : locked ? (cfg.isHangup ? 'A Hang Up is always a header' : 'This SUBJECT is a header')
+      : s==='own' ? 'This SUBJECT is a header. Click to undo.'
+      : s==='exists' ? 'A header with this SUBJECT already exists'+(state.where ? ' in '+state.where : '')+'. Click to use it.' : 'Make this SUBJECT a header';
     b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', full ? 'true' : 'false');
   }
   async function call(card, subject, action, fate, dest, trash){
@@ -12186,7 +12197,7 @@ in their own file-header comments the next time they're touched).
     state=null; paint();
     if(!name()) return;
     try{
-      var res=await call(id, name(), 'look');
+      var res=cfg.custom ? await cfg.custom.look(name()) : await call(id, name(), 'look');
       if(mine!==seq || !cfg.stillOpen(id)) return;
       state=res; paint();
     }catch(e){ console.error('Subject star: could not look', e); }
@@ -12216,12 +12227,40 @@ in their own file-header comments the next time they're touched).
       if(window.FGPopup) FGPopup.over(ov, function(){ done(null); });
     });
   }
+  // The header lives somewhere else in the tree: say where, and let Larry choose (one home, never a second one).
+  function offer(subject, where){
+    return new Promise(function(resolve){
+      var ov=document.createElement('div');
+      ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(20,30,45,.55);display:flex;align-items:center;justify-content:center';
+      var card=document.createElement('div');
+      card.style.cssText='background:#fffaf0;color:#1a3a5c;padding:16px;width:280px;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+      var head=document.createElement('div'); head.style.cssText='font-weight:700;margin-bottom:8px';
+      head.textContent='"'+subject+'" already has a home';
+      var at=document.createElement('div'); at.style.cssText='margin-bottom:8px;font-size:13px';
+      at.textContent=where || 'At the top of the tree';
+      card.appendChild(head); card.appendChild(at);
+      function done(v){ ov.remove(); resolve(v); }
+      [['Move this task there',true],['Cancel',false]].forEach(function(c){
+        var b=document.createElement('button'); b.type='button'; b.textContent=c[0];
+        b.style.cssText='display:block;width:100%;margin-top:6px;padding:7px;cursor:pointer;border:1px solid #1a3a5c;background:#fff;color:#1a3a5c';
+        b.onclick=function(e){ e.stopPropagation(); done(c[1]); };
+        card.appendChild(b);
+      });
+      ov.appendChild(card);
+      ov.addEventListener('mousedown', function(e){ e.stopPropagation(); });
+      ov.addEventListener('click', function(e){ e.stopPropagation(); });
+      document.body.appendChild(ov);
+      if(window.FGPopup) FGPopup.over(ov, function(){ done(false); });
+    });
+  }
   async function click(){
     if(!cfg || busy || !name() || !cfg.stillOpen(cfg.cardId)) return;
     var c=cfg, id=c.cardId, subject=name();
     busy=true; paint();
     try{
       var res;
+      if(c.custom){ await c.custom.toggle(subject, state && state.state); return; }
+      if(state && state.state==='exists' && state.elsewhere && !(await offer(subject, state.where))) return;
       if(state && state.state==='own'){
         var trash=await T2TData.ensureTrashHeader();
         res=await call(id, subject, 'off', null, null, trash);
@@ -44373,7 +44412,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     }
     // A Plan or STORY container is never itself the Topic: serve the Topic it points to.
     var src=_sboardPlanSourceFor(topicRow) || _sboardShareSourceFor(topicRow);
-    if(src) topicRow=src;
+    if(src){
+      // Dec 16 2026 (stars on PLAN steps): standing on a starred step, STORY is that step's own story, not the whole Topic's.
+      var _step=!topicRowArg && _sboardPlanHeaderInView(), _twin=_step ? _sboardFindBlueSkyHeaderFor(_step, src) : null;
+      topicRow=_twin || src;
+    }
     var _sb=T().sb;
     try{
       var existing=await _sb.from('ideas').select('*').eq('content_type','header')
@@ -44506,21 +44549,29 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     return null;
   }
   function _sboardBlueSkyNameKey(t){ return String(t||'').replace(/[:?\s]+$/,'').trim().toUpperCase(); }
+  // The VISION header under topicRow that pairs with this plan header (same name, or one name starts with the other), or null.
+  function _sboardFindBlueSkyHeaderFor(planHeader, topicRow){
+    var key=_sboardBlueSkyNameKey(IDBand.rowName(planHeader));
+    if(!key || !topicRow) return null;
+    var kids=_sboardBlueSkyKids(topicRow), i, k2;
+    for(i=0;i<kids.length;i++) if(_sboardBlueSkyNameKey(IDBand.rowName(kids[i]))===key) return kids[i];
+    for(i=0;i<kids.length;i++){
+      k2=_sboardBlueSkyNameKey(IDBand.rowName(kids[i]));
+      if(k2.length>=6 && key.length>=6 && (k2.indexOf(key)===0 || key.indexOf(k2)===0)) return kids[i];
+    }
+    return null;
+  }
+  function _sboardBlueSkyKids(topicRow){
+    return Object.keys(_sboardAllRowsById).map(function(id){ return _sboardAllRowsById[id]; }).filter(function(r){
+      return r && r.cluster_id===topicRow.id && r.content_type==='header' && r.storyboard_kind!=='PLAN' && r.storyboard_kind!=='SHARE' && r.storyboard_kind!=='SEA';
+    });
+  }
   // The Blue Sky header under topicRow that matches this plan header (same name, or one name starts with the other); creates it when missing
   // (red = "Blue Sky header not yet built", Larry Oct 14 2026) so every plan has one.
   async function _sboardEnsureBlueSkyHeaderFor(planHeader, topicRow){
     if(!planHeader || !topicRow) return null;
-    var key=_sboardBlueSkyNameKey(IDBand.rowName(planHeader));
-    if(!key) return null;
-    var kids=Object.keys(_sboardAllRowsById).map(function(id){ return _sboardAllRowsById[id]; }).filter(function(r){
-      return r && r.cluster_id===topicRow.id && r.content_type==='header' && r.storyboard_kind!=='PLAN' && r.storyboard_kind!=='SHARE' && r.storyboard_kind!=='SEA';
-    });
-    var i, k2, found=null;
-    for(i=0;i<kids.length && !found;i++) if(_sboardBlueSkyNameKey(IDBand.rowName(kids[i]))===key) found=kids[i];
-    for(i=0;i<kids.length && !found;i++){
-      k2=_sboardBlueSkyNameKey(IDBand.rowName(kids[i]));
-      if(k2.length>=6 && key.length>=6 && (k2.indexOf(key)===0 || key.indexOf(k2)===0)) found=kids[i];
-    }
+    if(!_sboardBlueSkyNameKey(IDBand.rowName(planHeader))) return null;
+    var found=_sboardFindBlueSkyHeaderFor(planHeader, topicRow), kids=_sboardBlueSkyKids(topicRow);
     if(found) return found;
     var _sb=T().sb;
     var authRes=await _sb.auth.getUser();
@@ -45118,6 +45169,63 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var relRes=await sb.from('board_relations').select('*').eq('status','approved');
       _sboardRelationsCache=relRes.error?_sboardRelationsCache:(relRes.data||[]);
     }catch(e){ console.warn('Idea Board: could not reload board relations', e); }
+  }
+
+  // STARS ON PLAN STEPS, Dec 16 2026 (Larry: "Should a PLAN have stars to toggle a major step into a TOPIC with a potential VISION and STORY of
+  // its own?"). The pairing already exists: a plan header's VISION header of the same name under the Topic the plan serves. Full star = that header
+  // is there (so the step is listed in the TOPIC selector); empty = it is only a step. Nothing is stored beyond the header itself.
+  function _sboardPlanStepStar(item){
+    var input=document.getElementById('sb-subject-input');
+    if(!window.FGSubjectStar || !input || !item || item.content_type!=='header' || item.home_id || T2TPlan.isContainer(item)) return;
+    var cur=_sboardAllRowsById[item.cluster_id], guard=0, inPlan=false;
+    while(cur && guard++<40){ if(T2TPlan.isPlanContainer(cur)){ inPlan=true; break; } cur=cur.cluster_id && cur.cluster_id!==cur.id ? _sboardAllRowsById[cur.cluster_id] : null; }
+    var topic=inPlan ? _sboardPlanSourceFor(item) : null;
+    if(!topic || IDBand.rowName(item)==='Parking Lot') return;
+    var named=function(name){ return { subject:name, text_content:'' }; };
+    FGSubjectStar.show({
+      sb:T().sb, cardId:item.id, input:input,
+      fallbackName:function(){ return item.text_content; },
+      stillOpen:function(id){ return _sboardActiveId===id && document.body.contains(input); },
+      toast:_sboardShowToast,
+      custom:{
+        look:async function(name){
+          var twin=_sboardFindBlueSkyHeaderFor(named(name), topic);
+          return twin ? {state:'own', title:'This step is in the TOPIC selector. Click to take it out.'}
+                      : {state:'none', title:'List this step in the TOPIC selector, with its own VISION and STORY'};
+        },
+        toggle:async function(name, state){
+          var _sb=T().sb;
+          if(state!=='own'){
+            var made=await _sboardEnsureBlueSkyHeaderFor(named(name), topic);
+            if(!made) throw new Error('the header could not be made');
+            _sboardShowToast('"'+name+'" is now in the TOPIC selector');
+            return;
+          }
+          var twin=_sboardFindBlueSkyHeaderFor(named(name), topic);
+          if(!twin) return;
+          // Only an empty header leaves the list this way (an empty Parking Lot or Purpose does not count): nothing is ever moved or lost.
+          var inside=await _sb.from('ideas').select('id,content_type,subject,text_content').eq('cluster_id', twin.id);
+          if(inside.error) throw inside.error;
+          var held=0;
+          for(var i=0;i<(inside.data||[]).length;i++){
+            var k=inside.data[i];
+            if(k.content_type==='header' && /^(parking lot|purpose)$/i.test(IDBand.rowName(k))){
+              var g=await _sb.from('ideas').select('id',{count:'exact', head:true}).eq('cluster_id', k.id);
+              if(g.error) throw g.error;
+              if(!g.count) continue;
+            }
+            held++;
+          }
+          if(held){ _sboardShowToast('"'+IDBand.rowName(twin)+'" already holds '+held+' item'+(held===1?'':'s')+', so it stays a TOPIC'); return; }
+          var trash=await T2TData.ensureTrashHeader();
+          var up=await _sb.from('ideas').update({cluster_id:trash}).eq('id', twin.id).select('id');
+          if(up.error) throw up.error;
+          if(!up.data || !up.data.length) throw new Error('no permission');
+          _sboardAllRowsById[twin.id].cluster_id=trash;
+          _sboardShowToast('Taken out of the TOPIC selector');
+        }
+      }
+    });
   }
 ;
 
@@ -53403,6 +53511,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       FGCreativeProcess.paintBack(sessCard, 0, ctx);
     })();
     ov.classList.add('active');
+    if(typeof _sboardPlanStepStar==='function') _sboardPlanStepStar(item);   // Dec 16 2026: the star on a PLAN step
     // Nov 21 2026 (Larry: "default to do not show"): a header's back opens centred, alone. The Inside popup is the INSIDE option below; turning it on moves the back left to make room.
     // Drag, Aug 19 2026 (Larry): IDEA CARD never had this -- every Briefing
     // Card overlay drags via _bbMakeDraggable in briefing-board.js, this

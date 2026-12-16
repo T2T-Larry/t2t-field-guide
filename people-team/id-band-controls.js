@@ -221,7 +221,7 @@
     if(!sb || !want) return [];
     var rows=[], from=0, page=1000;
     for(var guard=0; guard<8; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,subject_bold,subject_italic,home_id').eq('content_type','header').range(from, from+page-1);
+      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id').eq('content_type','header').range(from, from+page-1);
       if(res.error) throw res.error;
       rows=rows.concat(res.data||[]);
       if(!res.data || res.data.length<page) break;
@@ -239,11 +239,14 @@
       while(p && g++<80){
         if(TREE_RESERVED[IDBand.rowName(p)]) return true;
         if(/^(trash|archive|archives|archived)$/.test(_normName(treeLabel(p)))) return true;
-        if(window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(p)) return true;
+        // Dec 16 2026 (Larry): PLAN headers are found by search. A PLAN board's own holder row is not a header to pick, and STORY / SEA holders stay shut.
+        if(isBox(p) && (p===r || !T2TPlan.isPlanContainer(p))) return true;
         p=byId[p.cluster_id];
       }
       return false;
     }
+    function isBox(p){ return !!(window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(p)); }
+    function segment(p){ return (isBox(p) && T2TPlan.isPlanContainer(p)) ? 'PLAN' : treeLabel(p); }
     var rootId=opts.rootId ? String(opts.rootId) : null;
     if(!rootId && (opts.excludeIds||[]).length && byId[opts.excludeIds[0]]) rootId=topOf(byId[opts.excludeIds[0]]);
     // a header inside an excluded one is excluded too
@@ -270,7 +273,7 @@
       if(!score) return;
       // Nov 2 2026 (Larry: matches looked identical): the WHOLE way down from the top, MASTER > topic > header > header > ... so every match says where it lives.
       var path=[], p=byId[r.cluster_id], g=0;
-      while(p && g++<30){ if(p.cluster_id && String(p.cluster_id)!==String(p.id)) path.unshift(treeLabel(p)); if(String(p.cluster_id)===String(p.id)) break; p=byId[p.cluster_id]; }   // the top card is its own parent: never listed, and the climb stops there   // starts at the MASTER TOPIC (Larry: forget MASTER itself)
+      while(p && g++<30){ if(p.cluster_id && String(p.cluster_id)!==String(p.id)) path.unshift(segment(p)); if(String(p.cluster_id)===String(p.id)) break; p=byId[p.cluster_id]; }   // the top card is its own parent: never listed, and the climb stops there   // starts at the MASTER TOPIC (Larry: forget MASTER itself)
       out.push({id:r.id, name:treeLabel(r), path:path.join(' > '), score:score, subject_bold:r.subject_bold, subject_italic:r.subject_italic, home_id:r.home_id||null});   // Nov 4 2026: the name keeps its look in the results (MAIN bold, a LINK italic)
     });
     // Nov 13 2026 (Larry: "one tree home with multiple links possible"): a HOME always comes before the LINKS to it, and a master header leads; both survive the cut to 8.
@@ -292,10 +295,12 @@
       }));
       function _inLibrary(m){ return (m.path ? m.path.split(' > ') : []).some(function(seg){ return _normName(_unNumbered(seg))==='library'; }); }
       function _depth(m){ return m.path ? m.path.split(' > ').filter(Boolean).length : 0; }
+      function _inPlan(m){ return (m.path ? m.path.split(' > ') : []).indexOf('PLAN')>=0; }
       function _inArchivedX(m){ return (m.path ? m.path.split(' > ') : []).some(function(seg){ return /^x\s/i.test(String(seg).trim()); }); }
       exact.sort(function(a,b){
         var an=_inLibrary(a)?1:0, bn=_inLibrary(b)?1:0; if(an!==bn) return an-bn;
         var ax=_inArchivedX(a)?1:0, bx=_inArchivedX(b)?1:0; if(ax!==bx) return ax-bx;
+        var ap=_inPlan(a)?1:0, bp=_inPlan(b)?1:0; if(ap!==bp) return ap-bp;   // the VISION header is the home; its PLAN step is the other face of it
         var al=(_normName(_unNumbered(a.name))===typed)?0:1, bl=(_normName(_unNumbered(b.name))===typed)?0:1; if(al!==bl) return al-bl;
         var ad=_depth(a), bd=_depth(b); if(ad!==bd) return ad-bd;
         return (b.inside||0)-(a.inside||0);

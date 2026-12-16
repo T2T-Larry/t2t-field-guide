@@ -3,7 +3,9 @@
    Empty = no header for this SUBJECT yet. Full = the header is there. The work itself is one database function, subject_star.
 
    FGSubjectStar.show({ sb, cardId, input, isHangup, stillOpen(id), moved(cardId, headerId, name), toast(msg) })
-     Call it each time a card back is painted; it puts the star beside the input's eyebrow and sets empty or full. */
+     Call it each time a card back is painted; it puts the star beside the input's eyebrow and sets empty or full.
+   A PLAN step's back uses the same star with its own two actions instead of the database function:
+     custom:{ look(name) -> {state:'own'|'none', title}, toggle(name, state) }, fallbackName() when the SUBJECT box is empty. */
 (function(){
   var cfg=null, state=null, busy=false, seq=0;
 
@@ -24,19 +26,23 @@
       b.addEventListener('mousedown', function(e){ e.stopPropagation(); });
       b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); click(); });
       label.appendChild(b);
+    }
+    if(!cfg.input.__fgStar){
+      cfg.input.__fgStar=true;
       cfg.input.addEventListener('change', look);
-      cfg.input.addEventListener('input', function(){ state=null; paint(); clearTimeout(b.__t); b.__t=setTimeout(look, 500); });
+      cfg.input.addEventListener('input', function(){ state=null; paint(); clearTimeout(cfg.input.__t); cfg.input.__t=setTimeout(look, 500); });
     }
     return b;
   }
-  function name(){ return String(cfg.input.value||'').trim(); }
+  function name(){ return String(cfg.input.value||(cfg.fallbackName ? cfg.fallbackName() : '')||'').trim(); }
   function paint(){
     var b=button(); if(!b) return;
-    var s=state && state.state, full=(s==='own' || s==='exists'), locked=(s==='own' && cfg.isHangup);
+    var s=state && state.state, full=(s==='own' || s==='exists'), locked=(s==='own' && (cfg.isHangup || (state && state.can_undo===false)));
     b.textContent=full ? '★' : '☆';
     b.disabled=busy || !name() || locked;
-    b.title=!name() ? 'Type a SUBJECT first' : locked ? 'A Hang Up is always a header' : s==='own' ? 'This SUBJECT is a header. Click to undo.'
-      : s==='exists' ? 'A header with this SUBJECT already exists. Click to use it.' : 'Make this SUBJECT a header';
+    b.title=!name() ? 'Type a SUBJECT first' : (state && state.title) ? state.title : locked ? (cfg.isHangup ? 'A Hang Up is always a header' : 'This SUBJECT is a header')
+      : s==='own' ? 'This SUBJECT is a header. Click to undo.'
+      : s==='exists' ? 'A header with this SUBJECT already exists'+(state.where ? ' in '+state.where : '')+'. Click to use it.' : 'Make this SUBJECT a header';
     b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', full ? 'true' : 'false');
   }
   async function call(card, subject, action, fate, dest, trash){
@@ -50,7 +56,7 @@
     state=null; paint();
     if(!name()) return;
     try{
-      var res=await call(id, name(), 'look');
+      var res=cfg.custom ? await cfg.custom.look(name()) : await call(id, name(), 'look');
       if(mine!==seq || !cfg.stillOpen(id)) return;
       state=res; paint();
     }catch(e){ console.error('Subject star: could not look', e); }
@@ -80,12 +86,40 @@
       if(window.FGPopup) FGPopup.over(ov, function(){ done(null); });
     });
   }
+  // The header lives somewhere else in the tree: say where, and let Larry choose (one home, never a second one).
+  function offer(subject, where){
+    return new Promise(function(resolve){
+      var ov=document.createElement('div');
+      ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(20,30,45,.55);display:flex;align-items:center;justify-content:center';
+      var card=document.createElement('div');
+      card.style.cssText='background:#fffaf0;color:#1a3a5c;padding:16px;width:280px;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+      var head=document.createElement('div'); head.style.cssText='font-weight:700;margin-bottom:8px';
+      head.textContent='"'+subject+'" already has a home';
+      var at=document.createElement('div'); at.style.cssText='margin-bottom:8px;font-size:13px';
+      at.textContent=where || 'At the top of the tree';
+      card.appendChild(head); card.appendChild(at);
+      function done(v){ ov.remove(); resolve(v); }
+      [['Move this task there',true],['Cancel',false]].forEach(function(c){
+        var b=document.createElement('button'); b.type='button'; b.textContent=c[0];
+        b.style.cssText='display:block;width:100%;margin-top:6px;padding:7px;cursor:pointer;border:1px solid #1a3a5c;background:#fff;color:#1a3a5c';
+        b.onclick=function(e){ e.stopPropagation(); done(c[1]); };
+        card.appendChild(b);
+      });
+      ov.appendChild(card);
+      ov.addEventListener('mousedown', function(e){ e.stopPropagation(); });
+      ov.addEventListener('click', function(e){ e.stopPropagation(); });
+      document.body.appendChild(ov);
+      if(window.FGPopup) FGPopup.over(ov, function(){ done(false); });
+    });
+  }
   async function click(){
     if(!cfg || busy || !name() || !cfg.stillOpen(cfg.cardId)) return;
     var c=cfg, id=c.cardId, subject=name();
     busy=true; paint();
     try{
       var res;
+      if(c.custom){ await c.custom.toggle(subject, state && state.state); return; }
+      if(state && state.state==='exists' && state.elsewhere && !(await offer(subject, state.where))) return;
       if(state && state.state==='own'){
         var trash=await T2TData.ensureTrashHeader();
         res=await call(id, subject, 'off', null, null, trash);
