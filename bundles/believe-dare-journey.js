@@ -22436,6 +22436,29 @@ document.addEventListener('keydown', function(e){
     }catch(e){ console.error('Briefing Board: could not resolve/create board for this layer', e); return null; }
   }
 
+  // Dec 16 2026 (Larry: "the SUBJECT changed but the TOPIC did not"): a header renamed anywhere (its card can now be opened over a task card)
+  // renames every TOPIC shown here -- the open task card's TOPIC box, the card eyebrows and the board's own band.
+  document.addEventListener('fg-card-changed', async function(e){
+    var id=e.detail && e.detail.id, p=(e.detail && e.detail.patch) || {};
+    if(!id || !('subject' in p || 'text_content' in p)) return;
+    if(!_bbHeaderInfoById[id] && !_bbProjectNameById[id]) return;   // not a topic this board has shown
+    try{
+      var r=await T().sb.from('ideas').select('subject,text_content').eq('id', id).maybeSingle();
+      if(r.error || !r.data) return;
+      var name=IDBand.rowName(r.data)||'(untitled)';
+      if(_bbHeaderInfoById[id]) _bbHeaderInfoById[id].name=name;
+      _bbProjectNameById[id]=name;
+      if(!document.querySelector('.bb-card')) return;
+      renderBoard();
+      await _bbRenderTopicField();
+      var open=_bbOpenCardId && _bbFindCardAnywhere(_bbOpenCardId);
+      if(open && open.projectHeaderId===id){
+        await _bbRenderCardProjectField(open);
+        IDBand.paintSublines(document.getElementById('bb-d-project-trigger'), null, id, {force:true});   // the line under the name, read again
+      }
+    }catch(err){ console.error('Briefing Board: could not repaint the renamed topic', err); }
+  });
+
   // Project field on the card back, Sept 7 2026 -- Larry: "BB has
   // eyebrow project ID. Make this a dropdown field on the back of the
   // card so we can change projects for a given BB card." Works out
