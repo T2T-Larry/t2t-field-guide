@@ -1063,14 +1063,14 @@
       _bbProjectNameById[hdr.id]=(window.IDBand?IDBand.rowName(hdr):(hdr.subject||hdr.text_content))||'';
       await _bbSetCardProjectHeader(c.id, hdr.id);
     };
-    trigger.onclick=function(e){
-      e.stopPropagation();
+    // One click: the TOPIC list. Two clicks: the TOPIC's own card (IDBand.wireTopicBox).
+    IDBand.wireTopicBox(trigger, function(){
       // Nov 12 2026 (Larry: "MASTER SEA OF IDEAS"): MASTER itself can be picked here (allowRoot), so a card can live at the top of the tree.
       FGCardBack.openTopicMenu(trigger, {theme:'bb', allowRoot:true, stage:true, sb:T().sb, hereId:hereId, excludeId:null, addParentId:(_bbSingleBoardMode() ? addParent : null), onAdded:(_bbSingleBoardMode() ? addedTopic : null), onPick:function(hid){
         if(_bbSingleBoardMode()) return _bbSetCardProjectHeader(c.id, hid);
         return _bbMoveCardToProject(c.id, 'hdr:'+hid);
       }});
-    };
+    }, hereId, _bbShowToast);
     var kindBtn=document.getElementById('fg-back-kind-btn');
     if(kindBtn) kindBtn.onclick=function(e){
       e.stopPropagation();

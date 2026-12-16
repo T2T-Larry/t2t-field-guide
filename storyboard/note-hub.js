@@ -93,8 +93,9 @@
       var par=opts.parent, ui={rows:opts.rows||null, patch:opts.patch||null, toast:function(m){ status.textContent=m; },
         done:function(m){ close(); if(opts.onMoved) opts.onMoved(m); }};
       var tb=card.querySelector('#fg-nh-topic-btn'), kb=card.querySelector('#fg-nh-kind-btn');
-      if(tb) tb.addEventListener('click', function(e){ e.stopPropagation();
-        FGCardBack.openTopicMenu(tb, {theme:'idea', sb:window.T2T&&T2T.sb, hereId:par.cluster_id||null, excludeId:par.id, stage:true, onPick:function(hid){ return IDBand.moveIdeaTopic(par, hid, ui); }}); });
+      if(tb) IDBand.wireTopicBox(tb, function(){
+        FGCardBack.openTopicMenu(tb, {theme:'idea', sb:window.T2T&&T2T.sb, hereId:par.cluster_id||null, excludeId:par.id, stage:true, onPick:function(hid){ return IDBand.moveIdeaTopic(par, hid, ui); }});
+      }, par.cluster_id||null, ui.toast, close);
       if(kb) kb.addEventListener('click', function(e){ e.stopPropagation();
         var here=opts.rows&&opts.rows[par.cluster_id];
         FGCardBack.openKindMenu(kb, {theme:'idea', current:((window.T2TPlan&&T2TPlan.isSeaContainer(here))?'SEA':'IDEA'), stage:true, onPick:function(k){ return IDBand.moveIdeaBoard(par, k.value, ui); }}); });

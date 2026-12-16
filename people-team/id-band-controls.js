@@ -467,6 +467,41 @@
     setSub(toEl, t||'');
   };
 
+  // Dec 16 2026 (Larry: "cannot open TOPIC card with double click" -- on a TASK card back). The Oct 23 rule (one click: the list, two clicks:
+  // the TOPIC's card) had only been wired on the board bands. These two are the card backs' share of it.
+  // Opens the back of the header card `id` -- the same header card from every board.
+  window.IDBand.openTopicCard = async function(id, toast){
+    function say(m){ if(toast) toast(m); }
+    try{
+      var sb=treeSb();
+      var res=sb ? await sb.from('ideas').select('*').eq('id',id).maybeSingle() : null;
+      if(!res || res.error || !res.data){ say('Could not open that topic card.'); return; }
+      if(window.T2TStoryboard && window.T2TStoryboard.openDetail && document.getElementById('sb-detail-overlay')) window.T2TStoryboard.openDetail(res.data);
+      else say('The topic card is not available on this board yet.');
+    }catch(e){ console.warn('Could not open the TOPIC card', e); say('Could not open that topic card.'); }
+  };
+  // The TOPIC box on a card back. Handlers are assigned (not added), so wiring the same box again for the next card replaces them.
+  // topicId null (MASTER) has no card to open, so a double click does nothing, as on the board bands. leave() (optional) saves and closes the
+  // card being looked at first, for backs that share the topic card's window or would cover it.
+  window.IDBand.wireTopicBox = function(box, openList, topicId, toast, leave){
+    if(!box) return;
+    clearTimeout(box.__idbClick); box.__idbClick=null;
+    box.onclick=function(e){
+      e.stopPropagation();
+      if(box.__idbClick || e.detail>1) return;   // the second click of a double click
+      if(!topicId){ openList(); return; }
+      box.__idbClick=setTimeout(function(){ box.__idbClick=null; openList(); }, 260);
+    };
+    box.ondblclick=function(e){
+      e.stopPropagation();
+      clearTimeout(box.__idbClick); box.__idbClick=null;
+      if(!topicId) return;
+      if(window.FGCardBack && FGCardBack.closeMenus) FGCardBack.closeMenus();
+      if(leave) leave();
+      window.IDBand.openTopicCard(topicId, toast);
+    };
+  };
+
   function mountControls(cfg){
     var ids = cfg.ids || {};
     var GAP = cfg.gap || 10;

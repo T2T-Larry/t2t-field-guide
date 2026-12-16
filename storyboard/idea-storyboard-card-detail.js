@@ -1042,7 +1042,8 @@
       }
       return IDBand.moveIdeaBoard(item, kind, bandUi({topicId:(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : (T2TShared.currentTopicId||null)}));
     }
-    T().wire('sb-d-topic-btn', openTopicPicker);
+    // One click: the TOPIC list. Two clicks: the TOPIC's own card, after this one is saved and closed (IDBand.wireTopicBox).
+    IDBand.wireTopicBox(document.getElementById('sb-d-topic-btn'), openTopicPicker, (_sbIsPlanHeader()?item.source_project_id:item.cluster_id)||null, _sboardShowToast, closeSbDetail);
     T().wire('sb-d-kind-btn', openKindPicker);
     // Nov 13 2026 (Larry: "Should that option also exist when opening an existing card? What if we build the card wrong by accident?" then "three kinds
     // of cards: IDEA-TASK-NOTES ... a small caret to the right of the CARD SELECTOR"): the card-type label in the upper left is the switch, drawn and

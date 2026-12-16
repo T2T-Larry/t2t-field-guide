@@ -11314,6 +11314,41 @@ in their own file-header comments the next time they're touched).
     setSub(toEl, t||'');
   };
 
+  // Dec 16 2026 (Larry: "cannot open TOPIC card with double click" -- on a TASK card back). The Oct 23 rule (one click: the list, two clicks:
+  // the TOPIC's card) had only been wired on the board bands. These two are the card backs' share of it.
+  // Opens the back of the header card `id` -- the same header card from every board.
+  window.IDBand.openTopicCard = async function(id, toast){
+    function say(m){ if(toast) toast(m); }
+    try{
+      var sb=treeSb();
+      var res=sb ? await sb.from('ideas').select('*').eq('id',id).maybeSingle() : null;
+      if(!res || res.error || !res.data){ say('Could not open that topic card.'); return; }
+      if(window.T2TStoryboard && window.T2TStoryboard.openDetail && document.getElementById('sb-detail-overlay')) window.T2TStoryboard.openDetail(res.data);
+      else say('The topic card is not available on this board yet.');
+    }catch(e){ console.warn('Could not open the TOPIC card', e); say('Could not open that topic card.'); }
+  };
+  // The TOPIC box on a card back. Handlers are assigned (not added), so wiring the same box again for the next card replaces them.
+  // topicId null (MASTER) has no card to open, so a double click does nothing, as on the board bands. leave() (optional) saves and closes the
+  // card being looked at first, for backs that share the topic card's window or would cover it.
+  window.IDBand.wireTopicBox = function(box, openList, topicId, toast, leave){
+    if(!box) return;
+    clearTimeout(box.__idbClick); box.__idbClick=null;
+    box.onclick=function(e){
+      e.stopPropagation();
+      if(box.__idbClick || e.detail>1) return;   // the second click of a double click
+      if(!topicId){ openList(); return; }
+      box.__idbClick=setTimeout(function(){ box.__idbClick=null; openList(); }, 260);
+    };
+    box.ondblclick=function(e){
+      e.stopPropagation();
+      clearTimeout(box.__idbClick); box.__idbClick=null;
+      if(!topicId) return;
+      if(window.FGCardBack && FGCardBack.closeMenus) FGCardBack.closeMenus();
+      if(leave) leave();
+      window.IDBand.openTopicCard(topicId, toast);
+    };
+  };
+
   function mountControls(cfg){
     var ids = cfg.ids || {};
     var GAP = cfg.gap || 10;
@@ -22611,14 +22646,14 @@ document.addEventListener('keydown', function(e){
       _bbProjectNameById[hdr.id]=(window.IDBand?IDBand.rowName(hdr):(hdr.subject||hdr.text_content))||'';
       await _bbSetCardProjectHeader(c.id, hdr.id);
     };
-    trigger.onclick=function(e){
-      e.stopPropagation();
+    // One click: the TOPIC list. Two clicks: the TOPIC's own card (IDBand.wireTopicBox).
+    IDBand.wireTopicBox(trigger, function(){
       // Nov 12 2026 (Larry: "MASTER SEA OF IDEAS"): MASTER itself can be picked here (allowRoot), so a card can live at the top of the tree.
       FGCardBack.openTopicMenu(trigger, {theme:'bb', allowRoot:true, stage:true, sb:T().sb, hereId:hereId, excludeId:null, addParentId:(_bbSingleBoardMode() ? addParent : null), onAdded:(_bbSingleBoardMode() ? addedTopic : null), onPick:function(hid){
         if(_bbSingleBoardMode()) return _bbSetCardProjectHeader(c.id, hid);
         return _bbMoveCardToProject(c.id, 'hdr:'+hid);
       }});
-    };
+    }, hereId, _bbShowToast);
     var kindBtn=document.getElementById('fg-back-kind-btn');
     if(kindBtn) kindBtn.onclick=function(e){
       e.stopPropagation();
@@ -25175,15 +25210,7 @@ document.addEventListener('keydown', function(e){
       },
       // Oct 23 2026 (Larry: double-click TOPIC opens the back of the card): the TOPIC is a header
       // row in the one tree, so its back is the same header card the other boards open.
-      openTopicCard:async function(id){
-        try{
-          var sb=T().sb;
-          var res=sb ? await sb.from('ideas').select('*').eq('id',id).maybeSingle() : null;
-          if(!res || res.error || !res.data){ _bbShowToast('Could not open that topic card.'); return; }
-          if(window.T2TStoryboard && window.T2TStoryboard.openDetail && document.getElementById('sb-detail-overlay')) window.T2TStoryboard.openDetail(res.data);
-          else _bbShowToast('The topic card is not available on this board yet.');
-        }catch(e){ console.warn('Briefing Board: could not open the TOPIC card', e); _bbShowToast('Could not open that topic card.'); }
-      },
+      openTopicCard:function(id){ window.IDBand.openTopicCard(id, _bbShowToast); },
       closeOthers:_bbCloseAllDropdowns,
       prepareMenu:_bbSyncMenuTheme,
       toast:_bbShowToast,
@@ -52178,8 +52205,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var par=opts.parent, ui={rows:opts.rows||null, patch:opts.patch||null, toast:function(m){ status.textContent=m; },
         done:function(m){ close(); if(opts.onMoved) opts.onMoved(m); }};
       var tb=card.querySelector('#fg-nh-topic-btn'), kb=card.querySelector('#fg-nh-kind-btn');
-      if(tb) tb.addEventListener('click', function(e){ e.stopPropagation();
-        FGCardBack.openTopicMenu(tb, {theme:'idea', sb:window.T2T&&T2T.sb, hereId:par.cluster_id||null, excludeId:par.id, stage:true, onPick:function(hid){ return IDBand.moveIdeaTopic(par, hid, ui); }}); });
+      if(tb) IDBand.wireTopicBox(tb, function(){
+        FGCardBack.openTopicMenu(tb, {theme:'idea', sb:window.T2T&&T2T.sb, hereId:par.cluster_id||null, excludeId:par.id, stage:true, onPick:function(hid){ return IDBand.moveIdeaTopic(par, hid, ui); }});
+      }, par.cluster_id||null, ui.toast, close);
       if(kb) kb.addEventListener('click', function(e){ e.stopPropagation();
         var here=opts.rows&&opts.rows[par.cluster_id];
         FGCardBack.openKindMenu(kb, {theme:'idea', current:((window.T2TPlan&&T2TPlan.isSeaContainer(here))?'SEA':'IDEA'), stage:true, onPick:function(k){ return IDBand.moveIdeaBoard(par, k.value, ui); }}); });
@@ -53841,7 +53869,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       }
       return IDBand.moveIdeaBoard(item, kind, bandUi({topicId:(isOn9711 && _isxDetailCtx) ? _isxDetailCtx.topicId : (T2TShared.currentTopicId||null)}));
     }
-    T().wire('sb-d-topic-btn', openTopicPicker);
+    // One click: the TOPIC list. Two clicks: the TOPIC's own card, after this one is saved and closed (IDBand.wireTopicBox).
+    IDBand.wireTopicBox(document.getElementById('sb-d-topic-btn'), openTopicPicker, (_sbIsPlanHeader()?item.source_project_id:item.cluster_id)||null, _sboardShowToast, closeSbDetail);
     T().wire('sb-d-kind-btn', openKindPicker);
     // Nov 13 2026 (Larry: "Should that option also exist when opening an existing card? What if we build the card wrong by accident?" then "three kinds
     // of cards: IDEA-TASK-NOTES ... a small caret to the right of the CARD SELECTOR"): the card-type label in the upper left is the switch, drawn and
