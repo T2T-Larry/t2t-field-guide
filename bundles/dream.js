@@ -12253,7 +12253,7 @@ in their own file-header comments the next time they're touched).
   function show(options){
     var same=cfg && cfg.cardId===options.cardId;
     cfg=options; if(!same) state=null;
-    look();
+    setTimeout(look, 0);   // the card back fills the SUBJECT box just after this call, so read it once that is done
   }
   window.FGSubjectStar={ show:show };
 })();
