@@ -56424,14 +56424,15 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
 
   /* The rule names and warm up topics come from their cards; the built-in lists stand in if they can't be read. */
   async function readCards(sb){
-    var r = await sb.from('ideas').select('cluster_id,subject,text_content,sort_order').in('cluster_id', [RULES_ID, WARMUPS_ID]).order('sort_order');
+    var r = await sb.from('ideas').select('cluster_id,subject,text_content,sort_order,content_type,storyboard_kind').in('cluster_id', [RULES_ID, WARMUPS_ID]).order('sort_order');
     if (r.error) throw r.error;
     var rules = [], ups = [];
     r.data.forEach(function(c){
       if (c.cluster_id === RULES_ID){
         var m = /^Rule\s*\d+\s*\u00b7\s*([^:]+):/.exec(String(c.text_content || ''));
         if (m) rules.push(m[1].trim());
-      } else if (words(c) && !/^(IDEA\b|\*)/i.test(words(c))) ups.push(words(c));
+      } else if (c.content_type === 'header' && ['SEA','PLAN','SHARE'].indexOf(c.storyboard_kind) >= 0) return;   // the list's own boards, not topics
+      else if (words(c) && !/^(IDEA\b|\*)/i.test(words(c))) ups.push(words(c));
     });
     if (rules.length) RULES = rules;
     if (ups.length) WARMUPS = ups;
