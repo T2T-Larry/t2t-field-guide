@@ -281,7 +281,7 @@
 
   /* Dec 17 2026 (Larry): the warm up topic's words take a random color every time it comes up, never the same twice running.
      Bright colors with a dark edge, so they read on any board color. */
-  var WARM_COLORS = ['#ffe14d', '#ff9f1c', '#ff6b6b', '#ff8fd8', '#d9b3ff', '#8dffb0', '#7ff0ff', '#ffffff'];
+  var WARM_COLORS = ['#ffe14d', '#ff9f1c', '#ff6b6b', '#ff8fd8', '#d9b3ff', '#8dffb0', '#7ff0ff'];
   var lastWarmColor = '';
   function nextWarmColor(){
     var left = WARM_COLORS.filter(function(c){ return c !== lastWarmColor; });
