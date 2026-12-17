@@ -13200,6 +13200,27 @@ in their own file-header comments the next time they're touched).
   // ensureTrashHeader/ensureArchivedHeader above). This function already
   // never throws (every branch returns {id,error}), so the lock just
   // wraps the existing try/catch shape unchanged.
+  /* Dec 17 2026 (Larry): the What is T2T? story ends on WHAT DO YOU WANT? SEA OF IDEAS. Each member gets their
+     own "What do you want?" topic inside their Wish Tank, made the first time and reused after that. */
+  function ensureWantTopic(){
+    return _headerEnsureOnce('WANT_TOPIC', async function(){
+      var sb=_sb(); var u=await _currentUser();
+      if(!u) throw new Error('Not signed in.');
+      var wish=await ensureWishTank();
+      if(!wish || !wish.id) throw new Error('Wish Tank unavailable: '+((wish&&wish.error)||'unknown'));
+      var name='What do you want?';
+      var kids=await sb.from('ideas').select('id,subject,text_content,storyboard_kind').eq('user_id',u.id).eq('content_type','header').eq('cluster_id',wish.id);
+      if(kids.error) throw kids.error;
+      var found=(kids.data||[]).filter(function(k){
+        return ['SEA','PLAN','SHARE'].indexOf(k.storyboard_kind)<0 && IDBand.rowName(k).toLowerCase()===name.toLowerCase();   // the topic, not one of its boards
+      })[0];
+      if(found) return found.id;
+      var ins=await insertHeaderRow(name, wish.id, {client:sb, userId:u.id});
+      if(ins.error) throw new Error(name+' setup failed: '+ins.error.message);
+      return ins.data.id;
+    });
+  }
+
   function ensureWishTank(){
     return _headerEnsureOnce('WISH_TANK', async function(){
       try{
@@ -13452,6 +13473,7 @@ in their own file-header comments the next time they're touched).
     ensureSeaHome: ensureSeaHome,
     ensureTrashHeader: ensureTrashHeader,
     ensureWishTank: ensureWishTank,
+    ensureWantTopic: ensureWantTopic,
     getLastInputTopic: getLastInputTopic,
     setLastInputTopic: setLastInputTopic,
     ancestorChain: ancestorChain,
@@ -64179,7 +64201,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
   }
 
-  /* The end of the story: on to the person's Sea of Ideas, with the question above it. */
+  /* The end of the story: on to the person's WHAT DO YOU WANT? Sea of Ideas, with the question above it. */
   function finish(){
     close();
     if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone(seaQuestion);
@@ -64439,7 +64461,20 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if (!sea) return;
     lockTile(sea, false);
     if (window.T2TShared) window.T2TShared.isxPrompt = question || '';
-    sea.click();   // the same door as the button
+    openWantSea(sea);
+  }
+  /* Dec 17 2026 (Larry): the story lands on the Sea of Ideas of the person's own "What do you want?" topic.
+     If that cannot be opened, the Sea of Ideas button's usual door still gets them to a Sea. */
+  async function openWantSea(sea){
+    var spin = window.T2T;
+    try{
+      if (spin && spin.showTravelSpinner) spin.showTravelSpinner();
+      var topicId = await window.T2TData.ensureWantTopic();
+      if (await window.IDBand.goToBoard('SEA', topicId)) return;
+    }catch(e){
+      console.error('Could not open What do you want? Sea of Ideas', e);
+    }
+    sea.click();
   }
   async function hasOwnCard(){
     var sb = window.T2T && window.T2T.sb;

@@ -113,7 +113,7 @@
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
   }
 
-  /* The end of the story: on to the person's Sea of Ideas, with the question above it. */
+  /* The end of the story: on to the person's WHAT DO YOU WANT? Sea of Ideas, with the question above it. */
   function finish(){
     close();
     if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone(seaQuestion);

@@ -165,7 +165,20 @@
     if (!sea) return;
     lockTile(sea, false);
     if (window.T2TShared) window.T2TShared.isxPrompt = question || '';
-    sea.click();   // the same door as the button
+    openWantSea(sea);
+  }
+  /* Dec 17 2026 (Larry): the story lands on the Sea of Ideas of the person's own "What do you want?" topic.
+     If that cannot be opened, the Sea of Ideas button's usual door still gets them to a Sea. */
+  async function openWantSea(sea){
+    var spin = window.T2T;
+    try{
+      if (spin && spin.showTravelSpinner) spin.showTravelSpinner();
+      var topicId = await window.T2TData.ensureWantTopic();
+      if (await window.IDBand.goToBoard('SEA', topicId)) return;
+    }catch(e){
+      console.error('Could not open What do you want? Sea of Ideas', e);
+    }
+    sea.click();
   }
   async function hasOwnCard(){
     var sb = window.T2T && window.T2T.sb;

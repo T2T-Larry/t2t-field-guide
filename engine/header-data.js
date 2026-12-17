@@ -864,6 +864,27 @@
   // ensureTrashHeader/ensureArchivedHeader above). This function already
   // never throws (every branch returns {id,error}), so the lock just
   // wraps the existing try/catch shape unchanged.
+  /* Dec 17 2026 (Larry): the What is T2T? story ends on WHAT DO YOU WANT? SEA OF IDEAS. Each member gets their
+     own "What do you want?" topic inside their Wish Tank, made the first time and reused after that. */
+  function ensureWantTopic(){
+    return _headerEnsureOnce('WANT_TOPIC', async function(){
+      var sb=_sb(); var u=await _currentUser();
+      if(!u) throw new Error('Not signed in.');
+      var wish=await ensureWishTank();
+      if(!wish || !wish.id) throw new Error('Wish Tank unavailable: '+((wish&&wish.error)||'unknown'));
+      var name='What do you want?';
+      var kids=await sb.from('ideas').select('id,subject,text_content,storyboard_kind').eq('user_id',u.id).eq('content_type','header').eq('cluster_id',wish.id);
+      if(kids.error) throw kids.error;
+      var found=(kids.data||[]).filter(function(k){
+        return ['SEA','PLAN','SHARE'].indexOf(k.storyboard_kind)<0 && IDBand.rowName(k).toLowerCase()===name.toLowerCase();   // the topic, not one of its boards
+      })[0];
+      if(found) return found.id;
+      var ins=await insertHeaderRow(name, wish.id, {client:sb, userId:u.id});
+      if(ins.error) throw new Error(name+' setup failed: '+ins.error.message);
+      return ins.data.id;
+    });
+  }
+
   function ensureWishTank(){
     return _headerEnsureOnce('WISH_TANK', async function(){
       try{
@@ -1116,6 +1137,7 @@
     ensureSeaHome: ensureSeaHome,
     ensureTrashHeader: ensureTrashHeader,
     ensureWishTank: ensureWishTank,
+    ensureWantTopic: ensureWantTopic,
     getLastInputTopic: getLastInputTopic,
     setLastInputTopic: setLastInputTopic,
     ancestorChain: ancestorChain,
