@@ -56168,7 +56168,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
        Warm Up -- a practice board on a random topic from the WARM UPS
          cards. Its ideas live only on this screen and are NEVER saved.
      SPARKS  -- facilitation cues. The source is a header titled
-       CREATIVE SPARKS under the topic; no such header, no SPARKS. A
+       SPARKS under the topic; no such header, no SPARKS. A
        LINK card there shows the card it points to. A "*" card is INFO
        and is not listed. Sparks never file an idea. Checks are kept on
        the person's account, per topic.
@@ -56176,12 +56176,12 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
        into a Wish Tank; people-team/sea-of-ideas-id-band.js).
 
    On the person's MASTER topic the session topic is "What do you
-   want?", whose CREATIVE SPARKS are library shared, so every member
+   want?", whose SPARKS are library shared, so every member
    reads them.
    ============================================================ */
 (function(){
   var FIRST_QUESTION_ID = '3b8f1203-f054-4f46-a8a7-d80316b40cc1';  // the What do you want? header
-  var FIRST_SPARKS_ID = '0a032779-6d79-45cb-b54d-19895473dc88';                             // its CREATIVE SPARKS header
+  var FIRST_SPARKS_ID = '0a032779-6d79-45cb-b54d-19895473dc88';                             // its SPARKS header
   var FIRST_QUESTION = 'What do you want?';
   var NEXT_LINE = 'Put your heart into it!';
   var CHECKS = 't2t_want_checks';     // { topicId: [card ids] } on the account
@@ -56543,9 +56543,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     return !!(r.data && r.data.is_account_root);
   }
 
-  function isSparksHeader(c){ return /^creative sparks\s*:?$/i.test(words(c)); }
+  function isSparksHeader(c){ return /^(creative )?sparks\s*:?$/i.test(words(c)); }
 
-  /* The cues under the topic's CREATIVE SPARKS header, links followed to their cards. */
+  /* The cues under the topic's SPARKS header, links followed to their cards. */
   async function readSparks(sb, topicId){
     var headerId = null;
     if (topicId === FIRST_QUESTION_ID) headerId = FIRST_SPARKS_ID;
@@ -56566,9 +56566,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if (o.error) throw o.error;
       o.data.forEach(function(c){ byId[c.id] = c; });
     }
-    return r.data.map(function(c){   // a linked cue reads its original's words, and keeps its own choice of how Info shows
+    return r.data.map(function(c){   // a linked cue shows what its card on the SPARKS list says (Dec 17 2026); the original supplies the rest
         var home = c.home_id && byId[c.home_id];
-        return home ? Object.assign({}, home, { listed: c }) : c;
+        if (!home) return c;
+        var own = words(c) ? { subject: c.subject, text_content: c.text_content } : {};
+        return Object.assign({}, home, own, { listed: c });
       })
       .filter(function(c){ var n = words(c); return n && n.charAt(0) !== '*'; });
   }
