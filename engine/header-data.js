@@ -233,8 +233,9 @@
       // below only ever creates 'PROJECTS' going forward.
       /* Dec 6 2026: the top card is found by its own marker (ideas.is_account_root), not by its words, so renaming its SUBJECT or editing its
          CONTENTS can never lose it or spawn a second one. The old name match stays as the first-time fallback and then sets the marker. */
-      var existing=await sb.from('ideas').select('id,text_content,subject').eq('user_id',u.id).eq('content_type','header').eq('is_account_root',true).limit(1);
-      if(existing.error){ existing={data:[]}; }   // marker column not there yet -- fall through to the name match
+      var existing=await sb.from('ideas').select('id,text_content,subject').eq('user_id',u.id).eq('content_type','header').eq('is_account_root',true).order('created_at',{ascending:true}).limit(1);
+      /* Dec 17 2026: a failed lookup used to fall through and make a second, empty MASTER. Stop instead; the next call tries again. */
+      if(existing.error){ console.warn('ensureIdeaStoryboardsRoot marker error:', existing.error); return null; }
       var viaName=false;
       if(!(existing.data && existing.data.length)){
         existing=await sb.from('ideas').select('id,text_content,subject').eq('user_id',u.id).eq('content_type','header').or(IDBand.nameInFilter(['MASTER','Idea Storyboards'])).is('cluster_id',null).limit(1);
