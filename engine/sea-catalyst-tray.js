@@ -73,7 +73,6 @@
       + '.tr-big{font-size:clamp(32px,6vw,60px);line-height:1.2;overflow-wrap:normal}'
       + '.tr-rules{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}'
       + '.tr-rules span{background:#fff;color:#1a3a5c;border:2px solid #1a3a5c;border-radius:999px;padding:4px 14px;text-shadow:none;font-size:clamp(14px,2vw,20px)}'
-      + '#isx-board.tr-topic-on #isx-prompt{display:none}'
       + '#isx-board.tr-warming #isx-tray{z-index:46}'
       + '#isx-board.tr-warming #isx-protocol{display:none}'
       + '#isx-warm{position:absolute;inset:0;z-index:45;overflow:auto;box-sizing:border-box;padding:18px 16px 30px 196px;background:#5b9bd5;text-align:center;color:#fff;font-family:"Playfair Display",Georgia,serif;font-weight:700}'
@@ -231,15 +230,10 @@
     var wall = document.getElementById('isx-protocol');
     if (!proto.display && !proto.rules){
       if (wall) wall.remove();
-      board.classList.remove('tr-topic-on');
       return;
     }
     if (!wall){ wall = el('div'); wall.id = 'isx-protocol'; board.appendChild(wall); }
     wall.textContent = '';
-    board.classList.toggle('tr-topic-on', proto.display);
-    var prompt = document.getElementById('isx-prompt');
-    var under = !proto.display && prompt && prompt.textContent;
-    wall.style.top = under ? (prompt.offsetTop + prompt.offsetHeight + 8) + 'px' : '';
     if (proto.display) wall.appendChild(el('div', 'tr-big', topicName));
     if (proto.rules) wall.appendChild(ruleStrip());
   }

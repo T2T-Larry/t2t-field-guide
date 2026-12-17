@@ -146,14 +146,6 @@
     if(!_isxStart) _isxStart=Date.now();
   }
 
-  // Dec 12 2026 (Larry, SCREEN 5): the person's first Sea of Ideas asks its question in large letters under the ID BAND.
-  function _isxShowPrompt(text){
-    var board=document.getElementById('isx-board'); if(!board) return;
-    var el=document.getElementById('isx-prompt');
-    if(!el){ el=document.createElement('div'); el.id='isx-prompt'; board.appendChild(el); }
-    el.textContent=text||'';
-  }
-
   async function renderIdeaSession(){
     var fgr=document.getElementById('fg-root');
     if(fgr) fgr.classList.add('isx-full');
@@ -201,7 +193,6 @@
     }
     T2TShared.ideaCaptureCtx=null;
     if(window.T2TWish) T2TWish.visit();   // a new visit: ideas hearted last time have moved to the Wish Tank
-    _isxShowPrompt(T2TShared.isxPrompt); T2TShared.isxPrompt=null;   // one visit only
     // The ID Band has to be wired BEFORE the first paint, or that paint is a
     // silent no-op and TOPIC stays on its "—" placeholder (init is idempotent).
     if(window.T2TSeaIdBand) T2TSeaIdBand.init({labelFor:_isxLabel, goToTopic:_isxGoToTopic, fetchRow:_isxFetchRow, toast:_isxShowToast});
@@ -633,7 +624,6 @@
   // its ancestor chain, make that the path, repaint. Same steps the old
   // sibling switcher and PARENT climb each did by hand.
   async function _isxGoToTopic(id){
-    _isxShowPrompt('');
     var chain=(window.T2TData && T2TData.ancestorChain) ? await T2TData.ancestorChain(id) : null;
     if(!chain || !chain.length) return;
     T2TShared.isxPath=chain;

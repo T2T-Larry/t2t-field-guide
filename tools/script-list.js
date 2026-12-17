@@ -142,9 +142,9 @@ module.exports=
   ['storyboard/new-card-door.js','20261215b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261214w',['index', 'dream']],
-  ['engine/sea-catalyst-tray.js','20261214w',['index', 'dream']],
+  ['engine/sea-catalyst-tray.js','20261217p',['index', 'dream']],
   ['engine/wish-tank.js','20261214w'],   // Dec 14 2026: the Wish Tank (hearted ideas of the Sea)
-  ['engine/session.js','20261214w'],
+  ['engine/session.js','20261217p'],
   ['maps-and-library/focus-front-door.js','20261120n',['index']],
   ['maps-and-library/story-reader.js','20260903a',['index']],
   ['drawer/gems.js','20261129s'],
@@ -158,8 +158,8 @@ module.exports=
   ['storyboard/story-layout-core.js','20261213s'],   // STORY screens: drawing, saving, SHOW
   ['storyboard/story-layout-editor.js','20261213v'],   // the LAYOUT board
   ['storyboard/story-board-view.js','20261213r'],   // the STORY board: the story, its headers below
-  ['engine/intro-story.js','20261213p'],
-  ['engine/t2t-hub-screen.js','20261212m'],
+  ['engine/intro-story.js','20261217p'],
+  ['engine/t2t-hub-screen.js','20261217p'],
   ['engine/desktop-screen.js','20261205j'],
   ['engine/tv-frame.js','20261129s'],
   ['controls/screen-fit.js','20261107a'],

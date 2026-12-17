@@ -29,7 +29,6 @@
 
   var slides = [], at = 0;
   var SEA_MARK = /^\(sea of ideas screen\)/i;
-  var seaQuestion = 'What do you want?';
 
   function el(tag, cls, text){
     var n = document.createElement(tag);
@@ -80,10 +79,7 @@
           .filter(function(l){ return l.text && l.text.toUpperCase() !== 'PARKING LOT'; });
       }).filter(function(lines){
         if (!lines.length) return false;
-        if (!SEA_MARK.test(lines[0].text)) return true;
-        var q = lines.filter(function(l){ return l.text.charAt(0) !== '('; })[0];
-        if (q) seaQuestion = q.text;
-        return false;
+        return !SEA_MARK.test(lines[0].text);
       });
       return out.length ? out : FALLBACK;
     }catch(e){
@@ -113,10 +109,10 @@
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
   }
 
-  /* The end of the story: on to the person's WHAT DO YOU WANT? Sea of Ideas, with the question above it. */
+  /* The end of the story: on to the person's WHAT DO YOU WANT? Sea of Ideas. */
   function finish(){
     close();
-    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone(seaQuestion);
+    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone();
   }
 
   /* The ⓘ on a line whose card wears it: the same mark and popup as on the boards. */

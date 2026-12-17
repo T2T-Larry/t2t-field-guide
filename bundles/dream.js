@@ -56232,7 +56232,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       + '.tr-big{font-size:clamp(32px,6vw,60px);line-height:1.2;overflow-wrap:normal}'
       + '.tr-rules{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}'
       + '.tr-rules span{background:#fff;color:#1a3a5c;border:2px solid #1a3a5c;border-radius:999px;padding:4px 14px;text-shadow:none;font-size:clamp(14px,2vw,20px)}'
-      + '#isx-board.tr-topic-on #isx-prompt{display:none}'
       + '#isx-board.tr-warming #isx-tray{z-index:46}'
       + '#isx-board.tr-warming #isx-protocol{display:none}'
       + '#isx-warm{position:absolute;inset:0;z-index:45;overflow:auto;box-sizing:border-box;padding:18px 16px 30px 196px;background:#5b9bd5;text-align:center;color:#fff;font-family:"Playfair Display",Georgia,serif;font-weight:700}'
@@ -56390,15 +56389,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var wall = document.getElementById('isx-protocol');
     if (!proto.display && !proto.rules){
       if (wall) wall.remove();
-      board.classList.remove('tr-topic-on');
       return;
     }
     if (!wall){ wall = el('div'); wall.id = 'isx-protocol'; board.appendChild(wall); }
     wall.textContent = '';
-    board.classList.toggle('tr-topic-on', proto.display);
-    var prompt = document.getElementById('isx-prompt');
-    var under = !proto.display && prompt && prompt.textContent;
-    wall.style.top = under ? (prompt.offsetTop + prompt.offsetHeight + 8) + 'px' : '';
     if (proto.display) wall.appendChild(el('div', 'tr-big', topicName));
     if (proto.rules) wall.appendChild(ruleStrip());
   }
@@ -56862,14 +56856,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(!_isxStart) _isxStart=Date.now();
   }
 
-  // Dec 12 2026 (Larry, SCREEN 5): the person's first Sea of Ideas asks its question in large letters under the ID BAND.
-  function _isxShowPrompt(text){
-    var board=document.getElementById('isx-board'); if(!board) return;
-    var el=document.getElementById('isx-prompt');
-    if(!el){ el=document.createElement('div'); el.id='isx-prompt'; board.appendChild(el); }
-    el.textContent=text||'';
-  }
-
   async function renderIdeaSession(){
     var fgr=document.getElementById('fg-root');
     if(fgr) fgr.classList.add('isx-full');
@@ -56917,7 +56903,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     }
     T2TShared.ideaCaptureCtx=null;
     if(window.T2TWish) T2TWish.visit();   // a new visit: ideas hearted last time have moved to the Wish Tank
-    _isxShowPrompt(T2TShared.isxPrompt); T2TShared.isxPrompt=null;   // one visit only
     // The ID Band has to be wired BEFORE the first paint, or that paint is a
     // silent no-op and TOPIC stays on its "—" placeholder (init is idempotent).
     if(window.T2TSeaIdBand) T2TSeaIdBand.init({labelFor:_isxLabel, goToTopic:_isxGoToTopic, fetchRow:_isxFetchRow, toast:_isxShowToast});
@@ -57349,7 +57334,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   // its ancestor chain, make that the path, repaint. Same steps the old
   // sibling switcher and PARENT climb each did by hand.
   async function _isxGoToTopic(id){
-    _isxShowPrompt('');
     var chain=(window.T2TData && T2TData.ancestorChain) ? await T2TData.ancestorChain(id) : null;
     if(!chain || !chain.length) return;
     T2TShared.isxPath=chain;
@@ -64727,7 +64711,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
 
   var slides = [], at = 0;
   var SEA_MARK = /^\(sea of ideas screen\)/i;
-  var seaQuestion = 'What do you want?';
 
   function el(tag, cls, text){
     var n = document.createElement(tag);
@@ -64778,10 +64761,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
           .filter(function(l){ return l.text && l.text.toUpperCase() !== 'PARKING LOT'; });
       }).filter(function(lines){
         if (!lines.length) return false;
-        if (!SEA_MARK.test(lines[0].text)) return true;
-        var q = lines.filter(function(l){ return l.text.charAt(0) !== '('; })[0];
-        if (q) seaQuestion = q.text;
-        return false;
+        return !SEA_MARK.test(lines[0].text);
       });
       return out.length ? out : FALLBACK;
     }catch(e){
@@ -64811,10 +64791,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
   }
 
-  /* The end of the story: on to the person's WHAT DO YOU WANT? Sea of Ideas, with the question above it. */
+  /* The end of the story: on to the person's WHAT DO YOU WANT? Sea of Ideas. */
   function finish(){
     close();
-    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone(seaQuestion);
+    if (window.T2THubScreen && window.T2THubScreen.introDone) window.T2THubScreen.introDone();
   }
 
   /* The ⓘ on a line whose card wears it: the same mark and popup as on the boards. */
@@ -65060,7 +65040,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       lockTile(t, locked && !(introSeen && id === 'hub-sea'));
     });
   }
-  function introDone(question){
+  function introDone(){
     introSeen = true;
     var sb = window.T2T && window.T2T.sb;
     if (!PREVIEW && sb) {
@@ -65070,7 +65050,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var sea = document.querySelector('#t2t-hub-screen [data-hub-id="hub-sea"]');
     if (!sea) return;
     lockTile(sea, false);
-    if (window.T2TShared) window.T2TShared.isxPrompt = question || '';
     openWantSea(sea);
   }
   /* Dec 17 2026 (Larry): the story lands on the Sea of Ideas of the person's own "What do you want?" topic.

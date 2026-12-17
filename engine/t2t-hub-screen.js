@@ -154,7 +154,7 @@
       lockTile(t, locked && !(introSeen && id === 'hub-sea'));
     });
   }
-  function introDone(question){
+  function introDone(){
     introSeen = true;
     var sb = window.T2T && window.T2T.sb;
     if (!PREVIEW && sb) {
@@ -164,7 +164,6 @@
     var sea = document.querySelector('#t2t-hub-screen [data-hub-id="hub-sea"]');
     if (!sea) return;
     lockTile(sea, false);
-    if (window.T2TShared) window.T2TShared.isxPrompt = question || '';
     openWantSea(sea);
   }
   /* Dec 17 2026 (Larry): the story lands on the Sea of Ideas of the person's own "What do you want?" topic.
