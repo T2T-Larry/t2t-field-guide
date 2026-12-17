@@ -430,7 +430,8 @@
     topic = id;
     try{
       var s = await session(); if (!s) return;
-      var first = id === FIRST_QUESTION_ID || await isMaster(s.sb, id);
+      // Dec 17 2026: each person's own "What do you want?" topic (where the opening story lands) asks the first question too.
+      var first = id === FIRST_QUESTION_ID || String(name || '').trim().toLowerCase() === FIRST_QUESTION.toLowerCase() || await isMaster(s.sb, id);
       var sparks = [];
       try{ sparks = await readSparks(s.sb, first ? FIRST_QUESTION_ID : id); }catch(e){ console.warn('Session topic: sparks not read', e); }
       try{ await readCards(s.sb); }catch(e){ console.warn('Session topic: rules and warm ups not read', e); }
