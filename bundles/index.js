@@ -56437,6 +56437,16 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if (ups.length) WARMUPS = ups;
   }
 
+  /* Dec 17 2026 (Larry): the warm up topic's words take a random color every time it comes up, never the same twice running.
+     Bright colors with a dark edge, so they read on any board color. */
+  var WARM_COLORS = ['#ffe14d', '#ff9f1c', '#ff6b6b', '#ff8fd8', '#d9b3ff', '#8dffb0', '#7ff0ff', '#ffffff'];
+  var lastWarmColor = '';
+  function nextWarmColor(){
+    var left = WARM_COLORS.filter(function(c){ return c !== lastWarmColor; });
+    lastWarmColor = left[Math.floor(Math.random() * left.length)];
+    return lastWarmColor;
+  }
+
   function nextWarmUp(){
     var used = [];
     try{ used = JSON.parse(localStorage.getItem(USED)) || []; }catch(e){}
@@ -56465,7 +56475,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var name = nextWarmUp();
     var layer = el('div'); layer.id = 'isx-warm';
     layer.appendChild(el('div', 'tr-kind', 'WARM UP'));
-    layer.appendChild(el('div', 'tr-big', name));
+    var big = el('div', 'tr-big', name);
+    big.style.color = nextWarmColor();
+    big.style.textShadow = '0 0 3px #0d2036, 0 2px 4px #0d2036';
+    layer.appendChild(big);
     if (proto.rules) layer.appendChild(ruleStrip());
     layer.appendChild(el('div', 'tr-note', 'Practice only. These ideas are not saved.'));
     var form = el('form');
