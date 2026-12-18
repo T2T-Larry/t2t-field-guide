@@ -340,17 +340,30 @@
       return [].concat.apply([], parts);
     }
     // Nothing held yet (first visit on this device): read straight through.
-    var PAGE=1000, all=[], from=0;
-    while(from<=50000){
-      var jobs=[];
-      for(var i=0;i<_SBOARD_PAGE_WAVE;i++) jobs.push(_sboardFetchOnePage(_sb, from+i*PAGE));
-      var pages=await Promise.all(jobs), ended=false;
-      for(var k=0;k<pages.length;k++){
-        all=all.concat(pages[k]);
-        if(pages[k].length<PAGE){ ended=true; break; }
+    // Dec 18 2026 (Bill's blank VISION board): this used to ask for "cards
+    // 8,001 to 9,000" and so on, and the database walks every card before
+    // them -- past about 8,000 the lookups timed out and the board stayed
+    // blank. Now each page starts right after the last card of the page
+    // before it (by date, then id), so every page costs the same however far
+    // down the list it is.
+    var PAGE=1000, all=[], lastAt=null, lastId=null;
+    while(all.length<=60000){
+      var attempt=0, res;
+      while(true){
+        var q=_sb.from('ideas').select(_SBOARD_ROW_COLS).in('content_type',_SBOARD_ROW_TYPES);
+        if(lastAt!==null){
+          q=q.or('created_at.gt.'+lastAt+',and(created_at.eq.'+lastAt+',id.gt.'+lastId+')');
+        }
+        res=await q.order('created_at',{ascending:true}).order('id',{ascending:true}).limit(PAGE);
+        if(!res.error) break;
+        if(++attempt>=3) throw new Error(res.error.message);
+        await new Promise(function(r){ setTimeout(r,400*attempt); });
       }
-      if(ended) break;
-      from+=_SBOARD_PAGE_WAVE*PAGE;
+      var rows=res.data||[];
+      if(!rows.length) break;
+      all=all.concat(_sboardFillHeaderTitles(rows));
+      if(rows.length<PAGE) break;
+      lastAt=rows[rows.length-1].created_at; lastId=rows[rows.length-1].id;
     }
     return all;
   }
