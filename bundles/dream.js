@@ -55443,6 +55443,12 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(typeof openSbDetail!=='function') throw new Error('Card back is not loaded on this page');
     // An idea made while standing in the Wish Tank starts with its heart, so it stays there.
     if(rec.content_type==='text' && window.T2TWish && T2TWish.newHeart()) rec.heart_count=1;
+    // Dec 18 2026 (Larry): a new idea made on a Sea of Ideas board starts with a random color from the soft card palette, saved on the card so it never changes.
+    // Only new cards, only plain ideas (headers keep their header color), and only when the card has no color yet.
+    if(rec.content_type==='text' && !rec.color && typeof _sboardColorPalette!=='undefined'){
+      var onSea=['s-sea-of-ideas-cluster','s-idea-session'].some(function(sid){ var sc=document.getElementById(sid); return sc && sc.classList.contains('active'); });
+      if(onSea){ var seaPalette=_sboardColorPalette.filter(function(c){ return c!=='#ffffff'; }); rec.color=seaPalette[Math.floor(Math.random()*seaPalette.length)]; }
+    }
     var row=Object.assign({}, rec);
     // The Idea Session screen keeps its own list and draws its own tiles, so it keeps the older step-by-step path.
     var legacy=isxActive();
