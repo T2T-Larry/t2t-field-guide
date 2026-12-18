@@ -82,6 +82,7 @@ module.exports=
   ['controls/my-words.js','20261113a'],
   ['controls/glow.js','20261106c'],
   ['drawer/backpack.js','20261206c'],
+  ['people-team/board-presence.js','20261218a'],   // who else has this topic open (initials)
   ['people-team/invitations.js','20261129s'],
   ['briefing-board/styles.js','20261208q'],
   ['briefing-board/screens.js','20261213zc'],
