@@ -83,7 +83,7 @@
     // Headers-only features are not on a subber (controls/card-options-list.js).
     if(CO() && !CO().allowed(cardIdOf(back), popIdOf(key))) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='trivia' || p==='az' || p==='info' || p==='layout') return true;
+    if(p==='trivia' || p==='paint' || p==='az' || p==='info' || p==='layout') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(p==='plan' && planView(back)) return true;
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
@@ -106,6 +106,9 @@
     if(key==='lock') return locked(back);
     // Plan: the header is numbering as a PLAN, or the step has a time or is checked done.
     if(key==='plan'){ var pv=planView(back); if(pv && pv.shown()) return true; var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
+    // Paintbrush: colors are in use on this card, its own or from above.
+    // Switched off on this card (Dec 11 2026): no check, even where colors still come from a card above.
+    if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && !FGPaintbrush.isOff(held) && FGPaintbrush.inEffect(held).length); }
     // A-Z: the cards under this one are alphabetized, by its own choice or one from above.
     if(key==='az'){ var at=cardIdOf(back); return !!(at && window.T2TCardOrder && (T2TCardOrder.sorts(at,'headers') || T2TCardOrder.sorts(at,'subbers'))); }
     var r=rowOn(back, popIdOf(key));
@@ -242,6 +245,11 @@
     if(popId==='az'){
       var sortOn=cardIdOf(back); if(!window.T2TCardOrder || !sortOn) return null;
       base.nodes=[stack([T2TCardOrder.chooser(sortOn)])]; return { key:m.key, row:base };
+    }
+    // PAINTBRUSH: this card's three colors (controls/paintbrush.js). Picking them is the switch.
+    if(popId==='paint'){
+      var brushOn=cardIdOf(back); if(!window.FGPaintbrush || !brushOn) return null;
+      base.nodes=[stack([FGPaintbrush.chooser(brushOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // DATES: Start, Due, the recorded dates and their checks (controls/dates-popup.js).
     if(popId==='dates'){

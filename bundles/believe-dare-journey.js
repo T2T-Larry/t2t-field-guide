@@ -6304,7 +6304,7 @@ function escapeHtml(s){
    WHAT YOU SEE
    - Every feature popup ends in a strip, colored like the popup's ID BAND, with VIEW and one button that reads where the feature is now.
    - Clicking steps OFF > BACK > FRONT > OFF. A feature that is on is always on the card back; FRONT is the front and the back.
-   - Where a feature has nothing to draw on the card front (Color never does), the button steps OFF > BACK > OFF.
+   - Where a feature has nothing to draw on the card front (Color and Paintbrush never do), the button steps OFF > BACK > OFF.
    - The popup's choices are never faded, and any choice made while OFF turns the feature to BACK. Choices are kept while a feature is off.
    - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses the same button; OFF takes it off the card back.
 
@@ -6319,7 +6319,7 @@ function escapeHtml(s){
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
-  var SELF=['dates','lock','az','info'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
+  var SELF=['dates','lock','paint','az','info'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
 
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }
@@ -6415,7 +6415,7 @@ function escapeHtml(s){
     }
     // INFO ⓘ (Dec 13 2026, Larry: the OPTIONS check "should also turn the view to Front").
     if(p==='info') return words(x, function(){ return ['info']; });
-    if(p==='color' || p==='az' || p==='layout') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
+    if(p==='color' || p==='paint' || p==='az' || p==='layout') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }
@@ -6684,7 +6684,7 @@ function escapeHtml(s){
     // Headers-only features are not on a subber (controls/card-options-list.js).
     if(CO() && !CO().allowed(cardIdOf(back), popIdOf(key))) return false;
     var p=popIdOf(key), m=mainOf(back); if(!m) return false;
-    if(p==='trivia' || p==='az' || p==='info' || p==='layout') return true;
+    if(p==='trivia' || p==='paint' || p==='az' || p==='info' || p==='layout') return true;
     if(p==='dates') return !!rowOn(back,'dates');
     if(p==='plan' && planView(back)) return true;
     if(GEAR_BODY[p]) return !!(m.inst.acts||[]).filter(function(x){ return x.a.optKey===p; }).length;
@@ -6707,6 +6707,9 @@ function escapeHtml(s){
     if(key==='lock') return locked(back);
     // Plan: the header is numbering as a PLAN, or the step has a time or is checked done.
     if(key==='plan'){ var pv=planView(back); if(pv && pv.shown()) return true; var t=findOn(back,'#sb-steptime-input'), d=findOn(back,'#sb-stepdone-input'); return !!((t && t.value.trim()) || (d && d.checked)); }
+    // Paintbrush: colors are in use on this card, its own or from above.
+    // Switched off on this card (Dec 11 2026): no check, even where colors still come from a card above.
+    if(key==='paint'){ var held=cardIdOf(back); return !!(window.FGPaintbrush && !FGPaintbrush.isOff(held) && FGPaintbrush.inEffect(held).length); }
     // A-Z: the cards under this one are alphabetized, by its own choice or one from above.
     if(key==='az'){ var at=cardIdOf(back); return !!(at && window.T2TCardOrder && (T2TCardOrder.sorts(at,'headers') || T2TCardOrder.sorts(at,'subbers'))); }
     var r=rowOn(back, popIdOf(key));
@@ -6843,6 +6846,11 @@ function escapeHtml(s){
     if(popId==='az'){
       var sortOn=cardIdOf(back); if(!window.T2TCardOrder || !sortOn) return null;
       base.nodes=[stack([T2TCardOrder.chooser(sortOn)])]; return { key:m.key, row:base };
+    }
+    // PAINTBRUSH: this card's three colors (controls/paintbrush.js). Picking them is the switch.
+    if(popId==='paint'){
+      var brushOn=cardIdOf(back); if(!window.FGPaintbrush || !brushOn) return null;
+      base.nodes=[stack([FGPaintbrush.chooser(brushOn)])]; base.nodes[0].style.alignItems='stretch'; return { key:m.key, row:base };
     }
     // DATES: Start, Due, the recorded dates and their checks (controls/dates-popup.js).
     if(popId==='dates'){
@@ -8306,8 +8314,8 @@ function escapeHtml(s){
    (old PAINTBRUSH) a sub-feature on the COLOR panel. Anything to do with color is in the COLOR FEATURE").
 
    WHAT YOU SEE
-   - QUICK PICK lives at the foot of the COLOR popup (controls/color-selector.js), under the swatches. It is no longer a feature of its own on the
-     FEATURES list or the card back's OPTIONS.
+   - QUICK PICK is a line at the foot of the COLOR popup (controls/color-selector.js): its box is the switch, its name opens QUICK PICK's own popup
+     (the nine colors), like any feature. It is no longer on the FEATURES list or the card back's OPTIONS.
    - Picking colors is how it starts: pick up to three of the nine colors; the number on each is its turn. That card and every card beneath it use them
      until a card picks its own.
    - Unpick all of a card's own colors and it goes back to the colors from above; with none anywhere above, clicks are back to normal.
@@ -8320,7 +8328,7 @@ function escapeHtml(s){
    ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
    and the card's other color choices stay as they were underneath. A TOPIC color or RESET in the Color popup takes the paint off.
    The on-off words saved on cards keep the key 'paint' (on-paint / off-paint) so every choice made before the rename carries over.
-   Public surface: window.FGPaintbrush  .section(cardId) -> element (the whole QUICK PICK part of the COLOR popup)  .chooser(cardId) -> element
+   Public surface: window.FGPaintbrush  .section(cardId) -> element (the QUICK PICK line of the COLOR popup)  .chooser(cardId) -> element
    .inEffect(cardId) -> colors  .isOff(cardId)  .setOn(cardId, on)
    Event: 'fg-card-painted' {detail:{id, childColors}} so a board that keeps its own copy can follow. */
 (function(){
@@ -8549,7 +8557,7 @@ function escapeHtml(s){
     await (on ? C.use(id,'paint') : C.rest(id,'paint'));
     follow();
   }
-  // THE QUICK PICK PART OF THE COLOR POPUP (Dec 19 2026): its switch, one line of words, and the nine colors to pick from.
+  // THE QUICK PICK LINE OF THE COLOR POPUP (Dec 19 2026): its switch and its name. The name opens QUICK PICK's own popup (the nine colors), like any feature.
   function section(id){
     injectStyle();
     var wrap=document.createElement('div'); wrap.className='fg-quick-section';
@@ -8557,15 +8565,14 @@ function escapeHtml(s){
     var cb=document.createElement('input'); cb.type='checkbox';
     var name=document.createElement('span'); name.textContent='QUICK PICK';
     head.appendChild(cb); head.appendChild(name);
-    head.title='One click on a card face turns it to the next color you pick here';
-    var words=document.createElement('div'); words.className='fg-paint-say'; words.textContent='One click on a card turns it to the next color.';
-    wrap.appendChild(head); wrap.appendChild(words);
-    wrap.appendChild(chooser(id));
+    wrap.appendChild(head);
     var busy=false;
     function sync(){
       if(!id){ cb.checked=false; return; }
       lookUp(id).then(function(){ cb.checked=!isHeldOff(id) && inEffect(id).length>0; }, function(){ cb.checked=false; });
     }
+    // The name opens the popup; the box switches it.
+    name.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(window.FGFeaturePlace) FGFeaturePlace.open('paint', 1); });
     cb.addEventListener('click', function(e){ e.stopPropagation(); });
     cb.addEventListener('change', async function(){
       if(busy || !id){ return; }
@@ -8574,12 +8581,11 @@ function escapeHtml(s){
       var want=cb.checked;
       try{
         await setOn(id, want);
-        if(want && !(await lookUp(id)).set.length) words.textContent='Pick up to three colors below, then one click turns a card to the next one.';
-        else words.textContent='One click on a card turns it to the next color.';
-      }catch(err){ console.error('Quick Pick: could not switch it', err); words.textContent='Could not save: '+err.message; }
+        if(want && !(await lookUp(id)).set.length && window.FGFeaturePlace) FGFeaturePlace.open('paint', 1);   // no colors yet: the popup to pick them
+      }catch(err){ console.error('Quick Pick: could not switch it', err); }
       busy=false; sync();
     });
-    function follow2(e){
+    function follow2(){
       if(!wrap.isConnected){ document.removeEventListener('fg-card-painted', follow2); return; }
       sync();
     }

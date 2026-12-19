@@ -45,7 +45,7 @@ module.exports=
   ['controls/time-popups.js','20261215b'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261215b'],   // what the Dates popup holds
   ['controls/feature-view.js','20261219c'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261219c'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261213zg'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261213zg'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/feature-words.js','20261219c'],   // a feature name in CAPITALS in running text opens its popup
@@ -54,7 +54,7 @@ module.exports=
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
   ['controls/color-selector.js','20261219c'],
-  ['controls/paintbrush.js','20261219c'],
+  ['controls/paintbrush.js','20261219d'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261215a'],
   ['people-team/name-hub.js','20261213zi'],   // double-click your name: Personal Card hub and Sign Out

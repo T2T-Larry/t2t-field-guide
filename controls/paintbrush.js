@@ -3,8 +3,8 @@
    (old PAINTBRUSH) a sub-feature on the COLOR panel. Anything to do with color is in the COLOR FEATURE").
 
    WHAT YOU SEE
-   - QUICK PICK lives at the foot of the COLOR popup (controls/color-selector.js), under the swatches. It is no longer a feature of its own on the
-     FEATURES list or the card back's OPTIONS.
+   - QUICK PICK is a line at the foot of the COLOR popup (controls/color-selector.js): its box is the switch, its name opens QUICK PICK's own popup
+     (the nine colors), like any feature. It is no longer on the FEATURES list or the card back's OPTIONS.
    - Picking colors is how it starts: pick up to three of the nine colors; the number on each is its turn. That card and every card beneath it use them
      until a card picks its own.
    - Unpick all of a card's own colors and it goes back to the colors from above; with none anywhere above, clicks are back to normal.
@@ -17,7 +17,7 @@
    ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
    and the card's other color choices stay as they were underneath. A TOPIC color or RESET in the Color popup takes the paint off.
    The on-off words saved on cards keep the key 'paint' (on-paint / off-paint) so every choice made before the rename carries over.
-   Public surface: window.FGPaintbrush  .section(cardId) -> element (the whole QUICK PICK part of the COLOR popup)  .chooser(cardId) -> element
+   Public surface: window.FGPaintbrush  .section(cardId) -> element (the QUICK PICK line of the COLOR popup)  .chooser(cardId) -> element
    .inEffect(cardId) -> colors  .isOff(cardId)  .setOn(cardId, on)
    Event: 'fg-card-painted' {detail:{id, childColors}} so a board that keeps its own copy can follow. */
 (function(){
@@ -246,7 +246,7 @@
     await (on ? C.use(id,'paint') : C.rest(id,'paint'));
     follow();
   }
-  // THE QUICK PICK PART OF THE COLOR POPUP (Dec 19 2026): its switch, one line of words, and the nine colors to pick from.
+  // THE QUICK PICK LINE OF THE COLOR POPUP (Dec 19 2026): its switch and its name. The name opens QUICK PICK's own popup (the nine colors), like any feature.
   function section(id){
     injectStyle();
     var wrap=document.createElement('div'); wrap.className='fg-quick-section';
@@ -254,15 +254,14 @@
     var cb=document.createElement('input'); cb.type='checkbox';
     var name=document.createElement('span'); name.textContent='QUICK PICK';
     head.appendChild(cb); head.appendChild(name);
-    head.title='One click on a card face turns it to the next color you pick here';
-    var words=document.createElement('div'); words.className='fg-paint-say'; words.textContent='One click on a card turns it to the next color.';
-    wrap.appendChild(head); wrap.appendChild(words);
-    wrap.appendChild(chooser(id));
+    wrap.appendChild(head);
     var busy=false;
     function sync(){
       if(!id){ cb.checked=false; return; }
       lookUp(id).then(function(){ cb.checked=!isHeldOff(id) && inEffect(id).length>0; }, function(){ cb.checked=false; });
     }
+    // The name opens the popup; the box switches it.
+    name.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(window.FGFeaturePlace) FGFeaturePlace.open('paint', 1); });
     cb.addEventListener('click', function(e){ e.stopPropagation(); });
     cb.addEventListener('change', async function(){
       if(busy || !id){ return; }
@@ -271,12 +270,11 @@
       var want=cb.checked;
       try{
         await setOn(id, want);
-        if(want && !(await lookUp(id)).set.length) words.textContent='Pick up to three colors below, then one click turns a card to the next one.';
-        else words.textContent='One click on a card turns it to the next color.';
-      }catch(err){ console.error('Quick Pick: could not switch it', err); words.textContent='Could not save: '+err.message; }
+        if(want && !(await lookUp(id)).set.length && window.FGFeaturePlace) FGFeaturePlace.open('paint', 1);   // no colors yet: the popup to pick them
+      }catch(err){ console.error('Quick Pick: could not switch it', err); }
       busy=false; sync();
     });
-    function follow2(e){
+    function follow2(){
       if(!wrap.isConnected){ document.removeEventListener('fg-card-painted', follow2); return; }
       sync();
     }
