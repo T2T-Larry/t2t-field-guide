@@ -38,6 +38,14 @@ PAGES.forEach(function(page){
 });
 
 var problems=[];
+
+// Dec 19 2026: before anything is built, check that no script uses code an older Safari / Firefox cannot read
+// (one such line blanks the whole site there). Skipped with a warning if the parser is not installed (cd tools && npm install).
+if(!CHECK){
+  var _bs=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'browser-safety-check.js')],{stdio:'inherit'});
+  if(_bs.status===1){ console.error('Build stopped: fix the lines above first.'); process.exit(1); }
+  if(_bs.status===2) console.warn('(Browser safety check skipped: run  cd tools && npm install  once to turn it on.)');
+}
 var sourceCache={};
 function source(rel){
   if(sourceCache[rel]!==undefined) return sourceCache[rel];

@@ -18,7 +18,9 @@
     // Each line is its own thing first, then each line is cut where a sentence ends and a new one begins.
     src.split(/\n+/).forEach(function(line){
       line=line.trim(); if(!line) return;
-      var pieces=line.split(/(?<=[.!?]["')\]”’]?)\s+(?=["'(“‘\[]?[A-Z0-9])/);
+      // Dec 19 2026: this used a "look behind" pattern, which Safari before 16.4 cannot even read -- one such pattern stops the
+      // WHOLE bundle from loading there. Same cut, written without it: mark each sentence end, then split on the marks.
+      var pieces=line.replace(/([.!?]["')\]”’]?)\s+(?=["'(“‘\[]?[A-Z0-9])/g,'$1\u0001').split('\u0001');
       var cur='';
       pieces.forEach(function(p){
         cur=cur ? cur+' '+p : p;

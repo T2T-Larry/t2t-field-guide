@@ -1,0 +1,6 @@
+{
+  "name": "t2t-field-guide-tools",
+  "private": true,
+  "description": "Build-time helpers only; nothing here ships to visitors.",
+  "devDependencies": { "acorn": "8.14.0", "acorn-walk": "8.3.4" }
+}
