@@ -199,9 +199,67 @@
   // "the board type stays on the board itself but the action is the 3 type
   // choices.")
   window.IDBand.boardName = function(boardKind){
-    var names={SEA:'SEA OF IDEAS', WISH:'WISH TANK', IDEA:'VISION', PLAN:'PLAN', 'BRIEFING BOARD':'BRIEFING', SHARE:'STORY', CAST:'JOURNEY', NOTEBOOK:'NOTEBOOK'};
+    // Dec 19 2026: a board type that is in the list (read from BOARD TYPES below) is called by the name written there.
+    var live=window.IDBand.BOARD_KINDS || [];
+    for(var i=0;i<live.length;i++) if(live[i].value===boardKind && live[i].label) return live[i].label;
+    var names={SEA:'SEA OF IDEAS', WISH:'WISH TANK', IDEA:'VISION', PLAN:'PLAN', 'BRIEFING BOARD':'BRIEFING', SHARE:'STORY', CAST:'JOURNAL', NOTEBOOK:'NOTEBOOK'};
     return names[boardKind] || boardKind;
   };
+
+  // BOARD TYPES is the SOURCE of the Board Selector list -- Dec 19 2026 (Larry: "BOARD TYPES should be the source of the BOARD SELECTOR list").
+  // The cards written under T2T > HOW DOES IT WORK? > BOARDS > BOARD TYPES ARE the list: their names, their order. A card whose name is not a board
+  // the site can open yet is left out (it has no screen to go to). The list typed above is only the fallback, used until the cards are read
+  // (and if they cannot be read), so the selector is never empty. When the list changes, 'fg-board-kinds-changed' tells every open dropdown.
+  var _KIND_BY_NAME={'SEA OF IDEAS':'SEA', 'WISH TANK':'WISH', 'VISION':'IDEA', 'PLAN':'PLAN', 'BRIEFING':'BRIEFING BOARD', 'STORY':'SHARE', 'JOURNAL':'CAST', 'JOURNEY':'CAST'};
+  var _fallbackKinds=window.IDBand.BOARD_KINDS.map(function(k){ return {value:k.value, label:k.label, soon:k.soon}; });
+  var _kindsLoading=null, _kindsLoadedAt=0;
+  function _kindOfName(name){
+    var n=String(name||'').replace(/\s+/g,' ').trim().toUpperCase().replace(/ BOARD$/,'');
+    return _KIND_BY_NAME[n] || null;
+  }
+  async function _readBoardKinds(){
+    var c=window.T2T && window.T2T.sb; if(!c) return false;
+    var homes=await c.from('ideas').select('id,cluster_id').eq('subject','BOARD TYPES').eq('content_type','header').is('home_id', null);
+    if(homes.error) throw homes.error;
+    var hs=homes.data||[]; if(!hs.length) return false;
+    var parents=await c.from('ideas').select('id,subject').in('id', hs.map(function(h){ return h.cluster_id; }).filter(Boolean));
+    if(parents.error) throw parents.error;
+    var parentName={}; (parents.data||[]).forEach(function(p){ parentName[p.id]=String(p.subject||'').trim().toUpperCase(); });
+    var kids=await c.from('ideas').select('id,cluster_id,subject,text_content,idea_text,content_type,sort_order').in('cluster_id', hs.map(function(h){ return h.id; })).order('sort_order', {ascending:true});
+    if(kids.error) throw kids.error;
+    var best=null;
+    hs.forEach(function(h){
+      var seen={}, list=[];
+      (kids.data||[]).filter(function(k){ return k.cluster_id===h.id; }).forEach(function(k){
+        var name=String(k.subject||k.text_content||k.idea_text||'').replace(/\s+/g,' ').trim();
+        var kind=_kindOfName(name);
+        if(!kind || seen[kind]) return;
+        seen[kind]=true; list.push({value:kind, label:name.replace(/ BOARD$/i,'')});
+      });
+      var mine=(parentName[h.cluster_id]==='BOARDS');
+      if(list.length && (!best || (mine && !best.mine) || (mine===best.mine && list.length>best.list.length))) best={list:list, mine:mine};
+    });
+    if(!best) return false;
+    var soonOf={}; _fallbackKinds.forEach(function(k){ soonOf[k.value]=k.soon; });
+    var live=window.IDBand.BOARD_KINDS;   // changed in place: everything that holds this list sees the new one
+    var before=live.map(function(k){ return k.value+'|'+k.label; }).join('/');
+    live.length=0;
+    best.list.forEach(function(k){ live.push({value:k.value, label:k.label, soon:soonOf[k.value]||null}); });
+    return before!==live.map(function(k){ return k.value+'|'+k.label; }).join('/');
+  }
+  // Read the list now (not again within 10 seconds unless force). Quiet: if it cannot be read, the list stays as it is.
+  window.IDBand.loadBoardKinds = function(force){
+    if(_kindsLoading) return _kindsLoading;
+    if(!force && Date.now()-_kindsLoadedAt<10000) return Promise.resolve(false);
+    _kindsLoading=_readBoardKinds().then(function(changed){
+      _kindsLoadedAt=Date.now();
+      if(changed) document.dispatchEvent(new CustomEvent('fg-board-kinds-changed'));
+      return changed;
+    }).catch(function(e){ console.warn('Board Selector: could not read BOARD TYPES, keeping the list it has', e); return false; })
+      .then(function(r){ _kindsLoading=null; return r; });
+    return _kindsLoading;
+  };
+  window.addEventListener('t2t:member-loaded', function(){ window.IDBand.loadBoardKinds(true); });
   // The kind entry whose label a board of this kind shows (exact value first,
   // then alsoFor). null if none -- callers fall back to the raw value.
   window.IDBand.kindEntryFor = function(boardKind){

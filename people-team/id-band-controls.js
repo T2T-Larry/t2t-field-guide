@@ -664,24 +664,36 @@
     function wireKind(){
       var trigger=$(ids.kindTrigger), menu=$(ids.kindMenu);
       if(!trigger || !menu || !window.IDBand.BOARD_KINDS) return;
-      menu.innerHTML='';
-      window.IDBand.BOARD_KINDS.forEach(function(k){
-        var row=document.createElement('div');
-        row.className=cfg.rowClass;
-        row.setAttribute('data-kind', k.value);
-        row.textContent=k.label;
-        row.addEventListener('click', function(e){
-          e.stopPropagation();
-          menu.hidden=true;
-          pick(k);
+      // The rows are the cards under BOARD TYPES (IDBand.loadBoardKinds); drawn again whenever that list changes.
+      function drawRows(){
+        menu.innerHTML='';
+        window.IDBand.BOARD_KINDS.forEach(function(k){
+          var row=document.createElement('div');
+          row.className=cfg.rowClass;
+          row.setAttribute('data-kind', k.value);
+          row.textContent=k.label;
+          row.addEventListener('click', function(e){
+            e.stopPropagation();
+            menu.hidden=true;
+            pick(k);
+          });
+          menu.appendChild(row);
         });
-        menu.appendChild(row);
-      });
+        markActive();
+      }
+      drawRows();
+      function onKindsChanged(){
+        if(!menu.isConnected && menu.parentElement!==document.body){ document.removeEventListener('fg-board-kinds-changed', onKindsChanged); return; }
+        drawRows();
+      }
+      document.addEventListener('fg-board-kinds-changed', onKindsChanged);
+      if(window.IDBand.loadBoardKinds) window.IDBand.loadBoardKinds();
       if(menu.parentElement!==document.body) document.body.appendChild(menu);
       markActive();
       // One click opens the Board Type list; two clicks open the card of the board you are on (controls/board-type-card.js).
       clickOrDouble(trigger, function(){
         var willOpen=menu.hidden;
+        if(willOpen && window.IDBand.loadBoardKinds) window.IDBand.loadBoardKinds();   // picks up any change made under BOARD TYPES, quietly
         beforeOpen(willOpen ? ids.kindMenu : null);
         if(willOpen){ markActive(); placeMenu(menu, trigger, 120); }
         else menu.hidden=true;

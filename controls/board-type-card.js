@@ -24,7 +24,7 @@
   function kindOfField(el){
     var t=String(el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();
     var list=(window.IDBand && IDBand.BOARD_KINDS) || [];
-    for(var i=0;i<list.length;i++){ if(IDBand.boardName(list[i].value)===t) return list[i].value; }
+    for(var i=0;i<list.length;i++){ if(String(IDBand.boardName(list[i].value)).toUpperCase()===t) return list[i].value; }
     return null;
   }
   function isDark(hex){
@@ -81,7 +81,20 @@
   async function make(userId, kind){
     var d=window.T2TData; if(!d) throw new Error('not ready');
     var root=await d.ensureIdeaStoryboardsRoot(); if(!root) throw new Error('no MASTER');
-    var home=await d.ensureHeaderNamed('BOARD TYPES', root); if(!home) throw new Error('could not make BOARD TYPES');
+    // Dec 19 2026: BOARD TYPES now has one real home (T2T > HOW DOES IT WORK? > BOARDS); a card made here goes there, never into a second BOARD TYPES.
+    var home=null;
+    try{
+      var hs=await sb().from('ideas').select('id,cluster_id').eq('subject','BOARD TYPES').eq('content_type','header').is('home_id', null);
+      var list=(hs.data||[]);
+      if(list.length){
+        var ps=await sb().from('ideas').select('id,subject').in('id', list.map(function(h){ return h.cluster_id; }).filter(Boolean));
+        var boards=(ps.data||[]).filter(function(p){ return String(p.subject||'').trim().toUpperCase()==='BOARDS'; })[0];
+        var pick=boards ? list.filter(function(h){ return h.cluster_id===boards.id; })[0] : null;
+        home=(pick||list[0]).id;
+      }
+    }catch(e){}
+    if(!home) home=await d.ensureHeaderNamed('BOARD TYPES', root);
+    if(!home) throw new Error('could not make BOARD TYPES');
     var id=await d.ensureHeaderNamed(CARD_NAMES[kind], home); if(!id) throw new Error('could not make the card');
     await FGCard.change(id, {page_context:MARK+kind, features:'on-color,opt-color'}, {throws:true});
     return find(userId, kind);
