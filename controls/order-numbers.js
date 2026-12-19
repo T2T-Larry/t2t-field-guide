@@ -20,6 +20,7 @@
      shows(row, ids, level)    true when that badge would show
      view(id, 'plan'|'count')  one header's ON / OFF for that feature: {shown(), set(bool)}, or null
      toggle(row, ids, level)   skip or restore one card's number (ALT-O)
+     skipView(id)              a subber's count switch on its card back: {eligible(), counted(), set(bool)}, or null
      moved(id)                 a card has just changed lists
      styleOf(id), remember(id, orderStyle) */
 (function(){
@@ -184,6 +185,17 @@
     return { shown:shown, set:function(v){ return v ? choose(id, kind) : shown() ? choose(id, '') : Promise.resolve(); } };
   }
 
+  // A subber's own COUNT switch on its card back (Dec 19 2026, Larry: the first card under a COUNT header must be able to stay out of it).
+  // eligible() = the header above numbers its cards; counted() = this card is in the count; set(bool) = take it out or put it back.
+  function skipView(id){
+    var row=rowOf(id); if(!row || !isSubber(row)) return null;
+    function eligible(){
+      var parentId=above(row);
+      return !!parentId && !same(parentId,id) && (countOn(parentId) || planOn(parentId));
+    }
+    return { eligible:eligible, counted:function(){ return !own(id).skip; }, set:function(v){ return skip(id, !v); } };
+  }
+
   // One card's number skipped or restored, as seen on this board (the ALT-O key, controls/order-shortcut.js).
   // Returns 'off', 'on', or 'none' (nothing above numbers this card, or it never carries a number).
   async function toggle(row, ids, level){
@@ -212,5 +224,5 @@
   }
   injectStyle();
 
-  window.FGOrderNumbers={ badge:badge, shows:shows, view:view, toggle:toggle, moved:moved, styleOf:own, remember:remember };
+  window.FGOrderNumbers={ badge:badge, shows:shows, view:view, toggle:toggle, skipView:skipView, moved:moved, styleOf:own, remember:remember };
 })();

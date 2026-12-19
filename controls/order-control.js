@@ -84,6 +84,11 @@
         line.up.setAttribute('aria-label', across ? 'Move left' : 'Move up');
         line.down.setAttribute('aria-label', across ? 'Move right' : 'Move down');
         show(line.value, line.up, line.down, p+'-order-line-input', at);
+        var cb=line.el.querySelector('.fg-order-count'), cc=host.card && host.card();
+        var sv=cc && window.FGOrderNumbers && FGOrderNumbers.skipView(cc.id);
+        var on=!!(sv && sv.eligible());
+        cb.style.display=on ? '' : 'none';
+        if(on) cb.querySelector('input').checked=sv.counted();
       }
     }
     function show(val, back, on, inputId, at){
@@ -112,7 +117,19 @@
         var btn=function(name,label,mark){ return '<button id="'+p+'-order-line-'+name+'" class="bb-pri-btn" type="button" aria-label="'+label+'">'+mark+'</button>'; };
         d.innerHTML='<label>Order</label><div class="bb-priorities">'+btn('up','Move up','\u25B2')
           +'<div class="bb-pri-btn sb-order-num" title="Order #"><span id="'+p+'-order-line-value">\u2014</span></div>'+btn('down','Move down','\u25BC')+'</div>';
+        // A subber under a COUNT or PLAN header gets its own switch: unchecked, it stays out of the numbers (Dec 19 2026, Larry).
+        var cnt=document.createElement('label'); cnt.className='fg-order-count'; cnt.style.display='none';
+        cnt.innerHTML='<input type="checkbox" id="'+p+'-order-line-count"> Count';
+        d.appendChild(cnt);
         row.appendChild(d);
+        cnt.querySelector('input').addEventListener('click', function(e){ e.stopPropagation(); });
+        cnt.querySelector('input').addEventListener('change', async function(e){
+          var c=host.card && host.card(), sv=c && window.FGOrderNumbers && FGOrderNumbers.skipView(c.id);
+          if(!sv) return;
+          try{ await sv.set(e.target.checked); }
+          catch(err){ console.error('Count switch not saved', err); alert('The Count setting was not saved: '+((err&&err.message)||err)); }
+          paint();
+        });
         line={ el:d, value:d.querySelector('#'+p+'-order-line-value'), up:d.querySelector('#'+p+'-order-line-up'), down:d.querySelector('#'+p+'-order-line-down') };
         listen(line.value, line.up, line.down);
       }
@@ -151,6 +168,7 @@
     if(document.getElementById('fg-order-control-style')) return;
     var st=document.createElement('style'); st.id='fg-order-control-style';
     st.textContent='.sb-order-num{cursor:default}'
+      +'.fg-order-count{display:flex;align-items:center;gap:4px;font-size:calc(11px * var(--fg-text-scale,1));font-weight:700;cursor:pointer;margin-top:2px}'
       +'.sb-order-num input{width:2.4em;border:0;background:transparent;text-align:center;font:inherit;color:inherit;padding:0;margin:0;-moz-appearance:textfield}'
       +'.sb-order-num input::-webkit-outer-spin-button,.sb-order-num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'
       +'.sb-order-num input:disabled{opacity:.5}'
