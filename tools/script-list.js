@@ -61,11 +61,11 @@ module.exports=
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
-  ['people-team/id-band.js','20261219a'],
+  ['people-team/id-band.js','20261219b'],
   ['controls/card-order.js','20261215b'],
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
-  ['controls/board-type-card.js','20261219a'],
+  ['controls/board-type-card.js','20261219b'],
   ['people-team/id-band-controls.js','20261219a'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],

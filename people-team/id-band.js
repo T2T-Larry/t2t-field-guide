@@ -207,7 +207,7 @@
   };
 
   // BOARD TYPES is the SOURCE of the Board Selector list -- Dec 19 2026 (Larry: "BOARD TYPES should be the source of the BOARD SELECTOR list").
-  // The cards written under T2T > HOW DOES IT WORK? > BOARDS > BOARD TYPES ARE the list: their names, their order. A card whose name is not a board
+  // The cards written under T2T > HOW DOES IT WORK? > STORYBOARD > BOARD TYPES ARE the list: their names, their order. A card whose name is not a board
   // the site can open yet is left out (it has no screen to go to). The list typed above is only the fallback, used until the cards are read
   // (and if they cannot be read), so the selector is never empty. When the list changes, 'fg-board-kinds-changed' tells every open dropdown.
   var _KIND_BY_NAME={'SEA OF IDEAS':'SEA', 'WISH TANK':'WISH', 'VISION':'IDEA', 'PLAN':'PLAN', 'BRIEFING':'BRIEFING BOARD', 'STORY':'SHARE', 'JOURNAL':'CAST', 'JOURNEY':'CAST'};
@@ -236,7 +236,7 @@
         if(!kind || seen[kind]) return;
         seen[kind]=true; list.push({value:kind, label:name.replace(/ BOARD$/i,'')});
       });
-      var mine=(parentName[h.cluster_id]==='BOARDS');
+      var mine=(parentName[h.cluster_id]==='STORYBOARD' || parentName[h.cluster_id]==='BOARDS');
       if(list.length && (!best || (mine && !best.mine) || (mine===best.mine && list.length>best.list.length))) best={list:list, mine:mine};
     });
     if(!best) return false;

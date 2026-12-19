@@ -81,14 +81,14 @@
   async function make(userId, kind){
     var d=window.T2TData; if(!d) throw new Error('not ready');
     var root=await d.ensureIdeaStoryboardsRoot(); if(!root) throw new Error('no MASTER');
-    // Dec 19 2026: BOARD TYPES now has one real home (T2T > HOW DOES IT WORK? > BOARDS); a card made here goes there, never into a second BOARD TYPES.
+    // Dec 19 2026: BOARD TYPES now has one real home (T2T > HOW DOES IT WORK? > STORYBOARD); a card made here goes there, never into a second BOARD TYPES.
     var home=null;
     try{
       var hs=await sb().from('ideas').select('id,cluster_id').eq('subject','BOARD TYPES').eq('content_type','header').is('home_id', null);
       var list=(hs.data||[]);
       if(list.length){
         var ps=await sb().from('ideas').select('id,subject').in('id', list.map(function(h){ return h.cluster_id; }).filter(Boolean));
-        var boards=(ps.data||[]).filter(function(p){ return String(p.subject||'').trim().toUpperCase()==='BOARDS'; })[0];
+        var boards=(ps.data||[]).filter(function(p){ var s=String(p.subject||'').trim().toUpperCase(); return s==='STORYBOARD' || s==='BOARDS'; })[0];
         var pick=boards ? list.filter(function(h){ return h.cluster_id===boards.id; })[0] : null;
         home=(pick||list[0]).id;
       }
