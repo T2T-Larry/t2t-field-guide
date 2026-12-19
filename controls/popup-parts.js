@@ -101,6 +101,16 @@
     [0,150,600].forEach(function(t){ setTimeout(seat, t); });
     return { row:row, button:b, paint:function(atDefault){ changed=!atDefault; b.disabled=atDefault; b.setAttribute('aria-disabled', atDefault ? 'true' : 'false'); setTimeout(seat, 0); } };
   }
+  // THE BOTTOM BAND (Dec 19 2026, Larry: QUICK PICK "into the tool bar"): any small control a panel wants in the band beside the switch and RESET is seated here, the
+  // same way RESET is. A panel with no band keeps it where it was built.
+  function seat(el){
+    function go(){
+      var pop=el.closest('.fg-opt-popup, .fg-gh-pw'), bar=pop && pop.querySelector('.fg-view');
+      if(bar && el.parentNode!==bar){ bar.insertBefore(el, bar.querySelector('.fg-reset-foot')); }
+    }
+    [0,150,600].forEach(function(t){ setTimeout(go, t); });
+    return el;
+  }
   function chip(label, title){
     injectStyle();
     var b=document.createElement('button'); b.type='button'; b.className='fg-pop-chip'; b.textContent=label; if(title) b.title=title;
@@ -129,5 +139,5 @@
       b.hidden=!show; b.title='Reset: from '+from; b.setAttribute('aria-label', b.title); if(!show) hide();
     } };
   }
-  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box, chip:chip, undoArrow:undoArrow };
+  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, seat:seat, box:box, chip:chip, undoArrow:undoArrow };
 })();

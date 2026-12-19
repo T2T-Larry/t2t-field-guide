@@ -6,15 +6,16 @@
    - Gear > FEATURES: the box turns a feature on or off; the title opens its popup. An OPTIONS row on the card opens the very same popup. The names are
      the SUBJECTS under the board's FEATURES LIST (controls/card-options-list.js); one not built yet has a popup that says "Settings coming later."
    - Every popup starts with the feature's one-line description and a magnifying glass to its board card (controls/popup-about.js).
-   - Every popup holds the feature's choices, never faded, and ends in a divider line with VIEW: FRONT · BACK · GEAR under it (controls/feature-view.js).
-     Nothing lit = off; any choice lights GEAR. What the DATES popup holds: controls/dates-popup.js.
+   - Every popup holds the feature's choices, never faded, and ends in a bottom band with one switch (controls/feature-view.js, Dec 19 2026): opened from the
+     Gear it reads OPTION: ON / OFF (on = an OPTION on the back of a card); opened from a card back it reads FRONT: ON / OFF, only for a feature with a
+     front. Any choice made while off turns the feature on. What the DATES popup holds: controls/dates-popup.js.
    - A feature that is off appears nowhere on the card. Its title on the FEATURES list still opens its popup (Nov 27 2026, Larry: "Click the title to
      open the popup whether or not it has been activated!").
 
    HOW IT IS SAVED: controls/card-options-list.js (the words in ideas.features; a change sets the card and every card beneath it).
    HOW IT IS BUILT (one tree, one code): the popup shell is the OPTIONS popup (briefing-board/card-back-fixed-rows.js), except Color and Text, which are the
    Gear's own popup (controls/gear-hub.js). This file only finds each feature's existing controls on the open card back and hands them over.
-   Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId)  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back)  .parts */
+   Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId, level)  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back)  .parts */
 (function(){
   var GEAR_BODY={ color:'color-selector', text:'text' };                     // popups the Gear's own code fills
   var NODE={ lock:'#bb-d-lock, #sb-lock', calendar:'#bb-d-calendar, #idc-calendar', people:'#bb-d-people, #sb-people-btn',
@@ -146,8 +147,8 @@
       +'.fg-opt-popup .fg-lib-body{margin:0;padding:0;border:0}';
     document.head.appendChild(st);
   }
-  // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup (controls/feature-view.js).
-  function footer(popId){ return window.FGFeatureView ? FGFeatureView.control(popId) : null; }
+  // The bottom band of every feature's popup (controls/feature-view.js): OPTION: ON / OFF when opened from the Gear (level 2 up), FRONT: ON / OFF when opened from a card back.
+  function footer(popId, level){ return window.FGFeatureView ? FGFeatureView.control(popId, level) : null; }
 
   // ---- opening a feature's popup -------------------------------------------------------------------------------------------
   function line(node, words){
@@ -163,7 +164,7 @@
     var card=FGGearHub.showPopup(level, 'Feature', titleOf(popId), function(body){ f.body(item, body); }, null);
     if(window.FGFeatureView) FGFeatureView.watch(card.querySelector('.fg-gh-pb'), popId);
     if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Feature', labelOf(popId), { id:popId });
-    var foot=footer(popId); if(foot) card.appendChild(foot);
+    var foot=footer(popId, level); if(foot) card.appendChild(foot);
     if(window.FGLockRules) FGLockRules.guardPopup(popId, card);
     gearOpen={ popId:popId, el:card };
   }

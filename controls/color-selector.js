@@ -164,8 +164,9 @@
     // Dec 9 2026 (Larry: the LOCATION CHIPS stay near the ID BAND; the swatches slide down, with extra room between the chips and the grid).
     grid.style.marginTop='4px';
     wrap.appendChild(chipRow); wrap.appendChild(grid); wrap.appendChild(wheelRow); wrap.appendChild(status);
-    // QUICK PICK (Dec 19 2026, Larry: "anything to do with color is in the COLOR FEATURE"): the click-to-next-color choice lives at the foot of this popup.
-    if(window.FGPaintbrush && FGPaintbrush.section && item && item.id) wrap.appendChild(FGPaintbrush.section(item.id));
+    // QUICK PICK (Dec 19 2026, Larry: "anything to do with color is in the COLOR FEATURE", then "into the tool bar"): its box and name sit in the popup's bottom
+    // band, beside the switch and RESET (controls/popup-parts.js seat). A popup with no band keeps it at the foot.
+    if(window.FGPaintbrush && FGPaintbrush.section && item && item.id) wrap.appendChild(FGPopupParts.seat(FGPaintbrush.section(item.id)));
     // RESET, the shared lower-right button at the swatch grid's foot (controls/popup-parts.js): hands the chosen location back to the parent's color.
     var back=FGPopupParts.reset(async function(){
       say('');

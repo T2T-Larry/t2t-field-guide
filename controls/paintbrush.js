@@ -3,7 +3,7 @@
    (old PAINTBRUSH) a sub-feature on the COLOR panel. Anything to do with color is in the COLOR FEATURE").
 
    WHAT YOU SEE
-   - QUICK PICK is a line at the foot of the COLOR popup (controls/color-selector.js): its box is the switch, its name opens QUICK PICK's own popup
+   - QUICK PICK sits in the bottom band (the tool bar) of the COLOR popup (controls/color-selector.js, Dec 19 2026): its box is the switch, its name opens QUICK PICK's own popup
      (the nine colors), like any feature. It is no longer on the FEATURES list or the card back's OPTIONS.
    - Picking colors is how it starts: pick up to three of the nine colors; the number on each is its turn. That card and every card beneath it use them
      until a card picks its own.
@@ -231,6 +231,9 @@
       +'.fg-paint-sw{height:22px;padding:0;border:1.5px solid rgba(0,0,0,.35);border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;color:#1a3a5c}'
       +'.fg-paint-sw[aria-pressed="true"]{border-color:#1a3a5c;box-shadow:0 0 0 2px #1a3a5c}'
       +'.fg-quick-section{margin-top:6px;padding-top:5px;border-top:1px solid rgba(0,0,0,.18)}'
+      +'.fg-view>.fg-quick-section{margin:0 0 0 4px;padding:0;border:0;flex:0 0 auto}'   // seated in the bottom band (controls/popup-parts.js)
+      +'.fg-view:has(>.fg-quick-section){justify-content:flex-start}'   // the band reads left to right, so RESET (lower right) never meets it
+      +'.fg-view .fg-quick-head{gap:4px;font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:.5px;white-space:nowrap}'
       +'.fg-quick-head{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;font-size:calc(11px * var(--fg-text-scale,1));letter-spacing:.2px}'
       +'.fg-quick-head input{margin:0;width:13px;height:13px;cursor:pointer;accent-color:#1e9e4a}'
       +'.fg-paint-say{padding:0 0 3px;text-align:center;line-height:1.3;font-size:calc(11px * var(--fg-text-scale,1))}';
@@ -246,7 +249,7 @@
     await (on ? C.use(id,'paint') : C.rest(id,'paint'));
     follow();
   }
-  // THE QUICK PICK LINE OF THE COLOR POPUP (Dec 19 2026): its switch and its name. The name opens QUICK PICK's own popup (the nine colors), like any feature.
+  // THE QUICK PICK BOX OF THE COLOR POPUP'S BOTTOM BAND (Dec 19 2026): its switch and its name. The name opens QUICK PICK's own popup (the nine colors), like any feature.
   function section(id){
     injectStyle();
     var wrap=document.createElement('div'); wrap.className='fg-quick-section';

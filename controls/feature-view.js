@@ -1,12 +1,17 @@
-/* FEATURE VIEW -- where a feature is seen: OFF · BACK · FRONT, on one button (Dec 4 2026, Larry: "Click 1 BACK, Click 2 FRONT, Click 3 OFF", replacing the
-   three buttons FRONT · BACK · SETTINGS of Nov 28-29 2026. "Dates are no good unless they are known / visible").
+/* FEATURE VIEW -- the one switch at the foot of every feature's panel (Dec 19 2026, Larry: "Make GEAR display a feature panel with a simple ON/OFF toggle. When ON,
+   the feature appears as an OPTION on the back of a card. Make opening the panel on the back of a card on some features display a FRONT: ON/OFF toggle."),
+   replacing the one OFF > BACK > FRONT button of Dec 4 2026.
 
    WHAT YOU SEE
-   - Every feature popup ends in a strip, colored like the popup's ID BAND, with VIEW and one button that reads where the feature is now.
-   - Clicking steps OFF > BACK > FRONT > OFF. A feature that is on is always on the card back; FRONT is the front and the back.
-   - Where a feature has nothing to draw on the card front (Color and Paintbrush never do), the button steps OFF > BACK > OFF.
-   - The popup's choices are never faded, and any choice made while OFF turns the feature to BACK. Choices are kept while a feature is off.
-   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses the same button; OFF takes it off the card back.
+   - Every feature panel ends in a bottom band, colored like the panel's ID BAND, holding one switch.
+   - OPENED FROM THE GEAR (Settings > FEATURES): OPTION: ON / OFF. On = the feature is an OPTION on the back of a card. Off = it is not.
+   - OPENED FROM THE BACK OF A CARD (its OPTIONS row): FRONT: ON / OFF, only where the feature has something to draw on the card front. On = it shows on
+     the front as well as the back. Off = back only. A feature with nothing for the front (Color, Text, A-Z, Layout, Tips & Trivia) shows no switch there.
+   - A feature that is only about the front (Count, and Plan on a header) has the same one switch: ON numbers the cards, OFF stops.
+   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses OPTION: OFF to leave the card back and stay in Settings.
+   - A sub-feature (Quick Pick, held in the COLOR panel) has no switch of its own; its box sits in the COLOR panel's bottom band.
+   - The panel's choices are never faded, and any choice made while OFF turns the feature on (OPTION). Choices are kept while a feature is off.
+   - The OPTIONS list's own check on the card back still steps empty > gray > green (controls: briefing-board/card-back-fixed-rows.js); it uses the same levels.
 
    HOW IT IS SAVED (nothing new)
    - On or off: the words in ideas.features (controls/card-options-list.js), set for the card and every card beneath it. A feature that is on is on the back.
@@ -14,8 +19,8 @@
      initials switch for People.
 
    ADDING A FEATURE'S FRONT LATER: one entry in frontOf().
-   Public surface: window.FGFeatureView  .control(popId) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
-   .watch(element, popId)  .paint()  .follow(fn) */
+   Public surface: window.FGFeatureView  .control(popId, level) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
+   .watch(element, popId)  .paint()  .follow(fn)   (level: 1 = opened from a card back, 2 or more = opened from the Gear) */
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
@@ -257,34 +262,49 @@
       +'.fg-opt-popup .fg-view{margin:2px -12px -3px;padding:2px 0;border-radius:0 0 8px 8px}';
     document.head.appendChild(st);
   }
-  // The strip itself: {box, button}.
+  // The strip itself: {box, label, button}.
   function strip(){
     injectStyle();
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
-    var word=document.createElement('span'); word.textContent='View:'; box.appendChild(word);
+    var word=document.createElement('span'); word.textContent=''; box.appendChild(word);
     var button=FGPopupParts.chip('Off'); box.appendChild(button);
-    return { box:box, button:button };
+    return { box:box, label:word, button:button };
   }
-  function control(popId){
-    var x=ctx(popId); if(!x || x.o.pending || popId==='lock') return null;   // not built yet: nothing to view
-    var made=strip(), box=made.box, button=made.button;
-    // OFF > BACK > FRONT > OFF, leaving FRONT out where the card front has nothing to show.
+  // The switch under the divider. level 1 = opened from a card back (FRONT: ON / OFF); 2 or more = opened from the Gear (OPTION: ON / OFF).
+  function control(popId, level){
+    var x=ctx(popId); if(!x || x.o.pending || x.o.sub || popId==='lock') return null;   // not built yet: nothing to view; a sub-feature is switched in its parent's panel
+    var gear=(level||1)>=2, fn=CO().isFunction(popId);
+    var made=strip(), box=made.box, button=made.button, label=made.label;
+    label.textContent=gear ? 'Option:' : 'Front:';
     button.addEventListener('click', function(e){
       e.stopPropagation();
-      var now=levelOf(x), fn=CO().isFunction(popId);
-      var n=now>=3 ? 0 : frontOf(x).two ? 3 : (now===0 || (fn && now===1)) ? 2 : frontOf(x).set ? 3 : 0;
-      setLevel(popId, n);
+      var now=levelOf(x), f=frontOf(x);
+      if(gear){
+        var on=now>=2;
+        setLevel(popId, on ? (fn ? 1 : 0) : (f.two ? 3 : 2));
+      } else {
+        if(!f.set) return;
+        setLevel(popId, now>=3 ? (f.two ? 0 : 2) : 3);
+      }
     });
     var seen=false;
     function repaint(){
       if(!box.isConnected) return !seen;   // not on the page yet: keep; taken off the page: drop
       seen=true;
-      var now=levelOf(x), f=frontOf(x), off=now===0 || (now===1 && CO().isFunction(popId));
-      var word=off ? 'Off' : f.two ? 'On' : now>=3 ? 'Front' : 'Back';
+      var now=levelOf(x), f=frontOf(x), on;
+      if(gear){
+        on=now>=2;
+        button.title=on ? 'On: this is an OPTION on the back of a card. Click to turn it off' : 'Off. Click to make it an OPTION on the back of a card';
+      } else {
+        // The band stays (it holds the magnifying glass and RESET); the switch shows only where the card front has something to draw.
+        var shows=!!f.set;
+        label.style.display=button.style.display=shows ? '' : 'none';
+        on=now>=3;
+        button.title=on ? 'On: shown on the front of the card. Click to keep it on the back only' : 'Off: back only. Click to show it on the front of the card';
+      }
+      var word=on ? 'On' : 'Off';
       if(button.textContent!==word) button.textContent=word;
-      button.setAttribute('aria-pressed', off ? 'false' : 'true');
-      button.title=f.two ? (off ? 'Click to number' : 'Click to stop numbering') : off ? 'Click to put it on the card back' : now>=3 ? 'On the front and back. Click to turn it off'
-        : f.set ? 'On the card back. Click to put it on the front too' : 'On the card back. Click to turn it off';
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
       return true;
     }
     live.push(repaint); repaint();

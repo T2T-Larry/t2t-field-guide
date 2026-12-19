@@ -36,7 +36,8 @@
    in Settings only, Image and Link on the back). Move one of their board cards into the
    FEATURES LIST and it is a feature with a box again.
 
-   VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
+   THE SWITCH AT THE FOOT OF EVERY FEATURE POPUP (Dec 19 2026, Larry; before that VIEW: FRONT · BACK · GEAR, Nov 28 2026 "SOP for all FEATURES!"): OPTION: ON / OFF when the
+   popup is opened from the Gear, FRONT: ON / OFF when opened from a card back (controls/feature-view.js). Back is saved
    as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
    A box on this list is checked while the feature is seen anywhere.
    DATES (Nov 27-28 2026): Dates is one feature made of Start Date and Due Date (the 'part' lines
@@ -62,7 +63,7 @@
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
     // QUICK PICK (was PAINTBRUSH; Dec 19 2026, Larry: "a sub-feature on the COLOR panel"): a part of Color, not a feature of its own. It is not on the FEATURES list or the card
-    // back; its switch and its colors are at the foot of the COLOR popup. On unless switched off (startsOn); off on a card = clicks leave it alone. Its switch is its own, so Color's VIEW does not turn it off (sub = where it is held).
+    // back; its switch and its colors are in the COLOR popup (the switch in its bottom band). On unless switched off (startsOn); off on a card = clicks leave it alone. Its switch is its own, so Color's VIEW does not turn it off (sub = where it is held).
     // It keeps the key 'paint', so the on-paint / off-paint words already saved on cards still hold.
     { key:'paint',    label:'Quick Pick', sub:'color', place:'utility', startsOn:true },
     { key:'order',    label:'Count'},   // COUNT (Dec 8 2026): numbers one level. It keeps Order's key, so every saved choice carries over.

@@ -2643,7 +2643,8 @@ function escapeHtml(s){
    in Settings only, Image and Link on the back). Move one of their board cards into the
    FEATURES LIST and it is a feature with a box again.
 
-   VIEW (Nov 28 2026, Larry: "SOP for all FEATURES!"): FRONT · BACK · GEAR at the foot of every feature's popup (controls/feature-view.js). Back is saved
+   THE SWITCH AT THE FOOT OF EVERY FEATURE POPUP (Dec 19 2026, Larry; before that VIEW: FRONT · BACK · GEAR, Nov 28 2026 "SOP for all FEATURES!"): OPTION: ON / OFF when the
+   popup is opened from the Gear, FRONT: ON / OFF when opened from a card back (controls/feature-view.js). Back is saved
    as opt-<key> (on the card back) / util-<key> (Gear only); neither word = the starting place (place:'utility' below = Gear only, else on the card back).
    A box on this list is checked while the feature is seen anywhere.
    DATES (Nov 27-28 2026): Dates is one feature made of Start Date and Due Date (the 'part' lines
@@ -2669,7 +2670,7 @@ function escapeHtml(s){
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
     // QUICK PICK (was PAINTBRUSH; Dec 19 2026, Larry: "a sub-feature on the COLOR panel"): a part of Color, not a feature of its own. It is not on the FEATURES list or the card
-    // back; its switch and its colors are at the foot of the COLOR popup. On unless switched off (startsOn); off on a card = clicks leave it alone. Its switch is its own, so Color's VIEW does not turn it off (sub = where it is held).
+    // back; its switch and its colors are in the COLOR popup (the switch in its bottom band). On unless switched off (startsOn); off on a card = clicks leave it alone. Its switch is its own, so Color's VIEW does not turn it off (sub = where it is held).
     // It keeps the key 'paint', so the on-paint / off-paint words already saved on cards still hold.
     { key:'paint',    label:'Quick Pick', sub:'color', place:'utility', startsOn:true },
     { key:'order',    label:'Count'},   // COUNT (Dec 8 2026): numbers one level. It keeps Order's key, so every saved choice carries over.
@@ -6298,15 +6299,20 @@ function escapeHtml(s){
 ;
 
 /* ==== controls/feature-view.js ==== */
-/* FEATURE VIEW -- where a feature is seen: OFF · BACK · FRONT, on one button (Dec 4 2026, Larry: "Click 1 BACK, Click 2 FRONT, Click 3 OFF", replacing the
-   three buttons FRONT · BACK · SETTINGS of Nov 28-29 2026. "Dates are no good unless they are known / visible").
+/* FEATURE VIEW -- the one switch at the foot of every feature's panel (Dec 19 2026, Larry: "Make GEAR display a feature panel with a simple ON/OFF toggle. When ON,
+   the feature appears as an OPTION on the back of a card. Make opening the panel on the back of a card on some features display a FRONT: ON/OFF toggle."),
+   replacing the one OFF > BACK > FRONT button of Dec 4 2026.
 
    WHAT YOU SEE
-   - Every feature popup ends in a strip, colored like the popup's ID BAND, with VIEW and one button that reads where the feature is now.
-   - Clicking steps OFF > BACK > FRONT > OFF. A feature that is on is always on the card back; FRONT is the front and the back.
-   - Where a feature has nothing to draw on the card front (Color and Paintbrush never do), the button steps OFF > BACK > OFF.
-   - The popup's choices are never faded, and any choice made while OFF turns the feature to BACK. Choices are kept while a feature is off.
-   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses the same button; OFF takes it off the card back.
+   - Every feature panel ends in a bottom band, colored like the panel's ID BAND, holding one switch.
+   - OPENED FROM THE GEAR (Settings > FEATURES): OPTION: ON / OFF. On = the feature is an OPTION on the back of a card. Off = it is not.
+   - OPENED FROM THE BACK OF A CARD (its OPTIONS row): FRONT: ON / OFF, only where the feature has something to draw on the card front. On = it shows on
+     the front as well as the back. Off = back only. A feature with nothing for the front (Color, Text, A-Z, Layout, Tips & Trivia) shows no switch there.
+   - A feature that is only about the front (Count, and Plan on a header) has the same one switch: ON numbers the cards, OFF stops.
+   - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses OPTION: OFF to leave the card back and stay in Settings.
+   - A sub-feature (Quick Pick, held in the COLOR panel) has no switch of its own; its box sits in the COLOR panel's bottom band.
+   - The panel's choices are never faded, and any choice made while OFF turns the feature on (OPTION). Choices are kept while a feature is off.
+   - The OPTIONS list's own check on the card back still steps empty > gray > green (controls: briefing-board/card-back-fixed-rows.js); it uses the same levels.
 
    HOW IT IS SAVED (nothing new)
    - On or off: the words in ideas.features (controls/card-options-list.js), set for the card and every card beneath it. A feature that is on is on the back.
@@ -6314,8 +6320,8 @@ function escapeHtml(s){
      initials switch for People.
 
    ADDING A FEATURE'S FRONT LATER: one entry in frontOf().
-   Public surface: window.FGFeatureView  .control(popId) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
-   .watch(element, popId)  .paint()  .follow(fn) */
+   Public surface: window.FGFeatureView  .control(popId, level) -> element or null  .level(popId, back) 0-3  .setLevel(popId, n, opts)  .ensure(popId)
+   .watch(element, popId)  .paint()  .follow(fn)   (level: 1 = opened from a card back, 2 or more = opened from the Gear) */
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
@@ -6557,34 +6563,49 @@ function escapeHtml(s){
       +'.fg-opt-popup .fg-view{margin:2px -12px -3px;padding:2px 0;border-radius:0 0 8px 8px}';
     document.head.appendChild(st);
   }
-  // The strip itself: {box, button}.
+  // The strip itself: {box, label, button}.
   function strip(){
     injectStyle();
     var box=document.createElement('div'); box.className='fg-view'; box.setAttribute('role','group'); box.setAttribute('aria-label','View');
-    var word=document.createElement('span'); word.textContent='View:'; box.appendChild(word);
+    var word=document.createElement('span'); word.textContent=''; box.appendChild(word);
     var button=FGPopupParts.chip('Off'); box.appendChild(button);
-    return { box:box, button:button };
+    return { box:box, label:word, button:button };
   }
-  function control(popId){
-    var x=ctx(popId); if(!x || x.o.pending || popId==='lock') return null;   // not built yet: nothing to view
-    var made=strip(), box=made.box, button=made.button;
-    // OFF > BACK > FRONT > OFF, leaving FRONT out where the card front has nothing to show.
+  // The switch under the divider. level 1 = opened from a card back (FRONT: ON / OFF); 2 or more = opened from the Gear (OPTION: ON / OFF).
+  function control(popId, level){
+    var x=ctx(popId); if(!x || x.o.pending || x.o.sub || popId==='lock') return null;   // not built yet: nothing to view; a sub-feature is switched in its parent's panel
+    var gear=(level||1)>=2, fn=CO().isFunction(popId);
+    var made=strip(), box=made.box, button=made.button, label=made.label;
+    label.textContent=gear ? 'Option:' : 'Front:';
     button.addEventListener('click', function(e){
       e.stopPropagation();
-      var now=levelOf(x), fn=CO().isFunction(popId);
-      var n=now>=3 ? 0 : frontOf(x).two ? 3 : (now===0 || (fn && now===1)) ? 2 : frontOf(x).set ? 3 : 0;
-      setLevel(popId, n);
+      var now=levelOf(x), f=frontOf(x);
+      if(gear){
+        var on=now>=2;
+        setLevel(popId, on ? (fn ? 1 : 0) : (f.two ? 3 : 2));
+      } else {
+        if(!f.set) return;
+        setLevel(popId, now>=3 ? (f.two ? 0 : 2) : 3);
+      }
     });
     var seen=false;
     function repaint(){
       if(!box.isConnected) return !seen;   // not on the page yet: keep; taken off the page: drop
       seen=true;
-      var now=levelOf(x), f=frontOf(x), off=now===0 || (now===1 && CO().isFunction(popId));
-      var word=off ? 'Off' : f.two ? 'On' : now>=3 ? 'Front' : 'Back';
+      var now=levelOf(x), f=frontOf(x), on;
+      if(gear){
+        on=now>=2;
+        button.title=on ? 'On: this is an OPTION on the back of a card. Click to turn it off' : 'Off. Click to make it an OPTION on the back of a card';
+      } else {
+        // The band stays (it holds the magnifying glass and RESET); the switch shows only where the card front has something to draw.
+        var shows=!!f.set;
+        label.style.display=button.style.display=shows ? '' : 'none';
+        on=now>=3;
+        button.title=on ? 'On: shown on the front of the card. Click to keep it on the back only' : 'Off: back only. Click to show it on the front of the card';
+      }
+      var word=on ? 'On' : 'Off';
       if(button.textContent!==word) button.textContent=word;
-      button.setAttribute('aria-pressed', off ? 'false' : 'true');
-      button.title=f.two ? (off ? 'Click to number' : 'Click to stop numbering') : off ? 'Click to put it on the card back' : now>=3 ? 'On the front and back. Click to turn it off'
-        : f.set ? 'On the card back. Click to put it on the front too' : 'On the card back. Click to turn it off';
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
       return true;
     }
     live.push(repaint); repaint();
@@ -6607,15 +6628,16 @@ function escapeHtml(s){
    - Gear > FEATURES: the box turns a feature on or off; the title opens its popup. An OPTIONS row on the card opens the very same popup. The names are
      the SUBJECTS under the board's FEATURES LIST (controls/card-options-list.js); one not built yet has a popup that says "Settings coming later."
    - Every popup starts with the feature's one-line description and a magnifying glass to its board card (controls/popup-about.js).
-   - Every popup holds the feature's choices, never faded, and ends in a divider line with VIEW: FRONT · BACK · GEAR under it (controls/feature-view.js).
-     Nothing lit = off; any choice lights GEAR. What the DATES popup holds: controls/dates-popup.js.
+   - Every popup holds the feature's choices, never faded, and ends in a bottom band with one switch (controls/feature-view.js, Dec 19 2026): opened from the
+     Gear it reads OPTION: ON / OFF (on = an OPTION on the back of a card); opened from a card back it reads FRONT: ON / OFF, only for a feature with a
+     front. Any choice made while off turns the feature on. What the DATES popup holds: controls/dates-popup.js.
    - A feature that is off appears nowhere on the card. Its title on the FEATURES list still opens its popup (Nov 27 2026, Larry: "Click the title to
      open the popup whether or not it has been activated!").
 
    HOW IT IS SAVED: controls/card-options-list.js (the words in ideas.features; a change sets the card and every card beneath it).
    HOW IT IS BUILT (one tree, one code): the popup shell is the OPTIONS popup (briefing-board/card-back-fixed-rows.js), except Color and Text, which are the
    Gear's own popup (controls/gear-hub.js). This file only finds each feature's existing controls on the open card back and hands them over.
-   Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId)  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back)  .parts */
+   Public surface: window.FGFeaturePlace  .open(key, level)  .footer(popId, level)  .popIdOf(rowId)  .available(key, back)  .isOn(id, key, back)  .used(key, back)  .parts */
 (function(){
   var GEAR_BODY={ color:'color-selector', text:'text' };                     // popups the Gear's own code fills
   var NODE={ lock:'#bb-d-lock, #sb-lock', calendar:'#bb-d-calendar, #idc-calendar', people:'#bb-d-people, #sb-people-btn',
@@ -6747,8 +6769,8 @@ function escapeHtml(s){
       +'.fg-opt-popup .fg-lib-body{margin:0;padding:0;border:0}';
     document.head.appendChild(st);
   }
-  // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup (controls/feature-view.js).
-  function footer(popId){ return window.FGFeatureView ? FGFeatureView.control(popId) : null; }
+  // The bottom band of every feature's popup (controls/feature-view.js): OPTION: ON / OFF when opened from the Gear (level 2 up), FRONT: ON / OFF when opened from a card back.
+  function footer(popId, level){ return window.FGFeatureView ? FGFeatureView.control(popId, level) : null; }
 
   // ---- opening a feature's popup -------------------------------------------------------------------------------------------
   function line(node, words){
@@ -6764,7 +6786,7 @@ function escapeHtml(s){
     var card=FGGearHub.showPopup(level, 'Feature', titleOf(popId), function(body){ f.body(item, body); }, null);
     if(window.FGFeatureView) FGFeatureView.watch(card.querySelector('.fg-gh-pb'), popId);
     if(window.FGPopupAbout) FGPopupAbout.dress(card, card.querySelector('.fg-gh-pb'), 'Feature', labelOf(popId), { id:popId });
-    var foot=footer(popId); if(foot) card.appendChild(foot);
+    var foot=footer(popId, level); if(foot) card.appendChild(foot);
     if(window.FGLockRules) FGLockRules.guardPopup(popId, card);
     gearOpen={ popId:popId, el:card };
   }
@@ -7110,6 +7132,16 @@ function escapeHtml(s){
     [0,150,600].forEach(function(t){ setTimeout(seat, t); });
     return { row:row, button:b, paint:function(atDefault){ changed=!atDefault; b.disabled=atDefault; b.setAttribute('aria-disabled', atDefault ? 'true' : 'false'); setTimeout(seat, 0); } };
   }
+  // THE BOTTOM BAND (Dec 19 2026, Larry: QUICK PICK "into the tool bar"): any small control a panel wants in the band beside the switch and RESET is seated here, the
+  // same way RESET is. A panel with no band keeps it where it was built.
+  function seat(el){
+    function go(){
+      var pop=el.closest('.fg-opt-popup, .fg-gh-pw'), bar=pop && pop.querySelector('.fg-view');
+      if(bar && el.parentNode!==bar){ bar.insertBefore(el, bar.querySelector('.fg-reset-foot')); }
+    }
+    [0,150,600].forEach(function(t){ setTimeout(go, t); });
+    return el;
+  }
   function chip(label, title){
     injectStyle();
     var b=document.createElement('button'); b.type='button'; b.className='fg-pop-chip'; b.textContent=label; if(title) b.title=title;
@@ -7138,7 +7170,7 @@ function escapeHtml(s){
       b.hidden=!show; b.title='Reset: from '+from; b.setAttribute('aria-label', b.title); if(!show) hide();
     } };
   }
-  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, box:box, chip:chip, undoArrow:undoArrow };
+  window.FGPopupParts={ head:head, list:list, check:check, reset:reset, seat:seat, box:box, chip:chip, undoArrow:undoArrow };
 })();
 ;
 
@@ -8187,8 +8219,9 @@ function escapeHtml(s){
     // Dec 9 2026 (Larry: the LOCATION CHIPS stay near the ID BAND; the swatches slide down, with extra room between the chips and the grid).
     grid.style.marginTop='4px';
     wrap.appendChild(chipRow); wrap.appendChild(grid); wrap.appendChild(wheelRow); wrap.appendChild(status);
-    // QUICK PICK (Dec 19 2026, Larry: "anything to do with color is in the COLOR FEATURE"): the click-to-next-color choice lives at the foot of this popup.
-    if(window.FGPaintbrush && FGPaintbrush.section && item && item.id) wrap.appendChild(FGPaintbrush.section(item.id));
+    // QUICK PICK (Dec 19 2026, Larry: "anything to do with color is in the COLOR FEATURE", then "into the tool bar"): its box and name sit in the popup's bottom
+    // band, beside the switch and RESET (controls/popup-parts.js seat). A popup with no band keeps it at the foot.
+    if(window.FGPaintbrush && FGPaintbrush.section && item && item.id) wrap.appendChild(FGPopupParts.seat(FGPaintbrush.section(item.id)));
     // RESET, the shared lower-right button at the swatch grid's foot (controls/popup-parts.js): hands the chosen location back to the parent's color.
     var back=FGPopupParts.reset(async function(){
       say('');
@@ -8314,7 +8347,7 @@ function escapeHtml(s){
    (old PAINTBRUSH) a sub-feature on the COLOR panel. Anything to do with color is in the COLOR FEATURE").
 
    WHAT YOU SEE
-   - QUICK PICK is a line at the foot of the COLOR popup (controls/color-selector.js): its box is the switch, its name opens QUICK PICK's own popup
+   - QUICK PICK sits in the bottom band (the tool bar) of the COLOR popup (controls/color-selector.js, Dec 19 2026): its box is the switch, its name opens QUICK PICK's own popup
      (the nine colors), like any feature. It is no longer on the FEATURES list or the card back's OPTIONS.
    - Picking colors is how it starts: pick up to three of the nine colors; the number on each is its turn. That card and every card beneath it use them
      until a card picks its own.
@@ -8542,6 +8575,9 @@ function escapeHtml(s){
       +'.fg-paint-sw{height:22px;padding:0;border:1.5px solid rgba(0,0,0,.35);border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;color:#1a3a5c}'
       +'.fg-paint-sw[aria-pressed="true"]{border-color:#1a3a5c;box-shadow:0 0 0 2px #1a3a5c}'
       +'.fg-quick-section{margin-top:6px;padding-top:5px;border-top:1px solid rgba(0,0,0,.18)}'
+      +'.fg-view>.fg-quick-section{margin:0 0 0 4px;padding:0;border:0;flex:0 0 auto}'   // seated in the bottom band (controls/popup-parts.js)
+      +'.fg-view:has(>.fg-quick-section){justify-content:flex-start}'   // the band reads left to right, so RESET (lower right) never meets it
+      +'.fg-view .fg-quick-head{gap:4px;font-size:calc(9.5px * var(--fg-text-scale,1));letter-spacing:.5px;white-space:nowrap}'
       +'.fg-quick-head{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;font-size:calc(11px * var(--fg-text-scale,1));letter-spacing:.2px}'
       +'.fg-quick-head input{margin:0;width:13px;height:13px;cursor:pointer;accent-color:#1e9e4a}'
       +'.fg-paint-say{padding:0 0 3px;text-align:center;line-height:1.3;font-size:calc(11px * var(--fg-text-scale,1))}';
@@ -8557,7 +8593,7 @@ function escapeHtml(s){
     await (on ? C.use(id,'paint') : C.rest(id,'paint'));
     follow();
   }
-  // THE QUICK PICK LINE OF THE COLOR POPUP (Dec 19 2026): its switch and its name. The name opens QUICK PICK's own popup (the nine colors), like any feature.
+  // THE QUICK PICK BOX OF THE COLOR POPUP'S BOTTOM BAND (Dec 19 2026): its switch and its name. The name opens QUICK PICK's own popup (the nine colors), like any feature.
   function section(id){
     injectStyle();
     var wrap=document.createElement('div'); wrap.className='fg-quick-section';
@@ -51825,8 +51861,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(row.onInput) el.addEventListener('input', row.onInput);
     // Any choice made here lights the feature's GEAR view (controls/feature-view.js).
     if(window.FGFeatureView) FGFeatureView.watch(body, row.id);
-    // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup.
-    var foot=(window.FGFeaturePlace && FGFeaturePlace.footer) ? FGFeaturePlace.footer(row.id) : null;
+    // The bottom band: OPTION: ON / OFF from the Gear (level 2 up), FRONT: ON / OFF from a card back (controls/feature-view.js).
+    var foot=(window.FGFeaturePlace && FGFeaturePlace.footer) ? FGFeaturePlace.footer(row.id, level) : null;
     if(foot) el.appendChild(foot);
     document.body.appendChild(el);
     if(window.FGWindowDrag) FGWindowDrag.attach(el, head, 'gear-hub-'+level);   // drag it by the band, like the Gear's popups

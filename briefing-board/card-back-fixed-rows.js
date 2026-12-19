@@ -359,8 +359,8 @@
     if(row.onInput) el.addEventListener('input', row.onInput);
     // Any choice made here lights the feature's GEAR view (controls/feature-view.js).
     if(window.FGFeatureView) FGFeatureView.watch(body, row.id);
-    // VIEW: FRONT · BACK · GEAR, under a divider at the foot of every feature's popup.
-    var foot=(window.FGFeaturePlace && FGFeaturePlace.footer) ? FGFeaturePlace.footer(row.id) : null;
+    // The bottom band: OPTION: ON / OFF from the Gear (level 2 up), FRONT: ON / OFF from a card back (controls/feature-view.js).
+    var foot=(window.FGFeaturePlace && FGFeaturePlace.footer) ? FGFeaturePlace.footer(row.id, level) : null;
     if(foot) el.appendChild(foot);
     document.body.appendChild(el);
     if(window.FGWindowDrag) FGWindowDrag.attach(el, head, 'gear-hub-'+level);   // drag it by the band, like the Gear's popups
