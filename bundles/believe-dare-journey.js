@@ -57225,6 +57225,17 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(row && row.id) _isxAllRowsById[row.id]=row;
   }
 
+  // Dec 19 2026 (Larry: "SEA OF IDEAS defaults to random colors and placement!"): a Sea card that has never been given a color
+  // gets one at random from the card palette the first time the Sea draws it, and keeps it (saved). Placement already works the
+  // same way in _isxResolvePos below (random spot on first draw, saved).
+  var _ISX_SEA_COLORS=['#d6eaf8','#d9f2e6','#fdf3d0','#f8d9e3','#e6d9f2','#fbe3d0','#e3e5e8','#f0ebe0'];
+  function _isxGiveRandomColor(row){
+    if(!row || row.color || row.content_type==='header') return;
+    var c=_ISX_SEA_COLORS[Math.floor(Math.random()*_ISX_SEA_COLORS.length)];
+    row.color=c;
+    FGCard.change(row.id, {color:c}).catch(function(e){ console.warn('Random color save failed for', row.id, e); });
+  }
+
   function _isxSavePos(rowId, x, y){
     var _sb=T().sb;
     if(!_sb) return;
@@ -57614,6 +57625,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         if(purposeId && String(r.id)===String(purposeId)) return true;
         return excludedNames.indexOf(IDBand.rowName(r))===-1;
       });
+      allRows.forEach(_isxGiveRandomColor);
       // Front-of-card badge names, Aug 9 2026 (Session 234: now sourced
       // from the 👥 button's starred primary doer, legacy assigned_user_id
       // as fallback) -- same fire-and-forget pattern as
