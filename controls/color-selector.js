@@ -43,7 +43,7 @@
     while(r && guard++<60){ var v=ownKid(r,k) || (k==='headers2' ? ownKid(r,'headers') : ''); if(v) return {color:v, from:r}; if(r.color && !off(r)) return {color:r.color, from:r}; r=parentOf(r); }
     return {color:'', from:null};
   }
-  // PAINTBRUSH (controls/paintbrush.js): child_colors.self paints this card only, over its other choices, and never flows down.
+  // QUICK PICK, once Paintbrush (controls/paintbrush.js): child_colors.self paints this card only, over its other choices, and never flows down.
   function painted(r){ var c=r && r.child_colors; return (c && typeof c==='object' && /^#[0-9a-f]{6}$/i.test(c.self||'')) ? c.self : ''; }
   function effective(row){
     if(!row) return '';
@@ -87,7 +87,7 @@
     // Dec 9 2026 (Larry: any change to colors makes this card a new parent and checks Color on the back): a chosen color switches Color to BACK if it was off.
     // Dec 9 2026 (Larry: any change to the colors checks the feature in the OPTIONS checklist): off or Gear-only moves up to BACK; BACK or FRONT stay as they are.
     if(hex){ try{ if(window.FGFeatureView && FGFeatureView.level('color')<2) FGFeatureView.setLevel('color', 2, {here:true}); }catch(e){} }
-    if(chip==='topic'){                               // a TOPIC color or RESET takes any paintbrush paint off first
+    if(chip==='topic'){                               // a TOPIC color or RESET takes any quick-pick paint off first
       var card=topicCardOf(item), had=Object.assign({}, card.child_colors||{});
       if(had.self){ delete had.self; await save(card, 'child_colors', Object.keys(had).length ? had : null, item); }
       return save(card, 'color', hex||null, item);
@@ -164,6 +164,8 @@
     // Dec 9 2026 (Larry: the LOCATION CHIPS stay near the ID BAND; the swatches slide down, with extra room between the chips and the grid).
     grid.style.marginTop='4px';
     wrap.appendChild(chipRow); wrap.appendChild(grid); wrap.appendChild(wheelRow); wrap.appendChild(status);
+    // QUICK PICK (Dec 19 2026, Larry: "anything to do with color is in the COLOR FEATURE"): the click-to-next-color choice lives at the foot of this popup.
+    if(window.FGPaintbrush && FGPaintbrush.section && item && item.id) wrap.appendChild(FGPaintbrush.section(item.id));
     // RESET, the shared lower-right button at the swatch grid's foot (controls/popup-parts.js): hands the chosen location back to the parent's color.
     var back=FGPopupParts.reset(async function(){
       say('');

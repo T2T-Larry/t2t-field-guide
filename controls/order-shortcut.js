@@ -7,7 +7,7 @@
 
    ALT-O
 
-   - Point at a card (or click it) and press ALT-O. A lassoed set goes together. Pointing matters where the Paintbrush is on: a click paints.
+   - Point at a card (or click it) and press ALT-O. A lassoed set goes together. Pointing matters where Quick Pick is on: a click paints.
    - Not on the Briefing Board: task cards carry no front number (Dec 8 2026).
    - A set with any number showing is skipped; a set with none showing gets its skips undone.
    The numbers themselves are controls/order-numbers.js. This file only listens and says which cards. Both keys have a card in LIBRARY > Shortcuts List.

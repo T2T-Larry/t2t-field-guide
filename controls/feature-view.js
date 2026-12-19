@@ -4,7 +4,7 @@
    WHAT YOU SEE
    - Every feature popup ends in a strip, colored like the popup's ID BAND, with VIEW and one button that reads where the feature is now.
    - Clicking steps OFF > BACK > FRONT > OFF. A feature that is on is always on the card back; FRONT is the front and the back.
-   - Where a feature has nothing to draw on the card front (Color and Paintbrush never do), the button steps OFF > BACK > OFF.
+   - Where a feature has nothing to draw on the card front (Color never does), the button steps OFF > BACK > OFF.
    - The popup's choices are never faded, and any choice made while OFF turns the feature to BACK. Choices are kept while a feature is off.
    - A FUNCTION (Image, Library, Link while off the FEATURES LIST) uses the same button; OFF takes it off the card back.
 
@@ -19,7 +19,7 @@
 (function(){
   // Features whose checklist row owns a real box on the card: the box follows the feature in and out of use.
   var BOXED=['order','flags','routine','org','library'];
-  var SELF=['dates','lock','paint','az','info'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
+  var SELF=['dates','lock','az','info'];   // their popups switch themselves on as their own checks are made (Lock holds on its own: controls/lock-rules.js)
 
   function CO(){ return window.FGCardOptions || null; }
   function FR(){ return window.FGCardBackFixedRows || null; }
@@ -115,7 +115,7 @@
     }
     // INFO ⓘ (Dec 13 2026, Larry: the OPTIONS check "should also turn the view to Front").
     if(p==='info') return words(x, function(){ return ['info']; });
-    if(p==='color' || p==='paint' || p==='az' || p==='layout') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
+    if(p==='color' || p==='az' || p==='layout') return { never:true };   // Dec 1 2026, Larry: "delete FRONT as even a potential selection"
     if(p==='text') return nothing('The text look is the card itself');
     return nothing('Nothing to show on the card front');
   }

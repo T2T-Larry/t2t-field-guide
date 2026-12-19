@@ -3,7 +3,7 @@
    (VISION: TEXT SELECTOR > Links underlined), so Italic stays a free choice.
 
    WHAT IT DOES
-   - mark(element) looks through the read-only words inside an element and wraps each feature name that is written in capitals (DATES, A-Z, PAINTBRUSH,
+   - mark(element) looks through the read-only words inside an element and wraps each feature name that is written in capitals (DATES, A-Z, COLOR,
      SIGNAL FLAGS ...) in a dotted-underlined word. The same names in lower case or Title Case are left alone.
    - A click on the word opens that feature's popup on the card whose back is open (controls/feature-place.js). With no card back open nothing happens.
    - Typing areas, buttons and links are never touched; a word that was already marked is not marked twice.
@@ -16,7 +16,7 @@
   function esc(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
   function list(){
     var o=window.FGCardOptions && FGCardOptions.OPTIONS || [];
-    return o.filter(function(x){ return x && x.label && !x.idea && !x.part && /[A-Z]/i.test(x.label); })
+    return o.filter(function(x){ return x && x.label && !x.idea && !x.part && !x.sub && /[A-Z]/i.test(x.label); })
             .map(function(x){ return { key:x.key, label:x.label, caps:String(x.label).toUpperCase() }; });
   }
   function names(){ return list().map(function(x){ return x.caps; }); }

@@ -26,14 +26,14 @@ module.exports=
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261213b'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261215b'],
+  ['controls/card-options-list.js','20261219c'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
   ['controls/order-numbers.js','20261208t'],   // the PLAN and COUNT numbers on card fronts
-  ['controls/order-shortcut.js','20261208y'],   // ALT-O: a card's number off or on; ALT-A: A-Z off or on
+  ['controls/order-shortcut.js','20261219c'],   // ALT-O: a card's number off or on; ALT-A: A-Z off or on
   ['controls/order-control.js','20261209a'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
@@ -44,17 +44,17 @@ module.exports=
   ['controls/gear-board-tools.js','20261127zo'],
   ['controls/time-popups.js','20261215b'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261215b'],   // what the Dates popup holds
-  ['controls/feature-view.js','20261215b'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261213zg'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-view.js','20261219c'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
+  ['controls/feature-place.js','20261219c'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261213zg'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
-  ['controls/feature-words.js','20261215a'],   // a feature name in CAPITALS in running text opens its popup
+  ['controls/feature-words.js','20261219c'],   // a feature name in CAPITALS in running text opens its popup
   ['controls/popup-about.js','20261215a'],   // each popup's one-line description, hub and lightbulb, read from the board
   ['controls/lock-rules.js','20261215b'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
-  ['controls/color-selector.js','20261210e'],
-  ['controls/paintbrush.js','20261211b'],
+  ['controls/color-selector.js','20261219c'],
+  ['controls/paintbrush.js','20261219c'],
   ['people-team/team-button.js','20261112b'],
   ['people-team/personnel-page.js','20261215a'],
   ['people-team/name-hub.js','20261213zi'],   // double-click your name: Personal Card hub and Sign Out
@@ -132,7 +132,7 @@ module.exports=
   ['maps-and-library/document-decomposition.js','20261129t'],
   ['briefing-board/card-back-style.js','20261213a'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261213i'],
+  ['briefing-board/card-back-fixed-rows.js','20261219c'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

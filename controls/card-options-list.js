@@ -15,7 +15,7 @@
    - Like the Feature breakers, a change sets the card and every card beneath it. A card below can change it again for itself and its own children.
    - NEW CARDS (Dec 1 2026): a card made later starts with the words saved on the card it is made under (a database rule,
      database-changes/2026-12-01 new cards follow parent.sql). A new task keeps its Custom Combo: no off- words are passed to it.
-   - ALL BLANK (Nov 27 2026, Larry: "Set default on FEATURES checklist to all blank"): no feature starts checked, except those marked startsOn (Paintbrush, Priority). A card has a feature once someone
+   - ALL BLANK (Nov 27 2026, Larry: "Set default on FEATURES checklist to all blank"): no feature starts checked, except those marked startsOn (Quick Pick, Priority). A card has a feature once someone
      checks it (on that card or on one above it). Nothing saved on a card is erased while its feature is unchecked.
    - CUSTOM COMBOS (Nov 27 2026, Larry: "Briefing Cards are a Custom Combo!"): a combo is a named set of features that starts checked on one kind of
      card (COMBOS below). Briefing Board task cards start with theirs; an unchecked word saved on a card still wins.
@@ -61,8 +61,10 @@
     { key:'links',    label:'Link', fn:true },
     { key:'lock',     label:'Lock',  place:'utility' },
     { key:'notes',    label:'Notes'},
-    // PAINTBRUSH (Dec 2 2026): on unless switched off (startsOn). Off on a card = the brush leaves it alone; off at the top card = clicks never paint.
-    { key:'paint',    label:'Paintbrush', startsOn:true },
+    // QUICK PICK (was PAINTBRUSH; Dec 19 2026, Larry: "a sub-feature on the COLOR panel"): a part of Color, not a feature of its own. It is not on the FEATURES list or the card
+    // back; its switch and its colors are at the foot of the COLOR popup. On unless switched off (startsOn); off on a card = clicks leave it alone. Its switch is its own, so Color's VIEW does not turn it off (sub = where it is held).
+    // It keeps the key 'paint', so the on-paint / off-paint words already saved on cards still hold.
+    { key:'paint',    label:'Quick Pick', sub:'color', place:'utility', startsOn:true },
     { key:'order',    label:'Count'},   // COUNT (Dec 8 2026): numbers one level. It keeps Order's key, so every saved choice carries over.
     { key:'az',       label:'A-Z'},   // its own feature again (Dec 8 2026); it can be combined with Order
     { key:'people',   label:'People'},
@@ -97,7 +99,6 @@
     ['67b2303b-3947-4519-a8a5-136736095a8e','Count','order'],
     ['740b66a2-8291-46ba-b98c-f99043148a00','Organization','org'],
     ['4b0c9145-de40-4365-8080-1b2026631981','P&G','review'],
-    ['4a26931d-278f-4d34-9ad3-cedbdf090ab9','Paintbrush','paint'],
     ['513d4904-badf-49d9-a58b-0c31c9a5b3c7','People','people'],
     ['b16c4364-9d85-4573-8c61-36dbf9641378','Plan','plan'],
     ['26a64557-8d26-4c14-b4d8-948512c9119f','Priority','priority'],

@@ -257,28 +257,14 @@
       block.appendChild(d);
     });
     // Features whose control lives off the checklist get a plain row too, shown only while the feature is placed on the card (card-options-list.js).
-    // PAINTBRUSH box (Dec 11 2026, Larry): checked = clicks on the card face change its color; click the box to turn that off on this card, again to turn it back on
-    // (with no colors picked here or above, turning it on opens the colors). The name still opens the popup.
-    function toggleBrush(){
-      var P=window.FGPaintbrush, id=null;
-      try{ id=cfg.cardId ? cfg.cardId() : (cfg.link && cfg.link.cardId ? cfg.link.cardId() : null); }catch(e){}
-      if(!P || !id){ if(window.FGFeaturePlace) FGFeaturePlace.open('paint', 1); setTimeout(sync,0); return; }
-      var work;
-      if(!P.isOff(id) && P.inEffect(id).length) work=P.setOn(id, false);
-      else work=(P.isOff(id) ? P.setOn(id, true) : Promise.resolve()).then(function(){ if(!P.inEffect(id).length && window.FGFeaturePlace) FGFeaturePlace.open('paint', 1); });
-      work.catch(function(err){ console.error('Paintbrush: could not switch it', err); }).then(function(){ setTimeout(sync,0); });
-    }
-    if(isMain && window.FGCardOptions) ['az','library','lock','org','paint','people','plan','routine','trivia'].forEach(function(k){
+    if(isMain && window.FGCardOptions) ['az','library','lock','org','people','plan','routine','trivia'].forEach(function(k){
       var o=FGCardOptions.OPTIONS.filter(function(x){ return x.key===k; })[0]; if(!o) return;
       var d=document.createElement('div'); d.className='fg-fixed-row fg-opt-off'; d.setAttribute('data-fg-sort',o.label); d.setAttribute('data-fg-proxy',k);
       var lab=document.createElement('label'); lab.title=about(k,'Click to open or close its popup');
       var cb=document.createElement('input'); cb.type='checkbox'; cb.className='fg-tri'; cb.tabIndex=-1;
       var tx=document.createElement('span'); tx.textContent=o.label; lab.appendChild(cb); lab.appendChild(tx); d.appendChild(lab);
-      if(k==='paint') lab.addEventListener('click', function(e){ if(e.target!==cb) cb.__nameClick=true; });   // the name opens the colors; the box turns the brush off or on
       cb.addEventListener('click', function(e){
         e.preventDefault(); e.stopPropagation();
-        if(k==='paint' && !cb.__nameClick){ toggleBrush(); return; }
-        cb.__nameClick=false;
         if(window.FGFeaturePlace) FGFeaturePlace.open(k, 1); setTimeout(sync,0);
       });
       block.appendChild(d);
@@ -541,7 +527,7 @@
   // THE THREE CHECKS (Dec 5 2026, Larry: "GREEN check always means IN USE and ON FRONT (if applicable)"; "GRAY means on back only but in use"):
   // empty = available, not in use; gray = in use, on the back only; green = in use, and on the front where the feature has something to show there.
   // They are the popup's VIEW button (OFF, BACK, FRONT). A click on the box steps through them; a click on the name opens the popup.
-  var BY_POPUP=['lock','color','text','paint','az','info'];   // in use or not is a choice made inside the popup, so their box opens it
+  var BY_POPUP=['lock','color','text','az','info'];   // in use or not is a choice made inside the popup, so their box opens it
   function inUseInPopup(inst, key, back){
     if(key==='color' || key==='text' || key==='info') return (inst.acts||[]).some(function(x){ return x.a.optKey===key && x.a.isOn && x.a.isOn(); });
     return !!window.FGFeaturePlace.used(key, back);
@@ -572,7 +558,6 @@
         cb.setAttribute('data-fg-key', key);
         if(cb.parentNode && cb.parentNode.tagName==='LABEL' && BY_POPUP.indexOf(key)>=0 && key!=='info') cb.parentNode.title=about(key,'Click to open or close its popup');
         cb.title = key==='info' ? (st ? 'Info is on this card. Click to take it off' : 'Click to show Info on this card')
-          : key==='paint' ? (st ? 'Colors change from the card face. Click to turn that off on this card' : 'Click to turn the paintbrush on for this card')
           : BY_POPUP.indexOf(key)>=0 ? about(key,'Click to open or close its popup')
           : st===0 ? 'Not in use. Click to use it' : st===1 ? 'In use, on the back only. Click to change' : 'In use. Click to turn it off';
       }

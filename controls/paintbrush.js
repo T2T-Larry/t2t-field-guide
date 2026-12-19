@@ -1,20 +1,24 @@
-/* PAINTBRUSH (Dec 2 2026, Larry: "PAINTBRUSH FEATURE!", "a single click to the face of a card changes it", "Popup needs a triple color option",
-   "When set by a card, it defaults to all children until turned off, meaning the color choices not the specific color", then "I don't even know why
-   we need the paintbrush button?" and "yes" to removing it).
+/* QUICK PICK (was PAINTBRUSH; Dec 2 2026, Larry: "PAINTBRUSH FEATURE!", "a single click to the face of a card changes it", "Popup needs a triple color option",
+   "When set by a card, it defaults to all children until turned off, meaning the color choices not the specific color"; Dec 19 2026, Larry: "make QUICK PICK
+   (old PAINTBRUSH) a sub-feature on the COLOR panel. Anything to do with color is in the COLOR FEATURE").
 
    WHAT YOU SEE
-   - Picking colors is the switch. Settings > Features > Paintbrush on a card back (or its PAINTBRUSH line under OPTIONS): pick up to three of the
-     nine colors; the number on each is its turn. That card and every card beneath it use them until a card picks its own.
+   - QUICK PICK lives at the foot of the COLOR popup (controls/color-selector.js), under the swatches. It is no longer a feature of its own on the
+     FEATURES list or the card back's OPTIONS.
+   - Picking colors is how it starts: pick up to three of the nine colors; the number on each is its turn. That card and every card beneath it use them
+     until a card picks its own.
    - Unpick all of a card's own colors and it goes back to the colors from above; with none anywhere above, clicks are back to normal.
    - Where colors are in use, one click on a card face turns it from the color it shows to the next one, round and round. Only that card changes.
    - Double-click still opens the card. The big title card, linked words, link headers, buttons and badges do their own job.
-   - Where colors are in use, Paintbrush is a checked OPTION on the card back (VIEW in its popup: BACK or SETTINGS only).
-   - Paintbrush is on the FEATURES LIST: off on a card = clicks leave it alone.
+   - The box beside QUICK PICK is its switch: unchecked on a card = clicks leave it alone (and the cards beneath it). The colors are kept, so checking
+     it again brings the clicks straight back.
 
    HOW IT IS SAVED: ideas.child_colors.set = the colors picked on that card (inherited by everything beneath, paints nothing).
    ideas.child_colors.self = this card's own paint. It never flows down (controls/color-selector.js reads it for the card itself only),
    and the card's other color choices stay as they were underneath. A TOPIC color or RESET in the Color popup takes the paint off.
-   Public surface: window.FGPaintbrush  .chooser(cardId) -> element  .inEffect(cardId) -> colors
+   The on-off words saved on cards keep the key 'paint' (on-paint / off-paint) so every choice made before the rename carries over.
+   Public surface: window.FGPaintbrush  .section(cardId) -> element (the whole QUICK PICK part of the COLOR popup)  .chooser(cardId) -> element
+   .inEffect(cardId) -> colors  .isOff(cardId)  .setOn(cardId, on)
    Event: 'fg-card-painted' {detail:{id, childColors}} so a board that keeps its own copy can follow. */
 (function(){
   var CARD='.bb-card[data-id], .sc-tile[data-idea-id], [data-header-id]';
@@ -71,7 +75,7 @@
     if(known[id]) return known[id].set;
     if(!asking[id] && sb()){
       asking[id]=true;
-      lookUp(id).then(function(){ delete asking[id]; follow(); }, function(e){ delete asking[id]; console.warn('Paintbrush: could not read the colors', e); });
+      lookUp(id).then(function(){ delete asking[id]; follow(); }, function(e){ delete asking[id]; console.warn('Quick Pick: could not read the colors', e); });
     }
     return [];
   }
@@ -96,7 +100,7 @@
   function isOff(features){ var w=','+(features||'')+','; return w.indexOf(',off-paint,')>=0 || w.indexOf(',idle-paint,')>=0; }
   async function pick(id, set){
     var row=await readCard(id);
-    // Picking colors on a card where Paintbrush is off switches it on.
+    // Picking colors on a card where Quick Pick is off switches it on.
     if(set.length && isOff(row.features) && window.FGCardOptions){ await FGCardOptions.activate(id, 'paint'); row=await readCard(id); }
     var colors=Object.assign({}, row.child_colors||{});
     if(set.length) colors.set=set; else delete colors.set;
@@ -135,7 +139,7 @@
       if(at>=0) set.splice(at,1); else if(set.length>=MOST){ tell('Three at most. Unpick one first.'); return; } else set.push(color);
       busy=true;
       try{ await pick(id, set); now=await lookUp(id); draw(); tell(words()); follow(); }
-      catch(e){ console.error('Paintbrush: could not save the colors', e); tell('Could not save: '+e.message); }
+      catch(e){ console.error('Quick Pick: could not save the colors', e); tell('Could not save: '+e.message); }
       busy=false;
     }
     async function load(){
@@ -144,7 +148,7 @@
       try{
         if(window.CardPalette && CardPalette.load) await CardPalette.load().catch(function(){});
         now=await lookUp(id); draw(); tell(words()); follow();
-      }catch(e){ console.error('Paintbrush: could not read the colors', e); tell('Could not read the colors: '+e.message); }
+      }catch(e){ console.error('Quick Pick: could not read the colors', e); tell('Could not read the colors: '+e.message); }
       busy=false;
     }
     load();
@@ -183,7 +187,7 @@
   function paint(id, shown, face){
     // One click after another on the same card is taken in turn.
     queue[id]=(queue[id]||Promise.resolve()).then(function(){ return paintCard(id, shown, face); })
-      .catch(function(e){ console.error('Paintbrush: could not paint', e); say('Could not paint: '+e.message); try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(x){} });
+      .catch(function(e){ console.error('Quick Pick: could not paint', e); say('Could not paint: '+e.message); try{ if(typeof renderSeaBoard==='function' && document.querySelector('.sc-tile, .sc-stack-tile')) renderSeaBoard(true); }catch(x){} });
   }
 
   // A header written in italics is a link: a click travels there.
@@ -226,6 +230,9 @@
       '.fg-paint-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:2px 0 3px}'
       +'.fg-paint-sw{height:22px;padding:0;border:1.5px solid rgba(0,0,0,.35);border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;color:#1a3a5c}'
       +'.fg-paint-sw[aria-pressed="true"]{border-color:#1a3a5c;box-shadow:0 0 0 2px #1a3a5c}'
+      +'.fg-quick-section{margin-top:6px;padding-top:5px;border-top:1px solid rgba(0,0,0,.18)}'
+      +'.fg-quick-head{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;font-size:calc(11px * var(--fg-text-scale,1));letter-spacing:.2px}'
+      +'.fg-quick-head input{margin:0;width:13px;height:13px;cursor:pointer;accent-color:#1e9e4a}'
       +'.fg-paint-say{padding:0 0 3px;text-align:center;line-height:1.3;font-size:calc(11px * var(--fg-text-scale,1))}';
     document.head.appendChild(st);
   }
@@ -239,5 +246,43 @@
     await (on ? C.use(id,'paint') : C.rest(id,'paint'));
     follow();
   }
-  window.FGPaintbrush={ chooser:chooser, inEffect:inEffect, isOff:isHeldOff, setOn:setOn };
+  // THE QUICK PICK PART OF THE COLOR POPUP (Dec 19 2026): its switch, one line of words, and the nine colors to pick from.
+  function section(id){
+    injectStyle();
+    var wrap=document.createElement('div'); wrap.className='fg-quick-section';
+    var head=document.createElement('label'); head.className='fg-quick-head';
+    var cb=document.createElement('input'); cb.type='checkbox';
+    var name=document.createElement('span'); name.textContent='QUICK PICK';
+    head.appendChild(cb); head.appendChild(name);
+    head.title='One click on a card face turns it to the next color you pick here';
+    var words=document.createElement('div'); words.className='fg-paint-say'; words.textContent='One click on a card turns it to the next color.';
+    wrap.appendChild(head); wrap.appendChild(words);
+    wrap.appendChild(chooser(id));
+    var busy=false;
+    function sync(){
+      if(!id){ cb.checked=false; return; }
+      lookUp(id).then(function(){ cb.checked=!isHeldOff(id) && inEffect(id).length>0; }, function(){ cb.checked=false; });
+    }
+    cb.addEventListener('click', function(e){ e.stopPropagation(); });
+    cb.addEventListener('change', async function(){
+      if(busy || !id){ return; }
+      if(window.FGLockRules && FGLockRules.blocked && FGLockRules.blocked(id,'s')){ sync(); return; }
+      busy=true;
+      var want=cb.checked;
+      try{
+        await setOn(id, want);
+        if(want && !(await lookUp(id)).set.length) words.textContent='Pick up to three colors below, then one click turns a card to the next one.';
+        else words.textContent='One click on a card turns it to the next color.';
+      }catch(err){ console.error('Quick Pick: could not switch it', err); words.textContent='Could not save: '+err.message; }
+      busy=false; sync();
+    });
+    function follow2(e){
+      if(!wrap.isConnected){ document.removeEventListener('fg-card-painted', follow2); return; }
+      sync();
+    }
+    document.addEventListener('fg-card-painted', follow2);
+    sync();
+    return wrap;
+  }
+  window.FGPaintbrush={ section:section, chooser:chooser, inEffect:inEffect, isOff:isHeldOff, setOn:setOn };
 })();
