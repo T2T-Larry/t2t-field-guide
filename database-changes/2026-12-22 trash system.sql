@@ -28,7 +28,7 @@ begin
            when 'Trash' then 'trash' when 'Archived' then 'archive' end, h.user_id
     into v_bin, v_owner
     from ideas h join ideas r on r.id = h.cluster_id
-   where h.id = new.cluster_id and h.content_type = 'header' and r.cluster_id is null;
+   where h.id = new.cluster_id and h.content_type = 'header' and (r.cluster_id is null or r.cluster_id = r.id);
   if tg_op = 'UPDATE' then
     select * into v_old from trash_bin where idea_id = new.id;
     if found then

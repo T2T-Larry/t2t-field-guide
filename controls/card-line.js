@@ -41,6 +41,8 @@
     var reservedNames=['Trash','Purpose','NEW','New Additions','Parking Lot'];
     var contentHeaders=headerRows.filter(function(r){
       if(reservedIds.indexOf(String(r.id))!==-1) return false;
+      // Dec 22 2026 (TRASH SYSTEM): the Archived bin under MASTER is never a column; it is opened from the trash can.
+      if(IDBand.rowName(r)==='Archived'){ var up=headerById[r.cluster_id]; if(!up || !up.cluster_id || _sboardSameId(up.cluster_id, up.id)) return false; }
       if(!r.cluster_id && reservedNames.indexOf(IDBand.rowName(r))!==-1) return false;
       return true;
     });
@@ -95,7 +97,7 @@
     if(!parent) return [];
     return Object.keys(byId).map(function(k){ return byId[k]; }).filter(function(r){
       return r && _sboardSameId(r.cluster_id, parent) && !_sboardSameId(r.id, parent) && /^(header|text|image|link)$/.test(r.content_type||'')
-        && !(r.content_type==='header' && IDBand.rowName(r)==='Trash');
+        && !(r.content_type==='header' && (IDBand.rowName(r)==='Trash'||IDBand.rowName(r)==='Archived'));
     }).sort(_sboardInColumnOrder);
   }
   function _sboardWeaveOrder(ids, byId){

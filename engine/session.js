@@ -1057,7 +1057,7 @@
       var res=await _sb.from('ideas').select('id,text_content,subject')
         .eq('user_id',user.id).eq('cluster_id',clusterId).eq('content_type','header');
       if(res.error) throw res.error;
-      var excludedNames=['Purpose','NEW','New Additions','Parking Lot','Trash'];
+      var excludedNames=['Purpose','NEW','New Additions','Parking Lot','Trash','Archived'];
       var ids=(res.data||[]).filter(function(r){ return excludedNames.indexOf(IDBand.rowName(r))===-1; }).map(function(r){ return r.id; });
       for(var i=0;i<ids.length;i++){
         delete _isxCardPos[ids[i]];

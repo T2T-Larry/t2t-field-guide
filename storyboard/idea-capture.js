@@ -450,7 +450,7 @@
     // entered from a Blue Sky header's (+) belongs to THAT header, so it is filed under the
     // header you clicked, not just the open topic. Loose buckets (Parking Lot...) keep
     // the old behavior and file under the topic.
-    var _icLooseNames=['NEW','New Additions','Parking Lot','Purpose','Trash'];
+    var _icLooseNames=['NEW','New Additions','Parking Lot','Purpose','Trash','Archived'];
     var _icTaskHeader=(_icMode!=='bb' && _icHeaderId && _icLooseNames.indexOf(_icHeaderLabel)===-1) ? _icHeaderId : null;
     var created=window.T2TBriefingBoard.createNewCard({task:text, subject:subject, projectHeaderId:_icTaskHeader||_icBoardId||null});
     if(!created) return;

@@ -21,7 +21,7 @@
    ============================================================ */
 (function(){
   var KINDS=[ {key:'idea', label:'IDEA'}, {key:'task', label:'TASK'}, {key:'note', label:'NOTES'}, {key:'header', label:'HEADER'} ];   // Oct 31 2026 (Larry): the add-header (+) opens this same card, set to HEADER
-  var LOOSE_HEADERS=['NEW','New Additions','Parking Lot','Purpose','Trash'];   // buckets a task is filed under the topic for, not the bucket
+  var LOOSE_HEADERS=['NEW','New Additions','Parking Lot','Purpose','Trash','Archived'];   // buckets a task is filed under the topic for, not the bucket
   var pending=null;     // {kind, id, ctx} -- the empty card that is open right now
   var switching=false;  // true while the kind is being changed, so closing the old back does not count as "closed for good"
   var busy=false;

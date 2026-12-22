@@ -32394,7 +32394,7 @@ document.addEventListener('keydown', function(e){
     // entered from a Blue Sky header's (+) belongs to THAT header, so it is filed under the
     // header you clicked, not just the open topic. Loose buckets (Parking Lot...) keep
     // the old behavior and file under the topic.
-    var _icLooseNames=['NEW','New Additions','Parking Lot','Purpose','Trash'];
+    var _icLooseNames=['NEW','New Additions','Parking Lot','Purpose','Trash','Archived'];
     var _icTaskHeader=(_icMode!=='bb' && _icHeaderId && _icLooseNames.indexOf(_icHeaderLabel)===-1) ? _icHeaderId : null;
     var created=window.T2TBriefingBoard.createNewCard({task:text, subject:subject, projectHeaderId:_icTaskHeader||_icBoardId||null});
     if(!created) return;
@@ -39367,6 +39367,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var reservedNames=['Trash','Purpose','NEW','New Additions','Parking Lot'];
     var contentHeaders=headerRows.filter(function(r){
       if(reservedIds.indexOf(String(r.id))!==-1) return false;
+      // Dec 22 2026 (TRASH SYSTEM): the Archived bin under MASTER is never a column; it is opened from the trash can.
+      if(IDBand.rowName(r)==='Archived'){ var up=headerById[r.cluster_id]; if(!up || !up.cluster_id || _sboardSameId(up.cluster_id, up.id)) return false; }
       if(!r.cluster_id && reservedNames.indexOf(IDBand.rowName(r))!==-1) return false;
       return true;
     });
@@ -39421,7 +39423,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(!parent) return [];
     return Object.keys(byId).map(function(k){ return byId[k]; }).filter(function(r){
       return r && _sboardSameId(r.cluster_id, parent) && !_sboardSameId(r.id, parent) && /^(header|text|image|link)$/.test(r.content_type||'')
-        && !(r.content_type==='header' && IDBand.rowName(r)==='Trash');
+        && !(r.content_type==='header' && (IDBand.rowName(r)==='Trash'||IDBand.rowName(r)==='Archived'));
     }).sort(_sboardInColumnOrder);
   }
   function _sboardWeaveOrder(ids, byId){
@@ -55708,7 +55710,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
    ============================================================ */
 (function(){
   var KINDS=[ {key:'idea', label:'IDEA'}, {key:'task', label:'TASK'}, {key:'note', label:'NOTES'}, {key:'header', label:'HEADER'} ];   // Oct 31 2026 (Larry): the add-header (+) opens this same card, set to HEADER
-  var LOOSE_HEADERS=['NEW','New Additions','Parking Lot','Purpose','Trash'];   // buckets a task is filed under the topic for, not the bucket
+  var LOOSE_HEADERS=['NEW','New Additions','Parking Lot','Purpose','Trash','Archived'];   // buckets a task is filed under the topic for, not the bucket
   var pending=null;     // {kind, id, ctx} -- the empty card that is open right now
   var switching=false;  // true while the kind is being changed, so closing the old back does not count as "closed for good"
   var busy=false;
@@ -58184,7 +58186,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       var res=await _sb.from('ideas').select('id,text_content,subject')
         .eq('user_id',user.id).eq('cluster_id',clusterId).eq('content_type','header');
       if(res.error) throw res.error;
-      var excludedNames=['Purpose','NEW','New Additions','Parking Lot','Trash'];
+      var excludedNames=['Purpose','NEW','New Additions','Parking Lot','Trash','Archived'];
       var ids=(res.data||[]).filter(function(r){ return excludedNames.indexOf(IDBand.rowName(r))===-1; }).map(function(r){ return r.id; });
       for(var i=0;i<ids.length;i++){
         delete _isxCardPos[ids[i]];
