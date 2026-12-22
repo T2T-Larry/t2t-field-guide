@@ -230,7 +230,7 @@
   }
 
   // Dec 22 2026 (Larry, TRASH SYSTEM): a header is never deleted on the spot. It goes to the bin you pick, TRASH or
-  // ARCHIVE. Only a header holding items asks the second question; "with it" moves the whole thing as it is.
+  // ARCHIVE. Only a TRASHED header holding items asks the second question (ARCHIVE takes them all); "with it" moves the whole thing as it is.
   async function _sboardBinHeader(headerRow, bin, extra){
     var itemId=headerRow.id;
     var before=_sboardSnapshotRow(itemId);
@@ -251,9 +251,9 @@
       var bin=await FGTrash.choose(FGTrash.nameOf(headerRow));
       if(!bin) return;
       var extra=null;
-      if(_sboardChildRowsOf(headerRow.id).length){
-        var fate=await _sboardAskContentsFate(headerRow, bin==='archive'?'Archive Header':'Trash Header', false,
-          bin==='archive'?'Archive them with it':'Trash them with it');
+      // ARCHIVE takes every subber with it, so only TRASH asks (Dec 22 2026, Larry).
+      if(bin==='trash' && _sboardChildRowsOf(headerRow.id).length){
+        var fate=await _sboardAskContentsFate(headerRow, 'Trash Header', false, 'Trash them with it');
         if(!fate){ closeSbDetail(); return; }
         if(fate!=='trash') extra=await _sboardApplyContentsFate(headerRow, fate);
       }
