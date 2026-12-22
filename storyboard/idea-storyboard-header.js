@@ -154,7 +154,7 @@
     var tid=(window.T2TShared && T2TShared.currentTopicId)||null;
     return !headerRow.cluster_id || (!!tid && String(headerRow.cluster_id)===String(tid));
   }
-  function _sboardAskContentsFate(headerRow, title, withIt){
+  function _sboardAskContentsFate(headerRow, title, withIt, trashLabel){
     return new Promise(function(resolve){
       var ov=document.getElementById('sb-detail-overlay');
       var safeName=((window.IDBand?IDBand.rowName(headerRow):(headerRow.subject||headerRow.text_content))||'(untitled)').replace(/</g,'&lt;');
@@ -168,7 +168,7 @@
         +'<button class="sc-ov-btn save" id="sb-fate-move" style="'+btn+'">Move them under another header</button>'
         +(canLeave?'<button class="sc-ov-btn save" id="sb-fate-leave" style="'+btn+'">Leave them here</button>':'')
         +'<button class="sc-ov-btn save" id="sb-fate-park" style="'+btn+'">Parking Lot</button>'
-        +'<button class="sc-ov-btn save" id="sb-fate-trash" style="'+btn+';background:#b8562f;border-color:#b8562f">Trash</button>'
+        +'<button class="sc-ov-btn save" id="sb-fate-trash" style="'+btn+';background:#b8562f;border-color:#b8562f">'+(trashLabel||'Trash')+'</button>'
         +'<button class="sc-ov-btn" id="sb-fate-cancel" style="width:100%">Cancel</button>'
         +'</div>';
       ov.classList.add('active');
@@ -229,99 +229,47 @@
     return {undo:function(){ return _restore(snaps); }, redo:function(){ return _restore(afters); }};
   }
 
-  // Nov 21 2026 (Larry: "delete the popup and just delete like any other card
-  // unless it has subbers"): a header with nothing under it goes to the Trash
-  // exactly like any other card -- no popup, and Ctrl/Cmd+Z brings it back.
-  async function _sboardTrashEmptyHeader(headerRow){
-    var _sb=T().sb;
-    try{
-      var trashId=await T2TData.ensureTrashHeader();
-      if(!trashId || String(trashId)===String(headerRow.id)) throw new Error('Trash isn’t ready yet — try again in a moment.');
-      var itemId=headerRow.id;
-      var before=_sboardSnapshotRow(itemId);
-      var after={cluster_id:trashId, sort_order:before?before.sort_order:null};
-      await FGCard.change(itemId, {cluster_id:trashId}, {mustMatch:'Save was blocked (nothing changed).', throws:true});
-      _sboardPushAction({label:'Delete', undo:function(){ return _sboardApplyRowSnapshot(itemId, before); }, redo:function(){ return _sboardApplyRowSnapshot(itemId, after); }});
-      closeSbDetail();
-      renderSeaBoard(true);
-      _sboardShowToast('Header trashed — Ctrl/Cmd+Z to undo.');
-    }catch(err){
-      _sboardShowToast((err&&err.message)||'Could not trash that header.');
-    }
+  // Dec 22 2026 (Larry, TRASH SYSTEM): a header is never deleted on the spot. It goes to the bin you pick, TRASH or
+  // ARCHIVE. Only a header holding items asks the second question; "with it" moves the whole thing as it is.
+  async function _sboardBinHeader(headerRow, bin, extra){
+    var itemId=headerRow.id;
+    var before=_sboardSnapshotRow(itemId);
+    var trashId=await FGTrash.send(itemId, bin, FGTrash.nameOf(headerRow));
+    var after={cluster_id:trashId, sort_order:before?before.sort_order:null};
+    _sboardPushAction({label:'Delete',
+      undo:async function(){ await _sboardApplyRowSnapshot(itemId, before); if(extra) await extra.undo(); },
+      redo:async function(){ if(extra) await extra.redo(); await _sboardApplyRowSnapshot(itemId, after); }});
+    closeSbDetail();
+    renderSeaBoard(false);
+    _sboardShowToast('Header '+(bin==='archive'?'archived':'trashed')+' — Ctrl/Cmd+Z to undo.');
   }
 
-  function _sboardConfirmTrashHeader(headerRow){
+  async function _sboardConfirmTrashHeader(headerRow){
     if(window.FGLockRules && FGLockRules.blockedTrash(headerRow.id)) return;
-    // Nov 21 2026: an empty header (not a top-level one) just goes to the Trash, no popup.
-    if(headerRow.cluster_id && !_sboardChildRowsOf(headerRow.id).length){ _sboardTrashEmptyHeader(headerRow); return; }
-    // Oct 23 2026: a header that holds items asks the shared four-button
-    // question first, then deletes the (now empty) header itself.
-    if(_sboardChildRowsOf(headerRow.id).length){
-      _sboardAskContentsFate(headerRow, 'Delete Header').then(async function(fate){
+    if(!headerRow.cluster_id){ _sboardShowToast('MASTER stays.'); return; }
+    try{
+      var bin=await FGTrash.choose(FGTrash.nameOf(headerRow));
+      if(!bin) return;
+      var extra=null;
+      if(_sboardChildRowsOf(headerRow.id).length){
+        var fate=await _sboardAskContentsFate(headerRow, bin==='archive'?'Archive Header':'Trash Header', false,
+          bin==='archive'?'Archive them with it':'Trash them with it');
         if(!fate){ closeSbDetail(); return; }
-        try{
-          var res=await _sboardApplyContentsFate(headerRow, fate);
-          var _sb=T().sb;
-          await _sboardUnlinkDeadBoards(_sb, [String(headerRow.id)]);
-          var del=await _sb.from('ideas').delete().eq('id',headerRow.id);
-          if(del.error) throw del.error;
-          closeSbDetail();
-          renderSeaBoard(false);
-          _sboardShowToast(fate==='trash' ? 'Header deleted. Its items are in the Trash.' : 'Header deleted. Its items were kept.');
-        }catch(err){
-          var errBox=document.querySelector('.sc-overlay-card');
-          if(errBox) errBox.insertAdjacentHTML('beforeend','<div style="color:#b8562f;font-size:calc(10px * var(--fg-text-scale,1));margin-top:6px">'+(err.message||String(err))+'</div>');
-        }
-      });
-      return;
-    }
-    var ov=document.getElementById('sb-detail-overlay');
-    var safeName=((window.IDBand?IDBand.rowName(headerRow):(headerRow.subject||headerRow.text_content))||'(untitled)').replace(/</g,'&lt;');
-    var kids=Object.keys(_sboardAllRowsById||{}).filter(function(k){
-      var r=_sboardAllRowsById[k]; return r && String(r.cluster_id)===String(headerRow.id);
-    }).length;
-    var parentId=headerRow.cluster_id||null;
-    var canPark=!!(kids && parentId);
-    ov.innerHTML='<div class="sc-overlay-card" style="text-align:center">'
-      +'<div style="font-family:\'Playfair Display\',serif;font-size:calc(14px * var(--fg-text-scale,1));font-weight:700;color:#1a3a5c;margin-bottom:8px">Delete "'+safeName+'"?</div>'
-      +'<div style="font-size:calc(11px * var(--fg-text-scale,1));color:#7a6040;margin-bottom:10px">'
-        +(kids?('It holds '+kids+' item'+(kids===1?'':'s')+'. Choose what happens to them. '):'')
-        +'Deleting can\'t be undone.</div>'
-      +(canPark?'<button class="sc-ov-btn save" id="sb-trash-park" style="width:100%;margin-bottom:6px">Move contents to Parking Lot, then delete</button>':'')
-      +'<button class="sc-ov-btn save" id="sb-trash-go" style="width:100%;margin-bottom:6px;background:#b8562f;border-color:#b8562f">'+(kids?'Delete it and everything under it':'Delete it')+'</button>'
-      +'<button class="sc-ov-btn" id="sb-trash-cancel" style="width:100%">Cancel</button>'
-      +'</div>';
-    ov.classList.add('active');
-    T().wire('sb-trash-cancel', closeSbDetail);
-    async function _run(parkFirst){
-      var _sb=T().sb;
-      try{
-        if(parkFirst){
-          var parkId=await T2TData.ensureNewAdditionsHeader(parentId);
-          if(!parkId && T2TData.ensureHeaderNamed) parkId=await T2TData.ensureHeaderNamed('Parking Lot', parentId);
-          if(!parkId || String(parkId)===String(headerRow.id)) throw new Error('Could not find or create a Parking Lot here.');
-          var mv=await _sb.from('ideas').update({cluster_id:parkId}).eq('cluster_id',headerRow.id);
-          if(mv.error) throw mv.error;
-        }
-        // Whatever is still under the header (nothing, when parked) is about
-        // to cascade away, so any retired board linked to it is unlinked first.
-        await _sboardUnlinkDeadBoards(_sb, _sboardHeaderSubtreeIds(headerRow.id));
-        var del=await _sb.from('ideas').delete().eq('id',headerRow.id);
-        if(del.error) throw del.error;
-        // A real fetch, not fromCache=true -- the DB cascade may have just
-        // removed a whole subtree of descendant rows (and any linked Briefing
-        // task-card mirrors) that this tab's cache still holds.
-        closeSbDetail();
-        renderSeaBoard(false);
-      }catch(err){
-        var errBox=document.querySelector('.sc-overlay-card');
-        var msg=err.message||String(err);
-        if(/foreign key|violates/i.test(msg)) msg='Can\'t delete this one — something else still points at it ('+msg.replace(/^.*constraint "([^"]+)".*$/,'$1')+').';
-        if(errBox) errBox.insertAdjacentHTML('beforeend','<div style="color:#b8562f;font-size:calc(10px * var(--fg-text-scale,1));margin-top:6px">'+msg+'</div>');
+        if(fate!=='trash') extra=await _sboardApplyContentsFate(headerRow, fate);
       }
+      await _sboardBinHeader(headerRow, bin, extra);
+    }catch(err){
+      closeSbDetail();
+      renderSeaBoard(false);
+      _sboardShowToast((err&&err.message)||'Could not remove that header.');
     }
-    T().wire('sb-trash-go', function(){ _run(false); });
-    if(canPark) T().wire('sb-trash-park', function(){ _run(true); });
+  }
+  // For a screen that keeps its own cards (the Session screen): load this header and its items, then ask the same way.
+  async function _sboardTrashHeaderById(id){
+    var r=await T().sb.from('ideas').select('*').or('id.eq.'+id+',cluster_id.eq.'+id);
+    if(r.error) throw r.error;
+    (r.data||[]).forEach(function(row){ if(!_sboardAllRowsById[row.id]) _sboardAllRowsById[row.id]=row; });
+    if(_sboardAllRowsById[id]) await _sboardConfirmTrashHeader(_sboardAllRowsById[id]);
   }
 
   // Larry, August 1 2026: "I just closed the Field Guide storyboard but

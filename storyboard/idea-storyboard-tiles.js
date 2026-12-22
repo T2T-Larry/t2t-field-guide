@@ -54,14 +54,13 @@
     if(window.FGLockRules && FGLockRules.blockedTrash(id)) return;
     var before={cluster_id:row.cluster_id, sort_order:row.sort_order};
     try{
-      var targetId=await T2TData.ensureTrashHeader();
-      var _sb=T().sb;
-      var upd=await FGCard.change(id, {cluster_id:targetId});
-      if(upd.error) throw upd.error;
+      var bin=await FGTrash.choose(FGTrash.nameOf(row));
+      if(!bin) return;
+      var targetId=await FGTrash.send(id, bin, FGTrash.nameOf(row));
       var after={cluster_id:targetId, sort_order:before.sort_order};
       _sboardPushAction({label:'Delete', undo:function(){ return _sboardApplyRowSnapshot(id, before); }, redo:function(){ return _sboardApplyRowSnapshot(id, after); }});
       renderSeaBoard(true);
-      _sboardShowToast('Trashed — Ctrl/Cmd+Z to undo.');
+      _sboardShowToast((bin==='archive'?'Archived':'Trashed')+' — Ctrl/Cmd+Z to undo.');
     }catch(e){ console.error('Storyboard: trash drop failed', e); _sboardShowToast('Couldn’t trash that — try again.'); }
   }
 

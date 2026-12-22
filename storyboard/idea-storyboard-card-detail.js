@@ -421,23 +421,6 @@
       + (isTrashed ? '' : '<button class="bb-icon-btn" id="sb-draft" type="button" title="Draft: make a copy of this card to play with" aria-label="Draft"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>')
       + '<button class="bb-icon-btn" id="sb-trash" title="Trash">'+(isTrashed?'↩️':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>')+'</button>'
       + '</div>'
-      // sb-trash-overlay ("Moose poop?" confirm) — renumbered 9718 → 1221
-      // (Aug 19, 2026, Larry): the Moose Poop step of the Dream-phase
-      // methodology family (1200/1210/1220/1230/1240 — see FG Design
-      // Notes), not a generic utility despite living inline on the card.
-      // "Don't ask me again" checkbox added Aug 25 2026 (Larry: "allow
-      // checkbox to not show it again... let Delete or Trash be final") --
-      // same style/pattern as 9711's own isx-trash-skip checkbox. Checking
-      // it + Yes sets sbSkipTrashConfirm in localStorage; see sb-trash's
-      // click handler below for where that's read.
-      + '<div id="sb-trash-overlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.4);border-radius:12px;align-items:center;justify-content:center">'
-      + '<div style="background:#fff;border-radius:10px;padding:14px 18px;text-align:center;border:0.5px solid #888780">'
-      + '<p style="font-size:calc(14px * var(--fg-text-scale,1));font-weight:500;margin:0 0 10px;color:#2C2C2A">Moose poop?</p>'
-      + '<label style="display:flex;align-items:center;gap:6px;font-size:calc(11px * var(--fg-text-scale,1));color:#7a6040;justify-content:center;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="sb-trash-skip"> Don’t ask me again</label>'
-      + '<div style="display:flex;gap:8px;justify-content:center">'
-      + '<button id="sb-trash-yes" style="font-size:calc(12px * var(--fg-text-scale,1));padding:6px 12px;background:#fff;border:0.5px solid #B4B2A9;border-radius:6px;cursor:pointer">Yes</button>'
-      + '<button id="sb-trash-no" style="font-size:calc(12px * var(--fg-text-scale,1));padding:6px 12px;background:#fff;border:0.5px solid #B4B2A9;border-radius:6px;cursor:pointer">Keep it</button>'
-      + '</div></div></div>'
       + '</div>'
       + '</div>';
     // 5x3 back layout, Sept 30 2026 -- same recipe as the Briefing Card back (briefing-board-screens.js): one full-width column,
@@ -1622,13 +1605,16 @@
 
     async function _sbDoTrash(){
       if(!isTrashed && window.FGLockRules && FGLockRules.blockedTrash(item.id)) return;
-      if(isHeaderType){ closeSbDetail(); _sboardConfirmTrashHeader(item); return; }
+      if(!isTrashed && isHeaderType){ closeSbDetail(); _sboardConfirmTrashHeader(item); return; }
       var beforeCluster=item.cluster_id, beforeSort=item.sort_order;
       try{
-        var targetId=await T2TData.ensureTrashHeader();
-        var newCluster=isTrashed?null:targetId;
-        var upd=await FGCard.change(item.id, {cluster_id:newCluster});
-        if(upd.error) throw upd.error;
+        var newCluster, bin=null;
+        if(isTrashed) newCluster=await FGTrash.restore(item.id);
+        else {
+          bin=await FGTrash.choose(FGTrash.nameOf(item));
+          if(!bin) return;
+          newCluster=await FGTrash.send(item.id, bin, FGTrash.nameOf(item));
+        }
         item.cluster_id=newCluster;
         (function(){
           var itemId=item.id, before={cluster_id:beforeCluster, sort_order:beforeSort}, after={cluster_id:newCluster, sort_order:beforeSort};
@@ -1638,8 +1624,6 @@
         renderSeaBoard(true);
       }catch(err){ if(statusBox) statusBox.textContent=err.message; }
     }
-    var trashOverlay=document.getElementById('sb-trash-overlay');
-    var lastTrashClick=0;
     // DRAFT: what is typed on the card at this moment goes into the copy, even if its own save has not finished.
     T().wire('sb-draft', function(e){
       if(e) e.stopPropagation();
@@ -1649,37 +1633,7 @@
       if(ta && item.content_type!=='link' && ta.value!==ta.defaultValue && ta.value.trim()) typed.text_content=ta.value.trim();
       T2TCardDuplicate.run(item.id, typed);
     });
-    T().wire('sb-trash', function(){
-      // sbSkipTrashConfirm, Aug 25 2026 (Larry: "Moose Poop popup: allow
-      // checkbox to not show it again... let Delete or Trash be final") --
-      // once opted out via the checkbox below, this button goes straight
-      // to trashing, same as the existing double-click fast path and same
-      // as dragging a card onto the Trash pile already does with no
-      // confirm at all. Header-type items are unaffected either way --
-      // _sbDoTrash always redirects them to _sboardConfirmTrashHeader's
-      // own separate, deliberately non-skippable confirm (bigger blast
-      // radius: trashes the header's contents too).
-      if(localStorage.getItem('sbSkipTrashConfirm')==='1'){ _sbDoTrash(); return; }
-      // Nov 21 2026 (Larry): an empty header trashes like any other card with no popup at all; a header with subbers keeps its own confirm.
-      if(isHeaderType){ _sbDoTrash(); return; }
-      var now=Date.now();
-      if(now-lastTrashClick<350){
-        // Double click — skip the confirm, trash it now.
-        if(trashOverlay) trashOverlay.style.display='none';
-        _sbDoTrash();
-      } else if(trashOverlay){
-        trashOverlay.style.display='flex';
-      }
-      lastTrashClick=now;
-    });
-    T().wire('sb-trash-yes', function(){
-      var skipCb=document.getElementById('sb-trash-skip');
-      if(skipCb && skipCb.checked) localStorage.setItem('sbSkipTrashConfirm','1');
-      if(trashOverlay) trashOverlay.style.display='none';
-      _sbDoTrash();
-    });
-    T().wire('sb-trash-no', function(){ if(trashOverlay) trashOverlay.style.display='none'; });
-    if(trashOverlay) FGPopup.over(trashOverlay, function(){ trashOverlay.style.display='none'; });   // outside the question = Keep it
+    T().wire('sb-trash', function(){ _sbDoTrash(); });
 
     // LIBRARY ACCESS, Oct 6 2026 (Larry): a visibility choice on each LIBRARY header -- INHERIT (follow the header above),
     // CAST (only people seated on that branch can see it) or MEMBER (every traveler with an account can read it).

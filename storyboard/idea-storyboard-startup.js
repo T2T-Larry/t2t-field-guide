@@ -89,6 +89,7 @@
 
   window.T2TStoryboard = {
     ensureTrashHeader: T2TData.ensureTrashHeader,
+    trashHeader: function(id){ return _sboardTrashHeaderById(id); },
     moveCard: _sboardMoveCard,
     isAutoHeaderText: _sboardIsAutoHeaderText,
     getRow: function(id){ return _sboardAllRowsById[id]; },

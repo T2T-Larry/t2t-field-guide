@@ -1249,15 +1249,18 @@
     return String(s==null?'':s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; });
   }
 
-  function openTrashConfirm(id){
+  // Dec 22 2026 (TRASH SYSTEM): the can asks TRASH or ARCHIVE (controls/trash-system.js).
+  async function openTrashConfirm(id){
     if(window.FGLockRules && FGLockRules.blockedTrash(id)) return;
+    var c=_bbFindCardAnywhere(id); if(!c) return;
+    var bin=await FGTrash.choose(FGTrash.nameOf(c));
+    if(!bin) return;
     _bbTrashPendingId=id;
-    var ov=document.getElementById('bb-trash-overlay'); if(ov) ov.classList.add('active');
+    doTrashCard(bin);
   }
 
   function closeTrashConfirm(){
     _bbTrashPendingId=null;
-    var ov=document.getElementById('bb-trash-overlay'); if(ov) ov.classList.remove('active');
   }
 
   // Aug 7 2026 -- Larry: "We need a safety net for potential errors."
@@ -1268,7 +1271,7 @@
   // card in _bbCards (so the prune step leaves it alone) -- renderBoard
   // filters trashed cards out of the normal columns below, same way it
   // already filters archived ones.
-  function doTrashCard(){
+  function doTrashCard(bin){
     var id=_bbTrashPendingId;
     // Sept 7 2026 fix (Larry: "TRASH a NEW BB card is NOT working any
     // more") -- same missed-source gap as the open/edit/drag lookups
@@ -1278,14 +1281,25 @@
     // and this used to only ever look at _bbCardsList().
     var c=_bbFindCardAnywhere(id);
     if(c){
-      var ts=new Date().toISOString();
-      c.trashedAt=ts;
-      _bbPersistMergedCardById(id);
-      _bbPushAction({
-        label:'Delete',
-        undo: function(){ _bbApplyTrashState(id, null); },
-        redo: function(){ _bbApplyTrashState(id, ts); }
-      });
+      if(bin==='archive'){
+        c.archived=true;
+        _bbPersistMergedCardById(id);
+        _bbPushAction({
+          label:'Archive',
+          undo: function(){ var a=_bbFindCardAnywhere(id); if(a){ a.archived=false; _bbPersistMergedCardById(id); _bbSaveLocal(_bbCardsList()); renderBoard(); } },
+          redo: function(){ var a=_bbFindCardAnywhere(id); if(a){ a.archived=true; _bbPersistMergedCardById(id); _bbSaveLocal(_bbCardsList()); renderBoard(); } }
+        });
+        FGTrash.noteArchived(FGTrash.nameOf(c));
+      } else {
+        var ts=new Date().toISOString();
+        c.trashedAt=ts;
+        _bbPersistMergedCardById(id);
+        _bbPushAction({
+          label:'Delete',
+          undo: function(){ _bbApplyTrashState(id, null); },
+          redo: function(){ _bbApplyTrashState(id, ts); }
+        });
+      }
     }
     _bbSaveLocal(_bbCardsList());
     _bbTrashPendingId=null;
@@ -1375,11 +1389,14 @@
     _bbShowToast('Draft made');
   }
 
-  function openRecentlyDeleted(){
-    _bbRenderRecentlyDeleted();
-    var ov=document.getElementById('bb-recently-deleted-overlay');
-    if(ov) ov.classList.add('active');
-  }
+  function openRecentlyDeleted(){ FGTrash.open('trash'); }
+  // A card brought back (or removed) in the trash panel shows on the board without a reload.
+  document.addEventListener('fg-trash-restored', function(e){
+    var c=_bbFindCardAnywhere(e.detail.id); if(!c) return;
+    if(e.detail.gone){ _bbCards=_bbCardsList().filter(function(x){ return x.id!==e.detail.id; }); }
+    else { c.trashedAt=null; c.archived=false; }
+    renderBoard();
+  });
   function closeRecentlyDeleted(){
     var ov=document.getElementById('bb-recently-deleted-overlay'); if(ov) ov.classList.remove('active');
   }
@@ -1458,9 +1475,6 @@
       var id=e.dataTransfer.getData('text/plain');
       if(id) openTrashConfirm(id);
     });
-    // Aug 7 2026 -- plain click (not a drop) opens Recently Deleted,
-    // the restore side of the new safety net.
-    trash.addEventListener('click', openRecentlyDeleted);
   }
 
   // Idea Board, Aug 11 2026 -- unified button, every card. Replaces

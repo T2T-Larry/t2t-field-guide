@@ -402,8 +402,6 @@
     wireNeedsVisionSwitch();
     wireHangupReasons();
 
-    T().wire('bb-trash-yes', doTrashCard);
-    T().wire('bb-trash-no', closeTrashConfirm);
     wireTrashIcon();
     wireRecentlyDeleted();
     wireCalendarPanel();

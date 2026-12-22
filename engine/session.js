@@ -1474,39 +1474,25 @@
     ringLayer.appendChild(t);
   }
 
-  function _isxHandleTrashDrop(rowId, trashId, isHeader){
+  async function _isxHandleTrashDrop(rowId, trashId, isHeader){
     if(window.FGLockRules && FGLockRules.blockedTrash(rowId)){ _isxRenderBoard(true); return; }
-    if(isHeader){
-      if(!window.confirm('Trash this header and everything in it? This can\u2019t be undone.')){ _isxRenderBoard(true); return; }
-      delete _isxCardPos[rowId]; delete _isxFanned[rowId];
-      T2TStoryboard.moveCard(rowId, trashId).then(_isxRenderBoard);
-      return;
-    }
-    if(localStorage.getItem('isxSkipTrashConfirm')==='1'){
-      T2TStoryboard.moveCard(rowId, trashId).then(_isxRenderBoard);
-      return;
-    }
-    _isxOpenTrashConfirm(rowId, trashId);
+    try{
+      if(isHeader){
+        await T2TStoryboard.trashHeader(rowId);
+        delete _isxCardPos[rowId]; delete _isxFanned[rowId];
+      } else {
+        var row=_isxAllRowsById[rowId]||{};
+        var bin=await FGTrash.choose(FGTrash.nameOf(row));
+        if(bin){
+          var to=await FGTrash.binId(bin);
+          await T2TStoryboard.moveCard(rowId, to);
+          if(bin==='archive') await FGTrash.noteArchived(FGTrash.nameOf(row));
+        }
+      }
+    }catch(e){ console.error('Session: trash failed', e); }
+    _isxRenderBoard();
   }
 
-  function _isxOpenTrashConfirm(rowId, trashId){
-    var ov=document.getElementById('sb-detail-overlay');
-    if(!ov){ T2TStoryboard.moveCard(rowId, trashId).then(_isxRenderBoard); return; }
-    ov.innerHTML='<div class="sc-overlay-card" style="text-align:center">'
-      +'<div style="font-family:\'Playfair Display\',serif;font-size:calc(14px * var(--fg-text-scale,1));font-weight:700;color:#1a3a5c;margin-bottom:8px">Trash this?</div>'
-      +'<div style="font-size:calc(11px * var(--fg-text-scale,1));color:#888;font-style:italic;margin-bottom:10px">One-way \u2014 off the board for good.</div>'
-      +'<label style="display:flex;align-items:center;gap:6px;font-size:calc(11px * var(--fg-text-scale,1));color:#7a6040;justify-content:center;margin-bottom:10px"><input type="checkbox" id="isx-trash-skip"> Don\u2019t ask me again</label>'
-      +'<div style="display:flex;gap:6px"><button class="sc-ov-btn save" id="isx-trash-yes" style="flex:1">Trash it</button><button class="sc-ov-btn" id="isx-trash-no" style="flex:1">Cancel</button></div>'
-      +'</div>';
-    ov.classList.add('active');
-    T().wire('isx-trash-no', function(){ T2TStoryboard.closeDetail(); _isxRenderBoard(true); });
-    T().wire('isx-trash-yes', function(){
-      var cb=document.getElementById('isx-trash-skip');
-      if(cb&&cb.checked) localStorage.setItem('isxSkipTrashConfirm','1');
-      T2TStoryboard.closeDetail();
-      T2TStoryboard.moveCard(rowId, trashId).then(_isxRenderBoard);
-    });
-  }
 
   // A header pile: the header tile itself, plus its own real contents
   // rendered one of two ways depending on _isxFanned[row.id] — CLOSED
@@ -2194,11 +2180,7 @@
 
   window.T2TSea = {
     openTrash: async function(){
-      try{
-        var tid=await T2TStoryboard.ensureTrashHeader();
-        T2TShared.filter=tid;
-      }catch(e){ T2TShared.filter=null; }
-      T().nav('s-sea-of-ideas-cluster');
+      FGTrash.open('trash');
     },
     openBoard: function(boardId){ T2TMedia.openBoard(boardId); },
     openIdeaCapture: function(ctx){

@@ -879,35 +879,6 @@
       fg.appendChild(doorSoonOv);
       FGPopup.over(doorSoonOv, function(){ closeDoorSoon(); });
     }
-    if(!document.getElementById('bb-trash-overlay')){
-      var trashOv=document.createElement('div');
-      trashOv.id='bb-trash-overlay'; trashOv.className='bb-overlay';
-      trashOv.innerHTML=
-         // Anchored just above the trash can (bottom:16/right:16, 44px
-         // tall) instead of the shared .bb-overlay center, Aug 7 2026
-         // per Larry -- position:fixed here overrides the overlay's
-         // flex centering since the card is explicitly positioned,
-         // no change needed to the shared .bb-overlay/.bb-overlay-card
-         // rules every other overlay still relies on.
-         '<div class="bb-overlay-card" style="width:280px;text-align:center;position:fixed;right:16px;bottom:76px;margin:0">'
-          +'<div style="font-family:\'Playfair Display\',serif;font-size:calc(18px * var(--fg-text-scale,1));font-weight:700;color:#3B2510;margin-bottom:6px">Moose poop?</div>'
-          // Aug 7 2026 -- Larry: "We need a safety net for potential
-          // errors." Trash used to delete the row from Supabase
-          // outright, no undo -- now it's a real recoverable trash
-          // (trashed_at column), kept 30 days before it's auto-purged,
-          // with a Recently Deleted list (open by clicking the trash
-          // can itself, not dragging to it) to restore from in the
-          // meantime. Wording updated to match -- this is no longer a
-          // "for good" action.
-          +'<div style="font-size:calc(12px * var(--fg-text-scale,1));color:#7A5C3A;font-style:italic;margin-bottom:14px">Off the board &mdash; kept for 30 days in case you change your mind.</div>'
-          +'<div style="display:flex;gap:8px">'
-            +'<button class="bb-flag-btn" id="bb-trash-yes" style="background:#a3372b;color:#fff;border-color:#a3372b">Yes</button>'
-            +'<button class="bb-flag-btn" id="bb-trash-no">Keep it</button>'
-          +'</div>'
-        +'</div>';
-      fg.appendChild(trashOv);
-      FGPopup.over(trashOv, function(){ closeTrashConfirm(); });
-    }
     // Recently Deleted (9365), Aug 7 2026 -- the other half of the
     // safety net alongside trashed_at/doTrashCard below. Opened by a
     // plain click on the trash can (drag-and-drop still goes through

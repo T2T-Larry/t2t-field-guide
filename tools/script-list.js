@@ -50,6 +50,7 @@ module.exports=
   ['controls/popup-parts.js','20261209a'],
   ['controls/feature-words.js','20261219c'],   // a feature name in CAPITALS in running text opens its popup
   ['controls/popup-about.js','20261215a'],   // each popup's one-line description, hub and lightbulb, read from the board
+  ['controls/trash-system.js','20261222a'],   // every trash can: TRASH or ARCHIVE, hold to look
   ['controls/lock-rules.js','20261215b'],   // LOCK RULES: the one place screens ask what is locked
   ['controls/text-selector.js','20261209a'],
   ['controls/board-color-selector.js','20261201h'],
