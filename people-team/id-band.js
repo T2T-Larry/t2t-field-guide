@@ -54,7 +54,7 @@
 
       // The big centered board-kind name (bb-mh / sc-board-kind-trigger):
       // "Briefing Board", "IDEA", and (soon) "Plan" / "Share".
-      boardKindLabel: { fontSize:36 },
+      boardKindLabel: { fontSize:22 },   // Dec 23 2026 (Larry): SESSION and BOARD are the same size, smaller than TOPIC
 
       // The up/down chevrons riding right against TOPIC itself
       // (bb-topic-caret / sc-topic-caret).
@@ -227,6 +227,41 @@
     for(i=0;i<list.length;i++) if(list[i].alsoFor && list[i].alsoFor.indexOf(boardKind)!==-1) return list[i];
     return null;
   };
+
+  // SESSION -- Dec 23 2026 (Larry: "we need a SESSION SELECTOR in the ID BAND to the left of the TOPIC"). The mode of thinking: CREATE - SHAPE - SHARE.
+  // TOPIC is the subject, BOARD the workspace, SESSION how we are thinking; any one goes with any other. As with BOARD TYPES, the cards under the
+  // header SESSION TYPES are the list (names and order); the three below are the fallback. Picking one is remembered on this computer and shown on
+  // every board. It does not yet change what a board lets you do.
+  window.IDBand.SESSION_TYPES=['CREATE','SHAPE','SHARE'];
+  var _SKEY='fg-session';
+  var _session='';
+  try{ _session=localStorage.getItem(_SKEY)||''; }catch(e){}
+  window.IDBand.session=function(){ return _session; };
+  window.IDBand.setSession=function(name){
+    _session=String(name||'');
+    try{ localStorage.setItem(_SKEY,_session); }catch(e){}
+    document.dispatchEvent(new CustomEvent('fg-session-changed'));
+  };
+  window.IDBand.loadSessionTypes=async function(){
+    var c=window.T2T && window.T2T.sb; if(!c) return;
+    try{
+      var home=await c.from('ideas').select('id').eq('subject','SESSION TYPES').eq('content_type','header').is('home_id', null).limit(1);
+      if(home.error || !home.data || !home.data[0]) return;
+      var kids=await c.from('ideas').select('subject,text_content,content_type,sort_order').eq('cluster_id', home.data[0].id).eq('content_type','header').order('sort_order', {ascending:true});
+      if(kids.error) return;
+      var list=(kids.data||[]).map(function(k){ return String(k.subject||k.text_content||'').replace(/\s+/g,' ').trim(); }).filter(Boolean);
+      if(list.length) window.IDBand.SESSION_TYPES=list;
+    }catch(e){ console.warn('Session Selector: could not read SESSION TYPES, keeping the list it has', e); }
+  };
+  (function sessionStyle(){
+    var size=window.IDBand.TOKENS.boardKindLabel.fontSize;
+    var st=document.createElement('style'); st.id='idb-session-style';
+    // "html body" outranks the boards' own TOPIC-sized rules, while the inline shrink-to-fit still wins over this.
+    st.textContent=['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
+      .map(function(id){ return 'html body #'+id; }).join(',')+'{font-size:calc('+size+'px * var(--fg-text-scale,1));cursor:pointer}'
+      +'html body .idb-session-trigger:after{content:none}';
+    document.head.appendChild(st);
+  })();
 
   // goToBoard, Oct 21 2026 -- Larry: put a button on the DESKTOP (the T2T HUB)
   // that travels to each board type. One shared dispatcher so the ID BAND's

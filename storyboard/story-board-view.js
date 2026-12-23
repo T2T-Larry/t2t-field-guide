@@ -107,7 +107,7 @@
       if (watch) { watch.observe(bar); }
       var need = 40;   // the buttons' own width, not the width of the line they may be stretched over
       Array.prototype.forEach.call(bar.children, function(n){ need += n.offsetWidth + 6; });
-      ['sc-idn', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) need += n.offsetWidth + 10; });
+      ['sc-idn', 'sc-session-wrap', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) need += n.offsetWidth + 10; });
       Array.prototype.forEach.call(side.children, function(n){ if (n !== bar) need += n.offsetWidth + 6; });
       under = area.clientWidth > 0 && need > area.clientWidth;
       if (under) { if (inSide) area.appendChild(bar); bar.classList.add('se-under'); }
@@ -130,7 +130,7 @@
       if (queued) return; queued = true;
       requestAnimationFrame(function(){ queued = false; if (onStory()) place(); });
     });
-    ['sc-header-area', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) watch.observe(n); });
+    ['sc-header-area', 'sc-session-wrap', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) watch.observe(n); });
   }
 
   // Called on every draw with the STORY board in view, or null on any other board.

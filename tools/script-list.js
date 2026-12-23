@@ -62,13 +62,13 @@ module.exports=
   ['controls/settings-menu.js','20261121b'],
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
-  ['people-team/id-band.js','20261223a'],
+  ['people-team/id-band.js','20261223s'],
   ['people-team/screen-history.js','20261223c'],   // the one RETURN history
   ['controls/card-order.js','20261215b'],
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261219b'],
-  ['people-team/id-band-controls.js','20261223a'],
+  ['people-team/id-band-controls.js','20261223s'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261214w'],
@@ -113,7 +113,7 @@ module.exports=
   ['plans-and-tasks/plan-step-marker.js','20261208r'],
   ['storyboard/idea-storyboard-saved-copy.js','20261127zl'],
   ['storyboard/idea-storyboard-screens.js','20261213s'],
-  ['storyboard/idea-storyboard-screen-markup.js','20261211b'],
+  ['storyboard/idea-storyboard-screen-markup.js','20261223s'],
   ['plans-and-tasks/needs-plan-goals.js','20261120n'],
   ['storyboard/card-drag-and-drop.js','20261207g'],
   ['storyboard/idea-storyboard-board-columns.js','20261213q'],
@@ -156,12 +156,12 @@ module.exports=
   ['drawer/drawer-style.js','20261113a'],
   ['engine/desktop-style.js','20261127x'],
   ['drawer/drawer-surprise-tray.js','20261113a'],
-  ['maps-and-library/library-readonly.js','20261129s'],
+  ['maps-and-library/library-readonly.js','20261223s'],
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213s'],   // STORY screens: drawing, saving, SHOW
   ['storyboard/story-layout-editor.js','20261213v'],   // the LAYOUT board
-  ['storyboard/story-board-view.js','20261213r'],   // the STORY board: the story, its headers below
+  ['storyboard/story-board-view.js','20261223s'],   // the STORY board: the story, its headers below
   ['engine/intro-story.js','20261217p'],
   ['engine/t2t-hub-screen.js','20261217p'],
   ['engine/desktop-screen.js','20261205j'],

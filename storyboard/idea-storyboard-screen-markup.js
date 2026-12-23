@@ -154,7 +154,7 @@
         // Sept 29 2026 -- the isx-* ids are Sea of Ideas' (screen 1014) own
         // TOPIC / Board Type, given the same rules so its ID Band is identical
         // to this board's, not a lookalike (sea-id-band.js).
-        +'#sc-topic-box,#sc-board-kind-trigger,#isx-topic-box,#isx-board-kind-trigger,#hub-topic-box,#hub-board-kind-trigger{text-align:center;background:#fff;border:2px solid #1a3a5c;border-radius:'+IDBand.TOKENS.topicBox.radius+'px;padding:'+IDBand.TOKENS.topicBox.padding+';font-size:calc('+IDBand.TOKENS.topicBox.fontSize+'px * var(--fg-text-scale,1));font-weight:700;font-family:\'Playfair Display\',serif;line-height:'+IDBand.TOKENS.topicBox.lineHeight+';color:#1a3a5c;cursor:pointer;position:relative;box-shadow:'+IDBand.TOKENS.topicBox.boxShadow+'}'
+        +'#sc-topic-box,#sc-board-kind-trigger,#sc-session-trigger,#isx-topic-box,#isx-board-kind-trigger,#isx-session-trigger,#hub-topic-box,#hub-board-kind-trigger{text-align:center;background:#fff;border:2px solid #1a3a5c;border-radius:'+IDBand.TOKENS.topicBox.radius+'px;padding:'+IDBand.TOKENS.topicBox.padding+';font-size:calc('+IDBand.TOKENS.topicBox.fontSize+'px * var(--fg-text-scale,1));font-weight:700;font-family:\'Playfair Display\',serif;line-height:'+IDBand.TOKENS.topicBox.lineHeight+';color:#1a3a5c;cursor:pointer;position:relative;box-shadow:'+IDBand.TOKENS.topicBox.boxShadow+'}'
         +'#s-sea-of-ideas-cluster .sw{align-items:stretch}'
         +'#sc-divider{border-bottom:none;margin:0 0 2px;width:100%}'
         // Dec 11 2026 (Larry: "Loading in red text. difficult to read"): the status line is black on a white pill, larger; an error keeps only a red border.

@@ -527,15 +527,64 @@
       var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap);
       var idn=$(ids.idn), actions=el(cfg.actions), container=el(cfg.container);
       if(!topicWrap || !kindWrap || !actions || !container) return;
-      window.IDBand.observeRow(cfg.screenId, position, [topicWrap, idn, actions, container]);
-      window.IDBand.positionRow({
+      var fields=sessionWrap ? [sessionWrap, topicWrap, kindWrap] : [topicWrap, kindWrap];
+      window.IDBand.observeRow(cfg.screenId, position, [topicWrap, idn, actions, container].concat(sessionWrap ? [sessionWrap] : []));
+      function row(){ window.IDBand.positionRow({
         container:container, actionsEl:actions, idnEl:idn, gap:GAP,
-        fields:[topicWrap, kindWrap], fitLabelId:ids.kindTrigger, fitBaseSize:cfg.fitBaseSize || 36
+        fields:fields, fitLabelId:ids.kindTrigger, fitBaseSize:window.IDBand.TOKENS.boardKindLabel.fontSize
+      }); }
+      row();
+      syncSublines(false).then(row);
+    }
+
+    // ---- SESSION, left of TOPIC (Dec 23 2026) -------------------------------
+    // Built here, once, so every board gets the same field without its own markup: it takes its classes from that board's own Board Type field.
+    var sessionWrap=null, sessionMenu=null, sessionTrigger=null;
+    function paintSession(){
+      if(!sessionTrigger) return;
+      var now=window.IDBand.session();
+      sessionTrigger.textContent=now || 'SESSION';
+      sessionTrigger.title=now ? now+' session' : 'Choose a session';
+      if(now) sessionTrigger.setAttribute('data-idb-sub','Session'); else sessionTrigger.removeAttribute('data-idb-sub');
+    }
+    function wireSession(){
+      var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap), kindTrigger=$(ids.kindTrigger), kindMenu=$(ids.kindMenu);
+      if(!topicWrap || !kindWrap || !kindTrigger || !kindMenu) return;
+      var base=ids.kindTrigger.replace(/board-?kind-trigger$/,'session');
+      sessionWrap=document.createElement('div');
+      sessionWrap.id=base+'-wrap'; sessionWrap.className=kindWrap.className;
+      var drop=document.createElement('div');
+      drop.className=kindTrigger.parentNode.className; drop.style.cssText=kindTrigger.parentNode.style.cssText;
+      sessionTrigger=document.createElement('button');
+      sessionTrigger.type='button'; sessionTrigger.id=base+'-trigger';
+      sessionTrigger.className=kindTrigger.className+' idb-session-trigger';
+      sessionTrigger.setAttribute('data-idb-sub-kind','1');
+      drop.appendChild(sessionTrigger); sessionWrap.appendChild(drop);
+      topicWrap.parentNode.insertBefore(sessionWrap, topicWrap);
+      sessionMenu=document.createElement('div');
+      sessionMenu.id=base+'-menu'; sessionMenu.className=kindMenu.className; sessionMenu.hidden=true;
+      document.body.appendChild(sessionMenu);
+      function draw(){
+        sessionMenu.innerHTML='';
+        window.IDBand.SESSION_TYPES.concat(['NO SESSION']).forEach(function(name){
+          var value=name==='NO SESSION' ? '' : name;
+          var row=document.createElement('div');
+          row.className=cfg.rowClass+(window.IDBand.session()===value ? ' active' : '');
+          row.textContent=name;
+          row.addEventListener('click', function(e){ e.stopPropagation(); sessionMenu.hidden=true; window.IDBand.setSession(value); });
+          sessionMenu.appendChild(row);
+        });
+      }
+      sessionTrigger.addEventListener('click', function(e){
+        e.stopPropagation();
+        var willOpen=sessionMenu.hidden;
+        beforeOpen(willOpen ? sessionMenu.id : null);
+        if(!willOpen){ sessionMenu.hidden=true; return; }
+        draw(); placeMenu(sessionMenu, sessionTrigger, 120);
+        window.IDBand.loadSessionTypes().then(function(){ if(!sessionMenu.hidden) draw(); });   // picks up any change under SESSION TYPES
       });
-      syncSublines(false).then(function(){ window.IDBand.positionRow({
-        container:container, actionsEl:actions, idnEl:idn, gap:GAP,
-        fields:[topicWrap, kindWrap], fitLabelId:ids.kindTrigger, fitBaseSize:cfg.fitBaseSize || 36
-      }); });
+      document.addEventListener('fg-session-changed', function(){ paintSession(); if(screenActive()) position(); });
+      paintSession();
     }
 
     // ---- descriptions inside the TOPIC and BOARD cards (Nov 22 2026, Larry) --
@@ -550,8 +599,8 @@
 
     // ---- menus -------------------------------------------------------------
     function closeMenus(exceptId){
-      [ids.topicMenu, ids.kindMenu].forEach(function(id){
-        var m=$(id);
+      [ids.topicMenu, ids.kindMenu, sessionMenu && sessionMenu.id].forEach(function(id){
+        var m=id && $(id);
         if(m && id!==exceptId) m.hidden=true;
       });
     }
@@ -717,8 +766,9 @@
 
     wireTopic();
     wireKind();
+    wireSession();
     wireReturn();
-    FGPopup.lists([ids.topicMenu, ids.kindMenu], function(){ closeMenus(null); });
+    FGPopup.lists([ids.topicMenu, ids.kindMenu].concat(sessionMenu ? [sessionMenu.id] : []), function(){ closeMenus(null); });
     window.addEventListener('resize', function(){ if(screenActive()) position(); });
     if(document.fonts && document.fonts.ready){
       document.fonts.ready.then(function(){ if(screenActive()) position(); });
