@@ -10635,8 +10635,6 @@ in their own file-header comments the next time they're touched).
 
   // Where the traveler is right now. null = not settled enough to say.
   function look(){
-    var spinner = document.getElementById('travel-spinner');
-    if(spinner && spinner.classList.contains('active')) return null;
     var screen = document.querySelector('.sc.active');
     if(!screen) return null;
     var id = screen.id, shared = window.T2TShared || {};

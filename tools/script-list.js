@@ -63,7 +63,7 @@ module.exports=
   ['people-team/member-identity.js','20261206c'],
   ['controls/shortcuts-list.js','20261127c'],
   ['people-team/id-band.js','20261223a'],
-  ['people-team/screen-history.js','20261223a'],   // the one RETURN history
+  ['people-team/screen-history.js','20261223b'],   // the one RETURN history
   ['controls/card-order.js','20261215b'],
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
