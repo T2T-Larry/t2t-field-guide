@@ -10323,16 +10323,17 @@ in their own file-header comments the next time they're touched).
 
   // SESSION -- Dec 23 2026 (Larry: "we need a SESSION SELECTOR in the ID BAND to the left of the TOPIC"). The mode of thinking: CREATE - SHAPE - SHARE.
   // TOPIC is the subject, BOARD the workspace, SESSION how we are thinking; any one goes with any other. As with BOARD TYPES, the cards under the
-  // header SESSION TYPES are the list (names and order); the three below are the fallback. Picking one is remembered on this computer and shown on
-  // every board. It does not yet change what a board lets you do.
+  // header SESSION TYPES are the list (names and order); the three below are the fallback. One is always chosen: every visit starts in SHARE, so CREATE or
+  // SHAPE is picked on purpose. The pick holds across boards and quiet refreshes until the page is closed. It does not yet change what a board lets you do.
   window.IDBand.SESSION_TYPES=['CREATE','SHAPE','SHARE'];
   var _SKEY='fg-session';
-  var _session='';
-  try{ _session=localStorage.getItem(_SKEY)||''; }catch(e){}
+  var _SDEFAULT='SHARE';
+  var _session=_SDEFAULT;
+  try{ _session=sessionStorage.getItem(_SKEY)||_SDEFAULT; localStorage.removeItem(_SKEY); }catch(e){}
   window.IDBand.session=function(){ return _session; };
   window.IDBand.setSession=function(name){
-    _session=String(name||'');
-    try{ localStorage.setItem(_SKEY,_session); }catch(e){}
+    _session=String(name||'')||_SDEFAULT;
+    try{ sessionStorage.setItem(_SKEY,_session); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-session-changed'));
   };
   window.IDBand.loadSessionTypes=async function(){
@@ -10352,7 +10353,10 @@ in their own file-header comments the next time they're touched).
     // "html body" outranks the boards' own TOPIC-sized rules, while the inline shrink-to-fit still wins over this.
     st.textContent=['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
       .map(function(id){ return 'html body #'+id; }).join(',')+'{font-size:calc('+size+'px * var(--fg-text-scale,1));cursor:pointer}'
-      +'html body .idb-session-trigger:after{content:none}';
+      +'html body .idb-session-trigger:after{content:none}'
+      // SESSION and BOARD keep about the same shape whatever word is in them.
+      +['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
+        .map(function(id){ return 'html body #'+id; }).join(',')+'{min-width:calc(128px * var(--fg-text-scale,1));box-sizing:border-box}';
     document.head.appendChild(st);
   })();
 
@@ -11948,9 +11952,9 @@ in their own file-header comments the next time they're touched).
     function paintSession(){
       if(!sessionTrigger) return;
       var now=window.IDBand.session();
-      sessionTrigger.textContent=now || 'SESSION';
-      sessionTrigger.title=now ? now+' session' : 'Choose a session';
-      if(now) sessionTrigger.setAttribute('data-idb-sub','Session'); else sessionTrigger.removeAttribute('data-idb-sub');
+      sessionTrigger.textContent=now;
+      sessionTrigger.title=now+' session';
+      sessionTrigger.setAttribute('data-idb-sub','Session');
     }
     function wireSession(){
       var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap), kindTrigger=$(ids.kindTrigger), kindMenu=$(ids.kindMenu);
@@ -11971,11 +11975,10 @@ in their own file-header comments the next time they're touched).
       document.body.appendChild(sessionMenu);
       function draw(){
         sessionMenu.innerHTML='';
-        window.IDBand.SESSION_TYPES.concat(['NO SESSION']).forEach(function(name){
-          var value=name==='NO SESSION' ? '' : name;
+        window.IDBand.SESSION_TYPES.forEach(function(value){
           var row=document.createElement('div');
           row.className=cfg.rowClass+(window.IDBand.session()===value ? ' active' : '');
-          row.textContent=name;
+          row.textContent=value;
           row.addEventListener('click', function(e){ e.stopPropagation(); sessionMenu.hidden=true; window.IDBand.setSession(value); });
           sessionMenu.appendChild(row);
         });

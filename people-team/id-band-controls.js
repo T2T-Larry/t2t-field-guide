@@ -543,9 +543,9 @@
     function paintSession(){
       if(!sessionTrigger) return;
       var now=window.IDBand.session();
-      sessionTrigger.textContent=now || 'SESSION';
-      sessionTrigger.title=now ? now+' session' : 'Choose a session';
-      if(now) sessionTrigger.setAttribute('data-idb-sub','Session'); else sessionTrigger.removeAttribute('data-idb-sub');
+      sessionTrigger.textContent=now;
+      sessionTrigger.title=now+' session';
+      sessionTrigger.setAttribute('data-idb-sub','Session');
     }
     function wireSession(){
       var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap), kindTrigger=$(ids.kindTrigger), kindMenu=$(ids.kindMenu);
@@ -566,11 +566,10 @@
       document.body.appendChild(sessionMenu);
       function draw(){
         sessionMenu.innerHTML='';
-        window.IDBand.SESSION_TYPES.concat(['NO SESSION']).forEach(function(name){
-          var value=name==='NO SESSION' ? '' : name;
+        window.IDBand.SESSION_TYPES.forEach(function(value){
           var row=document.createElement('div');
           row.className=cfg.rowClass+(window.IDBand.session()===value ? ' active' : '');
-          row.textContent=name;
+          row.textContent=value;
           row.addEventListener('click', function(e){ e.stopPropagation(); sessionMenu.hidden=true; window.IDBand.setSession(value); });
           sessionMenu.appendChild(row);
         });
