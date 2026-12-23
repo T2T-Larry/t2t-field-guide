@@ -55695,7 +55695,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   // The pieces of a card back that are only background. A double click counts when it lands on one of these and on nothing inside it.
   var BLANK='.sb-details-card, .sb-details-card .bbw, .sb-details-card .bb-overlay-head, .sb-details-card .bb-overlay-title, .sb-details-card .bb-field, '
     +'.sb-details-card .fg-back-idband, .sb-details-card .fg-back-idl, .sb-details-card .fg-back-idc, .sb-details-card .fg-back-idr, .sb-details-card .fg-back-title, #sb-details-eyebrow, '
-    +'.sb-details-card .fg-back-split, .sb-details-card .bb-doors-row, .sb-details-card .fg-back-toprow, .sb-details-card .sb-eyebrow-row, .sb-details-card .sb-eyebrow-col, .sb-details-card .bb-action-row, #sb-pagenum';
+    +'.sb-details-card .fg-back-split, .sb-details-card .fg-back-right, .sb-details-card .fg-back-fixed, .sb-details-card .fg-back-region, .sb-details-card .fg-fixed-row, .sb-details-card .bb-doors-row, .sb-details-card .fg-back-toprow, .sb-details-card .sb-eyebrow-row, .sb-details-card .sb-eyebrow-col, .sb-details-card .bb-action-row, #sb-pagenum';
 
   function rowFor(id){ return (id && typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null; }
   function boardShowing(){ var s=document.getElementById('s-sea-of-ideas-cluster'); return !!(s && s.classList.contains('active')); }
