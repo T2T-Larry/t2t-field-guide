@@ -10723,6 +10723,16 @@ in their own file-header comments the next time they're touched).
       if(v.cardId && window.FGBBGoThere && window.FGBBGoThere.glow) window.FGBBGoThere.glow(v.cardId);   // the Briefing Board keeps its own card glow (same look)
       return bb || true;
     }
+    // A VISION board you were just on is already in memory: open it the way you got there, without asking the database first.
+    var known = (v.kind === 'IDEA' && typeof _sboardAllRowsById !== 'undefined') ? _sboardAllRowsById[v.topicId] : null;
+    if(known && !known.opens_as_sea && window.T2T && window.T2T.nav){
+      window.T2T.nav('s-sea-of-ideas-cluster');
+      _sboardIsPlanBoard = false; _sboardIsShareBoard = false;
+      _sboardDrillInto(known);
+      if(typeof _sboardSyncBoardKindChrome === 'function') _sboardSyncBoardKindChrome();
+      if(v.cardId && window.FGGlow) window.FGGlow.show(['[data-idea-id="' + String(v.cardId).replace(/"/g,'') + '"]'], {strong:true});
+      return true;
+    }
     if(v.kind === 'IDEA' || v.kind === 'PLAN' || v.kind === 'SHARE'){
       var sbk = (window.T2TStoryboard && window.T2TStoryboard.jumpToProjectKind) ? window.T2TStoryboard.jumpToProjectKind(v.topicId, v.kind) : null;
       if(v.cardId && window.FGGlow) window.FGGlow.show(['[data-idea-id="' + String(v.cardId).replace(/"/g,'') + '"]'], {strong:true});   // here is where you came from
