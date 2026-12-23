@@ -141,6 +141,7 @@ module.exports=
   ['storyboard/idea-storyboard-notes-back.js','20261215b'],
   ['storyboard/idea-card-schedule.js','20261211a'],
   ['storyboard/idea-storyboard-card-detail.js','20261216a'],
+  ['controls/card-back-to-topic.js','20261223a'],   // double click a header's card back = open it as TOPIC, like ALT-T
   ['storyboard/new-card-door.js','20261215b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],
   ['people-team/sea-of-ideas-id-band.js','20261214w',['index', 'dream']],
