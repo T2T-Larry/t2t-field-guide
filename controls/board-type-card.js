@@ -34,7 +34,11 @@
   }
   function set(el, prop, value){ if(value) el.style.setProperty(prop, value, 'important'); else el.style.removeProperty(prop); }
   function paint(el){
-    var kind=kindOfField(el), row=kind ? rows[kind] : null;
+    var kind=kindOfField(el);
+    paintWith(el, kind ? rows[kind] : null);
+  }
+  // Any ID BAND field wears its card's color and lettering this way (the SESSION field uses it too).
+  function paintWith(el, row){
     var F=window.FGFeatureBreakers;
     var color=(row && /^#[0-9a-f]{6}$/i.test(row.color||'') && !(F && F.isOffRow && F.isOffRow(row,'color'))) ? row.color : '';
     var textOn=!!row && !(F && F.isOffRow && F.isOffRow(row,'text'));
@@ -128,5 +132,5 @@
   document.addEventListener('fg-features-changed', function(){ refresh(); });
   window.addEventListener('t2t:member-loaded', function(){ refresh(); });
 
-  window.T2TBoardTypeCard={ open:open, watch:watch, refresh:refresh };
+  window.T2TBoardTypeCard={ open:open, watch:watch, refresh:refresh, paintWith:paintWith };
 })();

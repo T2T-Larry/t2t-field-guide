@@ -10336,15 +10336,37 @@ in their own file-header comments the next time they're touched).
     try{ sessionStorage.setItem(_SKEY,_session); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-session-changed'));
   };
+  // Each choice IS its card under SESSION TYPES (Dec 23 2026, Larry: "SESSION options are cards just like everything on a storyboard").
+  var _sessionCards={};
+  window.IDBand.sessionCard=function(name){ return _sessionCards[name] || null; };
+  document.addEventListener('fg-card-saved', function(e){
+    var d=e.detail||{};
+    var hit=Object.keys(_sessionCards).filter(function(n){ return String(_sessionCards[n].id)===String(d.id); })[0];
+    if(!hit) return;
+    Object.assign(_sessionCards[hit], d.patch||{});
+    if(d.patch && d.patch.subject!==undefined) window.IDBand.loadSessionTypes();
+    else document.dispatchEvent(new CustomEvent('fg-session-changed'));
+  });
+  document.addEventListener('fg-features-changed', function(){ window.IDBand.loadSessionTypes(); });
+  window.addEventListener('t2t:member-loaded', function(){ window.IDBand.loadSessionTypes(); });
   window.IDBand.loadSessionTypes=async function(){
     var c=window.T2T && window.T2T.sb; if(!c) return;
     try{
       var home=await c.from('ideas').select('id').eq('subject','SESSION TYPES').eq('content_type','header').is('home_id', null).limit(1);
       if(home.error || !home.data || !home.data[0]) return;
-      var kids=await c.from('ideas').select('subject,text_content,content_type,sort_order').eq('cluster_id', home.data[0].id).eq('content_type','header').order('sort_order', {ascending:true});
+      var kids=await c.from('ideas').select('id,subject,text_content,content_type,sort_order,color,features,subject_bold,subject_italic').eq('cluster_id', home.data[0].id).eq('content_type','header').order('sort_order', {ascending:true});
       if(kids.error) return;
-      var list=(kids.data||[]).map(function(k){ return String(k.subject||k.text_content||'').replace(/\s+/g,' ').trim(); }).filter(Boolean);
-      if(list.length) window.IDBand.SESSION_TYPES=list;
+      var list=[], cards={};
+      (kids.data||[]).forEach(function(k){
+        var name=String(k.subject||k.text_content||'').replace(/\s+/g,' ').trim();
+        if(name){ list.push(name); cards[name]=k; }
+      });
+      if(!list.length) return;
+      window.IDBand.SESSION_TYPES=list;
+      _sessionCards=cards;
+      // A renamed or removed card must not leave a session nobody can pick.
+      if(list.indexOf(_session)===-1) window.IDBand.setSession(list.indexOf(_SDEFAULT)!==-1 ? _SDEFAULT : list[0]);
+      else document.dispatchEvent(new CustomEvent('fg-session-changed'));
     }catch(e){ console.warn('Session Selector: could not read SESSION TYPES, keeping the list it has', e); }
   };
   (function sessionStyle(){
@@ -11308,7 +11330,11 @@ in their own file-header comments the next time they're touched).
   }
   function set(el, prop, value){ if(value) el.style.setProperty(prop, value, 'important'); else el.style.removeProperty(prop); }
   function paint(el){
-    var kind=kindOfField(el), row=kind ? rows[kind] : null;
+    var kind=kindOfField(el);
+    paintWith(el, kind ? rows[kind] : null);
+  }
+  // Any ID BAND field wears its card's color and lettering this way (the SESSION field uses it too).
+  function paintWith(el, row){
     var F=window.FGFeatureBreakers;
     var color=(row && /^#[0-9a-f]{6}$/i.test(row.color||'') && !(F && F.isOffRow && F.isOffRow(row,'color'))) ? row.color : '';
     var textOn=!!row && !(F && F.isOffRow && F.isOffRow(row,'text'));
@@ -11402,7 +11428,7 @@ in their own file-header comments the next time they're touched).
   document.addEventListener('fg-features-changed', function(){ refresh(); });
   window.addEventListener('t2t:member-loaded', function(){ refresh(); });
 
-  window.T2TBoardTypeCard={ open:open, watch:watch, refresh:refresh };
+  window.T2TBoardTypeCard={ open:open, watch:watch, refresh:refresh, paintWith:paintWith };
 })();
 ;
 
@@ -11955,6 +11981,7 @@ in their own file-header comments the next time they're touched).
       sessionTrigger.textContent=now;
       sessionTrigger.title=now+' session';
       sessionTrigger.setAttribute('data-idb-sub','Session');
+      if(window.T2TBoardTypeCard && T2TBoardTypeCard.paintWith) T2TBoardTypeCard.paintWith(sessionTrigger, window.IDBand.sessionCard(now));
     }
     function wireSession(){
       var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap), kindTrigger=$(ids.kindTrigger), kindMenu=$(ids.kindMenu);
@@ -11979,20 +12006,29 @@ in their own file-header comments the next time they're touched).
           var row=document.createElement('div');
           row.className=cfg.rowClass+(window.IDBand.session()===value ? ' active' : '');
           row.textContent=value;
-          row.addEventListener('click', function(e){ e.stopPropagation(); sessionMenu.hidden=true; window.IDBand.setSession(value); });
+          // One click picks it; two clicks open its card.
+          clickOrDouble(row, function(){ sessionMenu.hidden=true; window.IDBand.setSession(value); }, function(){ openSessionCard(value); });
           sessionMenu.appendChild(row);
         });
       }
-      sessionTrigger.addEventListener('click', function(e){
-        e.stopPropagation();
+      async function openSessionCard(name){
+        sessionMenu.hidden=true;
+        if(!window.IDBand.sessionCard(name)) await window.IDBand.loadSessionTypes();
+        var card=window.IDBand.sessionCard(name);
+        if(card) window.IDBand.openTopicCard(card.id, toast);
+        else toast('Could not open that session card.');
+      }
+      // One click opens the list; two clicks open the card of the session you are in.
+      clickOrDouble(sessionTrigger, function(){
         var willOpen=sessionMenu.hidden;
         beforeOpen(willOpen ? sessionMenu.id : null);
         if(!willOpen){ sessionMenu.hidden=true; return; }
         draw(); placeMenu(sessionMenu, sessionTrigger, 120);
         window.IDBand.loadSessionTypes().then(function(){ if(!sessionMenu.hidden) draw(); });   // picks up any change under SESSION TYPES
-      });
+      }, function(){ openSessionCard(window.IDBand.session()); });
       document.addEventListener('fg-session-changed', function(){ paintSession(); if(screenActive()) position(); });
       paintSession();
+      window.IDBand.loadSessionTypes();
     }
 
     // ---- descriptions inside the TOPIC and BOARD cards (Nov 22 2026, Larry) --

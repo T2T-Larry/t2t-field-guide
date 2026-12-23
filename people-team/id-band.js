@@ -243,15 +243,37 @@
     try{ sessionStorage.setItem(_SKEY,_session); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-session-changed'));
   };
+  // Each choice IS its card under SESSION TYPES (Dec 23 2026, Larry: "SESSION options are cards just like everything on a storyboard").
+  var _sessionCards={};
+  window.IDBand.sessionCard=function(name){ return _sessionCards[name] || null; };
+  document.addEventListener('fg-card-saved', function(e){
+    var d=e.detail||{};
+    var hit=Object.keys(_sessionCards).filter(function(n){ return String(_sessionCards[n].id)===String(d.id); })[0];
+    if(!hit) return;
+    Object.assign(_sessionCards[hit], d.patch||{});
+    if(d.patch && d.patch.subject!==undefined) window.IDBand.loadSessionTypes();
+    else document.dispatchEvent(new CustomEvent('fg-session-changed'));
+  });
+  document.addEventListener('fg-features-changed', function(){ window.IDBand.loadSessionTypes(); });
+  window.addEventListener('t2t:member-loaded', function(){ window.IDBand.loadSessionTypes(); });
   window.IDBand.loadSessionTypes=async function(){
     var c=window.T2T && window.T2T.sb; if(!c) return;
     try{
       var home=await c.from('ideas').select('id').eq('subject','SESSION TYPES').eq('content_type','header').is('home_id', null).limit(1);
       if(home.error || !home.data || !home.data[0]) return;
-      var kids=await c.from('ideas').select('subject,text_content,content_type,sort_order').eq('cluster_id', home.data[0].id).eq('content_type','header').order('sort_order', {ascending:true});
+      var kids=await c.from('ideas').select('id,subject,text_content,content_type,sort_order,color,features,subject_bold,subject_italic').eq('cluster_id', home.data[0].id).eq('content_type','header').order('sort_order', {ascending:true});
       if(kids.error) return;
-      var list=(kids.data||[]).map(function(k){ return String(k.subject||k.text_content||'').replace(/\s+/g,' ').trim(); }).filter(Boolean);
-      if(list.length) window.IDBand.SESSION_TYPES=list;
+      var list=[], cards={};
+      (kids.data||[]).forEach(function(k){
+        var name=String(k.subject||k.text_content||'').replace(/\s+/g,' ').trim();
+        if(name){ list.push(name); cards[name]=k; }
+      });
+      if(!list.length) return;
+      window.IDBand.SESSION_TYPES=list;
+      _sessionCards=cards;
+      // A renamed or removed card must not leave a session nobody can pick.
+      if(list.indexOf(_session)===-1) window.IDBand.setSession(list.indexOf(_SDEFAULT)!==-1 ? _SDEFAULT : list[0]);
+      else document.dispatchEvent(new CustomEvent('fg-session-changed'));
     }catch(e){ console.warn('Session Selector: could not read SESSION TYPES, keeping the list it has', e); }
   };
   (function sessionStyle(){

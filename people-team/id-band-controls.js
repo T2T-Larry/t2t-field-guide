@@ -546,6 +546,7 @@
       sessionTrigger.textContent=now;
       sessionTrigger.title=now+' session';
       sessionTrigger.setAttribute('data-idb-sub','Session');
+      if(window.T2TBoardTypeCard && T2TBoardTypeCard.paintWith) T2TBoardTypeCard.paintWith(sessionTrigger, window.IDBand.sessionCard(now));
     }
     function wireSession(){
       var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap), kindTrigger=$(ids.kindTrigger), kindMenu=$(ids.kindMenu);
@@ -570,20 +571,29 @@
           var row=document.createElement('div');
           row.className=cfg.rowClass+(window.IDBand.session()===value ? ' active' : '');
           row.textContent=value;
-          row.addEventListener('click', function(e){ e.stopPropagation(); sessionMenu.hidden=true; window.IDBand.setSession(value); });
+          // One click picks it; two clicks open its card.
+          clickOrDouble(row, function(){ sessionMenu.hidden=true; window.IDBand.setSession(value); }, function(){ openSessionCard(value); });
           sessionMenu.appendChild(row);
         });
       }
-      sessionTrigger.addEventListener('click', function(e){
-        e.stopPropagation();
+      async function openSessionCard(name){
+        sessionMenu.hidden=true;
+        if(!window.IDBand.sessionCard(name)) await window.IDBand.loadSessionTypes();
+        var card=window.IDBand.sessionCard(name);
+        if(card) window.IDBand.openTopicCard(card.id, toast);
+        else toast('Could not open that session card.');
+      }
+      // One click opens the list; two clicks open the card of the session you are in.
+      clickOrDouble(sessionTrigger, function(){
         var willOpen=sessionMenu.hidden;
         beforeOpen(willOpen ? sessionMenu.id : null);
         if(!willOpen){ sessionMenu.hidden=true; return; }
         draw(); placeMenu(sessionMenu, sessionTrigger, 120);
         window.IDBand.loadSessionTypes().then(function(){ if(!sessionMenu.hidden) draw(); });   // picks up any change under SESSION TYPES
-      });
+      }, function(){ openSessionCard(window.IDBand.session()); });
       document.addEventListener('fg-session-changed', function(){ paintSession(); if(screenActive()) position(); });
       paintSession();
+      window.IDBand.loadSessionTypes();
     }
 
     // ---- descriptions inside the TOPIC and BOARD cards (Nov 22 2026, Larry) --
