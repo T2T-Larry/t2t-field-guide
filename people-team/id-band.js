@@ -114,48 +114,7 @@
     }
   };
 
-  // RETURN button, Sept 15 2026 -- Bill: "a RETURN button to jump back
-  // to the last screen." Scoped to the one concrete case this ID Band
-  // itself creates: switching STORYBOARD kind (IDEAS/PLAN/TASKS/SHARE/
-  // ROLES) navigates you away from wherever you were. recordReturn is
-  // called right before that jump, from each board's own STORYBOARD
-  // dropdown handler; consumeReturn is read once by the RETURN button
-  // and clears itself so a second press doesn't jump again with stale
-  // state. Deliberately a single remembered stop, not a full history
-  // stack -- "the last screen," not "every screen."
-  var _lastBoard = null;
-  // Nov 1 2026 (Larry): when the stop was left by following a LINK, the RETURN arrow takes that link's color (lime / orange / hot pink).
-  // Any other recordReturn (a manual board or topic switch) passes no color, so the arrow goes back to its plain look.
-  var RETURN_IDS = ['bb-return','sc-return','isx-return'];
-  // Nov 6 2026 (Larry): cardId = the card the link was followed from; RETURN glows it when you land back.
-  // Dec 1 2026 (Larry): then = run once RETURN has landed, to reopen what was left (a popup's magnifying glass, controls/popup-about.js).
-  window.IDBand.recordReturn = function(kind, topicId, color, cardId, then){
-    _lastBoard = { kind: kind, topicId: topicId||null, color: color||null, cardId: cardId||null, then: then||null };
-    window.IDBand.paintReturn();
-  };
-  window.IDBand.consumeReturn = function(){
-    var v = _lastBoard;
-    _lastBoard = null;
-    window.IDBand.paintReturn();
-    return v;
-  };
-  // Paints every board's RETURN button: link color while a link's stop is remembered, plain otherwise.
-  window.IDBand.paintReturn = function(){
-    var c = _lastBoard && _lastBoard.color;
-    RETURN_IDS.forEach(function(id){
-      var b = document.getElementById(id); if(!b) return;
-      if(c){
-        b.style.background = c; b.style.color = '#fff'; b.style.borderColor = c; b.style.fontWeight = '900';
-        b.style.boxShadow = '0 0 8px ' + c; b.title = 'Return to where you followed the link from';
-      } else {
-        b.style.background = ''; b.style.color = ''; b.style.borderColor = ''; b.style.fontWeight = '';
-        b.style.boxShadow = ''; b.title = 'Return to previous screen';
-      }
-    });
-  };
-  // The traveler switching topic on their own gives up the jump back (called by the shared TOPIC picker).
-  window.IDBand.forgetReturn = function(){ _lastBoard = null; window.IDBand.paintReturn(); };
-  window.IDBand.hasReturn = function(){ return !!_lastBoard; };
+  // RETURN and its history live in people-team/screen-history.js.
 
   // The Board Type list every ID Band's dropdown offers, in display order.
   // Sept 29 2026 -- Larry: "ALL boards should have exactly the same ID
@@ -267,39 +226,6 @@
     for(i=0;i<list.length;i++) if(list[i].value===boardKind) return list[i];
     for(i=0;i<list.length;i++) if(list[i].alsoFor && list[i].alsoFor.indexOf(boardKind)!==-1) return list[i];
     return null;
-  };
-
-  // Shared RETURN click handler -- both boards' RETURN button call this
-  // directly rather than each re-implementing the same dispatch.
-  window.IDBand.jumpToRecorded = function(){
-    var v=window.IDBand.consumeReturn();
-    if(!v) return false;
-    var going=_backTo(v);
-    if(going===false) return false;
-    if(v.then) Promise.resolve(going).then(function(ok){ if(ok!==false) v.then(); });
-    return true;
-  };
-  // Back to a remembered stop: false = no such board, otherwise true or a promise that settles once the board is up.
-  function _backTo(v){
-    if(v.kind==='BRIEFING BOARD'){
-      var bb=(window.T2TBriefingBoard && window.T2TBriefingBoard.jumpToTopic) ? window.T2TBriefingBoard.jumpToTopic(v.topicId) : null;
-      if(v.cardId && window.FGBBGoThere && window.FGBBGoThere.glow) window.FGBBGoThere.glow(v.cardId);   // the Briefing Board keeps its own card glow (same look)
-      return bb || true;
-    }
-    if(v.kind==='IDEA' || v.kind==='PLAN' || v.kind==='SHARE'){
-      var sbk=(window.T2TStoryboard && window.T2TStoryboard.jumpToProjectKind) ? window.T2TStoryboard.jumpToProjectKind(v.topicId, v.kind) : null;
-      if(v.cardId && window.FGGlow) window.FGGlow.show(['[data-idea-id="'+String(v.cardId).replace(/"/g,'')+'"]'], {strong:true});   // here is where you came from
-      return sbk || true;
-    }
-    // Sept 29 2026 -- SEA OF IDEAS is a board type too: T2TMedia.openIdeaSession
-    // reads the topic to open from T2TShared.currentTopicId.
-    // Dec 14 2026: the WISH TANK is the same screen, showing the hearted ideas.
-    if(v.kind==='SEA' || v.kind==='WISH'){
-      if(window.T2TShared && v.topicId) window.T2TShared.currentTopicId=v.topicId;
-      if(window.T2TMedia && window.T2TMedia.openIdeaSession) window.T2TMedia.openIdeaSession({wish:v.kind==='WISH'});
-      return true;
-    }
-    return false;
   };
 
   // goToBoard, Oct 21 2026 -- Larry: put a button on the DESKTOP (the T2T HUB)

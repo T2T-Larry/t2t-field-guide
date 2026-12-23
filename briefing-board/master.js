@@ -1812,6 +1812,7 @@
   // "descend into a layer" are the same move once TOPIC and PROJECT both
   // just mean "some Header in the tree."
   window.T2TBriefingBoard = {
+    currentTopicId: function(){ return _bbCurrentTopicHeaderId; },
     jumpToTopic: async function(headerId){
       if(!headerId) return false;
       if (window.T2T && window.T2T.showTravelSpinner) window.T2T.showTravelSpinner();

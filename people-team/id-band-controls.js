@@ -605,7 +605,7 @@
           },
           onNavigate:function(id){
             menu.hidden=true;
-            if(cfg.goToTopic && (!tid || String(id)!==String(tid))){ if(window.IDBand.forgetReturn) window.IDBand.forgetReturn(); cfg.goToTopic(id); }
+            if(cfg.goToTopic && (!tid || String(id)!==String(tid)))cfg.goToTopic(id);
           }
         }).then(function(rowEl){
           if(seq!==openSeq) return;   // closed or re-opened while we waited
@@ -646,7 +646,6 @@
         if(window.CastRoster) window.CastRoster.open(topicId);
         return;
       }
-      window.IDBand.recordReturn(here, topicId);
       Promise.resolve(window.IDBand.goToBoard(k.value, topicId)).then(function(ok){
         if(ok===false) toast('Could not open that board.');
       });

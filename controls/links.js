@@ -311,7 +311,7 @@
         if(o.fromKind==='BB' && typeof closeCardDetail==='function') closeCardDetail();
         else if((o.fromKind==='SB' || o.fromKind==='SEA') && typeof closeSbDetail==='function') closeSbDetail();
       }catch(e){}
-      // The single remembered stop, in this link's color. Any later manual topic or board switch replaces it (IDBand.recordReturn clears the color).
+      // Kept in the RETURN history in this link's color (people-team/screen-history.js).
       // The card you left from is remembered too: RETURN glows it when you land back (Nov 6 2026, Larry).
       if(!here.topicId && o.back && IDBand.hubTopicId) here.topicId=await IDBand.hubTopicId();
       if(here.topicId) IDBand.recordReturn(here.kind, here.topicId, o.color||COLORS[o.slot]||null, o.cardId||null, o.back||null);

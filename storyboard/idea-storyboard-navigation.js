@@ -708,8 +708,8 @@
       onPick:function(k){
         // RETURN goes back to the board you were on: a Blue Sky board unless you came from STORY (for PLAN) or from PLAN (for STORY).
         // The topic recorded is the one the board serves, never a Plan or STORY container's own id.
-        if(k.value==='PLAN'){ var _servedP=_sboardServedTopicRow(); IDBand.recordReturn(_sboardIsShareBoard?'SHARE':'IDEA', _servedP?_servedP.id:T2TShared.currentTopicId); _sboardOpenOrCreatePlanBoard(); return true; }
-        if(k.value==='SHARE'){ var _servedS=_sboardServedTopicRow(); IDBand.recordReturn(_sboardIsPlanBoard?'PLAN':'IDEA', _servedS?_servedS.id:T2TShared.currentTopicId); _sboardOpenOrCreateStoryBoard(); return true; }
+        if(k.value==='PLAN'){ _sboardOpenOrCreatePlanBoard(); return true; }
+        if(k.value==='SHARE'){ _sboardOpenOrCreateStoryBoard(); return true; }
         if(k.value==='IDEA'){ _sboardReturnToIdeaBoard(); return true; }
         return false;
       }

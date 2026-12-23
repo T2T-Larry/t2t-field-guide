@@ -1147,7 +1147,6 @@
           // project is actually being viewed right now.
           var projectId=_bbSingleBoardMode() ? (_bbProjectFilter() || _bbIdeaStoryboardsRootId) : (board && board.storyboard_project_id);
           if(!projectId){ _bbShowToast('This board isn’t linked to a topic.'); return true; }
-          IDBand.recordReturn('BRIEFING BOARD', projectId);
           if(window.T2TStoryboard && window.T2TStoryboard.jumpToProjectKind) window.T2TStoryboard.jumpToProjectKind(projectId, k.value);
           return true;
         }
