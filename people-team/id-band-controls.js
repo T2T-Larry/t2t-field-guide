@@ -583,14 +583,20 @@
         if(card) window.IDBand.openTopicCard(card.id, toast);
         else toast('Could not open that session card.');
       }
-      // One click opens the list; two clicks open the card of the session you are in.
+      // One click opens the list; two clicks open the SESSION header, where the list is kept (Dec 24 2026).
       clickOrDouble(sessionTrigger, function(){
         var willOpen=sessionMenu.hidden;
         beforeOpen(willOpen ? sessionMenu.id : null);
         if(!willOpen){ sessionMenu.hidden=true; return; }
         draw(); placeMenu(sessionMenu, sessionTrigger, 120);
-        window.IDBand.loadSessionTypes().then(function(){ if(!sessionMenu.hidden) draw(); });   // picks up any change under SESSION TYPES
-      }, function(){ openSessionCard(window.IDBand.session()); });
+        window.IDBand.loadSessionTypes().then(function(){ if(!sessionMenu.hidden) draw(); });   // picks up any change under the SESSION header
+      }, async function(){
+        sessionMenu.hidden=true;
+        if(!window.IDBand.sessionHeader()) await window.IDBand.loadSessionTypes();
+        var id=window.IDBand.sessionHeader();
+        if(id) window.IDBand.openTopicCard(id, toast);
+        else toast('Could not open the SESSION card.');
+      });
       document.addEventListener('fg-session-changed', function(){ paintSession(); if(screenActive()) position(); });
       paintSession();
       window.IDBand.loadSessionTypes();

@@ -165,6 +165,21 @@
     return names[boardKind] || boardKind;
   };
 
+  // THE NUMBERED CARDS ARE THE LIST -- Dec 24 2026 (Larry: "Point Selector List to SESSION numbered items" ... "Do the same for the Board Types header").
+  // Both selectors read one rule: under a header that is numbered (COUNT or PLAN), a card carrying a number is a choice, in the order shown.
+  // A card whose number is off (ALT-O), the Parking Lot, Purpose and Trash are not. A header that is not numbered returns null (the caller keeps its list).
+  function _numberedCards(header, kids){
+    function parse(v){ if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return v || {}; }
+    var style=parse(header.order_style).style;
+    if(style!=='count' && style!=='plan') return null;
+    var rows=(kids||[]).filter(function(k){
+      var name=String(k.subject||k.text_content||k.idea_text||'').trim().toUpperCase();
+      return !parse(k.order_style).skip && ['PARKING LOT','PURPOSE','TRASH','NEW','NEW ADDITIONS'].indexOf(name)<0;
+    });
+    var o=window.T2TCardOrder;
+    return (o && o.sorts(header.id,'headers')) ? o.sorted(rows) : rows;
+  }
+
   // BOARD TYPES is the SOURCE of the Board Selector list -- Dec 19 2026 (Larry: "BOARD TYPES should be the source of the BOARD SELECTOR list").
   // The cards written under T2T > HOW DOES IT WORK? > STORYBOARD > BOARD TYPES ARE the list: their names, their order. A card whose name is not a board
   // the site can open yet is left out (it has no screen to go to). The list typed above is only the fallback, used until the cards are read
@@ -178,20 +193,23 @@
   }
   async function _readBoardKinds(){
     var c=window.T2T && window.T2T.sb; if(!c) return false;
-    var homes=await c.from('ideas').select('id,cluster_id').eq('subject','BOARD TYPES').eq('content_type','header').is('home_id', null);
+    var homes=await c.from('ideas').select('id,cluster_id,order_style').eq('subject','BOARD TYPES').eq('content_type','header').is('home_id', null);
     if(homes.error) throw homes.error;
     var hs=homes.data||[]; if(!hs.length) return false;
     var parents=await c.from('ideas').select('id,subject').in('id', hs.map(function(h){ return h.cluster_id; }).filter(Boolean));
     if(parents.error) throw parents.error;
     var parentName={}; (parents.data||[]).forEach(function(p){ parentName[p.id]=String(p.subject||'').trim().toUpperCase(); });
-    var kids=await c.from('ideas').select('id,cluster_id,subject,text_content,idea_text,content_type,sort_order').in('cluster_id', hs.map(function(h){ return h.id; })).order('sort_order', {ascending:true});
+    var kids=await c.from('ideas').select('id,cluster_id,subject,text_content,idea_text,content_type,sort_order,order_style,page_context').in('cluster_id', hs.map(function(h){ return h.id; })).order('sort_order', {ascending:true});
     if(kids.error) throw kids.error;
     var best=null;
     hs.forEach(function(h){
       var seen={}, list=[];
-      (kids.data||[]).filter(function(k){ return k.cluster_id===h.id; }).forEach(function(k){
+      var under=(kids.data||[]).filter(function(k){ return k.cluster_id===h.id; });
+      (_numberedCards(h, under) || under).forEach(function(k){
         var name=String(k.subject||k.text_content||k.idea_text||'').replace(/\s+/g,' ').trim();
-        var kind=_kindOfName(name);
+        // A card marked 'board-kind:...' keeps its board when Larry renames it; an unmarked one is known by its name.
+        var mark=String(k.page_context||'');
+        var kind=mark.indexOf('board-kind:')===0 ? mark.slice(11) : _kindOfName(name);
         if(!kind || seen[kind]) return;
         seen[kind]=true; list.push({value:kind, label:name.replace(/ BOARD$/i,'')});
       });
@@ -229,8 +247,8 @@
   };
 
   // SESSION -- Dec 23 2026 (Larry: "we need a SESSION SELECTOR in the ID BAND to the left of the TOPIC"). The mode of thinking: CREATE - SHAPE - SHARE.
-  // TOPIC is the subject, BOARD the workspace, SESSION how we are thinking; any one goes with any other. As with BOARD TYPES, the cards under the
-  // header SESSION TYPES are the list (names and order); the three below are the fallback. One is always chosen: every visit starts in SHARE, so CREATE or
+  // TOPIC is the subject, BOARD the workspace, SESSION how we are thinking; any one goes with any other. The numbered cards under the SESSION header
+  // are the list (Dec 24 2026); the three below are the fallback. One is always chosen: every visit starts in SHARE, so CREATE or
   // SHAPE is picked on purpose. The pick holds across boards and quiet refreshes until the page is closed. It does not yet change what a board lets you do.
   window.IDBand.SESSION_TYPES=['CREATE','SHAPE','SHARE'];
   var _SKEY='fg-session';
@@ -243,15 +261,16 @@
     try{ sessionStorage.setItem(_SKEY,_session); }catch(e){}
     document.dispatchEvent(new CustomEvent('fg-session-changed'));
   };
-  // Each choice IS its card under SESSION TYPES (Dec 23 2026, Larry: "SESSION options are cards just like everything on a storyboard").
-  var _sessionCards={};
+  // Each choice IS its card under the SESSION header (Dec 23 2026, Larry: "SESSION options are cards just like everything on a storyboard").
+  var _sessionCards={}, _sessionHeader=null;
+  window.IDBand.sessionHeader=function(){ return _sessionHeader; };
   window.IDBand.sessionCard=function(name){ return _sessionCards[name] || null; };
   document.addEventListener('fg-card-saved', function(e){
     var d=e.detail||{};
     var hit=Object.keys(_sessionCards).filter(function(n){ return String(_sessionCards[n].id)===String(d.id); })[0];
     if(!hit) return;
     Object.assign(_sessionCards[hit], d.patch||{});
-    if(d.patch && d.patch.subject!==undefined) window.IDBand.loadSessionTypes();
+    if(d.patch && (d.patch.subject!==undefined || d.patch.order_style!==undefined)) window.IDBand.loadSessionTypes();
     else document.dispatchEvent(new CustomEvent('fg-session-changed'));
   });
   document.addEventListener('fg-features-changed', function(){ window.IDBand.loadSessionTypes(); });
@@ -259,13 +278,17 @@
   window.IDBand.loadSessionTypes=async function(){
     var c=window.T2T && window.T2T.sb; if(!c) return;
     try{
-      var home=await c.from('ideas').select('id').eq('subject','SESSION TYPES').eq('content_type','header').is('home_id', null).limit(1);
+      // The header is found by its mark, not its name, so renaming or moving it keeps the link.
+      var home=await c.from('ideas').select('id,order_style').eq('page_context','fg-list:session').is('home_id', null).limit(1);
       if(home.error || !home.data || !home.data[0]) return;
-      var kids=await c.from('ideas').select('id,subject,text_content,content_type,sort_order,color,features,subject_bold,subject_italic').eq('cluster_id', home.data[0].id).eq('content_type','header').order('sort_order', {ascending:true});
+      _sessionHeader=home.data[0].id;
+      var kids=await c.from('ideas').select('id,subject,text_content,idea_text,content_type,sort_order,order_style,color,features,subject_bold,subject_italic').eq('cluster_id', _sessionHeader).order('sort_order', {ascending:true});
       if(kids.error) return;
+      var numbered=_numberedCards(home.data[0], kids.data);
+      if(!numbered) return;
       var list=[], cards={};
-      (kids.data||[]).forEach(function(k){
-        var name=String(k.subject||k.text_content||'').replace(/\s+/g,' ').trim();
+      numbered.forEach(function(k){
+        var name=String(k.subject||k.text_content||k.idea_text||'').replace(/\s+/g,' ').trim();
         if(name){ list.push(name); cards[name]=k; }
       });
       if(!list.length) return;
@@ -274,7 +297,7 @@
       // A renamed or removed card must not leave a session nobody can pick.
       if(list.indexOf(_session)===-1) window.IDBand.setSession(list.indexOf(_SDEFAULT)!==-1 ? _SDEFAULT : list[0]);
       else document.dispatchEvent(new CustomEvent('fg-session-changed'));
-    }catch(e){ console.warn('Session Selector: could not read SESSION TYPES, keeping the list it has', e); }
+    }catch(e){ console.warn('Session Selector: could not read the SESSION cards, keeping the list it has', e); }
   };
   (function sessionStyle(){
     var size=window.IDBand.TOKENS.boardKindLabel.fontSize;
