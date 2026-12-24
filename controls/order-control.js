@@ -117,7 +117,7 @@
         var btn=function(name,label,mark){ return '<button id="'+p+'-order-line-'+name+'" class="bb-pri-btn" type="button" aria-label="'+label+'">'+mark+'</button>'; };
         d.innerHTML='<label>Order</label><div class="bb-priorities">'+btn('up','Move up','\u25B2')
           +'<div class="bb-pri-btn sb-order-num" title="Order #"><span id="'+p+'-order-line-value">\u2014</span></div>'+btn('down','Move down','\u25BC')+'</div>';
-        // A subber under a COUNT or PLAN header gets its own switch: unchecked, it stays out of the numbers (Dec 19 2026, Larry).
+        // Any card under a COUNT or PLAN header gets its own switch: unchecked, it stays out of the numbers (Dec 19 2026, Larry).
         var cnt=document.createElement('label'); cnt.className='fg-order-count'; cnt.style.display='none';
         cnt.innerHTML='<input type="checkbox" id="'+p+'-order-line-count"> Count';
         d.appendChild(cnt);

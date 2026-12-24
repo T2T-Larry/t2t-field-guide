@@ -32,9 +32,9 @@ module.exports=
   ['controls/card-schedule.js','20261205a'],
   ['controls/date-parts.js','20261205a'],   // the date entry field in three boxes
   ['controls/custom-dates.js','20261205c'],   // a card's own named dates
-  ['controls/order-numbers.js','20261208t'],   // the PLAN and COUNT numbers on card fronts
+  ['controls/order-numbers.js','20261224a'],   // the PLAN and COUNT numbers on card fronts
   ['controls/order-shortcut.js','20261219c'],   // ALT-O: a card's number off or on; ALT-A: A-Z off or on
-  ['controls/order-control.js','20261209a'],
+  ['controls/order-control.js','20261224a'],
   ['controls/picture-row.js','20261126i'],
   ['controls/library-selector.js','20261204b'],
   ['controls/organization-selector.js','20261206b'],   // the Organization feature: choose from CASTING > ORGANIZATIONS

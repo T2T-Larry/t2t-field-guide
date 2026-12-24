@@ -20,7 +20,7 @@
      shows(row, ids, level)    true when that badge would show
      view(id, 'plan'|'count')  one header's ON / OFF for that feature: {shown(), set(bool)}, or null
      toggle(row, ids, level)   skip or restore one card's number (ALT-O)
-     skipView(id)              a subber's count switch on its card back: {eligible(), counted(), set(bool)}, or null
+     skipView(id)              a counted card's switch on its card back: {eligible(), counted(), set(bool)}, or null
      moved(id)                 a card has just changed lists
      styleOf(id), remember(id, orderStyle) */
 (function(){
@@ -185,11 +185,13 @@
     return { shown:shown, set:function(v){ return v ? choose(id, kind) : shown() ? choose(id, '') : Promise.resolve(); } };
   }
 
-  // A subber's own COUNT switch on its card back (Dec 19 2026, Larry: the first card under a COUNT header must be able to stay out of it).
+  // A card's own COUNT switch on its card back (Dec 19 2026, Larry: the first card under a COUNT header must be able to stay out of it;
+  // Dec 24 2026: "It should be an option on ANY card that is currently COUNTED" -- headers too, not only subbers).
   // eligible() = the header above numbers its cards; counted() = this card is in the count; set(bool) = take it out or put it back.
   function skipView(id){
-    var row=rowOf(id); if(!row || !isSubber(row)) return null;
+    var row=rowOf(id); if(!row) return null;
     function eligible(){
+      if(systemName(id)) return false;
       var parentId=above(row);
       return !!parentId && !same(parentId,id) && (countOn(parentId) || planOn(parentId));
     }
