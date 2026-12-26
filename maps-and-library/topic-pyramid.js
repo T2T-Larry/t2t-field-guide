@@ -1,42 +1,9 @@
 /* ============================================================
-   topic-pyramid.js -- T2T Field Guide - PROJECT PYRAMID
-   Shared, board-agnostic renderer for the TOPIC hierarchy popup.
-
-   Added Sept 20, 2026 -- Larry: single click on TOPIC is the right
-   gesture (locked Sept 19, both boards), but the popup it opens --
-   a flat, fully-expanded list of every header at every depth -- is
-   overwhelming once TOPIC is MASTER, because that flattens every
-   project's entire tree into one list at once. This replaces that
-   flat list with a "pyramid": the straight line of ancestors above
-   the current Topic (largest type at the root, shrinking one step
-   per level -- there are no siblings in this line, just the direct
-   climb up), the current Topic highlighted in the middle, and a
-   collapsible, doll-in-doll tree of its descendants below (only the
-   direct children show at first; each one gets its own arrow that
-   opens its own children, indented and smaller again). One
-   continuous size gradient top-to-bottom is what makes the whole
-   thing read as a pyramid rather than three separate lists.
-
-   Every row -- ancestor, current, or descendant, at any depth --
-   carries a small check box. Oct 22 2026, Larry: "the check boxes in the
-   topic selector [are] two click toggle boxes. Open or completed with a
-   checkmark." It is now a real two-state toggle: an empty box is OPEN, a
-   green box with a checkmark is COMPLETED, and each click flips it (the
-   state is the topic's own ideas.step_done, the same "done" flag every
-   card already has -- one flag, one meaning). Choosing a topic is still
-   done by clicking its name (onNavigate below); the box only toggles.
-
-   This file knows nothing about Supabase, ideas.cluster_id, or
-   either board's own data shape -- it only renders rows and reports
-   clicks. Each board hands it plain {id,name} objects and a
-   getChildren(id) function that returns a Promise of the same shape
-   (idea-storyboard-navigation.js's version resolves instantly, off
-   its own in-memory cache; briefing-board-master-nav.js's version
-   awaits a real Supabase fetch, same as its old flat-list version
-   did) -- TopicPyramid doesn't care which.
-
-   Load this file before idea-storyboard-navigation.js and before
-   briefing-board-master-nav.js (both call TopicPyramid.render).
+   topic-pyramid.js -- T2T Field Guide - TOPIC SELECTOR
+   The one TOPIC list every board and card back draws: MASTER, a finder
+   line, and every topic in A-Z order (Dec 26 2026, Larry). Each row has
+   the OPEN / COMPLETED check box; the eyeball and the (+) sit below.
+   Where the names come from: people-team/id-band-controls.js.
    ============================================================ */
 
 (function(){
@@ -257,65 +224,6 @@
     return {row:row, arrow:arrow};
   }
 
-  // Renders one level of children under parentRow (a doll-in-doll
-  // step: further indented, one font-size notch smaller). Lazy --
-  // only fetches when the caller's arrow is actually clicked.
-  function _tpWireExpand(arrowEl, parentRow, node, depth, indentPx, opts){
-    var expanded=false, loaded=false, childWrap=null;
-    arrowEl.classList.remove('tp-none');
-    arrowEl.textContent='▸';
-    arrowEl.addEventListener('click', function(e){
-      e.stopPropagation();
-      if(!loaded){
-        loaded=true;
-        childWrap=document.createElement('div');
-        childWrap.className='tp-children';
-        var loadingRow=document.createElement('div');
-        loadingRow.className='tp-loading';
-        loadingRow.textContent='Loading…';
-        childWrap.appendChild(loadingRow);
-        parentRow.insertAdjacentElement('afterend', childWrap);
-        Promise.resolve(opts.getChildren(node.id)).then(function(kids){
-          kids=(kids||[]).filter(function(k){ return String(k.id)!==String(node.id); });   // a header that is its own parent (the top card) is never listed inside itself
-          childWrap.innerHTML='';
-          if(!kids || !kids.length){
-            arrowEl.classList.add('tp-none');
-            arrowEl.replaceWith(arrowEl.cloneNode(true)); // drop the click handler, nothing to open
-            return;
-          }
-          // fullTree (Oct 11 2026, Larry: "A-Z makes finding the desired topic easier"): always A to Z; priority stays a badge, never an order.
-          kids=opts.fullTree ? kids.slice().sort(function(a,b){ return String(a.name||'').localeCompare(String(b.name||''), undefined, {sensitivity:'base'}); }) : T2TPriority.sort(kids, function(k){ return k.priority; });
-          var made=[];
-          kids.forEach(function(kid){
-            var built=_tpMakeRow(kid, depth+1, indentPx+14, false, opts);
-            childWrap.appendChild(built.row);
-            made.push(built.row);
-            _tpWireExpand(built.arrow, built.row, kid, depth+1, indentPx+14, opts);
-            _tpAutoExpand(built.arrow, kid, opts);
-          });
-          _tpDecorate(made);
-          if(opts.fullTree && opts._menuEl){ var cr=opts._menuEl.querySelector('.tp-current'); if(cr && cr.scrollIntoView) cr.scrollIntoView({block:'center'}); }
-        }, function(){
-          childWrap.innerHTML='<div class="tp-loading">Couldn\'t load — try again.</div>';
-        });
-      }
-      expanded=!expanded;
-      arrowEl.classList.toggle('tp-open', expanded);
-      arrowEl.textContent=expanded?'▾':'▸';
-      if(childWrap) childWrap.style.display=expanded?'':'none';
-    });
-  }
-
-  // expandPath (optional, Sept 22 2026): ids to open automatically on
-  // the way down, top level first -- lets a caller open the tree already
-  // unfolded to one spot (the Idea card MOVE picker opens at the card's
-  // own location). Each level opens once its parent's children arrive.
-  function _tpAutoExpand(arrowEl, node, opts){
-    if(!opts.expandPath || opts.expandPath.indexOf(String(node.id))===-1) return;
-    // The arrow may have been cloned away (no children); only click a live one.
-    if(arrowEl && arrowEl.isConnected && !arrowEl.classList.contains('tp-none')) arrowEl.click();
-  }
-
   // ---- DRAG THE SELECTOR FROM ITS BOTTOM BAND (Nov 13 2026) ------------------
   // Larry: "Make the TOPIC SELECTOR drag from the bottom band." The empty space of the bottom band (the row with the magnifying glass or the (+))
   // is the handle: press and drag there and the whole selector moves; the buttons on it still click as before. Built once here, so every TOPIC
@@ -349,53 +257,6 @@
     });
   }
 
-  // ---- SEARCH THE TOPIC LIST (Nov 2 2026) -----------------------------------
-  // Larry: a magnifying glass ("it always says look deeper") is the only button at the bottom right of the TOPIC selector. It opens a search
-  // popup: type a subject, see the existing TOPIC by that name and near matches (numbered), peek inside each before choosing, or add a new
-  // topic with the dashed (+). The (+) has no visible home line -- its tooltip says where the new topic will go (the topic you were standing
-  // on, or the one you opened a peek on and chose to add under).
-  // The caller supplies: opts.onSearch(text) -> Promise<[{id,name,path,inside}]>, opts.onPeek(id) -> Promise<{items:[{name,header}],more}>,
-  // opts.onAdd(parentId, typedName, explicit) (optional), opts.getHomeName() -> Promise<string> (optional).
-  function _tpSearchRow(menuEl, opts){
-    var wrap=document.createElement('div');
-    wrap.className='tp-addrow';
-    wrap.style.cssText='display:flex;justify-content:center;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
-    var btn=document.createElement('button');
-    btn.type='button';
-    btn.className='tp-search-btn';
-    btn.title='Search the topics';
-    btn.setAttribute('aria-label','Search the topics');
-    btn.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/></svg>';
-    var col=window.T2TAddControl ? T2TAddControl.ink(menuEl) : '#3d3326';
-    // Nov 2 2026 (Larry): centered at the bottom, in a button frame like the other ID BAND buttons (outlined, rounded) so it reads as a button.
-    btn.style.cssText='min-width:54px;height:28px;display:flex;align-items:center;justify-content:center;padding:0 16px;background:rgba(128,128,128,.12);border:1.5px solid currentColor;border-radius:7px;cursor:pointer;opacity:.9;color:'+col;
-    btn.addEventListener('mouseenter', function(){ btn.style.opacity='1'; btn.style.background='rgba(128,128,128,.28)'; });
-    btn.addEventListener('mouseleave', function(){ btn.style.opacity='.9'; btn.style.background='rgba(128,128,128,.12)'; });
-    btn.addEventListener('click', function(e){ e.stopPropagation(); _tpOpenSearch(menuEl, opts); });
-    wrap.style.gap='10px';
-    wrap.appendChild(btn);
-    // Nov 14 2026 (Larry): the TELESCOPE sits beside the magnifying glass. The magnifying glass finds a HOME by name; the telescope shows where the topic
-    // you are standing on is USED, with nothing to type. Only drawn when the caller can say where a topic is used (opts.onUsage).
-    if(typeof opts.onUsage==='function'){
-      var scope=document.createElement('button');
-      scope.type='button';
-      scope.className='tp-usage-btn';
-      // Nov 14 2026 (Larry: "The telescope symbol is not that helpful. We have been using the eyeball to mean 'show this'... expand it here to mean show
-      // where this is used"): the button is the same open EYEBALL the rest of the Field Guide uses.
-      var _scopeName=(opts.current && opts.current.name) ? opts.current.name : 'this topic';
-      scope.title='Show where '+_scopeName+' is used';
-      scope.setAttribute('aria-label','Show where '+_scopeName+' is used');
-      scope.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-      scope.style.cssText=btn.style.cssText;
-      scope.addEventListener('mouseenter', function(){ scope.style.opacity='1'; scope.style.background='rgba(128,128,128,.28)'; });
-      scope.addEventListener('mouseleave', function(){ scope.style.opacity='.9'; scope.style.background='rgba(128,128,128,.12)'; });
-      scope.addEventListener('click', function(e){ e.stopPropagation(); _tpOpenUsage(menuEl, opts); });
-      wrap.appendChild(scope);
-    }
-    menuEl.appendChild(wrap);
-    _tpDragFromBand(wrap, menuEl);
-  }
-
   // ---- WHERE THIS TOPIC IS USED: the TELESCOPE popup (Nov 14 2026) -----------------------------------------------------------------------
   // Larry: "Telescope shows only where the term is used! LINKS telescope is at the bottom of every home but does not require a term to be input."
   // Opens in place of the list, like the search popup. It looks at opts.current (the topic the selector is standing on) and lists every place it is used:
@@ -405,7 +266,6 @@
   // eyeball on each search result. Then `target` is that result ({id,name}) and `afterTravel` closes the search too; closing the list brings the search back.
   function _tpOpenUsage(menuEl, opts, target, afterTravel){
     if(menuEl.querySelector('.tp-usage-panel')) return;
-    if(!target && menuEl.querySelector('.tp-search-panel')) return;
     var cur=target||opts.current||{};
     var hidden=[];
     Array.prototype.slice.call(menuEl.children).forEach(function(ch){ hidden.push({el:ch, d:ch.style.display}); ch.style.display='none'; });
@@ -478,271 +338,170 @@
     Promise.resolve(opts.onUsage(cur.id)).then(function(res){ show((res && res.items) || []); }, function(){ note('Couldn’t look — try again.'); });
   }
 
-  function _tpOpenSearch(menuEl, opts){
-    if(menuEl.querySelector('.tp-search-panel')) return;
-    var hidden=[];
-    Array.prototype.slice.call(menuEl.children).forEach(function(ch){ hidden.push({el:ch, d:ch.style.display}); ch.style.display='none'; });
-    var panel=document.createElement('div');
-    panel.className='tp-search-panel';
-    panel.style.cssText='padding:6px';
-    panel.addEventListener('click', function(e){ e.stopPropagation(); });
+  // ---- THE FINDER AND THE A-Z LIST (Dec 26 2026) ----------------------------
+  // Larry: "TOPIC SELECTOR show MASTER at top and next line the finder blank. You type the first letter and the list scrolls to all topics
+  // starting with that letter. Type the next letter and the selector scrolls ... When you see the topic you want, just click on it."
+  // Words found in the middle of a name (ALIGN finds VISION ALIGN) are gathered just under the ones that start that way.
+  function _tpKey(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f ]+/g,' ').replace(/\s+/g,' ').trim(); }
 
-    var top=document.createElement('div');
-    top.style.cssText='display:flex;align-items:center;gap:6px';
-    var input=document.createElement('input');
-    input.type='text';
-    input.placeholder='Search topics…';
-    input.setAttribute('aria-label','Search topics');
-    // Nov 2 2026 (Larry): the typed text was black on dark blue. On a dark list it is now white (placeholder softer white) so it stands out; on a light list, dark ink.
-    var darkMenu=window.T2TAddControl ? T2TAddControl.isDark(menuEl) : false;
-    var typedInk=darkMenu ? '#ffffff' : '#1f1a12';
-    panel.style.color=typedInk;                      // Nov 2 2026 (Larry): ALL the text in the search popup is white on a dark list
-    input.classList.add('tp-search-input');
-    input.style.cssText='flex:1;min-width:0;box-sizing:border-box;padding:5px 8px;border:1px solid '+(darkMenu ? 'rgba(255,255,255,.6)' : 'rgba(128,128,128,.55)')+';border-radius:6px;background:'+(darkMenu ? 'rgba(255,255,255,.08)' : 'transparent')+';color:'+typedInk+';caret-color:'+typedInk+';font:inherit';
-    if(!document.getElementById('tp-search-input-styles')){
-      var st=document.createElement('style'); st.id='tp-search-input-styles';
-      st.textContent='.tp-search-panel .tp-search-input::placeholder{color:inherit;opacity:.65}';
-      document.head.appendChild(st);
-    }
-    var close=document.createElement('button');
-    close.type='button'; close.textContent='×'; close.title='Close search'; close.setAttribute('aria-label','Close search');
-    close.style.cssText='flex:none;width:24px;height:24px;padding:0;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.7';
-    top.appendChild(input); top.appendChild(close);
-    panel.appendChild(top);
-
-    var results=document.createElement('div');
-    results.style.cssText='margin-top:6px';
-    panel.appendChild(results);
-
+  function _tpFooter(menuEl, opts, currentTarget, typed){
     var foot=document.createElement('div');
-    foot.style.cssText='display:flex;justify-content:center;padding:6px 0 2px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
-    var addBtn=null;
-    var found=null;      // Nov 15 2026: the one home the search found (the first result); the eyeball asks where THAT is used
-    var eyeBtn=null;
-    var eyeState=function(){};
-    var homeName=(opts.current && opts.current.name) || 'this topic';
-    // Nov 15 2026 (Larry: "When discovering a concept home, there should be only one. Therefore, the eyeball should appear at the bottom of the popup next to the (+)
-    // rather than a tiny icon at the end of a single line"): the same eyeball the selector has, beside the (+), asking about the home just found.
+    foot.className='tp-addrow';
+    foot.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
     if(typeof opts.onUsage==='function'){
-      eyeBtn=document.createElement('button');
-      eyeBtn.type='button'; eyeBtn.className='tp-usage-btn';
-      eyeBtn.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-      eyeBtn.style.cssText='min-width:44px;height:28px;display:flex;align-items:center;justify-content:center;padding:0 10px;background:rgba(128,128,128,.12);border:1.5px solid currentColor;border-radius:7px;cursor:pointer;color:inherit';
-      eyeState=function(){
-        eyeBtn.disabled=!found; eyeBtn.style.opacity=found?'.9':'.35'; eyeBtn.style.cursor=found?'pointer':'default';
-        var nm=found?found.name:'a topic';
-        eyeBtn.title=found?('Show where '+nm+' is used'):'Find a topic first, then show where it is used';
-        eyeBtn.setAttribute('aria-label',eyeBtn.title);
-      };
-      eyeState();
-      eyeBtn.addEventListener('mouseenter', function(){ if(found){ eyeBtn.style.opacity='1'; eyeBtn.style.background='rgba(128,128,128,.28)'; } });
-      eyeBtn.addEventListener('mouseleave', function(){ eyeBtn.style.opacity=found?'.9':'.35'; eyeBtn.style.background='rgba(128,128,128,.12)'; });
-      eyeBtn.addEventListener('click', function(e){ e.stopPropagation(); if(found) _tpOpenUsage(menuEl, opts, {id:(found.home_id||found.id), name:found.name}, closePanel); });
-      foot.style.gap='10px'; foot.style.alignItems='center';
-      foot.appendChild(eyeBtn);
-      panel.appendChild(foot);
-      _tpDragFromBand(foot, menuEl);
+      // Nov 14 2026 (Larry): the EYEBALL shows where a topic is used. It asks about the first topic the finder found, else the one you are on.
+      var eye=document.createElement('button');
+      eye.type='button'; eye.className='tp-usage-btn';
+      eye.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+      eye.style.cssText='min-width:54px;height:28px;display:flex;align-items:center;justify-content:center;padding:0 16px;background:rgba(128,128,128,.12);border:1.5px solid currentColor;border-radius:7px;cursor:pointer;color:inherit';
+      var label=function(){ var t=currentTarget(); eye.title='Show where '+((t&&t.name)||'this topic')+' is used'; eye.setAttribute('aria-label',eye.title); };
+      label();
+      eye.addEventListener('mouseenter', label);
+      eye.addEventListener('click', function(e){ e.stopPropagation(); _tpOpenUsage(menuEl, opts, currentTarget()); });
+      foot.appendChild(eye);
     }
     if(typeof opts.onAdd==='function'){
-      addBtn=window.T2TAddControl
-        ? T2TAddControl.make({title:'Add a new topic under '+homeName, sense:menuEl})
-        : (function(){ var b=document.createElement('button'); b.type='button'; b.textContent='+'; b.title='Add a new topic under '+homeName; return b; })();
-      addBtn.addEventListener('click', function(e){ e.stopPropagation(); opts.onAdd(opts.current.id, input.value.trim(), false); });
-      foot.appendChild(addBtn);
-      if(!foot.parentNode){ panel.appendChild(foot); _tpDragFromBand(foot, menuEl); }
-      if(typeof opts.getHomeName==='function'){
-        Promise.resolve(opts.getHomeName()).then(function(n){ if(n && addBtn) addBtn.title='Add a new topic under '+n; }, function(){});
+      var home=(opts.current && opts.current.name) || 'this topic';
+      // The (+) is the one shared control (add-control.js).
+      var add=window.T2TAddControl
+        ? T2TAddControl.make({title:'Add a new topic under '+home, sense:menuEl})
+        : (function(){ var b=document.createElement('button'); b.type='button'; b.textContent='+'; b.title='Add a new topic under '+home; return b; })();
+      add.addEventListener('click', function(e){ e.stopPropagation(); opts.onAdd(opts.current.id, typed(), false); });
+      if(typeof opts.getHomeName==='function') Promise.resolve(opts.getHomeName()).then(function(n){ if(n) add.title='Add a new topic under '+n; }, function(){});
+      foot.appendChild(add);
+    }
+    if(!foot.firstChild) return;
+    menuEl.appendChild(foot);
+    _tpDragFromBand(foot, menuEl);
+  }
+
+  function _tpFinder(menuEl, opts){
+    var top=(opts.ancestors && opts.ancestors.length) ? opts.ancestors[0] : opts.current;
+    var rowOpts={current:opts.current, pickCurrent:opts.pickCurrent, fullTree:true, onNavigate:opts.onNavigate};
+    var isHere=function(id){ return opts.hereId && String(id)===String(opts.hereId); };
+    function makeRow(node){
+      var row=_tpMakeRow(node, 1, 0, false, rowOpts).row, label=row.querySelector('.tp-label');
+      label.style.minWidth='0';
+      if(node.parent){ var sm=document.createElement('span'); sm.textContent=' ('+node.parent+')'; sm.style.cssText='font-size:.8em;opacity:.65;font-weight:400'; label.appendChild(sm); }
+      if(isHere(node.id)){ row.classList.add('tp-here'); label.appendChild(document.createTextNode('  ✓ here')); }
+      if(watch) watch.observe(row); else _tpDecorate([row]);
+      return row;
+    }
+    var watch=null;
+
+    var head=makeRow(top);
+    head.style.fontSize='calc('+BASE_PX+'px * var(--fg-text-scale,1))';
+    menuEl.appendChild(head);
+
+    var input=document.createElement('input');
+    input.type='text'; input.className='tp-finder'; input.autocomplete='off'; input.spellcheck=false;
+    input.setAttribute('aria-label','Find a topic');
+    var dark=window.T2TAddControl ? T2TAddControl.isDark(menuEl) : false;
+    var ink=dark ? '#ffffff' : '#1f1a12';
+    input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:5px 8px;border:1px solid '+(dark?'rgba(255,255,255,.6)':'rgba(128,128,128,.55)')+';border-radius:6px;background:'+(dark?'rgba(255,255,255,.08)':'#fff')+';color:'+ink+';caret-color:'+ink+';font:inherit;font-size:calc(14px * var(--fg-text-scale,1))';
+    menuEl.appendChild(input);
+
+    var list=document.createElement('div');
+    list.className='tp-azlist';
+    list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:270px;max-width:80vw';
+    var spacer=document.createElement('div');   // room under the last letter, so Z can still scroll to the top
+    spacer.style.height='min(200px,28vh)';
+    list.innerHTML='<div class="tp-loading">Loading…</div>';
+    menuEl.appendChild(list);
+
+    var items=[], extra=[], first=null;
+    function clearExtra(){ extra.forEach(function(n){ n.remove(); }); extra=[]; }
+    function note(text, before){
+      var d=document.createElement('div'); d.textContent=text;
+      d.style.cssText='font-size:11px;opacity:.65;padding:4px 6px 2px';
+      list.insertBefore(d, before); extra.push(d); return d;
+    }
+    function jump(){
+      clearExtra(); first=null;
+      var q=_tpKey(input.value);
+      if(!q || !items.length){ list.scrollTop=0; return; }
+      var starts=[], inside=[], at=-1;
+      items.forEach(function(it, i){
+        if(it.key.indexOf(q)===0){ starts.push(i); }
+        else {
+          if(q.length>2 && (' '+it.key).indexOf(' '+q)>=0) inside.push(it);
+          if(it.key<q) at=i;
+        }
+      });
+      // where the block sits: at the first name starting this way, else where such a name would fall
+      var anchorIdx=starts.length ? starts[0] : at+1;
+      var anchor=items[anchorIdx] ? items[anchorIdx].el : spacer;
+      var after=starts.length ? (items[starts[starts.length-1]+1] ? items[starts[starts.length-1]+1].el : spacer) : anchor;
+      var target=starts.length ? items[starts[0]].el : null;
+      if(inside.length){
+        var hd=note('Also has “'+input.value.trim()+'”', after);
+        inside.slice(0,30).forEach(function(it){ var r=makeRow(it); list.insertBefore(r, after); extra.push(r); });
+        note('A-Z continues', after);
+        if(!target) target=hd;
+      }
+      if(!starts.length && !inside.length) target=note('No topic by that name.', anchor);
+      first=starts.length ? items[starts[0]] : (inside[0]||null);
+      list.scrollTop=target.offsetTop;
+    }
+    function fill(found){
+      var keep=list.scrollTop, had=items.length;
+      list.innerHTML=''; extra=[];
+      if(window.IntersectionObserver){
+        if(watch) watch.disconnect();
+        // check boxes and warnings are looked up only for the rows on screen
+        watch=new IntersectionObserver(function(seen){
+          var rows=seen.filter(function(s){ return s.isIntersecting; }).map(function(s){ watch.unobserve(s.target); return s.target; });
+          if(rows.length) _tpDecorate(rows);
+        }, {root:list});
+        watch.observe(head);
+        _tpDecorate([head]);
+      }
+      items=found.map(function(n){ n.el=makeRow(n); list.appendChild(n.el); return n; });
+      list.appendChild(spacer);
+      if(input.value.trim()) jump();
+      else if(had) list.scrollTop=keep;
+      else {
+        var cur=items.filter(function(n){ return String(n.id)===String(opts.current.id); })[0];
+        if(cur){ cur.el.classList.add('tp-current'); list.scrollTop=Math.max(0, cur.el.offsetTop-60); }
       }
     }
-    menuEl.appendChild(panel);
 
-    function closePanel(){
-      panel.remove();
-      hidden.forEach(function(h){ h.el.style.display=h.d; });
-    }
-    close.addEventListener('click', function(e){ e.stopPropagation(); closePanel(); });
-    input.addEventListener('keydown', function(e){ if(e.key==='Escape'){ e.stopPropagation(); closePanel(); } });
-
-    function note(msg){ results.innerHTML=''; var d=document.createElement('div'); d.className='tp-loading'; d.style.paddingLeft='6px'; d.textContent=msg; results.appendChild(d); }
-    function addPeek(m, rowWrap){
-      var peekBox=null, open=false, loaded=false;
-      var tog=document.createElement('button');
-      tog.type='button'; tog.textContent='▸'; tog.title='Peek inside '+m.name;
-      tog.style.cssText='flex:none;width:20px;height:20px;padding:0;background:transparent;border:0;color:inherit;cursor:pointer;opacity:.7;font-size:11px';
-      tog.addEventListener('click', function(e){
-        e.stopPropagation();
-        open=!open; tog.textContent=open?'▾':'▸';
-        if(!peekBox){ peekBox=document.createElement('div'); peekBox.style.cssText='margin:2px 0 4px 26px;font-size:12px;opacity:.85'; rowWrap.appendChild(peekBox); }
-        peekBox.style.display=open?'':'none';
-        if(open && !loaded){
-          loaded=true; peekBox.textContent='Loading…';
-          Promise.resolve(typeof opts.onPeek==='function' ? opts.onPeek(m.id) : {items:[],more:false}).then(function(p){
-            peekBox.innerHTML='';
-            var items=(p && p.items) || [];
-            if(!items.length){ peekBox.textContent='Nothing inside yet.'; }
-            items.forEach(function(it){ var li=document.createElement('div'); li.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'+(it.header?';font-weight:600':''); li.textContent='• '+it.name; peekBox.appendChild(li); });
-            if(p && p.more){ var mo=document.createElement('div'); mo.textContent='… and more'; mo.style.opacity='.7'; peekBox.appendChild(mo); }
-          }, function(){ peekBox.textContent='Couldn’t look inside — try again.'; });
-        }
-      });
-      return tog;
-    }
-    // Nov 12 2026: is the menu these results sit on dark? Walks up to the first opaque background and reads its brightness.
-    function menuIsDark(node){
-      try{
-        for(var e=node; e && e.nodeType===1; e=e.parentElement){
-          var c=getComputedStyle(e).backgroundColor||'', m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
-          if(m && (m[4]===undefined || parseFloat(m[4])>0.5)) return (0.299*m[1]+0.587*m[2]+0.114*m[3])<140;
-        }
-      }catch(e){}
-      return null;
-    }
-    function show(list){
-      results.innerHTML='';
-      found=(list && list.length) ? list[0] : null; if(eyeBtn) eyeState();
-      if(!list || !list.length){ note('No topic by that name.'); return; }
-      list.forEach(function(m, i){
-        var rowWrap=document.createElement('div');
-        var row=document.createElement('div');
-        row.className='tp-row';
-        row.style.fontSize='calc(13px * var(--fg-text-scale,1))';
-        var num=document.createElement('span'); num.textContent=(i+1)+'.'; num.style.cssText='flex:none;min-width:16px;opacity:.7';
-        // Nov 2 2026 (Larry): each match reads MASTER > topic > header > ... > its own name (bold), wrapping onto more lines so nothing is cut off.
-        row.style.alignItems='flex-start';
-        var label=document.createElement('span'); label.className='tp-label';
-        label.style.cssText='white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.3';
-        if(m.path){ var pt=document.createElement('span'); pt.style.opacity='.75'; pt.textContent=m.path+' > '; label.appendChild(pt); }
-        var nm=document.createElement('strong'); nm.textContent=m.name;
-        if(window.T2TSubjectLook){ nm.style.fontWeight=T2TSubjectLook.weight(m); nm.style.fontStyle=T2TSubjectLook.fontStyle(m); }   // Nov 4 2026: the same look the card has (MAIN bold, a LINK italic)
-        label.appendChild(nm);
-        if(window.T2TSubjectLook){ var lc=T2TSubjectLook.chainColor(m, menuIsDark(results)); if(lc){ label.style.color=lc; if(label.firstChild && label.firstChild!==nm) label.firstChild.style.opacity='1'; } }   // Nov 4 2026: a LINK's whole chain in one color
-        if(typeof m.inside==='number'){ var ins=document.createElement('span'); ins.style.opacity='.7'; ins.textContent='  ('+m.inside+' inside)'; label.appendChild(ins); }
-        label.style.flex='1'; label.style.minWidth='0';
-        // Nov 13 2026 (Larry: "one tree home with multiple links possible"): a LINK result leads to its HOME, the one place the subject lives.
-        label.title=m.home_id ? ('A link. Click to go to its home.') : ('Click to open '+m.name+'.');
-        label.addEventListener('click', function(e){ e.stopPropagation(); if(typeof opts.onNavigate==='function') opts.onNavigate(m.home_id || m.id); });
-        row.appendChild(num); row.appendChild(label); row.appendChild(addPeek(m, rowWrap));
-        // Nov 2 2026 (Larry): every line ends with a (+) -- add a new topic in this path, under this match.
-        if(typeof opts.onAdd==='function'){
-          var plus=window.T2TAddControl
-            ? T2TAddControl.make({title:'Add a new topic under '+m.name, sense:menuEl, size:18})
-            : (function(){ var b=document.createElement('button'); b.type='button'; b.textContent='+'; b.title='Add a new topic under '+m.name; return b; })();
-          plus.style.flex='none';
-          plus.addEventListener('click', function(ev){ ev.stopPropagation(); opts.onAdd(m.id, input.value.trim(), true); });
-          row.appendChild(plus);
-        }
-        rowWrap.insertBefore(row, rowWrap.firstChild);
-        results.appendChild(rowWrap);
-      });
-    }
-
-    var timer=null, token=0;
-    input.addEventListener('input', function(){
-      clearTimeout(timer);
-      var text=input.value.trim();
-      if(!text){ token++; results.innerHTML=''; found=null; if(eyeBtn) eyeState(); return; }
-      timer=setTimeout(function(){
-        var mine=++token;
-        note('Searching…');
-        Promise.resolve(opts.onSearch(text)).then(function(list){ if(mine===token) show(list); }, function(){ if(mine===token) note('Couldn’t search — try again.'); });
-      }, 250);
+    input.addEventListener('click', function(e){ e.stopPropagation(); });
+    list.addEventListener('click', function(e){ e.stopPropagation(); });
+    input.addEventListener('input', jump);
+    input.addEventListener('keydown', function(e){
+      if(e.key==='Escape') return;          // the one popup-closing code takes it
+      e.stopPropagation();                  // typing here never triggers the board's keys
+      if(e.key==='Enter' && first){ e.preventDefault(); if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
     });
-    setTimeout(function(){ try{ input.focus(); }catch(e){} }, 0);
+
+    _tpFooter(menuEl, opts, function(){
+      if(first) return {id:first.id, name:first.name};
+      return opts.current;
+    }, function(){ return input.value.trim(); });
+
+    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent}; }); };
+    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||''); }).join('|'); };
+    var shown='';
+    if(opts.cached){ shown=sig(opts.cached); fill(copy(opts.cached)); }
+    Promise.resolve(opts.onList()).then(function(found){
+      if(sig(found)!==shown) fill(copy(found));
+    }, function(){ if(!shown) list.innerHTML='<div class="tp-loading">Couldn’t load — try again.</div>'; });
+    // the caller shows the menu after this returns, so the cursor goes in a moment later
+    setTimeout(function(){ try{ input.focus({preventScroll:true}); if(!input.value) list.scrollTop=list.scrollTop; }catch(e){} }, 60);
   }
 
-  // (+) at the bottom of the current Topic's children, Sept 29 2026 -- Larry:
-  // "show all the current topics with a (+) at the bottom to add a new topic
-  // if desired." Same dashed-circle (+) every other dropdown ends with.
-  // Only drawn when the caller supplies opts.onAdd(parentId); the pyramid
-  // itself still knows nothing about how a topic gets created.
-  function _tpAddRow(menuEl, opts){
-    // Nov 2 2026 (Larry): when the caller can search, the magnifying glass is the ONLY button at the bottom; the (+) lives inside the search popup.
-    if(typeof opts.onSearch==='function'){ _tpSearchRow(menuEl, opts); return; }
-    if(typeof opts.onAdd!=='function') return;
-    var wrap=document.createElement('div');
-    wrap.className='tp-addrow';
-    wrap.style.cssText='display:flex;justify-content:center;padding:6px 0 2px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
-    // The (+) is the one shared control (add-control.js): white on a dark
-    // list, dark ink on a light one, sensed from this menu's own background.
-    var btn=window.T2TAddControl
-      ? T2TAddControl.make({title:'Add a new topic under '+(opts.current.name||'this'), sense:menuEl})
-      : (function(){ var b=document.createElement('button'); b.type='button'; b.textContent='+'; b.title='Add a new topic under '+(opts.current.name||'this'); return b; })();
-    btn.addEventListener('click', function(e){ e.stopPropagation(); opts.onAdd(opts.current.id); });
-    wrap.appendChild(btn);
-    menuEl.appendChild(wrap);
-    _tpDragFromBand(wrap, menuEl);
-  }
-
-  // Every {id,name} may also carry priority ('HH'..'L') -- Sept 23 2026:
-  // shown as a badge, and children are listed highest priority first.
   // opts = {
   //   ancestors: [{id,name}, ...]  -- root..parent order, current excluded
   //   current: {id,name},
-  //   getChildren: function(id) -> Promise<[{id,name}]>,
-  //   onNavigate: function(id),
-  //   checkedIds: Set (optional, shared/persisted across opens if the caller keeps it),
-  //   onCheckChange: function(id, checked)  -- optional
+  //   onList: function() -> Promise<[{id,name,priority,key,parent?}]>, already in A-Z order; cached (optional) = the last one
+  //   onNavigate: function(id), onAdd(parentId, typedName, explicit), onUsage(id), onGoTo(kind, topicId), getHomeName()
   // }
   function render(menuEl, opts){
     _tpEnsureStyles();
     menuEl.innerHTML='';
-    opts.checkedIds=opts.checkedIds||new Set();
-
-    // fullTree (Oct 11 2026, Larry: "the full one tree with carrots to expand
-    // to any topic or subtopic ... the same on every ID BAND"): the whole tree
-    // from its top row, a caret on every row, the path to the current topic
-    // already open and the current topic highlighted. Same rows, same carets
-    // on every board.
-    if(opts.fullTree){
-      opts._menuEl=menuEl;
-      var path=(opts.ancestors||[]).concat([opts.current]);
-      // Oct 15 2026 (Larry: "all topics should remain collapsed unless the current topic is a child"): open only the line of ANCESTORS
-      // down to the current topic, so it shows among its siblings with its own children closed. At the very top (MASTER) the top row opens.
-      opts.expandPath=(opts.ancestors && opts.ancestors.length ? opts.ancestors : [opts.current]).map(function(n){ return String(n.id); });
-      var top=path[0];
-      var topBuilt=_tpMakeRow(top, 0, 0, false, opts);
-      menuEl.appendChild(topBuilt.row);
-      _tpWireExpand(topBuilt.arrow, topBuilt.row, top, 0, 0, opts);
-      _tpDecorate([topBuilt.row]);
-      _tpAddRow(menuEl, opts);
-      _tpAutoExpand(topBuilt.arrow, top, opts);
-      return topBuilt.row;
-    }
-
-    (opts.ancestors||[]).forEach(function(a, i){
-      var built=_tpMakeRow(a, i, 0, false, opts);
-      menuEl.appendChild(built.row);
-    });
-
-    var curDepth=(opts.ancestors||[]).length;
-    var curBuilt=_tpMakeRow(opts.current, curDepth, 0, true, opts);
-    menuEl.appendChild(curBuilt.row);
-    var topRows=Array.prototype.slice.call(menuEl.querySelectorAll('.tp-row'));
-
-    var loadingRow=document.createElement('div');
-    loadingRow.className='tp-loading';
-    loadingRow.textContent='Loading…';
-    menuEl.appendChild(loadingRow);
-
-    Promise.resolve(opts.getChildren(opts.current.id)).then(function(kids){
-      kids=(kids||[]).filter(function(k){ return String(k.id)!==String(opts.current.id); });
-      loadingRow.remove();
-      kids=T2TPriority.sort(kids||[], function(k){ return k.priority; });
-      kids.forEach(function(kid){
-        var built=_tpMakeRow(kid, curDepth+1, 14, false, opts);
-        menuEl.appendChild(built.row);
-        topRows.push(built.row);
-        _tpWireExpand(built.arrow, built.row, kid, curDepth+1, 14, opts);
-        _tpAutoExpand(built.arrow, kid, opts);
-      });
-      _tpDecorate(topRows);
-      _tpAddRow(menuEl, opts);
-    }, function(){
-      loadingRow.textContent='Couldn\'t load — try again.';
-      _tpDecorate(topRows);
-    });
-
-    return curBuilt.row; // for the caller's own scrollIntoView, same as the old flat list
+    _tpFinder(menuEl, opts);
+    return null;   // the list scrolls itself
   }
 
   window.TopicPyramid={render:render};

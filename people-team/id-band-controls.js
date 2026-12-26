@@ -84,13 +84,6 @@
     }
     return {ancestors:chain, current:treeNode(cur)};
   }
-  async function treeChildren(id){
-    var sb=treeSb(); if(!sb) throw new Error('no connection');
-    var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,sort_order,storyboard_kind,source_project_id').eq('cluster_id',id).eq('content_type','header').order('sort_order',{ascending:true});
-    if(res.error) throw res.error;
-    return (res.data||[]).filter(function(r){ return String(r.id)!==String(id) && !TREE_RESERVED[IDBand.rowName(r)] && !(window.T2TPlan && T2TPlan.isContainer(r)); }).map(function(r){ treeRows[r.id]=r; return treeNode(r); });   // a header that is its own parent (the top card is) is never its own child
-  }
-
   // ---- ONE TOPIC LIST FOR EVERY ID BAND (Oct 15 2026) ----------------------
   // Larry: the card ID BAND showed "All Topics" while the board ID BAND showed
   // MASTER -- "They should all look like the board ID BAND and all the child
@@ -147,21 +140,17 @@
     }
     var rootId=String((t.ancestors && t.ancestors.length ? t.ancestors[0] : t.current).id);
     var exclude=opts.excludeId!=null ? String(opts.excludeId) : null;
+    var listKey=rootId+'|'+(exclude||'');
     return window.TopicPyramid.render(menu, {
-      fullTree:true,
       pickCurrent:!!opts.pickCurrent,
       ancestors:t.ancestors||[],
       current:t.current,
       hereId:opts.hereId ? String(opts.hereId) : null,
-      getChildren:function(id){
-        return treeChildren(id).then(function(kids){
-          return exclude ? kids.filter(function(k){ return String(k.id)!==exclude; }) : kids;
-        });
+      // Dec 26 2026 (Larry): a finder line over an A-Z list replaces the tree. The last list shows at once while a fresh one is read.
+      cached:listCache[listKey]||null,
+      onList:function(){
+        return listTopics({rootId:rootId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}).then(function(list){ listCache[listKey]=list; return list; });
       },
-      // Nov 2 2026 (Larry): the magnifying glass at the bottom opens a search popup (topic-pyramid.js) -- the same search the Hang Up uses (findTopics),
-      // a peek inside each match, and the (+) inside it. Every TOPIC list gets it through this ONE routine.
-      onSearch:function(text){ return findTopics(text, {limit:8, rootId:rootId, excludeIds:exclude ? [exclude] : []}); },
-      onPeek:function(id){ return peekTopic(id, 14); },
       // Nov 14 2026 (Larry): the TELESCOPE beside the magnifying glass lists where the topic you are standing on is USED; no typing needed.
       onUsage:function(id){ return findUses(id); },
       onGoTo:function(kind, topicId){ return window.IDBand.goToBoard(kind, topicId); },
@@ -215,53 +204,80 @@
     }
     return false;
   }
-  async function findTopics(name, opts){
-    opts=opts||{};
-    var sb=treeSb(), want=_normName(_unNumbered(name));
-    if(!sb || !want) return [];
-    var rows=[], from=0, page=1000;
-    for(var guard=0; guard<8; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id').eq('content_type','header').range(from, from+page-1);
+  // Every header, read once for both the search and the A-Z list (paged; the server hands out 1000 at a time).
+  async function loadHeaders(){
+    var sb=treeSb(), rows=[], from=0, page=1000;
+    for(var guard=0; guard<12; guard++){
+      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id').eq('content_type','header').order('id').range(from, from+page-1);
       if(res.error) throw res.error;
       rows=rows.concat(res.data||[]);
       if(!res.data || res.data.length<page) break;
       from+=page;
     }
+    return rows;
+  }
+  // The ONE rule for what counts as a topic that can be picked. opts: {excludeIds, rootId, includeLinks}
+  function topicRules(rows, opts){
     var byId={}; rows.forEach(function(r){ byId[r.id]=r; });
     var skip={}; (opts.excludeIds||[]).forEach(function(i){ if(i) skip[i]=true; });
-    // Nov 2 2026 (Larry: "does search limit itself to TOPICS as it should?"): the selector only lists the ONE tree under its top row, so the search
-    // only looks there too. A header whose climb does not end at that top row (stray rows, another tree) is never a match.
-    function topOf(r){ var g=0, p=r; while(p && p.cluster_id && byId[p.cluster_id] && g++<80) p=byId[p.cluster_id]; return p ? String(p.id) : null; }
-    // Nov 2 2026 (Larry: "TOPIC search should never search TRASH or ARCHIVE. Those would take specific searches in those buckets"): a topic that was
-    // trashed or archived sits INSIDE a Trash / Archived header, so it is skipped by checking the whole climb up, not only the row itself.
-    function inHiddenBucket(r){
-      var g=0, p=r;
-      while(p && g++<80){
-        if(TREE_RESERVED[IDBand.rowName(p)]) return true;
-        if(/^(trash|archive|archives|archived)$/.test(_normName(treeLabel(p)))) return true;
-        // Dec 16 2026 (Larry): PLAN headers are found by search. A PLAN board's own holder row is not a header to pick, and STORY / SEA holders stay shut.
-        if(isBox(p) && (p===r || !T2TPlan.isPlanContainer(p))) return true;
-        p=byId[p.cluster_id];
-      }
-      return false;
-    }
+    // Nov 2 2026 (Larry: "does search limit itself to TOPICS as it should?"): only the ONE tree under its top row (or under a list's own
+    // top, such as the organizations). Stray rows and other trees never match.
+    var rootId=opts.rootId ? String(opts.rootId) : null;
+    function climb(r, test){ var g=0, p=r; while(p && g++<80){ if(test(p)) return true; if(String(p.cluster_id)===String(p.id)) break; p=byId[p.cluster_id]; } return false; }
+    function topOf(r){ var g=0, p=r; while(p && p.cluster_id && String(p.cluster_id)!==String(p.id) && byId[p.cluster_id] && g++<80) p=byId[p.cluster_id]; return p ? String(p.id) : null; }
+    if(!rootId && (opts.excludeIds||[]).length && byId[opts.excludeIds[0]]) rootId=topOf(byId[opts.excludeIds[0]]);
     function isBox(p){ return !!(window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(p)); }
     function segment(p){ return (isBox(p) && T2TPlan.isPlanContainer(p)) ? 'PLAN' : treeLabel(p); }
+    function ok(r){
+      if(!r.cluster_id || String(r.cluster_id)===String(r.id)) return false;   // the MASTER row itself is not a topic to pick
+      // Nov 14 2026 (Larry: show only the HOMES). Where a subject is USED (its links) is the eyeball's job (findUses below).
+      if(!opts.includeLinks && (r.home_id || r.subject_italic===true)) return false;
+      // Nov 2 2026 (Larry: never TRASH or ARCHIVE): skipped by the whole climb up, not only the row itself.
+      // Dec 16 2026 (Larry): PLAN headers are found. A PLAN board's own holder row is not a header to pick, and STORY / SEA holders stay shut.
+      if(climb(r, function(p){
+        return TREE_RESERVED[IDBand.rowName(p)] || /^(trash|archive|archives|archived)$/.test(_normName(treeLabel(p)))
+          || (isBox(p) && (p===r || !T2TPlan.isPlanContainer(p))) || skip[p.id];
+      })) return false;
+      return !rootId || climb(r, function(p){ return String(p.id)===rootId; });
+    }
+    return {byId:byId, ok:ok, segment:segment};
+  }
+
+  // ---- THE A-Z TOPIC LIST (Dec 26 2026) -------------------------------------
+  // Larry: MASTER at the top, then a blank finder line over every topic in A-Z order. Parking Lots are never listed (nobody searches for one).
+  // A name carried by more than one topic shows its parent in small type until the doubles are merged or renamed.
+  var listCache={};
+  async function listTopics(opts){
+    var rows=await loadHeaders(), rules=topicRules(rows, opts), count={}, out=[];
+    rows.forEach(function(r){
+      if(!rules.ok(r)) return;
+      var name=treeLabel(r).replace(/\s+/g,' '), plain=_unNumbered(name);
+      if(!name || /^parking lot$/i.test(plain)) return;
+      treeRows[r.id]=r;
+      var k=_normName(plain); count[k]=(count[k]||0)+1;
+      out.push({id:r.id, name:name, priority:r.priority||'', key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+    });
     var rootId=opts.rootId ? String(opts.rootId) : null;
-    if(!rootId && (opts.excludeIds||[]).length && byId[opts.excludeIds[0]]) rootId=topOf(byId[opts.excludeIds[0]]);
-    // a header inside an excluded one is excluded too
-    function underSkipped(r){ var g=0, p=r; while(p && g++<30){ if(skip[p.id]) return true; p=byId[p.cluster_id]; } return false; }
+    out.forEach(function(t){
+      if(count[t.key]<2) return;
+      var p=rules.byId[t.row.cluster_id];
+      t.parent=!p ? '' : ((String(p.id)===rootId || String(p.cluster_id)===String(p.id)) ? (opts.rootLabel||'MASTER') : rules.segment(p));
+    });
+    out.forEach(function(t){ delete t.row; });
+    out.sort(function(a,b){ return a.sortKey.localeCompare(b.sortKey, undefined, {sensitivity:'base', numeric:true}) || String(a.parent||'').localeCompare(String(b.parent||'')); });
+    return out;
+  }
+
+  async function findTopics(name, opts){
+    opts=opts||{};
+    var sb=treeSb(), want=_normName(_unNumbered(name));
+    if(!sb || !want) return [];
+    var rows=await loadHeaders(), rules=topicRules(rows, opts), byId=rules.byId, segment=rules.segment;
     var wantW=_wordsOf(want);
     var words=wantW.filter(function(w){ return w.length>2; });
     var out=[];
     rows.forEach(function(r){
-      if(!r.cluster_id || String(r.cluster_id)===String(r.id)) return;   // the MASTER row itself (no parent, or its own parent) is not a topic to pick
-      // Nov 14 2026 (Larry: "Magnifying glass shows only the home"): the search finds HOMES only. Where a subject is USED (its links) is the telescope's
-      // job (findUses below). A caller that really wants the links too can pass includeLinks.
-      if(!opts.includeLinks && (r.home_id || r.subject_italic===true)) return;
-      if(inHiddenBucket(r)) return;                                // itself, or anything inside, a reserved bucket / TRASH / ARCHIVE / plan container
-      if(underSkipped(r)) return;
-      if(rootId && topOf(r)!==rootId) return;                      // not in the tree the TOPIC selector shows
+      if(!rules.ok(r)) return;
       var nm=_normName(_unNumbered(treeLabel(r))); if(!nm) return;
       var score=0, nmW=_wordsOf(nm);
       if(nmW.join(' ')===wantW.join(' ')) score=100;
