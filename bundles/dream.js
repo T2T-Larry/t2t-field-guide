@@ -24456,12 +24456,12 @@ document.addEventListener('keydown', function(e){
     input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:5px 8px;border:1px solid '+(dark?'rgba(255,255,255,.6)':'rgba(128,128,128,.55)')+';border-radius:6px;background:'+(dark?'rgba(255,255,255,.08)':'#fff')+';color:'+ink+';caret-color:'+ink+';font:inherit;font-size:calc(14px * var(--fg-text-scale,1))';
     menuEl.appendChild(input);
 
-    // Dec 26 2026 (Larry): two searches from the one finder line, Concepts (topics) and IDEAS (the cards). A link needs none of its own.
+    // Dec 26 2026 (Larry): two searches from the one finder line, TOPICS and IDEAS (the cards). A link needs none of its own.
     var mode='concepts', tabs=[];
     if(typeof opts.onIdeas==='function'){
       var bar=document.createElement('div');
       bar.style.cssText='display:flex;gap:6px;margin:0 0 4px';
-      [['concepts','Concepts'],['ideas','IDEAS']].forEach(function(t){
+      [['concepts','TOPICS'],['ideas','IDEAS']].forEach(function(t){
         var b=document.createElement('button');
         b.type='button'; b.textContent=t[1]; b.setAttribute('data-mode', t[0]);
         b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:'+ink+';font:inherit;font-size:12px;cursor:pointer';
