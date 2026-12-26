@@ -54,7 +54,7 @@
 
       // The big centered board-kind name (bb-mh / sc-board-kind-trigger):
       // "Briefing Board", "IDEA", and (soon) "Plan" / "Share".
-      boardKindLabel: { fontSize:22 },   // Dec 23 2026 (Larry): SESSION and BOARD are the same size, smaller than TOPIC
+      boardKindLabel: { fontSize:36 },
 
       // The up/down chevrons riding right against TOPIC itself
       // (bb-topic-caret / sc-topic-caret).
@@ -245,72 +245,6 @@
     for(i=0;i<list.length;i++) if(list[i].alsoFor && list[i].alsoFor.indexOf(boardKind)!==-1) return list[i];
     return null;
   };
-
-  // SESSION -- Dec 23 2026 (Larry: "we need a SESSION SELECTOR in the ID BAND to the left of the TOPIC"). The mode of thinking: CREATE - SHAPE - SHARE.
-  // TOPIC is the subject, BOARD the workspace, SESSION how we are thinking; any one goes with any other. The numbered cards under the SESSION header
-  // are the list (Dec 24 2026); the three below are the fallback. One is always chosen: every visit starts in SHARE, so CREATE or
-  // SHAPE is picked on purpose. The pick holds across boards and quiet refreshes until the page is closed. It does not yet change what a board lets you do.
-  window.IDBand.SESSION_TYPES=['CREATE','SHAPE','SHARE'];
-  var _SKEY='fg-session';
-  var _SDEFAULT='SHARE';
-  var _session=_SDEFAULT;
-  try{ _session=sessionStorage.getItem(_SKEY)||_SDEFAULT; localStorage.removeItem(_SKEY); }catch(e){}
-  window.IDBand.session=function(){ return _session; };
-  window.IDBand.setSession=function(name){
-    _session=String(name||'')||_SDEFAULT;
-    try{ sessionStorage.setItem(_SKEY,_session); }catch(e){}
-    document.dispatchEvent(new CustomEvent('fg-session-changed'));
-  };
-  // Each choice IS its card under the SESSION header (Dec 23 2026, Larry: "SESSION options are cards just like everything on a storyboard").
-  var _sessionCards={}, _sessionHeader=null;
-  window.IDBand.sessionHeader=function(){ return _sessionHeader; };
-  window.IDBand.sessionCard=function(name){ return _sessionCards[name] || null; };
-  document.addEventListener('fg-card-saved', function(e){
-    var d=e.detail||{};
-    var hit=Object.keys(_sessionCards).filter(function(n){ return String(_sessionCards[n].id)===String(d.id); })[0];
-    if(!hit) return;
-    Object.assign(_sessionCards[hit], d.patch||{});
-    if(d.patch && (d.patch.subject!==undefined || d.patch.order_style!==undefined)) window.IDBand.loadSessionTypes();
-    else document.dispatchEvent(new CustomEvent('fg-session-changed'));
-  });
-  document.addEventListener('fg-features-changed', function(){ window.IDBand.loadSessionTypes(); });
-  window.addEventListener('t2t:member-loaded', function(){ window.IDBand.loadSessionTypes(); });
-  window.IDBand.loadSessionTypes=async function(){
-    var c=window.T2T && window.T2T.sb; if(!c) return;
-    try{
-      // The header is found by its mark, not its name, so renaming or moving it keeps the link.
-      var home=await c.from('ideas').select('id,order_style').eq('page_context','fg-list:session').is('home_id', null).limit(1);
-      if(home.error || !home.data || !home.data[0]) return;
-      _sessionHeader=home.data[0].id;
-      var kids=await c.from('ideas').select('id,subject,text_content,idea_text,content_type,sort_order,order_style,color,features,subject_bold,subject_italic').eq('cluster_id', _sessionHeader).order('sort_order', {ascending:true});
-      if(kids.error) return;
-      var numbered=_numberedCards(home.data[0], kids.data);
-      if(!numbered) return;
-      var list=[], cards={};
-      numbered.forEach(function(k){
-        var name=String(k.subject||k.text_content||k.idea_text||'').replace(/\s+/g,' ').trim();
-        if(name){ list.push(name); cards[name]=k; }
-      });
-      if(!list.length) return;
-      window.IDBand.SESSION_TYPES=list;
-      _sessionCards=cards;
-      // A renamed or removed card must not leave a session nobody can pick.
-      if(list.indexOf(_session)===-1) window.IDBand.setSession(list.indexOf(_SDEFAULT)!==-1 ? _SDEFAULT : list[0]);
-      else document.dispatchEvent(new CustomEvent('fg-session-changed'));
-    }catch(e){ console.warn('Session Selector: could not read the SESSION cards, keeping the list it has', e); }
-  };
-  (function sessionStyle(){
-    var size=window.IDBand.TOKENS.boardKindLabel.fontSize;
-    var st=document.createElement('style'); st.id='idb-session-style';
-    // "html body" outranks the boards' own TOPIC-sized rules, while the inline shrink-to-fit still wins over this.
-    st.textContent=['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
-      .map(function(id){ return 'html body #'+id; }).join(',')+'{font-size:calc('+size+'px * var(--fg-text-scale,1));cursor:pointer}'
-      +'html body .idb-session-trigger:after{content:none}'
-      // SESSION and BOARD keep about the same shape whatever word is in them.
-      +['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
-        .map(function(id){ return 'html body #'+id; }).join(',')+'{min-width:calc(128px * var(--fg-text-scale,1));box-sizing:border-box}';
-    document.head.appendChild(st);
-  })();
 
   // goToBoard, Oct 21 2026 -- Larry: put a button on the DESKTOP (the T2T HUB)
   // that travels to each board type. One shared dispatcher so the ID BAND's

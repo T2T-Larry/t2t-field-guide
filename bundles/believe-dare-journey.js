@@ -10149,7 +10149,7 @@ in their own file-header comments the next time they're touched).
 
       // The big centered board-kind name (bb-mh / sc-board-kind-trigger):
       // "Briefing Board", "IDEA", and (soon) "Plan" / "Share".
-      boardKindLabel: { fontSize:22 },   // Dec 23 2026 (Larry): SESSION and BOARD are the same size, smaller than TOPIC
+      boardKindLabel: { fontSize:36 },
 
       // The up/down chevrons riding right against TOPIC itself
       // (bb-topic-caret / sc-topic-caret).
@@ -10340,72 +10340,6 @@ in their own file-header comments the next time they're touched).
     for(i=0;i<list.length;i++) if(list[i].alsoFor && list[i].alsoFor.indexOf(boardKind)!==-1) return list[i];
     return null;
   };
-
-  // SESSION -- Dec 23 2026 (Larry: "we need a SESSION SELECTOR in the ID BAND to the left of the TOPIC"). The mode of thinking: CREATE - SHAPE - SHARE.
-  // TOPIC is the subject, BOARD the workspace, SESSION how we are thinking; any one goes with any other. The numbered cards under the SESSION header
-  // are the list (Dec 24 2026); the three below are the fallback. One is always chosen: every visit starts in SHARE, so CREATE or
-  // SHAPE is picked on purpose. The pick holds across boards and quiet refreshes until the page is closed. It does not yet change what a board lets you do.
-  window.IDBand.SESSION_TYPES=['CREATE','SHAPE','SHARE'];
-  var _SKEY='fg-session';
-  var _SDEFAULT='SHARE';
-  var _session=_SDEFAULT;
-  try{ _session=sessionStorage.getItem(_SKEY)||_SDEFAULT; localStorage.removeItem(_SKEY); }catch(e){}
-  window.IDBand.session=function(){ return _session; };
-  window.IDBand.setSession=function(name){
-    _session=String(name||'')||_SDEFAULT;
-    try{ sessionStorage.setItem(_SKEY,_session); }catch(e){}
-    document.dispatchEvent(new CustomEvent('fg-session-changed'));
-  };
-  // Each choice IS its card under the SESSION header (Dec 23 2026, Larry: "SESSION options are cards just like everything on a storyboard").
-  var _sessionCards={}, _sessionHeader=null;
-  window.IDBand.sessionHeader=function(){ return _sessionHeader; };
-  window.IDBand.sessionCard=function(name){ return _sessionCards[name] || null; };
-  document.addEventListener('fg-card-saved', function(e){
-    var d=e.detail||{};
-    var hit=Object.keys(_sessionCards).filter(function(n){ return String(_sessionCards[n].id)===String(d.id); })[0];
-    if(!hit) return;
-    Object.assign(_sessionCards[hit], d.patch||{});
-    if(d.patch && (d.patch.subject!==undefined || d.patch.order_style!==undefined)) window.IDBand.loadSessionTypes();
-    else document.dispatchEvent(new CustomEvent('fg-session-changed'));
-  });
-  document.addEventListener('fg-features-changed', function(){ window.IDBand.loadSessionTypes(); });
-  window.addEventListener('t2t:member-loaded', function(){ window.IDBand.loadSessionTypes(); });
-  window.IDBand.loadSessionTypes=async function(){
-    var c=window.T2T && window.T2T.sb; if(!c) return;
-    try{
-      // The header is found by its mark, not its name, so renaming or moving it keeps the link.
-      var home=await c.from('ideas').select('id,order_style').eq('page_context','fg-list:session').is('home_id', null).limit(1);
-      if(home.error || !home.data || !home.data[0]) return;
-      _sessionHeader=home.data[0].id;
-      var kids=await c.from('ideas').select('id,subject,text_content,idea_text,content_type,sort_order,order_style,color,features,subject_bold,subject_italic').eq('cluster_id', _sessionHeader).order('sort_order', {ascending:true});
-      if(kids.error) return;
-      var numbered=_numberedCards(home.data[0], kids.data);
-      if(!numbered) return;
-      var list=[], cards={};
-      numbered.forEach(function(k){
-        var name=String(k.subject||k.text_content||k.idea_text||'').replace(/\s+/g,' ').trim();
-        if(name){ list.push(name); cards[name]=k; }
-      });
-      if(!list.length) return;
-      window.IDBand.SESSION_TYPES=list;
-      _sessionCards=cards;
-      // A renamed or removed card must not leave a session nobody can pick.
-      if(list.indexOf(_session)===-1) window.IDBand.setSession(list.indexOf(_SDEFAULT)!==-1 ? _SDEFAULT : list[0]);
-      else document.dispatchEvent(new CustomEvent('fg-session-changed'));
-    }catch(e){ console.warn('Session Selector: could not read the SESSION cards, keeping the list it has', e); }
-  };
-  (function sessionStyle(){
-    var size=window.IDBand.TOKENS.boardKindLabel.fontSize;
-    var st=document.createElement('style'); st.id='idb-session-style';
-    // "html body" outranks the boards' own TOPIC-sized rules, while the inline shrink-to-fit still wins over this.
-    st.textContent=['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
-      .map(function(id){ return 'html body #'+id; }).join(',')+'{font-size:calc('+size+'px * var(--fg-text-scale,1));cursor:pointer}'
-      +'html body .idb-session-trigger:after{content:none}'
-      // SESSION and BOARD keep about the same shape whatever word is in them.
-      +['sc-board-kind-trigger','isx-board-kind-trigger','bb-boardkind-trigger','sc-session-trigger','isx-session-trigger','bb-session-trigger']
-        .map(function(id){ return 'html body #'+id; }).join(',')+'{min-width:calc(128px * var(--fg-text-scale,1));box-sizing:border-box}';
-    document.head.appendChild(st);
-  })();
 
   // goToBoard, Oct 21 2026 -- Larry: put a button on the DESKTOP (the T2T HUB)
   // that travels to each board type. One shared dispatcher so the ID BAND's
@@ -11987,79 +11921,13 @@ in their own file-header comments the next time they're touched).
       var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap);
       var idn=$(ids.idn), actions=el(cfg.actions), container=el(cfg.container);
       if(!topicWrap || !kindWrap || !actions || !container) return;
-      var fields=sessionWrap ? [sessionWrap, topicWrap, kindWrap] : [topicWrap, kindWrap];
-      window.IDBand.observeRow(cfg.screenId, position, [topicWrap, idn, actions, container].concat(sessionWrap ? [sessionWrap] : []));
+      window.IDBand.observeRow(cfg.screenId, position, [topicWrap, idn, actions, container]);
       function row(){ window.IDBand.positionRow({
         container:container, actionsEl:actions, idnEl:idn, gap:GAP,
-        fields:fields, fitLabelId:ids.kindTrigger, fitBaseSize:window.IDBand.TOKENS.boardKindLabel.fontSize
+        fields:[topicWrap, kindWrap], fitLabelId:ids.kindTrigger, fitBaseSize:cfg.fitBaseSize || 36
       }); }
       row();
       syncSublines(false).then(row);
-    }
-
-    // ---- SESSION, left of TOPIC (Dec 23 2026) -------------------------------
-    // Built here, once, so every board gets the same field without its own markup: it takes its classes from that board's own Board Type field.
-    var sessionWrap=null, sessionMenu=null, sessionTrigger=null;
-    function paintSession(){
-      if(!sessionTrigger) return;
-      var now=window.IDBand.session();
-      sessionTrigger.textContent=now;
-      sessionTrigger.title=now+' session';
-      sessionTrigger.setAttribute('data-idb-sub','Session');
-      if(window.T2TBoardTypeCard && T2TBoardTypeCard.paintWith) T2TBoardTypeCard.paintWith(sessionTrigger, window.IDBand.sessionCard(now));
-    }
-    function wireSession(){
-      var topicWrap=$(ids.topicWrap), kindWrap=$(ids.kindWrap), kindTrigger=$(ids.kindTrigger), kindMenu=$(ids.kindMenu);
-      if(!topicWrap || !kindWrap || !kindTrigger || !kindMenu) return;
-      var base=ids.kindTrigger.replace(/board-?kind-trigger$/,'session');
-      sessionWrap=document.createElement('div');
-      sessionWrap.id=base+'-wrap'; sessionWrap.className=kindWrap.className;
-      var drop=document.createElement('div');
-      drop.className=kindTrigger.parentNode.className; drop.style.cssText=kindTrigger.parentNode.style.cssText;
-      sessionTrigger=document.createElement('button');
-      sessionTrigger.type='button'; sessionTrigger.id=base+'-trigger';
-      sessionTrigger.className=kindTrigger.className+' idb-session-trigger';
-      sessionTrigger.setAttribute('data-idb-sub-kind','1');
-      drop.appendChild(sessionTrigger); sessionWrap.appendChild(drop);
-      topicWrap.parentNode.insertBefore(sessionWrap, topicWrap);
-      sessionMenu=document.createElement('div');
-      sessionMenu.id=base+'-menu'; sessionMenu.className=kindMenu.className; sessionMenu.hidden=true;
-      document.body.appendChild(sessionMenu);
-      function draw(){
-        sessionMenu.innerHTML='';
-        window.IDBand.SESSION_TYPES.forEach(function(value){
-          var row=document.createElement('div');
-          row.className=cfg.rowClass+(window.IDBand.session()===value ? ' active' : '');
-          row.textContent=value;
-          // One click picks it; two clicks open its card.
-          clickOrDouble(row, function(){ sessionMenu.hidden=true; window.IDBand.setSession(value); }, function(){ openSessionCard(value); });
-          sessionMenu.appendChild(row);
-        });
-      }
-      async function openSessionCard(name){
-        sessionMenu.hidden=true;
-        if(!window.IDBand.sessionCard(name)) await window.IDBand.loadSessionTypes();
-        var card=window.IDBand.sessionCard(name);
-        if(card) window.IDBand.openTopicCard(card.id, toast);
-        else toast('Could not open that session card.');
-      }
-      // One click opens the list; two clicks open the SESSION header, where the list is kept (Dec 24 2026).
-      clickOrDouble(sessionTrigger, function(){
-        var willOpen=sessionMenu.hidden;
-        beforeOpen(willOpen ? sessionMenu.id : null);
-        if(!willOpen){ sessionMenu.hidden=true; return; }
-        draw(); placeMenu(sessionMenu, sessionTrigger, 120);
-        window.IDBand.loadSessionTypes().then(function(){ if(!sessionMenu.hidden) draw(); });   // picks up any change under the SESSION header
-      }, async function(){
-        sessionMenu.hidden=true;
-        if(!window.IDBand.sessionHeader()) await window.IDBand.loadSessionTypes();
-        var id=window.IDBand.sessionHeader();
-        if(id) window.IDBand.openTopicCard(id, toast);
-        else toast('Could not open the SESSION card.');
-      });
-      document.addEventListener('fg-session-changed', function(){ paintSession(); if(screenActive()) position(); });
-      paintSession();
-      window.IDBand.loadSessionTypes();
     }
 
     // ---- descriptions inside the TOPIC and BOARD cards (Nov 22 2026, Larry) --
@@ -12074,8 +11942,8 @@ in their own file-header comments the next time they're touched).
 
     // ---- menus -------------------------------------------------------------
     function closeMenus(exceptId){
-      [ids.topicMenu, ids.kindMenu, sessionMenu && sessionMenu.id].forEach(function(id){
-        var m=id && $(id);
+      [ids.topicMenu, ids.kindMenu].forEach(function(id){
+        var m=$(id);
         if(m && id!==exceptId) m.hidden=true;
       });
     }
@@ -12241,9 +12109,8 @@ in their own file-header comments the next time they're touched).
 
     wireTopic();
     wireKind();
-    wireSession();
     wireReturn();
-    FGPopup.lists([ids.topicMenu, ids.kindMenu].concat(sessionMenu ? [sessionMenu.id] : []), function(){ closeMenus(null); });
+    FGPopup.lists([ids.topicMenu, ids.kindMenu], function(){ closeMenus(null); });
     window.addEventListener('resize', function(){ if(screenActive()) position(); });
     if(document.fonts && document.fonts.ready){
       document.fonts.ready.then(function(){ if(screenActive()) position(); });
@@ -37671,7 +37538,7 @@ document.addEventListener('keydown', function(e){
         // Sept 29 2026 -- the isx-* ids are Sea of Ideas' (screen 1014) own
         // TOPIC / Board Type, given the same rules so its ID Band is identical
         // to this board's, not a lookalike (sea-id-band.js).
-        +'#sc-topic-box,#sc-board-kind-trigger,#sc-session-trigger,#isx-topic-box,#isx-board-kind-trigger,#isx-session-trigger,#hub-topic-box,#hub-board-kind-trigger{text-align:center;background:#fff;border:2px solid #1a3a5c;border-radius:'+IDBand.TOKENS.topicBox.radius+'px;padding:'+IDBand.TOKENS.topicBox.padding+';font-size:calc('+IDBand.TOKENS.topicBox.fontSize+'px * var(--fg-text-scale,1));font-weight:700;font-family:\'Playfair Display\',serif;line-height:'+IDBand.TOKENS.topicBox.lineHeight+';color:#1a3a5c;cursor:pointer;position:relative;box-shadow:'+IDBand.TOKENS.topicBox.boxShadow+'}'
+        +'#sc-topic-box,#sc-board-kind-trigger,#isx-topic-box,#isx-board-kind-trigger,#hub-topic-box,#hub-board-kind-trigger{text-align:center;background:#fff;border:2px solid #1a3a5c;border-radius:'+IDBand.TOKENS.topicBox.radius+'px;padding:'+IDBand.TOKENS.topicBox.padding+';font-size:calc('+IDBand.TOKENS.topicBox.fontSize+'px * var(--fg-text-scale,1));font-weight:700;font-family:\'Playfair Display\',serif;line-height:'+IDBand.TOKENS.topicBox.lineHeight+';color:#1a3a5c;cursor:pointer;position:relative;box-shadow:'+IDBand.TOKENS.topicBox.boxShadow+'}'
         +'#s-sea-of-ideas-cluster .sw{align-items:stretch}'
         +'#sc-divider{border-bottom:none;margin:0 0 2px;width:100%}'
         // Dec 11 2026 (Larry: "Loading in red text. difficult to read"): the status line is black on a white pill, larger; an error keeps only a red border.
@@ -60944,7 +60811,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if (document.getElementById(STYLE_ID)) return;
     var scope = 'body.fg-readonly:has(#' + SCREEN + '.active) ';
     var css = ''
-      + scope + '#sc-return,' + scope + '.t2t-add,' + scope + '.sc-add-subber-tile,' + scope + '#sc-board-kind-trigger,' + scope + '#sc-session-wrap,' + scope + '#t2t-lasso-bar{display:none!important}'
+      + scope + '#sc-return,' + scope + '.t2t-add,' + scope + '.sc-add-subber-tile,' + scope + '#sc-board-kind-trigger,' + scope + '#t2t-lasso-bar{display:none!important}'
       + '#' + CARD_ID + '{position:fixed;inset:0;z-index:100000;background:rgba(20,40,70,.5);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}'
       + '#' + CARD_ID + ' .lr-card{background:#fff;border:3px solid #1a3a5c;box-shadow:0 10px 40px rgba(0,0,0,.4);width:min(640px,100%);max-height:86vh;overflow:auto;padding:22px 26px;box-sizing:border-box;position:relative}'
       + '#' + CARD_ID + ' .lr-kind{font-size:11px;letter-spacing:3px;color:#5b7fa3;margin-bottom:8px}'
@@ -64601,7 +64468,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if (watch) { watch.observe(bar); }
       var need = 40;   // the buttons' own width, not the width of the line they may be stretched over
       Array.prototype.forEach.call(bar.children, function(n){ need += n.offsetWidth + 6; });
-      ['sc-idn', 'sc-session-wrap', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) need += n.offsetWidth + 10; });
+      ['sc-idn', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) need += n.offsetWidth + 10; });
       Array.prototype.forEach.call(side.children, function(n){ if (n !== bar) need += n.offsetWidth + 6; });
       under = area.clientWidth > 0 && need > area.clientWidth;
       if (under) { if (inSide) area.appendChild(bar); bar.classList.add('se-under'); }
@@ -64624,7 +64491,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if (queued) return; queued = true;
       requestAnimationFrame(function(){ queued = false; if (onStory()) place(); });
     });
-    ['sc-header-area', 'sc-session-wrap', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) watch.observe(n); });
+    ['sc-header-area', 'sc-topic-wrap', 'sc-boardkind-wrap'].forEach(function(id){ var n = $(id); if (n) watch.observe(n); });
   }
 
   // Called on every draw with the STORY board in view, or null on any other board.
