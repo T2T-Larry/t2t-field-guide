@@ -11946,6 +11946,7 @@ in their own file-header comments the next time they're touched).
       }); }
       row();
       syncSublines(false).then(row);
+      syncUp();
     }
 
     // ---- descriptions inside the TOPIC and BOARD cards (Nov 22 2026, Larry) --
@@ -11956,6 +11957,45 @@ in their own file-header comments the next time they're touched).
       var id = null;
       try{ id = cfg.topicId ? await cfg.topicId() : null; }catch(e){}
       await window.IDBand.paintSublines(topicHost, kindHost, id, {force:!!force});
+    }
+
+    // ---- UP ONE LEVEL (Dec 26 2026, Larry: an arrow to the left of the TOPIC goes back to the parent) --------------------------------------
+    // Hidden at MASTER, where there is nothing higher. The parent is read fresh, so a topic that has just been moved goes up to its new home.
+    var upBtn=null, upSeq=0;
+    async function parentOfTopic(){
+      var id = cfg.topicId ? await cfg.topicId() : null;
+      if(!id) return null;
+      delete treeRows[id];
+      var t=await treeTopic(id);
+      return (t && t.ancestors.length) ? t.ancestors[t.ancestors.length-1] : null;
+    }
+    async function syncUp(){
+      if(!upBtn) return;
+      var mine=++upSeq, p=null;
+      try{ p=await parentOfTopic(); }catch(e){}
+      if(mine!==upSeq) return;
+      upBtn.style.display=p ? 'flex' : 'none';
+      if(p){ upBtn.title='Up to '+p.name; upBtn.setAttribute('aria-label',upBtn.title); }
+    }
+    function wireUp(){
+      var wrap=$(ids.topicWrap), trigger=$(ids.topicTrigger);
+      if(!wrap || !trigger || !cfg.goToTopic) return;
+      if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
+      upBtn=document.createElement('button');
+      upBtn.type='button'; upBtn.className='idb-up';
+      upBtn.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>';
+      upBtn.style.cssText='display:none;position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:8px;width:30px;height:30px;padding:0;align-items:center;justify-content:center;background:#fff;color:#1a3a5c;border:1.5px solid #1a3a5c;border-radius:7px;cursor:pointer;z-index:2';
+      upBtn.addEventListener('dblclick', function(e){ e.stopPropagation(); });
+      upBtn.addEventListener('click', async function(e){
+        e.stopPropagation();
+        closeMenus(null);
+        try{ var p=await parentOfTopic(); if(p) cfg.goToTopic(p.id); }
+        catch(err){ console.error('ID BAND: could not go up', err); toast('Could not go up \u2014 try again.'); }
+      });
+      wrap.appendChild(upBtn);
+      // the TOPIC's name changing means the board moved to another topic
+      new MutationObserver(syncUp).observe(trigger, {childList:true, characterData:true, subtree:true});
+      syncUp();
     }
 
     // ---- menus -------------------------------------------------------------
@@ -12126,6 +12166,7 @@ in their own file-header comments the next time they're touched).
     }
 
     wireTopic();
+    wireUp();
     wireKind();
     wireReturn();
     FGPopup.lists([ids.topicMenu, ids.kindMenu], function(){ closeMenus(null); });
@@ -24434,17 +24475,6 @@ document.addEventListener('keydown', function(e){
     var foot=document.createElement('div');
     foot.className='tp-addrow';
     foot.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
-    // UP ONE LEVEL (Dec 26 2026, Larry: "From there we can move up or down in storyboard order"): the parent of the topic you are on.
-    var parent=(opts.ancestors && opts.ancestors.length) ? opts.ancestors[opts.ancestors.length-1] : null;
-    if(parent && typeof opts.onNavigate==='function'){
-      var up=document.createElement('button');
-      up.type='button'; up.className='tp-up-btn';
-      up.title='Up one level to '+parent.name; up.setAttribute('aria-label',up.title);
-      up.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>';
-      up.style.cssText='min-width:44px;height:28px;display:flex;align-items:center;justify-content:center;padding:0 10px;background:rgba(128,128,128,.12);border:1.5px solid currentColor;border-radius:7px;cursor:pointer;color:inherit';
-      up.addEventListener('click', function(e){ e.stopPropagation(); opts.onNavigate(parent.id); });
-      foot.appendChild(up);
-    }
     if(typeof opts.onUsage==='function'){
       // Nov 14 2026 (Larry): the EYEBALL shows where a topic is used. It asks about the first topic the finder found, else the one you are on.
       var eye=document.createElement('button');

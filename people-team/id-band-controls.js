@@ -550,6 +550,7 @@
       }); }
       row();
       syncSublines(false).then(row);
+      syncUp();
     }
 
     // ---- descriptions inside the TOPIC and BOARD cards (Nov 22 2026, Larry) --
@@ -560,6 +561,45 @@
       var id = null;
       try{ id = cfg.topicId ? await cfg.topicId() : null; }catch(e){}
       await window.IDBand.paintSublines(topicHost, kindHost, id, {force:!!force});
+    }
+
+    // ---- UP ONE LEVEL (Dec 26 2026, Larry: an arrow to the left of the TOPIC goes back to the parent) --------------------------------------
+    // Hidden at MASTER, where there is nothing higher. The parent is read fresh, so a topic that has just been moved goes up to its new home.
+    var upBtn=null, upSeq=0;
+    async function parentOfTopic(){
+      var id = cfg.topicId ? await cfg.topicId() : null;
+      if(!id) return null;
+      delete treeRows[id];
+      var t=await treeTopic(id);
+      return (t && t.ancestors.length) ? t.ancestors[t.ancestors.length-1] : null;
+    }
+    async function syncUp(){
+      if(!upBtn) return;
+      var mine=++upSeq, p=null;
+      try{ p=await parentOfTopic(); }catch(e){}
+      if(mine!==upSeq) return;
+      upBtn.style.display=p ? 'flex' : 'none';
+      if(p){ upBtn.title='Up to '+p.name; upBtn.setAttribute('aria-label',upBtn.title); }
+    }
+    function wireUp(){
+      var wrap=$(ids.topicWrap), trigger=$(ids.topicTrigger);
+      if(!wrap || !trigger || !cfg.goToTopic) return;
+      if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
+      upBtn=document.createElement('button');
+      upBtn.type='button'; upBtn.className='idb-up';
+      upBtn.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>';
+      upBtn.style.cssText='display:none;position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:8px;width:30px;height:30px;padding:0;align-items:center;justify-content:center;background:#fff;color:#1a3a5c;border:1.5px solid #1a3a5c;border-radius:7px;cursor:pointer;z-index:2';
+      upBtn.addEventListener('dblclick', function(e){ e.stopPropagation(); });
+      upBtn.addEventListener('click', async function(e){
+        e.stopPropagation();
+        closeMenus(null);
+        try{ var p=await parentOfTopic(); if(p) cfg.goToTopic(p.id); }
+        catch(err){ console.error('ID BAND: could not go up', err); toast('Could not go up \u2014 try again.'); }
+      });
+      wrap.appendChild(upBtn);
+      // the TOPIC's name changing means the board moved to another topic
+      new MutationObserver(syncUp).observe(trigger, {childList:true, characterData:true, subtree:true});
+      syncUp();
     }
 
     // ---- menus -------------------------------------------------------------
@@ -730,6 +770,7 @@
     }
 
     wireTopic();
+    wireUp();
     wireKind();
     wireReturn();
     FGPopup.lists([ids.topicMenu, ids.kindMenu], function(){ closeMenus(null); });
