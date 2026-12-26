@@ -132,6 +132,7 @@ module.exports=
   ['storyboard/idea-storyboard-drag-with-arrows.js','20261016a'],
   ['storyboard/idea-storyboard-lasso.js','20261109a'],
   ['maps-and-library/document-decomposition.js','20261129t'],
+  ['controls/card-keys.js','20261226a'],   // Ctrl+X, C, V, Y on cards; Delete on the Briefing Board
   ['briefing-board/card-back-style.js','20261213a'],
   ['briefing-board/card-back-options.js','20261129s'],
   ['briefing-board/card-back-fixed-rows.js','20261219c'],

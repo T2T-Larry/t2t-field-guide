@@ -2329,6 +2329,29 @@
     }
   };
 
+  // Dec 26 2026: the one door controls/card-keys.js uses for Ctrl+X on Sea of Ideas (copy and paste stay above).
+  window.FGSeaCards={
+    picked:function(){ return Object.keys(_isxSelected); },
+    toast:function(msg){ _isxShowToast(msg); },
+    pasteCut:async function(ids){
+      var into=_isxCurrentClusterId(); if(!into) return;
+      var prev=[];
+      for(var i=0;i<ids.length;i++){
+        var id=ids[i], row=await _isxFetchRow(id);
+        if(!row) continue;
+        if(window.FGLockRules && FGLockRules.blockedMove(id, into)) continue;
+        prev.push({id:id, from:row.cluster_id});
+        await T2TStoryboard.moveCard(id, into); _isxPatchRow(id, {cluster_id:into});
+      }
+      if(!prev.length) return;
+      var put=async function(back){ for(var i=0;i<prev.length;i++){ var to=back?prev[i].from:into; await T2TStoryboard.moveCard(prev[i].id, to); _isxPatchRow(prev[i].id, {cluster_id:to}); } await _isxRenderBoard(true); };
+      _isxPushAction({label:'Move', undo:function(){ return put(true); }, redo:function(){ return put(false); }});
+      _isxSelected={};
+      await _isxRenderBoard(true);
+      _isxShowToast('Moved. Ctrl+Z to undo.');
+    }
+  };
+
   document.addEventListener('DOMContentLoaded', function(){
     T().registerScreenActivate('s-idea-session', renderIdeaSession);
   });

@@ -1341,18 +1341,20 @@
   // hand-listing fields one by one, so a future field added to the
   // card shape is duplicated automatically without anyone remembering
   // to update this function too.
-  function doDuplicateCard(){
-    var id=_bbOpenCardId;
+  // Dec 26 2026: paste (controls/card-keys.js) passes the card's id; the open card back is then not read.
+  function doDuplicateCard(pastedId){
+    var fromBack=typeof pastedId!=='string';
+    var id=fromBack ? _bbOpenCardId : pastedId;
     var c=_bbFindCardAnywhere(id);
     if(!c) return;
     if(window.FGLockRules && c.sourceHeaderId && FGLockRules.blockedAdd(c.sourceHeaderId)) return;   // a locked header takes no copy
     var copy=JSON.parse(JSON.stringify(c));
     copy.id=_bbUUID();
     // What is typed on the open card goes into the copy, saved or not.
-    var taskEl=document.getElementById('bb-d-task'), subjEl=document.getElementById('bb-d-subject');
+    var taskEl=fromBack ? document.getElementById('bb-d-task') : null, subjEl=fromBack ? document.getElementById('bb-d-subject') : null;
     if(subjEl) copy.subject=subjEl.value.trim();
     var words=taskEl ? taskEl.value : (c.task||'');
-    copy.task=words.trim() ? words+' (copy)' : 'Untitled (copy)';
+    copy.task=fromBack ? (words.trim() ? words+' (copy)' : 'Untitled (copy)') : words;
     copy.assigned=_bbToday();
     copy.completedDate=null;
     copy.verified=false;
@@ -1386,7 +1388,8 @@
       }
     });
     renderBoard();
-    _bbShowToast('Draft made');
+    if(fromBack) _bbShowToast('Draft made');
+    return copy.id;
   }
 
   function openRecentlyDeleted(){ FGTrash.open('trash'); }
