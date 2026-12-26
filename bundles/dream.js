@@ -11549,6 +11549,8 @@ in their own file-header comments the next time they're touched).
       },
       // Nov 14 2026 (Larry): the TELESCOPE beside the magnifying glass lists where the topic you are standing on is USED; no typing needed.
       onUsage:function(id){ return findUses(id); },
+      // only where picking means GOING there (never in a MOVE or parent picker)
+      onIdeas:opts.ideas ? function(typed){ return findIdeas(typed, {rootId:rootId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}); } : null,
       onGoTo:function(kind, topicId){ return window.IDBand.goToBoard(kind, topicId); },
       getHomeName:async function(){
         var pid=opts.addParentId;
@@ -11662,6 +11664,64 @@ in their own file-header comments the next time they're touched).
     out.forEach(function(t){ delete t.row; });
     out.sort(function(a,b){ return a.sortKey.localeCompare(b.sortKey, undefined, {sensitivity:'base', numeric:true}) || String(a.parent||'').localeCompare(String(b.parent||'')); });
     return out;
+  }
+
+  // ---- THE IDEAS SEARCH (Dec 26 2026) ---------------------------------------
+  // Larry: "Search is about content, not numbers or letters." Concepts are the topics; IDEAS are the cards under them, searched by every word
+  // on the card. A link is only a signpost, so it is never a result. Little words typed alone find nothing; inside a phrase they count.
+  var LITTLE_WORDS={the:1,a:1,an:1,and:1,of:1,or:1,to:1,'in':1,on:1,at:1,'for':1,is:1,it:1};
+  function plainWords(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g,' ').trim(); }
+  async function findIdeas(typed, opts){
+    var sb=treeSb(), q=plainWords(typed);
+    if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
+    var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
+    var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
+    var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').limit(400);
+    if(res.error) throw res.error;
+    var found=(res.data||[]).filter(function(r){
+      if(r.home_id || r.subject_italic===true) return false;
+      return [r.subject, r.text_content, r.idea_text, r.link_title].some(function(v){ return (' '+plainWords(v)).indexOf(' '+q)>=0; });   // from the start of a word
+    });
+    var rows=await loadHeaders(), rules=topicRules(rows, opts), byId=rules.byId;
+    // a card can sit under a card that is not marked as a header: read those parents too
+    for(var round=0; round<6; round++){
+      var need={};
+      found.concat(rows).forEach(function(r){ if(r.cluster_id && !byId[r.cluster_id]) need[r.cluster_id]=1; });
+      var ids=Object.keys(need); if(!ids.length) break;
+      var more=[];
+      for(var i=0;i<ids.length;i+=150){
+        var m=await sb.from('ideas').select('id,cluster_id,text_content,subject,home_id,subject_italic').in('id', ids.slice(i,i+150));
+        if(m.error) throw m.error;
+        more=more.concat(m.data||[]);
+      }
+      if(!more.length) break;
+      more.forEach(function(r){ byId[r.id]=r; });
+      rows=rows.concat(more);
+    }
+    var gone={};
+    for(var j=0;j<found.length;j+=150){
+      var t=await sb.from('task_fields').select('idea_id').in('idea_id', found.slice(j,j+150).map(function(r){ return r.id; })).not('trashed_at','is',null);
+      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
+    }
+    var rootId=String(opts.rootId), out=[];
+    found.forEach(function(r){
+      if(gone[r.id]) return;
+      var path=[], home=null, inTree=false, p=byId[r.cluster_id], g=0;
+      while(p && g++<60){
+        var label=treeLabel(p), isRoot=String(p.id)===rootId;
+        if(/^(trash|archive|archives|archived)$/.test(_normName(label))) return;
+        if(!home && (isRoot || rules.ok(p)) && !/^parking lot$/i.test(_unNumbered(label))) home=p;
+        if(isRoot){ inTree=true; break; }
+        path.unshift(rules.segment(p));
+        if(String(p.cluster_id)===String(p.id)) break;
+        p=byId[p.cluster_id];
+      }
+      if(!inTree || !home) return;
+      treeRows[home.id]=home;
+      out.push({id:r.id, homeId:home.id, text:treeLabel(r) || String(r.link_title||r.idea_text||'').trim(), path:path.join(' > ') || (opts.rootLabel||'MASTER')});
+    });
+    out.sort(function(a,b){ return a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
+    return {items:out.slice(0,60), more:out.length>60 || (res.data||[]).length>=400};
   }
 
   async function findTopics(name, opts){
@@ -12048,6 +12108,7 @@ in their own file-header comments the next time they're touched).
         var tid=cfg.topicId ? cfg.topicId() : null;
         renderTopicTree(menu, {
           topicId:tid,
+          ideas:true,
           fallback:function(){ return cfg.getTopic ? cfg.getTopic() : null; },
           onAdded:function(row){
             if(cfg.onTopicAdded) cfg.onTopicAdded(row);
@@ -24394,6 +24455,21 @@ document.addEventListener('keydown', function(e){
     input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:5px 8px;border:1px solid '+(dark?'rgba(255,255,255,.6)':'rgba(128,128,128,.55)')+';border-radius:6px;background:'+(dark?'rgba(255,255,255,.08)':'#fff')+';color:'+ink+';caret-color:'+ink+';font:inherit;font-size:calc(14px * var(--fg-text-scale,1))';
     menuEl.appendChild(input);
 
+    // Dec 26 2026 (Larry): two searches from the one finder line, Concepts (topics) and IDEAS (the cards). A link needs none of its own.
+    var mode='concepts', tabs=[];
+    if(typeof opts.onIdeas==='function'){
+      var bar=document.createElement('div');
+      bar.style.cssText='display:flex;gap:6px;margin:0 0 4px';
+      [['concepts','Concepts'],['ideas','IDEAS']].forEach(function(t){
+        var b=document.createElement('button');
+        b.type='button'; b.textContent=t[1]; b.setAttribute('data-mode', t[0]);
+        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer';
+        b.addEventListener('click', function(e){ e.stopPropagation(); setMode(t[0]); input.focus({preventScroll:true}); });
+        bar.appendChild(b); tabs.push(b);
+      });
+      menuEl.appendChild(bar);
+    }
+
     var list=document.createElement('div');
     list.className='tp-azlist';
     list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:270px;max-width:80vw';
@@ -24402,7 +24478,54 @@ document.addEventListener('keydown', function(e){
     list.innerHTML='<div class="tp-loading">Loading…</div>';
     menuEl.appendChild(list);
 
-    var items=[], extra=[], first=null;
+    var items=[], extra=[], first=null, ideaTimer=null, ideaRun=0;
+    var ideaList=document.createElement('div');
+    ideaList.className='tp-idealist';
+    ideaList.style.cssText=list.style.cssText+';display:none';
+    menuEl.appendChild(ideaList);
+    function paintTabs(){ tabs.forEach(function(b){ var on=b.getAttribute('data-mode')===mode; b.style.fontWeight=on?'700':'400'; b.style.background=on?'rgba(128,128,128,.28)':'transparent'; b.setAttribute('aria-pressed', on?'true':'false'); }); }
+    function setMode(m){
+      mode=m; paintTabs(); ideaRun++; clearTimeout(ideaTimer);
+      list.style.display=m==='ideas' ? 'none' : '';
+      ideaList.style.display=m==='ideas' ? '' : 'none';
+      if(m==='ideas') searchIdeas(); else jump();
+    }
+    paintTabs();
+    function ideaNote(text){
+      var d=document.createElement('div'); d.textContent=text;
+      d.style.cssText='font-size:12px;opacity:.65;padding:4px 6px';
+      ideaList.appendChild(d);
+    }
+    function goIdea(it){ if(typeof opts.onNavigate==='function') opts.onNavigate(it.homeId); }
+    function searchIdeas(){
+      var run=++ideaRun, typed=input.value.trim();
+      clearTimeout(ideaTimer); first=null;
+      ideaList.innerHTML='';
+      if(!typed){ ideaNote('Type a word or phrase.'); return; }
+      ideaNote('Looking…');
+      ideaTimer=setTimeout(function(){
+        Promise.resolve(opts.onIdeas(typed)).then(function(found){
+          if(run!==ideaRun) return;
+          ideaList.innerHTML=''; ideaList.scrollTop=0;
+          if(found.little){ ideaNote('Type a fuller word or a phrase.'); return; }
+          if(!found.items.length){ ideaNote('No idea with those words.'); return; }
+          found.items.forEach(function(it){
+            var row=document.createElement('div');
+            row.style.cssText='padding:5px 6px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.22)';
+            row.title='Open where this lives';
+            var words=document.createElement('div'); words.textContent=it.text.length>140 ? it.text.slice(0,137)+'…' : it.text;
+            words.style.cssText='font-size:calc(13px * var(--fg-text-scale,1))';
+            var where=document.createElement('div'); where.textContent=it.path;
+            where.style.cssText='font-size:11px;opacity:.65';
+            row.appendChild(words); row.appendChild(where);
+            row.addEventListener('click', function(e){ e.stopPropagation(); goIdea(it); });
+            ideaList.appendChild(row);
+          });
+          first={idea:found.items[0]};
+          if(found.more) ideaNote('More found. Type more to narrow it.');
+        }, function(){ if(run===ideaRun){ ideaList.innerHTML=''; ideaNote('Couldn’t search — try again.'); } });
+      }, 300);
+    }
     function clearExtra(){ extra.forEach(function(n){ n.remove(); }); extra=[]; }
     function note(text, before){
       var d=document.createElement('div'); d.textContent=text;
@@ -24410,6 +24533,7 @@ document.addEventListener('keydown', function(e){
       list.insertBefore(d, before); extra.push(d); return d;
     }
     function jump(){
+      if(mode==='ideas') return;
       clearExtra(); first=null;
       var q=_tpKey(input.value);
       if(!q || !items.length){ list.scrollTop=0; return; }
@@ -24461,17 +24585,18 @@ document.addEventListener('keydown', function(e){
 
     input.addEventListener('click', function(e){ e.stopPropagation(); });
     list.addEventListener('click', function(e){ e.stopPropagation(); });
-    input.addEventListener('input', jump);
+    ideaList.addEventListener('click', function(e){ e.stopPropagation(); });
+    input.addEventListener('input', function(){ if(mode==='ideas') searchIdeas(); else jump(); });
     input.addEventListener('keydown', function(e){
       if(e.key==='Escape') return;          // the one popup-closing code takes it
       e.stopPropagation();                  // typing here never triggers the board's keys
-      if(e.key==='Enter' && first){ e.preventDefault(); if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
+      if(e.key==='Enter' && first){ e.preventDefault(); if(first.idea) goIdea(first.idea); else if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
     });
 
     _tpFooter(menuEl, opts, function(){
-      if(first) return {id:first.id, name:first.name};
+      if(first && !first.idea) return {id:first.id, name:first.name};
       return opts.current;
-    }, function(){ return input.value.trim(); });
+    }, function(){ return mode==='ideas' ? '' : input.value.trim(); });
 
     var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent}; }); };
     var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||''); }).join('|'); };

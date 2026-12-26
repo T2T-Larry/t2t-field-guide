@@ -153,6 +153,8 @@
       },
       // Nov 14 2026 (Larry): the TELESCOPE beside the magnifying glass lists where the topic you are standing on is USED; no typing needed.
       onUsage:function(id){ return findUses(id); },
+      // only where picking means GOING there (never in a MOVE or parent picker)
+      onIdeas:opts.ideas ? function(typed){ return findIdeas(typed, {rootId:rootId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}); } : null,
       onGoTo:function(kind, topicId){ return window.IDBand.goToBoard(kind, topicId); },
       getHomeName:async function(){
         var pid=opts.addParentId;
@@ -266,6 +268,64 @@
     out.forEach(function(t){ delete t.row; });
     out.sort(function(a,b){ return a.sortKey.localeCompare(b.sortKey, undefined, {sensitivity:'base', numeric:true}) || String(a.parent||'').localeCompare(String(b.parent||'')); });
     return out;
+  }
+
+  // ---- THE IDEAS SEARCH (Dec 26 2026) ---------------------------------------
+  // Larry: "Search is about content, not numbers or letters." Concepts are the topics; IDEAS are the cards under them, searched by every word
+  // on the card. A link is only a signpost, so it is never a result. Little words typed alone find nothing; inside a phrase they count.
+  var LITTLE_WORDS={the:1,a:1,an:1,and:1,of:1,or:1,to:1,'in':1,on:1,at:1,'for':1,is:1,it:1};
+  function plainWords(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g,' ').trim(); }
+  async function findIdeas(typed, opts){
+    var sb=treeSb(), q=plainWords(typed);
+    if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
+    var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
+    var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
+    var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').limit(400);
+    if(res.error) throw res.error;
+    var found=(res.data||[]).filter(function(r){
+      if(r.home_id || r.subject_italic===true) return false;
+      return [r.subject, r.text_content, r.idea_text, r.link_title].some(function(v){ return (' '+plainWords(v)).indexOf(' '+q)>=0; });   // from the start of a word
+    });
+    var rows=await loadHeaders(), rules=topicRules(rows, opts), byId=rules.byId;
+    // a card can sit under a card that is not marked as a header: read those parents too
+    for(var round=0; round<6; round++){
+      var need={};
+      found.concat(rows).forEach(function(r){ if(r.cluster_id && !byId[r.cluster_id]) need[r.cluster_id]=1; });
+      var ids=Object.keys(need); if(!ids.length) break;
+      var more=[];
+      for(var i=0;i<ids.length;i+=150){
+        var m=await sb.from('ideas').select('id,cluster_id,text_content,subject,home_id,subject_italic').in('id', ids.slice(i,i+150));
+        if(m.error) throw m.error;
+        more=more.concat(m.data||[]);
+      }
+      if(!more.length) break;
+      more.forEach(function(r){ byId[r.id]=r; });
+      rows=rows.concat(more);
+    }
+    var gone={};
+    for(var j=0;j<found.length;j+=150){
+      var t=await sb.from('task_fields').select('idea_id').in('idea_id', found.slice(j,j+150).map(function(r){ return r.id; })).not('trashed_at','is',null);
+      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
+    }
+    var rootId=String(opts.rootId), out=[];
+    found.forEach(function(r){
+      if(gone[r.id]) return;
+      var path=[], home=null, inTree=false, p=byId[r.cluster_id], g=0;
+      while(p && g++<60){
+        var label=treeLabel(p), isRoot=String(p.id)===rootId;
+        if(/^(trash|archive|archives|archived)$/.test(_normName(label))) return;
+        if(!home && (isRoot || rules.ok(p)) && !/^parking lot$/i.test(_unNumbered(label))) home=p;
+        if(isRoot){ inTree=true; break; }
+        path.unshift(rules.segment(p));
+        if(String(p.cluster_id)===String(p.id)) break;
+        p=byId[p.cluster_id];
+      }
+      if(!inTree || !home) return;
+      treeRows[home.id]=home;
+      out.push({id:r.id, homeId:home.id, text:treeLabel(r) || String(r.link_title||r.idea_text||'').trim(), path:path.join(' > ') || (opts.rootLabel||'MASTER')});
+    });
+    out.sort(function(a,b){ return a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
+    return {items:out.slice(0,60), more:out.length>60 || (res.data||[]).length>=400};
   }
 
   async function findTopics(name, opts){
@@ -652,6 +712,7 @@
         var tid=cfg.topicId ? cfg.topicId() : null;
         renderTopicTree(menu, {
           topicId:tid,
+          ideas:true,
           fallback:function(){ return cfg.getTopic ? cfg.getTopic() : null; },
           onAdded:function(row){
             if(cfg.onTopicAdded) cfg.onTopicAdded(row);

@@ -401,6 +401,21 @@
     input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:5px 8px;border:1px solid '+(dark?'rgba(255,255,255,.6)':'rgba(128,128,128,.55)')+';border-radius:6px;background:'+(dark?'rgba(255,255,255,.08)':'#fff')+';color:'+ink+';caret-color:'+ink+';font:inherit;font-size:calc(14px * var(--fg-text-scale,1))';
     menuEl.appendChild(input);
 
+    // Dec 26 2026 (Larry): two searches from the one finder line, Concepts (topics) and IDEAS (the cards). A link needs none of its own.
+    var mode='concepts', tabs=[];
+    if(typeof opts.onIdeas==='function'){
+      var bar=document.createElement('div');
+      bar.style.cssText='display:flex;gap:6px;margin:0 0 4px';
+      [['concepts','Concepts'],['ideas','IDEAS']].forEach(function(t){
+        var b=document.createElement('button');
+        b.type='button'; b.textContent=t[1]; b.setAttribute('data-mode', t[0]);
+        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer';
+        b.addEventListener('click', function(e){ e.stopPropagation(); setMode(t[0]); input.focus({preventScroll:true}); });
+        bar.appendChild(b); tabs.push(b);
+      });
+      menuEl.appendChild(bar);
+    }
+
     var list=document.createElement('div');
     list.className='tp-azlist';
     list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:270px;max-width:80vw';
@@ -409,7 +424,54 @@
     list.innerHTML='<div class="tp-loading">Loading…</div>';
     menuEl.appendChild(list);
 
-    var items=[], extra=[], first=null;
+    var items=[], extra=[], first=null, ideaTimer=null, ideaRun=0;
+    var ideaList=document.createElement('div');
+    ideaList.className='tp-idealist';
+    ideaList.style.cssText=list.style.cssText+';display:none';
+    menuEl.appendChild(ideaList);
+    function paintTabs(){ tabs.forEach(function(b){ var on=b.getAttribute('data-mode')===mode; b.style.fontWeight=on?'700':'400'; b.style.background=on?'rgba(128,128,128,.28)':'transparent'; b.setAttribute('aria-pressed', on?'true':'false'); }); }
+    function setMode(m){
+      mode=m; paintTabs(); ideaRun++; clearTimeout(ideaTimer);
+      list.style.display=m==='ideas' ? 'none' : '';
+      ideaList.style.display=m==='ideas' ? '' : 'none';
+      if(m==='ideas') searchIdeas(); else jump();
+    }
+    paintTabs();
+    function ideaNote(text){
+      var d=document.createElement('div'); d.textContent=text;
+      d.style.cssText='font-size:12px;opacity:.65;padding:4px 6px';
+      ideaList.appendChild(d);
+    }
+    function goIdea(it){ if(typeof opts.onNavigate==='function') opts.onNavigate(it.homeId); }
+    function searchIdeas(){
+      var run=++ideaRun, typed=input.value.trim();
+      clearTimeout(ideaTimer); first=null;
+      ideaList.innerHTML='';
+      if(!typed){ ideaNote('Type a word or phrase.'); return; }
+      ideaNote('Looking…');
+      ideaTimer=setTimeout(function(){
+        Promise.resolve(opts.onIdeas(typed)).then(function(found){
+          if(run!==ideaRun) return;
+          ideaList.innerHTML=''; ideaList.scrollTop=0;
+          if(found.little){ ideaNote('Type a fuller word or a phrase.'); return; }
+          if(!found.items.length){ ideaNote('No idea with those words.'); return; }
+          found.items.forEach(function(it){
+            var row=document.createElement('div');
+            row.style.cssText='padding:5px 6px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.22)';
+            row.title='Open where this lives';
+            var words=document.createElement('div'); words.textContent=it.text.length>140 ? it.text.slice(0,137)+'…' : it.text;
+            words.style.cssText='font-size:calc(13px * var(--fg-text-scale,1))';
+            var where=document.createElement('div'); where.textContent=it.path;
+            where.style.cssText='font-size:11px;opacity:.65';
+            row.appendChild(words); row.appendChild(where);
+            row.addEventListener('click', function(e){ e.stopPropagation(); goIdea(it); });
+            ideaList.appendChild(row);
+          });
+          first={idea:found.items[0]};
+          if(found.more) ideaNote('More found. Type more to narrow it.');
+        }, function(){ if(run===ideaRun){ ideaList.innerHTML=''; ideaNote('Couldn’t search — try again.'); } });
+      }, 300);
+    }
     function clearExtra(){ extra.forEach(function(n){ n.remove(); }); extra=[]; }
     function note(text, before){
       var d=document.createElement('div'); d.textContent=text;
@@ -417,6 +479,7 @@
       list.insertBefore(d, before); extra.push(d); return d;
     }
     function jump(){
+      if(mode==='ideas') return;
       clearExtra(); first=null;
       var q=_tpKey(input.value);
       if(!q || !items.length){ list.scrollTop=0; return; }
@@ -468,17 +531,18 @@
 
     input.addEventListener('click', function(e){ e.stopPropagation(); });
     list.addEventListener('click', function(e){ e.stopPropagation(); });
-    input.addEventListener('input', jump);
+    ideaList.addEventListener('click', function(e){ e.stopPropagation(); });
+    input.addEventListener('input', function(){ if(mode==='ideas') searchIdeas(); else jump(); });
     input.addEventListener('keydown', function(e){
       if(e.key==='Escape') return;          // the one popup-closing code takes it
       e.stopPropagation();                  // typing here never triggers the board's keys
-      if(e.key==='Enter' && first){ e.preventDefault(); if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
+      if(e.key==='Enter' && first){ e.preventDefault(); if(first.idea) goIdea(first.idea); else if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
     });
 
     _tpFooter(menuEl, opts, function(){
-      if(first) return {id:first.id, name:first.name};
+      if(first && !first.idea) return {id:first.id, name:first.name};
       return opts.current;
-    }, function(){ return input.value.trim(); });
+    }, function(){ return mode==='ideas' ? '' : input.value.trim(); });
 
     var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent}; }); };
     var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||''); }).join('|'); };
