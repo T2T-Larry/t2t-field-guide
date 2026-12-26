@@ -564,6 +564,7 @@
   function render(menuEl, opts){
     _tpEnsureStyles();
     menuEl.innerHTML='';
+    menuEl.ondblclick=function(e){ e.stopPropagation(); };   // selecting a word in here is not a double-click on the desk
     _tpFinder(menuEl, opts);
     return null;   // the list scrolls itself
   }
