@@ -324,7 +324,8 @@
       treeRows[home.id]=home;
       out.push({id:r.id, homeId:home.id, text:treeLabel(r) || String(r.link_title||r.idea_text||'').trim(), path:path.join(' > ') || (opts.rootLabel||'MASTER')});
     });
-    out.sort(function(a,b){ return a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
+    function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
+    out.sort(function(a,b){ return isLog(a)-isLog(b) || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
     return {items:out.slice(0,60), more:out.length>60 || (res.data||[]).length>=400};
   }
 

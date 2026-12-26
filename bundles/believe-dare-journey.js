@@ -11720,7 +11720,8 @@ in their own file-header comments the next time they're touched).
       treeRows[home.id]=home;
       out.push({id:r.id, homeId:home.id, text:treeLabel(r) || String(r.link_title||r.idea_text||'').trim(), path:path.join(' > ') || (opts.rootLabel||'MASTER')});
     });
-    out.sort(function(a,b){ return a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
+    function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
+    out.sort(function(a,b){ return isLog(a)-isLog(b) || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
     return {items:out.slice(0,60), more:out.length>60 || (res.data||[]).length>=400};
   }
 
@@ -24463,7 +24464,7 @@ document.addEventListener('keydown', function(e){
       [['concepts','Concepts'],['ideas','IDEAS']].forEach(function(t){
         var b=document.createElement('button');
         b.type='button'; b.textContent=t[1]; b.setAttribute('data-mode', t[0]);
-        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer';
+        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:'+ink+';font:inherit;font-size:12px;cursor:pointer';
         b.addEventListener('click', function(e){ e.stopPropagation(); setMode(t[0]); input.focus({preventScroll:true}); });
         bar.appendChild(b); tabs.push(b);
       });
@@ -24481,7 +24482,7 @@ document.addEventListener('keydown', function(e){
     var items=[], extra=[], first=null, ideaTimer=null, ideaRun=0;
     var ideaList=document.createElement('div');
     ideaList.className='tp-idealist';
-    ideaList.style.cssText=list.style.cssText+';display:none';
+    ideaList.style.cssText=list.style.cssText+';display:none;color:'+ink;
     menuEl.appendChild(ideaList);
     function paintTabs(){ tabs.forEach(function(b){ var on=b.getAttribute('data-mode')===mode; b.style.fontWeight=on?'700':'400'; b.style.background=on?'rgba(128,128,128,.28)':'transparent'; b.setAttribute('aria-pressed', on?'true':'false'); }); }
     function setMode(m){

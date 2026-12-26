@@ -409,7 +409,7 @@
       [['concepts','Concepts'],['ideas','IDEAS']].forEach(function(t){
         var b=document.createElement('button');
         b.type='button'; b.textContent=t[1]; b.setAttribute('data-mode', t[0]);
-        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer';
+        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:'+ink+';font:inherit;font-size:12px;cursor:pointer';
         b.addEventListener('click', function(e){ e.stopPropagation(); setMode(t[0]); input.focus({preventScroll:true}); });
         bar.appendChild(b); tabs.push(b);
       });
@@ -427,7 +427,7 @@
     var items=[], extra=[], first=null, ideaTimer=null, ideaRun=0;
     var ideaList=document.createElement('div');
     ideaList.className='tp-idealist';
-    ideaList.style.cssText=list.style.cssText+';display:none';
+    ideaList.style.cssText=list.style.cssText+';display:none;color:'+ink;
     menuEl.appendChild(ideaList);
     function paintTabs(){ tabs.forEach(function(b){ var on=b.getAttribute('data-mode')===mode; b.style.fontWeight=on?'700':'400'; b.style.background=on?'rgba(128,128,128,.28)':'transparent'; b.setAttribute('aria-pressed', on?'true':'false'); }); }
     function setMode(m){
