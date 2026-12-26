@@ -11,6 +11,7 @@
    - Purpose, the Parking Lot and skipped cards carry no number and use none up.
 
    SAVED: ideas.order_style (jsonb). style 'plan' = PLAN from here down, 'count' = COUNT here, '' = neither from here down, none = as above.
+   from = a COUNT header's first number (1 when absent).
    skip = this card only. Older keys (headers, subbers, decimals, carry) are ignored; styles 'az' and 'bullets' read as neither.
    The feature words are off-plan (Plan) and off-order (Count, which kept Order's key). ideas.show_order_front is retired.
    A-Z is a feature of its own (controls/card-order.js); the numbers follow whatever order is on screen.
@@ -123,7 +124,8 @@
     if(!plan && (asHead || !countOn(parentId))) return null;
     var n=numberIn(ids, row.id);
     if(n===null) return null;
-    if(!plan) return String(n);
+    // COUNT can pick up where another header left off: order_style.from = this header's first number (Dec 26 2026, T2T PATH 1 to 14).
+    if(!plan) return String(n + (parseInt(own(parentId).from, 10) || 1) - 1);
     var parent=rowOf(parentId);
     var head=(parent && depth<12) ? numberOf(parent, lineFor(parent), depth+1, true) : null;
     return head===null ? String(n) : head+'.'+n;
