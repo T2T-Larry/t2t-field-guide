@@ -71,12 +71,26 @@
 
   // The column under one header: subbers and cards in ONE order (Aug 22 2026: "mix them into the story"). Rows with no number yet go last, oldest
   // first. An empty, auto-made placeholder header is not shown, so it holds no place.
+  // Dec 26 2026 (Larry: "Parking Lot should never appear under a header, only a TOPIC with no designated header for loose items"): a Parking Lot
+  // stored under a header is only filing for that header when it is the TOPIC. In the header's column it is not drawn; what is in it stands
+  // directly under the header. A card that only happens to carry the name, with words of its own, is a real card and stays.
+  function _sboardIsStoredLot(r){
+    var name=String(IDBand.rowName(r)||'').trim(), words=String(r.text_content||'').trim();
+    return (name==='Parking Lot'||name==='NEW'||name==='New Additions') && (!words || words===name);
+  }
   function _sboardColumnMembers(headerId, groups, childCount){
     var counts=childCount||groups.childCount;
-    var subs=(groups.subHeadersOf[headerId]||[]).slice().sort(_sboardBySortOrder).filter(function(s){
-      return !_sboardIsAutoManagedHeader(s) || (counts[s.id]||0)>0;
-    });
-    var cards=(groups.childrenOfHeader[headerId]||[]).slice().sort(_sboardBySortOrder);
+    var subs=[], cards=[], seen={};
+    (function take(id){
+      if(seen[id]) return; seen[id]=true;
+      cards=cards.concat(groups.childrenOfHeader[id]||[]);
+      (groups.subHeadersOf[id]||[]).forEach(function(s){
+        if(_sboardIsStoredLot(s)) take(s.id);
+        else if(!_sboardIsAutoManagedHeader(s) || (counts[s.id]||0)>0) subs.push(s);
+      });
+    })(headerId);
+    subs.sort(_sboardBySortOrder);
+    cards.sort(_sboardBySortOrder);
     var line=subs.concat(cards);
     line.sort(_sboardInColumnOrder);
     return { subs:subs, cards:cards, line:line };
@@ -303,6 +317,9 @@
       return sideways(top)||amongSiblings();
     }
     function inColumn(){ return _sboardHasId(_sboardColumnMembers(parent.id, groups).line, row.id); }
+    // A card filed in a header's stored Parking Lot stands in that header's column (_sboardColumnMembers).
+    var above=_sboardIsStoredLot(parent) && parent.cluster_id ? byId[parent.cluster_id] : null;
+    if(board && above && _sboardHasId(rowList(board).list, above.id) && _sboardHasId(_sboardColumnMembers(above.id, groups).line, row.id)) return columnLine(above, board.id);
     // 2. Under a header that is a column on this board.
     if(board && _sboardHasId(rowList(board).list, parent.id) && inColumn()) return columnLine(parent, board.id);
     // 3. Not on this board: where it stands at home.
