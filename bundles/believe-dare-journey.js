@@ -24434,6 +24434,17 @@ document.addEventListener('keydown', function(e){
     var foot=document.createElement('div');
     foot.className='tp-addrow';
     foot.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
+    // UP ONE LEVEL (Dec 26 2026, Larry: "From there we can move up or down in storyboard order"): the parent of the topic you are on.
+    var parent=(opts.ancestors && opts.ancestors.length) ? opts.ancestors[opts.ancestors.length-1] : null;
+    if(parent && typeof opts.onNavigate==='function'){
+      var up=document.createElement('button');
+      up.type='button'; up.className='tp-up-btn';
+      up.title='Up one level to '+parent.name; up.setAttribute('aria-label',up.title);
+      up.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>';
+      up.style.cssText='min-width:44px;height:28px;display:flex;align-items:center;justify-content:center;padding:0 10px;background:rgba(128,128,128,.12);border:1.5px solid currentColor;border-radius:7px;cursor:pointer;color:inherit';
+      up.addEventListener('click', function(e){ e.stopPropagation(); opts.onNavigate(parent.id); });
+      foot.appendChild(up);
+    }
     if(typeof opts.onUsage==='function'){
       // Nov 14 2026 (Larry): the EYEBALL shows where a topic is used. It asks about the first topic the finder found, else the one you are on.
       var eye=document.createElement('button');
