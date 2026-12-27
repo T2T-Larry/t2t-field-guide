@@ -11717,7 +11717,8 @@ in their own file-header comments the next time they're touched).
   }
 
   // ---- THE AREA YOU ARE IN (Dec 27 2026) ------------------------------------
-  // Standing on a topic below MASTER, the list holds that topic and everything under it, switched-off headers included. A topic with no
+  // Standing on a topic below MASTER, the list holds that topic and everything under it. A switched-off header stays off
+  // here too (Dec 27: off means off); typing its name still finds it. A topic with no
   // headers of its own shows its parent's area, so its neighbours stay one click away. Returns null when the whole tree applies.
   function areaTest(rows, rules, opts){
     var areaId=opts.areaId ? String(opts.areaId) : null;
@@ -11729,20 +11730,6 @@ in their own file-header comments the next time they're touched).
       if(!areaId || areaId===String(opts.rootId) || !rules.byId[areaId]) return null;
     }
     return function(r){ return under(r, areaId); };
-  }
-
-  // A switched-off header stays off until you go INTO the card it was switched off under: its nearest switched-on header above (Dec 27 2026,
-  // Larry: "keep the top level but nothing below it"). Above that card, or at MASTER, it is only found by typing.
-  function offHere(r, rules, opts){
-    if(!r.topic_hidden) return false;
-    var areaId=opts.areaId ? String(opts.areaId) : null;
-    if(!areaId) return true;
-    var g=0, p=rules.byId[r.cluster_id];
-    while(p && p.topic_hidden && g++<80){ if(String(p.cluster_id)===String(p.id)) return true; p=rules.byId[p.cluster_id]; }
-    if(!p || String(p.id)===String(opts.rootId)) return true;
-    var on=String(p.id), c=rules.byId[areaId];
-    for(g=0; c && g++<80; c=rules.byId[c.cluster_id]){ if(String(c.id)===on) return false; if(String(c.cluster_id)===String(c.id)) break; }
-    return true;
   }
 
   // ---- THE A-Z TOPIC LIST (Dec 26 2026) -------------------------------------
@@ -11758,7 +11745,7 @@ in their own file-header comments the next time they're touched).
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', hidden:offHere(r, rules, opts), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!!r.topic_hidden, key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
     out.forEach(function(t){
