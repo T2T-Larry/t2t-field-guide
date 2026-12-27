@@ -83,7 +83,10 @@
     { key:'start',    label:'Start Date', part:'dates' },
     { key:'text',     label:'Text',  place:'utility' },
     // TIPS & TRIVIA (Nov 27 2026, Larry: "add as feature"): unchecked at the top card removes the flower on the TV frame and the other Trivia buttons.
-    { key:'trivia',   label:'Tips & Trivia', place:'utility' }
+    { key:'trivia',   label:'Tips & Trivia', place:'utility' },
+    // TOPIC list (Dec 27 2026, Larry: "TOPIC [on/off] should be on every card as an OPTION, if selected as a FEATURE in the GEAR? Default to on card and ON").
+    // Headers only. The card's own box is ideas.topic_hidden (not a features word, so new cards do not inherit it). Off = left off the A-Z TOPIC list, still found by typing.
+    { key:'topic',    label:'TOPIC list', startsOn:true }
   ];
   // FEATURE IDEAS (Nov 25 2026, Larry): BUDGET is not a feature until it has a VISION of its own, so it is hidden from every card back and is not on the list.
   OPTIONS.push({ key:'budget', label:'Budget', idea:true, place:'utility' });
@@ -108,7 +111,8 @@
     ['7f012899-5f3b-4939-8e17-3cf6bf8ab2b0','Info','info'],
     ['4afb7f7d-5b8d-4644-92a4-7a0fb59f5340','Tags',null],
     ['74feacf7-9202-42e6-84de-0b60eb42c81f','Text','text'],
-    ['d818dd85-c470-4867-8c97-1697c0b9a8a2','Tips & Trivia','trivia']
+    ['d818dd85-c470-4867-8c97-1697c0b9a8a2','Tips & Trivia','trivia'],
+    ['ed405491-9788-4404-9807-5627d4baae40','TOPIC list','topic']
   ];
   // The Functions' own board cards: should one be moved into the FEATURES LIST, it is known.
   var BOARD_FUNCTIONS={ 'c419f4de':'image', '17712cf4':'library', '8d6ca401':'links' };
@@ -157,14 +161,14 @@
   // A task card is one the Briefing Board is holding; every other card is an idea card.
   function kindOf(id){ return (window.T2TBriefingBoard && T2TBriefingBoard.findCard(id)) ? 'task' : 'idea'; }
   // HEADERS ONLY (Dec 8 2026, Larry: "A subber should never be allowed to select a header only feature"): these arrange the cards under a header.
-  var HEADERS_ONLY=['order','az'];
+  var HEADERS_ONLY=['order','az','topic'];
   function isSubber(id){
     var r=(typeof _sboardAllRowsById!=='undefined') ? _sboardAllRowsById[id] : null;
     return !!r && ['text','image','link'].indexOf(r.content_type)>=0;
   }
   // A task card carries no front number either: it is numbered only as a step of a PLAN (Dec 8 2026).
   function allowed(id,key){
-    if(key==='order' && kindOf(id)==='task') return false;
+    if((key==='order' || key==='topic') && kindOf(id)==='task') return false;
     // A subber chooses no numbering; Plan is on one only as a step (time, done) of a PLAN board.
     if(key==='plan' && isSubber(id) && !(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard)) return false;
     return !(HEADERS_ONLY.indexOf(key)>=0 && isSubber(id));
@@ -437,12 +441,76 @@
     // LAYOUT: the box is the switch (three checks, like every feature); the name opens its popup.
     var layoutRow={ label:'Layout', title:'Arrange this card on screens', optKey:'layout', icon:'', checkbox:true, toggle:true, open:opener('layout'), run:opener('layout'),
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return !!(i && isOn(i.id,'layout')); }); } };
+    // TOPIC list: the box is the card's own switch (ownBox = the three checks leave it alone); the name opens the panel with "all pages under it".
+    var topicRow={ label:'TOPIC list', title:'Show this header on the TOPIC list', optKey:'topic', checkbox:true, toggle:true, ownBox:true, open:opener('topic'),
+      probe:function(){ return Promise.resolve(getItem()).then(function(i){ return i ? topicShown(i.id) : false; }); },
+      run:function(){
+        return Promise.resolve(getItem()).then(async function(i){
+          if(!i) return;
+          var want=!(await topicShown(i.id));
+          await FGCard.change(i.id, {topic_hidden:!want}, {mustMatch:true, throws:true});
+          topicRow._on=want;
+          if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+        }).catch(function(err){ alert('Could not save the TOPIC list choice: '+err.message); });
+      } };
     return [
       infoRow,
       layoutRow,
+      topicRow,
       { label:'Color', title:'Choose the color of this card',  optKey:'color', icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); var kc=i && i.child_colors; var kids=!!(kc && typeof kc==='object' && (kc.topic||kc.headers||kc.headers2||kc.subbers)); return Promise.resolve(!!(i && (i.color || kids))); }, run:opener('color') },   // Dec 9 2026 (Larry): any color choice, for the card or for the cards beneath it, makes it a parent and checks the box
       { label:'Text',  title:'Choose how the text looks',      optKey:'text',  icon:'', checkbox:true, toggle:true, probe:function(){ var i=getItem(); return Promise.resolve(!!(i && (i.subject_bold||i.subject_italic))); }, run:opener('text')  }
     ];
+  }
+
+  // ---- TOPIC list (Dec 27 2026) ----------------------------------------------------------------------------------------------
+  async function topicShown(id){
+    var c=sbClient(); if(!c) return false;
+    var r=await c.from('ideas').select('topic_hidden').eq('id',id).maybeSingle();
+    if(r.error) throw r.error;
+    return !!r.data && !r.data.topic_hidden;
+  }
+  // Every header under this card, all the way down (a link card is only a signpost, so it is not followed).
+  async function headersUnder(id){
+    var c=sbClient(), found=[], seen={}, level=[id]; seen[id]=true;
+    for(var depth=0; depth<40 && level.length; depth++){
+      var next=[];
+      for(var i=0;i<level.length;i+=100){
+        var from=0;
+        for(;;){
+          var r=await c.from('ideas').select('id,home_id').in('cluster_id', level.slice(i,i+100)).eq('content_type','header').order('id').range(from, from+999);
+          if(r.error) throw r.error;
+          (r.data||[]).forEach(function(x){ if(!seen[x.id] && !x.home_id){ seen[x.id]=true; next.push(x.id); found.push(x.id); } });
+          if((r.data||[]).length<1000) break;
+          from+=1000;
+        }
+      }
+      level=next;
+    }
+    return found;
+  }
+  // The panel: what the switch does, and one click for every page under this one.
+  function topicChooser(id){
+    var box=document.createElement('div'); box.className='fg-place-stack';
+    var says=document.createElement('span'); says.textContent='Unchecked = left off the TOPIC list. Typing its name still finds it.';
+    var status=document.createElement('span'); status.className='fg-gh-status';
+    function button(text, hide){
+      var b=document.createElement('button'); b.type='button'; b.className='fg-gh-hubbtn'; b.textContent=text;
+      b.addEventListener('click', async function(e){
+        e.preventDefault(); e.stopPropagation();
+        status.textContent='Saving\u2026';
+        try{
+          var ids=await headersUnder(id), done=0;
+          for(var i=0;i<ids.length;i+=100){
+            var r=await FGCard.changeMany(ids.slice(i,i+100), {topic_hidden:hide}, {select:true, throws:true});
+            done+=(r.data||[]).length;
+          }
+          status.textContent=done+(done===1 ? ' page ' : ' pages ')+(hide ? 'left off the list.' : 'back on the list.')+(done<ids.length ? ' '+(ids.length-done)+' could not be changed.' : '');
+        }catch(err){ status.textContent='Could not save it: '+err.message; }
+      });
+      return b;
+    }
+    box.appendChild(says); box.appendChild(button('All pages under it: OFF', true)); box.appendChild(button('All pages under it: ON', false)); box.appendChild(status);
+    return box;
   }
 
   // ---- the checklist in Gear > Features ----------------------------------------------------------------------
@@ -591,5 +659,5 @@
   document.addEventListener('fg-features-changed', function(){ if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync(); });
   injectStyle();
   window.FGCardOptions={ allowed:allowed, OPTIONS:OPTIONS, inSettings:inSettings, isOn:isOn, isOff:isOff, isOffFeature:isOffFeature, chosen:chosen, isOnWords:isOnWords, set:set, setLevel:setLevel,
-    activate:activate, use:use, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, isFunction:isFunction, loadList:loadList };
+    activate:activate, use:use, rest:rest, setAll:setAll, placeOf:placeOf, applyTo:applyTo, panel:panel, actions:actions, topicChooser:topicChooser, isFunction:isFunction, loadList:loadList };
 })();

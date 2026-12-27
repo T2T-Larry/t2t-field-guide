@@ -210,7 +210,7 @@
   async function loadHeaders(){
     var sb=treeSb(), rows=[], from=0, page=1000;
     for(var guard=0; guard<12; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id').eq('content_type','header').order('id').range(from, from+page-1);
+      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden').eq('content_type','header').order('id').range(from, from+page-1);
       if(res.error) throw res.error;
       rows=rows.concat(res.data||[]);
       if(!res.data || res.data.length<page) break;
@@ -257,7 +257,7 @@
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!!r.topic_hidden, key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
     out.forEach(function(t){

@@ -26,7 +26,7 @@ module.exports=
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261213b'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261219c'],
+  ['controls/card-options-list.js','20261227a'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -45,7 +45,7 @@ module.exports=
   ['controls/time-popups.js','20261215b'],   // DATE, CLOCK and CALENDAR: the TIME system
   ['controls/dates-popup.js','20261215b'],   // what the Dates popup holds
   ['controls/feature-view.js','20261219c'],   // VIEW: FRONT · BACK · SETTINGS, the foot of every feature popup
-  ['controls/feature-place.js','20261213zg'],   // each feature's popup, opened from the Gear's list or the card
+  ['controls/feature-place.js','20261227a'],   // each feature's popup, opened from the Gear's list or the card
   ['controls/systems-list.js','20261213zg'],   // the SYSTEMS tab in Settings
   ['controls/popup-parts.js','20261209a'],
   ['controls/feature-words.js','20261219c'],   // a feature name in CAPITALS in running text opens its popup
@@ -68,7 +68,7 @@ module.exports=
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261219b'],
-  ['people-team/id-band-controls.js','20261226a'],
+  ['people-team/id-band-controls.js','20261227a'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261214w'],
@@ -92,7 +92,7 @@ module.exports=
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261211c'],
   ['briefing-board/master.js','20261223a'],
-  ['maps-and-library/topic-pyramid.js','20261206e'],
+  ['maps-and-library/topic-pyramid.js','20261227a'],
   ['briefing-board/master-navigation.js','20261223a'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],
@@ -135,7 +135,7 @@ module.exports=
   ['controls/card-keys.js','20261226a'],   // Ctrl+X, C, V, Y on cards; Delete on the Briefing Board
   ['briefing-board/card-back-style.js','20261213a'],
   ['briefing-board/card-back-options.js','20261129s'],
-  ['briefing-board/card-back-fixed-rows.js','20261219c'],
+  ['briefing-board/card-back-fixed-rows.js','20261227a'],
   ['briefing-board/card-go-there.js','20261111a'],
   ['briefing-board/creative-process-badge.js','20261129s'],
   ['briefing-board/card-type-checklists.js','20261024b'],

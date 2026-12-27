@@ -564,7 +564,11 @@
       inst.rows.forEach(function(x){ mark(x.cb, x.row.id); });
       if(inst.pri) mark(inst.pri.cb, 'priority');
       if(inst.link) mark(inst.link.querySelector('input[type=checkbox]'), 'links');
-      (inst.acts||[]).forEach(function(x){ if(x.a.optKey) mark(x.cb, x.a.optKey); });
+      (inst.acts||[]).forEach(function(x){
+        if(!x.a.optKey) return;
+        if(x.a.ownBox){ var v=!!x.a._on; x.cb.checked=v; x.cb.setAttribute('data-st', v?'1':'0'); x.cb.setAttribute('data-fg-three', v?'green':'empty'); x.cb.title=v ? 'On. Click to switch it off' : 'Off. Click to switch it on'; return; }   // a box with its own truth (TOPIC list)
+        mark(x.cb, x.a.optKey);
+      });
       Array.prototype.forEach.call(inst.block.querySelectorAll('[data-fg-proxy]'), function(d){ mark(d.querySelector('input'), d.getAttribute('data-fg-proxy')); });
     });
   }

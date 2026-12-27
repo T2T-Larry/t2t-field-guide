@@ -482,6 +482,7 @@
       if(mode==='ideas') return;
       clearExtra(); first=null;
       var q=_tpKey(input.value);
+      showFor(q);
       if(!q || !items.length){ list.scrollTop=0; return; }
       var starts=[], inside=[], at=-1;
       items.forEach(function(it, i){
@@ -506,6 +507,14 @@
       first=starts.length ? items[starts[0]] : (inside[0]||null);
       list.scrollTop=target.offsetTop;
     }
+    // A header switched off the TOPIC list (Dec 27 2026) waits out of sight until what is typed matches it.
+    function showFor(q){
+      items.forEach(function(it){
+        if(!it.hidden) return;
+        var hit=!!q && (it.key.indexOf(q)===0 || (q.length>2 && (' '+it.key).indexOf(' '+q)>=0));
+        it.el.style.display=hit ? '' : 'none';
+      });
+    }
     function fill(found){
       var keep=list.scrollTop, had=items.length;
       list.innerHTML=''; extra=[];
@@ -521,6 +530,7 @@
       }
       items=found.map(function(n){ n.el=makeRow(n); list.appendChild(n.el); return n; });
       list.appendChild(spacer);
+      showFor('');
       if(input.value.trim()) jump();
       else if(had) list.scrollTop=keep;
       else {
@@ -544,8 +554,8 @@
       return opts.current;
     }, function(){ return mode==='ideas' ? '' : input.value.trim(); });
 
-    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent}; }); };
-    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||''); }).join('|'); };
+    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent, hidden:n.hidden}; }); };
+    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||'')+(n.hidden?'~':''); }).join('|'); };
     var shown='';
     if(opts.cached){ shown=sig(opts.cached); fill(copy(opts.cached)); }
     Promise.resolve(opts.onList()).then(function(found){
