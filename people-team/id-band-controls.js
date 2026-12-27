@@ -140,7 +140,9 @@
     }
     var rootId=String((t.ancestors && t.ancestors.length ? t.ancestors[0] : t.current).id);
     var exclude=opts.excludeId!=null ? String(opts.excludeId) : null;
-    var listKey=rootId+'|'+(exclude||'');
+    // Dec 27 2026 (Larry: "move that area to the TOPIC and everything is limited to that level and below"): only where picking means GOING there.
+    var areaId=(opts.ideas && String(t.current.id)!==rootId) ? String(t.current.id) : null;
+    var listKey=rootId+'|'+(exclude||'')+'|'+(areaId||'');
     return window.TopicPyramid.render(menu, {
       pickCurrent:!!opts.pickCurrent,
       ancestors:t.ancestors||[],
@@ -149,12 +151,12 @@
       // Dec 26 2026 (Larry): a finder line over an A-Z list replaces the tree. The last list shows at once while a fresh one is read.
       cached:listCache[listKey]||null,
       onList:function(){
-        return listTopics({rootId:rootId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}).then(function(list){ listCache[listKey]=list; return list; });
+        return listTopics({rootId:rootId, areaId:areaId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}).then(function(list){ listCache[listKey]=list; return list; });
       },
       // Nov 14 2026 (Larry): the TELESCOPE beside the magnifying glass lists where the topic you are standing on is USED; no typing needed.
       onUsage:function(id){ return findUses(id); },
       // only where picking means GOING there (never in a MOVE or parent picker)
-      onIdeas:opts.ideas ? function(typed){ return findIdeas(typed, {rootId:rootId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}); } : null,
+      onIdeas:opts.ideas ? function(typed){ return findIdeas(typed, {rootId:rootId, areaId:areaId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}); } : null,
       onGoTo:function(kind, topicId){ return window.IDBand.goToBoard(kind, topicId); },
       getHomeName:async function(){
         var pid=opts.addParentId;
@@ -245,19 +247,35 @@
     return {byId:byId, ok:ok, segment:segment};
   }
 
+  // ---- THE AREA YOU ARE IN (Dec 27 2026) ------------------------------------
+  // Standing on a topic below MASTER, the list holds that topic and everything under it, switched-off headers included. A topic with no
+  // headers of its own shows its parent's area, so its neighbours stay one click away. Returns null when the whole tree applies.
+  function areaTest(rows, rules, opts){
+    var areaId=opts.areaId ? String(opts.areaId) : null;
+    if(!areaId || !rules.byId[areaId]) return null;
+    function under(r, id){ var g=0, p=r; while(p && g++<80){ if(String(p.id)===id) return true; if(String(p.cluster_id)===String(p.id)) break; p=rules.byId[p.cluster_id]; } return false; }
+    var hasSubs=rows.some(function(r){ return String(r.id)!==areaId && rules.ok(r) && under(r, areaId); });
+    if(!hasSubs){
+      areaId=String(rules.byId[areaId].cluster_id||'');
+      if(!areaId || areaId===String(opts.rootId) || !rules.byId[areaId]) return null;
+    }
+    return function(r){ return under(r, areaId); };
+  }
+
   // ---- THE A-Z TOPIC LIST (Dec 26 2026) -------------------------------------
   // Larry: MASTER at the top, then a blank finder line over every topic in A-Z order. Parking Lots are never listed (nobody searches for one).
   // A name carried by more than one topic shows its parent in small type until the doubles are merged or renamed.
   var listCache={};
   async function listTopics(opts){
     var rows=await loadHeaders(), rules=topicRules(rows, opts), count={}, out=[];
+    var inArea=areaTest(rows, rules, opts);
     rows.forEach(function(r){
-      if(!rules.ok(r)) return;
+      if(!rules.ok(r) || (inArea && !inArea(r))) return;
       var name=treeLabel(r).replace(/\s+/g,' '), plain=_unNumbered(name);
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!!r.topic_hidden, key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!inArea && !!r.topic_hidden, key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
     out.forEach(function(t){
@@ -280,9 +298,14 @@
     if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
     var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
     var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
-    var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').limit(400);
-    if(res.error) throw res.error;
-    var found=(res.data||[]).filter(function(r){
+    var hits=[], pages=opts.areaId ? 10 : 1;
+    for(var pg=0; pg<pages; pg++){
+      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399);
+      if(res.error) throw res.error;
+      hits=hits.concat(res.data||[]);
+      if((res.data||[]).length<400) break;
+    }
+    var found=hits.filter(function(r){
       if(r.home_id || r.subject_italic===true) return false;
       return [r.subject, r.text_content, r.idea_text, r.link_title].some(function(v){ return (' '+plainWords(v)).indexOf(' '+q)>=0; });   // from the start of a word
     });
@@ -308,8 +331,9 @@
       (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
     }
     var rootId=String(opts.rootId), out=[];
+    var inArea=areaTest(rows, rules, opts);
     found.forEach(function(r){
-      if(gone[r.id]) return;
+      if(gone[r.id] || (inArea && !inArea(r))) return;
       var path=[], home=null, inTree=false, p=byId[r.cluster_id], g=0;
       while(p && g++<60){
         var label=treeLabel(p), isRoot=String(p.id)===rootId;
@@ -326,7 +350,7 @@
     });
     function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
     out.sort(function(a,b){ return isLog(a)-isLog(b) || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
-    return {items:out.slice(0,60), more:out.length>60 || (res.data||[]).length>=400};
+    return {items:out.slice(0,60), more:out.length>60 || hits.length>=pages*400};
   }
 
   async function findTopics(name, opts){
