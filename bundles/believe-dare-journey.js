@@ -11717,8 +11717,8 @@ in their own file-header comments the next time they're touched).
   }
 
   // ---- THE AREA YOU ARE IN (Dec 27 2026) ------------------------------------
-  // Standing on a topic below MASTER, the list holds that topic and everything under it. A switched-off header stays off
-  // here too (Dec 27: off means off); typing its name still finds it. A topic with no
+  // Standing on a topic below MASTER, the untyped list shows that topic and everything under it. Typing reaches EVERY topic
+  // (Dec 28, Larry: go anywhere at any time). A switched-off header stays off the untyped list too; typing its name finds it. A topic with no
   // headers of its own shows its parent's area, so its neighbours stay one click away. Returns null when the whole tree applies.
   function areaTest(rows, rules, opts){
     var areaId=opts.areaId ? String(opts.areaId) : null;
@@ -11740,12 +11740,12 @@ in their own file-header comments the next time they're touched).
     var rows=await loadHeaders(), rules=topicRules(rows, opts), count={}, out=[];
     var inArea=areaTest(rows, rules, opts);
     rows.forEach(function(r){
-      if(!rules.ok(r) || (inArea && !inArea(r))) return;
+      if(!rules.ok(r)) return;
       var name=treeLabel(r).replace(/\s+/g,' '), plain=_unNumbered(name);
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!!r.topic_hidden, key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
     out.forEach(function(t){
@@ -11768,7 +11768,7 @@ in their own file-header comments the next time they're touched).
     if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
     var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
     var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
-    var hits=[], pages=opts.areaId ? 10 : 1;
+    var hits=[], pages=opts.areaId ? 10 : 1;   // Dec 28 2026: inside an area read further, so its own ideas are never crowded out
     for(var pg=0; pg<pages; pg++){
       var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399);
       if(res.error) throw res.error;
@@ -11803,7 +11803,7 @@ in their own file-header comments the next time they're touched).
     var rootId=String(opts.rootId), out=[];
     var inArea=areaTest(rows, rules, opts);
     found.forEach(function(r){
-      if(gone[r.id] || (inArea && !inArea(r))) return;
+      if(gone[r.id]) return;
       var path=[], home=null, inTree=false, p=byId[r.cluster_id], g=0;
       while(p && g++<60){
         var label=treeLabel(p), isRoot=String(p.id)===rootId;
@@ -11816,10 +11816,10 @@ in their own file-header comments the next time they're touched).
       }
       if(!inTree || !home) return;
       treeRows[home.id]=home;
-      out.push({id:r.id, homeId:home.id, text:treeLabel(r) || String(r.link_title||r.idea_text||'').trim(), path:path.join(' > ') || (opts.rootLabel||'MASTER')});
+      out.push({id:r.id, far:(inArea && !inArea(r)) ? 1 : 0, homeId:home.id, text:treeLabel(r) || String(r.link_title||r.idea_text||'').trim(), path:path.join(' > ') || (opts.rootLabel||'MASTER')});
     });
     function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
-    out.sort(function(a,b){ return isLog(a)-isLog(b) || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
+    out.sort(function(a,b){ return isLog(a)-isLog(b) || a.far-b.far || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
     return {items:out.slice(0,60), more:out.length>60 || hits.length>=pages*400};
   }
 
