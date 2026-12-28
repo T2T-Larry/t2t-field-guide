@@ -24,7 +24,7 @@
       {name:'Media', cards:[
         'Which form carries it: spoken, slides, a page, a video or a written invitation?'
       ]},
-      {name:'Presentation', cards:[
+      {name:'Occasion', cards:[
         'What is the occasion: when, where and how long do you have?',
         'Who tells it, and why does that person’s voice help?'
       ]},

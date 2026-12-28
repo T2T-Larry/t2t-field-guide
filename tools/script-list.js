@@ -71,7 +71,7 @@ module.exports=
   ['people-team/id-band-controls.js','20261227a'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
-  ['people-team/id-band-moves.js','20261214w'],
+  ['people-team/id-band-moves.js','20261228a'],
   ['plans-and-tasks/plan-container.js','20261113a'],
   ['controls/subject-look.js','20261207h'],
   ['controls/header-rule.js','20261212h'],
@@ -122,9 +122,9 @@ module.exports=
   ['storyboard/idea-storyboard-signal-flags.js','20261211x'],
   ['storyboard/idea-storyboard-people.js','20261211x'],
   ['storyboard/idea-storyboard-cluster.js','20261205z'],
-  ['storyboard/story-board-template.js','20261213r'],
+  ['storyboard/story-board-template.js','20261228a'],
   ['storyboard/idea-storyboard-navigation.js','20261223a'],
-  ['storyboard/idea-storyboard-plan-and-story-boards.js','20261216a'],
+  ['storyboard/idea-storyboard-plan-and-story-boards.js','20261228a'],
   ['storyboard/idea-storyboard-project-hub-and-switcher.js','20261216a'],
   ['briefing-board/board-canvas-camera.js','20261031a'],
   ['storyboard/idea-storyboard-tiles.js','20261209a'],
@@ -161,8 +161,10 @@ module.exports=
   ['maps-and-library/library-catalog.js','20261129t'],
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213s'],   // STORY screens: drawing, saving, SHOW
-  ['storyboard/story-layout-editor.js','20261213v'],   // the LAYOUT board
-  ['storyboard/story-board-view.js','20261226a'],   // the STORY board: the story, its headers below
+  ['storyboard/story-layout-editor.js','20261228a'],   // the LAYOUT board
+  ['storyboard/story-board-view.js','20261228a'],   // the STORY board: the story, its headers below
+  ['storyboard/story-content.js','20261228a'],   // PRESENTATION built from CONTENT
+  ['storyboard/story-hub.js','20261228a'],   // more than one story on a topic
   ['engine/intro-story.js','20261217p'],
   ['engine/t2t-hub-screen.js','20261217p'],
   ['engine/desktop-screen.js','20261205j'],

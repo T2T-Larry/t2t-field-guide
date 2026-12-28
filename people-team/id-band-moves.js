@@ -73,7 +73,7 @@
       cur=row.cluster_id;
     }
     if(!proj){ hooks.toast('Could not find that Topic.'); return false; }
-    var pl=await sb.from('ideas').select('*').eq('content_type','header').eq('storyboard_kind',bk).eq('source_project_id',proj.id).limit(1);
+    var pl=await sb.from('ideas').select('*').eq('content_type','header').eq('storyboard_kind',bk).eq('source_project_id',proj.id).is('home_id',null).order('created_at').limit(1);
     if(pl.error) throw pl.error;
     var planRoot=pl.data && pl.data[0];
     if(!planRoot && bk==='SHARE'){ hooks.toast('Open the STORY board of '+nameOf(proj)+' once first, so it has a board to receive this.'); return false; }   // its template is made when the board is first opened

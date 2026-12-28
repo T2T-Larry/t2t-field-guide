@@ -142,7 +142,7 @@
     if (one.error) throw one.error;
     var c = one.data;
     if (c.storyboard_kind === 'SHARE' && c.source_project_id) return { id: c.id, topicId: c.source_project_id, name: words(c) };
-    var boards = await sb().from('ideas').select('id').eq('storyboard_kind', 'SHARE').eq('source_project_id', cardId);
+    var boards = await sb().from('ideas').select('id').eq('storyboard_kind', 'SHARE').eq('source_project_id', cardId).is('home_id', null).order('created_at');
     if (boards.error) throw boards.error;
     var ids = (boards.data || []).map(function(b){ return b.id; });
     var has = await sb().from('story_layouts').select('story_id').in('story_id', ids.concat([cardId]));
@@ -210,12 +210,16 @@
       }
       var doc = saved.draft || (saved.published && clone(saved.published)) || await firstDraft(story);
       if (!doc.pages || !doc.pages.length) doc = { v: 1, pages: [L.blankPage()] };
+      // PRESENTATION is built from the story's CONTENT (story-content.js). The home screen's opening story keeps its own screens.
+      var before = stable(doc);
+      if (host && story.id !== L.HOME_STORY.id && window.FGStoryContent) doc = await FGStoryContent.merge(doc, story);
+      var folded = stable(doc) !== before;
       var cards = await L.cardsFor(doc);
       if (ticket !== turn) return;   // the traveler has moved on
       pending = null;
       takeCardWords(doc, cards);
       S = { story: story, board: board, embed: !!host, hot: false, ov: ov, doc: doc, cards: cards, published: saved.published, publishedAt: saved.publishedAt, page: 0, sel: [], undo: [], redo: [],
-            last: stable(doc), editing: null, timer: null, saving: Promise.resolve(), dirty: !saved.draft, scale: 1, band: null };
+            last: stable(doc), editing: null, timer: null, saving: Promise.resolve(), dirty: !saved.draft || folded, scale: 1, band: null };
       build();
       window.addEventListener('keydown', onKey, true);
       window.addEventListener('resize', render);
@@ -408,7 +412,7 @@
     ui.down.addEventListener('click', function(){ closePublish(); takeDown(); });
     var show = btn('▶ SHOW', 'Play this draft full screen', function(){ commitText(); L.play(clone(S.doc)); });
     var order = S.embed
-      ? [ui.undo, ui.redo, btn('STRATEGY', 'Story strategy: audience, creative intent and the rest', function(){ commitText(); FGStoryBoard.strategy(); }, 'se-strategy'), ui.publish, show]
+      ? [ui.undo, ui.redo, ui.publish, show]
       : [ui.status, ui.undo, ui.redo, show, ui.publish, btn('✕', 'Close', close)];
     order.forEach(function(n){ top.appendChild(n); });
     var main = el('div', 'se-main');

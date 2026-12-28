@@ -93,12 +93,13 @@
     }
     var _sb=T().sb;
     try{
+      // Dec 28 2026: one story per board. One story opens straight away; two or more open the hub (story-hub.js).
       var existing=await _sb.from('ideas').select('*').eq('content_type','header')
-        .eq('storyboard_kind','SHARE').eq('source_project_id', topicRow.id).limit(1);
+        .eq('storyboard_kind','SHARE').eq('source_project_id', topicRow.id).order('created_at');
       if(existing.error) throw existing.error;
       if(existing.data && existing.data.length){
-        _sboardAllRowsById[existing.data[0].id]=existing.data[0];   // cache before drilling in, or the chrome cannot find the board (see the Sept 21 2026 note above)
-        _sboardDrillInto(existing.data[0]);
+        if(existing.data.length>1){ FGStoryHub.open(topicRow.id); return; }
+        await FGStoryHub.openStory(existing.data[0]);
         return;
       }
       var made=await _sboardCreateStoryBoard(topicRow);
