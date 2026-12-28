@@ -64788,10 +64788,10 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
 // story-content.js -- Dec 28 2026 (Larry: "PRESENTATION is the flow board, built automatically from CONTENT in sequence and modifiable with
 // images and beats. When CONTENT changes, PRESENTATION updates the words and keeps the images and beats.")
 // Reads a story's CONTENT (its headers left to right, their cards top to bottom) and folds it into the screens: one screen per header, six
-// lines to a screen. Screens and pictures the traveler added are never removed, and a line taken off a screen stays off (doc.seen).
+// screen's height allows (a long sentence gets more room). Screens and pictures the traveler added are never removed, and a line taken off a screen stays off (doc.seen).
 (function(){
   var SCREEN = 'story-screen:';                       // ideas.page_context of a screen's own notes header
-  var TOP = 260, GAP = 100, PER = 6;                  // where a line sits on a screen
+  var TOP = 250, BOTTOM = 880, SPACE = 14;            // the room a screen's lines have
   var NOT_CONTENT = { audience:['AUDIENCE'], intent:['CREATIVE INTENT','SIZZLE','THE ASK'], media:['MEDIA','OCCASION','TELLER','PRESENTATION','FOLLOW UP','FOLLOW-UP'] };
 
   function name(h){ return String((window.IDBand && IDBand.rowName(h)) || h.subject || h.text_content || '').trim(); }
@@ -64832,6 +64832,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     for (var i = 0; i < tops.length; i++) await walk(tops[i], 0);
     return out;
   }
+
+  // How tall a sentence stands at the lines' size (about 62 letters to a line).
+  function tall(text){ return Math.max(1, Math.ceil(String(text).length / 62)) * 44 + 24; }
 
   function lines(page){ return page.els.filter(function(e){ return e.auto && e.type === 'text' && !e.head; }); }
 
@@ -64889,12 +64892,14 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       if (!held.length && !seen[s.id]) { fresh(); seen[s.id] = true; }
       s.cards.forEach(function(c){
         if (seen[c.id]) return;
+        var h = words(c) ? tall(words(c)) : 450;
+        function next(p){ return p.els.reduce(function(m, e){ return e.auto && !e.head ? Math.max(m, e.y + e.h + SPACE) : m; }, TOP); }
         var page = held[held.length - 1];
-        if (!page || lines(page).length >= PER) page = fresh();
-        var y = lines(page).reduce(function(m, e){ return Math.max(m, e.y + GAP); }, TOP);
+        if (!page || (next(page) > TOP && next(page) + h > BOTTOM)) page = fresh();
+        var y = next(page);
         var e;
-        if (words(c)) e = L.textEl(words(c), { x: 200, y: y, w: 1200, h: 90, size: 34, color: '#4a4236', cardId: c.id });
-        else e = { id: L.uid(), type: 'image', src: c.image_url, fit: 'contain', radius: 0, x: 500, y: 260, w: 600, h: 450, cardId: c.id };
+        if (words(c)) e = L.textEl(words(c), { x: 200, y: y, w: 1200, h: h, size: 34, color: '#4a4236', cardId: c.id });
+        else e = { id: L.uid(), type: 'image', src: c.image_url, fit: 'contain', radius: 0, x: 500, y: y, w: 600, h: h, cardId: c.id };
         e.auto = true; e.slot = e.y;
         page.els.push(e); seen[c.id] = true;
       });
@@ -64902,9 +64907,9 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       held.forEach(function(p){
         var at = lines(p).filter(function(e){ return e.y === e.slot; });
         if (at.length !== lines(p).length || at.length < 2) return;
-        var spots = at.map(function(e){ return e.y; }).sort(function(a, b){ return a - b; });
+        var start = at.reduce(function(m, e){ return Math.min(m, e.y); }, BOTTOM);
         var rank = {}; s.cards.forEach(function(c, i){ rank[c.id] = i; });
-        at.sort(function(a, b){ return rank[a.cardId] - rank[b.cardId]; }).forEach(function(e, i){ e.y = e.slot = spots[i]; });
+        at.sort(function(a, b){ return rank[a.cardId] - rank[b.cardId]; }).forEach(function(e){ e.y = e.slot = start; start += e.h + SPACE; });
       });
       pages = pages.concat(held, after[s.id] || []);
     });
