@@ -267,7 +267,18 @@
     making = false;
   }
 
+  // Dec 29 2026 (Larry: "I thought it would be there automatically"): on AUDIENCE, CREATIVE INTENT and MEDIA the (+) under the tab's
+  // header makes a new HEADER there (the card's Header / Subber switch still works). Returns false anywhere else, so the ordinary add runs.
+  function addHeaderUnder(headerId){
+    var row = _sboardAllRowsById[headerId];
+    if (!onStory() || tab === 'content' || tab === 'show' || screenHead) return false;
+    if (!row || String(row.cluster_id) !== String(story.id) || !window.FGNewCardDoor) return false;
+    FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:headerId });
+    return true;
+  }
+
   window.FGStoryBoard = {
+    addHeaderUnder: addHeaderUnder,
     sync: sync, remount: remount, filterRow: filterRow, band: band, openScreen: openScreen, onStory: onStory,
     // true when a new header would not show on the page in view
     opened: function(){ return onStory() && (!!screenHead || tab !== 'content'); }

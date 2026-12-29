@@ -43845,8 +43845,14 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   window.T2TStoryTemplate={
     headers:[
       {name:'Audience', cards:[
-        'Who is this story for?',
-        'NEWS: what are their Needs, Expectations, Wants and Strong opinions?'
+        'Who is this story for?'
+      ], headers:[
+        {name:'Demographics', cards:[]},
+        {name:'Attitude', cards:[
+          'NEWS: what are their Needs, Expectations, Wants and Strong opinions?',
+          'Mark their attitude + 0 or -, with comments.'
+        ]},
+        {name:'Persona', cards:[]}
       ]},
       {name:'Creative Intent', cards:[
         'What response do you want from them: interest, a green light, understanding, acceptance or readiness to act?'
@@ -45226,6 +45232,21 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(cards.length){
       var cardIns=await _sb.from('ideas').insert(cards);
       if(cardIns.error) throw cardIns.error;
+    }
+    // Headers that sit inside a template header (Audience holds Demographics, Attitude, Persona), numbered after its own cards.
+    for(var i=0;i<tpl.headers.length;i++){
+      var top=tpl.headers[i];
+      for(var k=0;k<(top.headers||[]).length;k++){
+        var inner=top.headers[k];
+        var made=await _sb.from('ideas').insert({ user_id:user.id, content_type:'header', subject:inner.name, text_content:'', cluster_id:idBySort[i+1],
+          sort_order:(top.cards||[]).length+k, color:headerColor, track_on_briefing_board:false, created_at:now }).select('id').single();
+        if(made.error) throw made.error;
+        if(!(inner.cards||[]).length) continue;
+        var innerIns=await _sb.from('ideas').insert(inner.cards.map(function(txt,j){
+          return { user_id:user.id, content_type:'text', text_content:txt, cluster_id:made.data.id, sort_order:j, track_on_briefing_board:false, created_at:now };
+        }));
+        if(innerIns.error) throw innerIns.error;
+      }
     }
     return root;
   }
@@ -48137,6 +48158,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     tile.textContent='+';
     tile.addEventListener('click', function(e){
       e.stopPropagation();
+      if(window.FGStoryBoard && FGStoryBoard.addHeaderUnder(headerId)) return;
       _sboardOpenQuickCapture(headerId);
     });
     return tile;
@@ -65746,7 +65768,18 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     making = false;
   }
 
+  // Dec 29 2026 (Larry: "I thought it would be there automatically"): on AUDIENCE, CREATIVE INTENT and MEDIA the (+) under the tab's
+  // header makes a new HEADER there (the card's Header / Subber switch still works). Returns false anywhere else, so the ordinary add runs.
+  function addHeaderUnder(headerId){
+    var row = _sboardAllRowsById[headerId];
+    if (!onStory() || tab === 'content' || tab === 'show' || screenHead) return false;
+    if (!row || String(row.cluster_id) !== String(story.id) || !window.FGNewCardDoor) return false;
+    FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:headerId });
+    return true;
+  }
+
   window.FGStoryBoard = {
+    addHeaderUnder: addHeaderUnder,
     sync: sync, remount: remount, filterRow: filterRow, band: band, openScreen: openScreen, onStory: onStory,
     // true when a new header would not show on the page in view
     opened: function(){ return onStory() && (!!screenHead || tab !== 'content'); }

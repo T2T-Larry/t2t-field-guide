@@ -148,6 +148,21 @@
       var cardIns=await _sb.from('ideas').insert(cards);
       if(cardIns.error) throw cardIns.error;
     }
+    // Headers that sit inside a template header (Audience holds Demographics, Attitude, Persona), numbered after its own cards.
+    for(var i=0;i<tpl.headers.length;i++){
+      var top=tpl.headers[i];
+      for(var k=0;k<(top.headers||[]).length;k++){
+        var inner=top.headers[k];
+        var made=await _sb.from('ideas').insert({ user_id:user.id, content_type:'header', subject:inner.name, text_content:'', cluster_id:idBySort[i+1],
+          sort_order:(top.cards||[]).length+k, color:headerColor, track_on_briefing_board:false, created_at:now }).select('id').single();
+        if(made.error) throw made.error;
+        if(!(inner.cards||[]).length) continue;
+        var innerIns=await _sb.from('ideas').insert(inner.cards.map(function(txt,j){
+          return { user_id:user.id, content_type:'text', text_content:txt, cluster_id:made.data.id, sort_order:j, track_on_briefing_board:false, created_at:now };
+        }));
+        if(innerIns.error) throw innerIns.error;
+      }
+    }
     return root;
   }
 

@@ -12,8 +12,14 @@
   window.T2TStoryTemplate={
     headers:[
       {name:'Audience', cards:[
-        'Who is this story for?',
-        'NEWS: what are their Needs, Expectations, Wants and Strong opinions?'
+        'Who is this story for?'
+      ], headers:[
+        {name:'Demographics', cards:[]},
+        {name:'Attitude', cards:[
+          'NEWS: what are their Needs, Expectations, Wants and Strong opinions?',
+          'Mark their attitude + 0 or -, with comments.'
+        ]},
+        {name:'Persona', cards:[]}
       ]},
       {name:'Creative Intent', cards:[
         'What response do you want from them: interest, a green light, understanding, acceptance or readiness to act?'

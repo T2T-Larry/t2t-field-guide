@@ -1075,6 +1075,7 @@
     tile.textContent='+';
     tile.addEventListener('click', function(e){
       e.stopPropagation();
+      if(window.FGStoryBoard && FGStoryBoard.addHeaderUnder(headerId)) return;
       _sboardOpenQuickCapture(headerId);
     });
     return tile;
