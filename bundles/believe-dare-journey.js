@@ -64564,12 +64564,21 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       + '#fg-story-host{display:none}'
       + show + '#fg-story-host{display:flex;flex-direction:column;flex:1;min-height:380px}'
       + show + '#sc-board-viewport{display:none!important}'
-      + '#fg-story-bar{position:absolute;left:8px;right:8px;bottom:6px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px}'
-      + '#fg-story-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}'
-      + '#fg-story-tabs button,#fg-story-bar>button{font:700 calc(11px * var(--fg-text-scale,1)) Arial,Helvetica,sans-serif;letter-spacing:.5px;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.45);border-radius:7px;min-height:28px;padding:0 10px;cursor:pointer;white-space:nowrap}'
-      + '#fg-story-tabs button.on{background:#fff;color:#1a3a5c;border-color:#fff}'
+      // Dec 29 2026 (Larry: "make the tabs look more like tabs on file folders"): manila tabs standing on the folder's edge; the open one comes forward.
+      + '#fg-story-bar{position:absolute;left:8px;right:8px;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:4px 14px}'
+      + '#s-sea-of-ideas-cluster #sc-header-area.fg-story-folder::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:5px;background:#f6e3ae}'
+      + '#fg-story-tabs{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px;padding:0 8px}'
+      + '#fg-story-tabs button{position:relative;font:700 calc(11px * var(--fg-text-scale,1)) Arial,Helvetica,sans-serif;letter-spacing:.5px;color:#5a4820;background:#d9bd7c;border:0;border-radius:0;min-height:28px;margin:0 3px;padding:0 14px;cursor:pointer;white-space:nowrap;isolation:isolate}'
+      // The slanted, round-shouldered shape of a folder tab, drawn behind the word.
+      + '#fg-story-tabs button::before{content:"";position:absolute;z-index:-1;left:-6px;right:-6px;top:0;bottom:0;background:inherit;border-radius:8px 8px 0 0;transform:perspective(60px) rotateX(9deg);transform-origin:bottom}'
+      + '#fg-story-tabs button{background:transparent}'
+      + '#fg-story-tabs button::before{background:#d9bd7c;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}'
+      + '#fg-story-tabs button:hover::before{background:#e8d093}'
+      + '#fg-story-tabs button.on{min-height:34px;color:#1a3a5c;z-index:1}'
+      + '#fg-story-tabs button.on::before{background:#f6e3ae}'
+      + '#fg-story-bar>button{font:700 calc(11px * var(--fg-text-scale,1)) Arial,Helvetica,sans-serif;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.6);border-radius:7px;min-height:28px;margin-bottom:4px;padding:0 10px;cursor:pointer;white-space:nowrap}'
       + '#fg-story-bar>button.plus{border-style:dashed;border-radius:50%;width:28px;padding:0;font-size:16px}'
-      + '#fg-story-tools{display:flex;justify-content:center}'
+      + '#fg-story-tools{display:flex;justify-content:center;margin-bottom:4px}'
       + '#fg-story-tools:empty{display:none}';
     document.head.appendChild(s);
   }
@@ -64601,6 +64610,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       tools = document.createElement('div'); tools.id = 'fg-story-tools';
     }
     if (bar.parentNode !== area) area.appendChild(bar);
+    area.classList.add('fg-story-folder');
     bar.textContent = ''; tabs.textContent = '';
     var many = counted && counted.topic === story.topicId && counted.n > 1;
     if (many) bar.appendChild(button('‹ STORIES', 'All the stories on this topic', function(){ FGStoryHub.open(story.topicId); }));
@@ -64687,6 +64697,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if (screen) screen.classList.remove('sc-story-show');
     if (window.FGStoryEditor) FGStoryEditor.unmount();
     if (bar) bar.remove();
+    if ($('sc-header-area')) $('sc-header-area').classList.remove('fg-story-folder');
     place();
   }
   function remount(){

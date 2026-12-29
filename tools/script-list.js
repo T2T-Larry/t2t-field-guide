@@ -162,7 +162,7 @@ module.exports=
   ['drawer/drawer-system.js','20261212f'],
   ['storyboard/story-layout-core.js','20261213s'],   // STORY screens: drawing, saving, SHOW
   ['storyboard/story-layout-editor.js','20261228a'],   // the LAYOUT board
-  ['storyboard/story-board-view.js','20261228a'],   // the STORY board: the story, its headers below
+  ['storyboard/story-board-view.js','20261229a'],   // the STORY board: the story, its headers below
   ['storyboard/story-content.js','20261228b'],   // PRESENTATION built from CONTENT
   ['storyboard/story-hub.js','20261228a'],   // more than one story on a topic
   ['engine/intro-story.js','20261217p'],
