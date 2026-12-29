@@ -267,20 +267,19 @@
     making = false;
   }
 
-  // Dec 29 2026 (Larry: "I thought it would be there automatically"): on AUDIENCE, CREATIVE INTENT and MEDIA the (+) under the tab's
-  // header makes a new HEADER there (the card's Header / Subber switch still works). Returns false anywhere else, so the ordinary add runs.
-  function addHeaderUnder(headerId){
-    var row = _sboardAllRowsById[headerId];
-    if (!onStory() || tab === 'content' || tab === 'show' || screenHead) return false;
-    if (!row || String(row.cluster_id) !== String(story.id) || !window.FGNewCardDoor) return false;
-    FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:headerId });
+  // Dec 29 2026 (Larry: "I wanted (+) to right of AUDIENCE header so we can spread out things at a higher level under the Audience tab"):
+  // on AUDIENCE, CREATIVE INTENT and MEDIA the ordinary header (+) makes a new column on the story, marked as belonging to that tab.
+  // Returns false anywhere else, so the ordinary add runs.
+  function addHeader(){
+    if (!onStory() || tab === 'content' || tab === 'show' || screenHead || !window.FGNewCardDoor) return false;
+    FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:story.id, pageContext:'story-tab:' + tab });
     return true;
   }
 
   window.FGStoryBoard = {
-    addHeaderUnder: addHeaderUnder,
+    addHeader: addHeader,
     sync: sync, remount: remount, filterRow: filterRow, band: band, openScreen: openScreen, onStory: onStory,
     // true when a new header would not show on the page in view
-    opened: function(){ return onStory() && (!!screenHead || tab !== 'content'); }
+    opened: function(){ return onStory() && (!!screenHead || tab === 'show'); }
   };
 })();

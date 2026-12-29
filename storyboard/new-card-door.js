@@ -154,6 +154,7 @@
       // A header is made like any other new card, then opened on its own back. It sits under the open topic (never inside another header), and
       // takes the default header color, the same as the old Add-header box did.
       rec.content_type='header'; rec.text_content=seed.text||''; rec.cluster_id=(ctx.boardId||(typeof _sboardIdeaStoryboardsRootId!=='undefined' ? _sboardIdeaStoryboardsRootId : null)||null);
+      if(ctx.pageContext) rec.page_context=ctx.pageContext;   // a STORY tab's own column (story-board-view.js)
       try{ if(window.T2T && T2T.getDefaultHeaderColor){ var hc=T2T.getDefaultHeaderColor(); if(hc) rec.color=hc; } }catch(e){}
     }
     else if(kind==='note'){ rec.is_note=true; rec.text_content=seed.text||''; rec.storyboard_kind='IDEA'; }

@@ -43846,14 +43846,14 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     headers:[
       {name:'Audience', cards:[
         'Who is this story for?'
-      ], headers:[
-        {name:'Demographics', cards:[]},
-        {name:'Attitude', cards:[
-          'NEWS: what are their Needs, Expectations, Wants and Strong opinions?',
-          'Mark their attitude + 0 or -, with comments.'
-        ]},
-        {name:'Persona', cards:[]}
       ]},
+      // Columns beside Audience, on the AUDIENCE tab.
+      {name:'Demographics', tab:'audience', cards:[]},
+      {name:'Attitude', tab:'audience', cards:[
+        'NEWS: what are their Needs, Expectations, Wants and Strong opinions?',
+        'Mark their attitude + 0 or -, with comments.'
+      ]},
+      {name:'Persona', tab:'audience', cards:[]},
       {name:'Creative Intent', cards:[
         'What response do you want from them: interest, a green light, understanding, acceptance or readiness to act?'
       ]},
@@ -45211,11 +45211,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     var tpl=window.T2TStoryTemplate || {headers:[]};
     var headerColor=tpl.headerColor || T().getDefaultHeaderColor();
     var headerRows=[{ user_id:user.id, content_type:'header', subject:'Parking Lot', text_content:'', cluster_id:root.id, sort_order:0,
-                      color:T().getDefaultHeaderColor(), track_on_briefing_board:false, created_at:now }];
+                      color:T().getDefaultHeaderColor(), track_on_briefing_board:false, created_at:now, page_context:null }];
     var cardRows=[];
     tpl.headers.forEach(function(h,i){
       headerRows.push({ user_id:user.id, content_type:'header', subject:h.name, text_content:'', cluster_id:root.id, sort_order:i+1,
-                        color:headerColor, track_on_briefing_board:false, created_at:now });
+                        color:headerColor, track_on_briefing_board:false, created_at:now, page_context:h.tab?'story-tab:'+h.tab:null });
       (h.cards||[]).forEach(function(txt,j){
         cardRows.push({ _headerIndex:headerRows.length-1, user_id:user.id, content_type:'text', text_content:txt, sort_order:j,
                         track_on_briefing_board:false, created_at:now });
@@ -45232,21 +45232,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     if(cards.length){
       var cardIns=await _sb.from('ideas').insert(cards);
       if(cardIns.error) throw cardIns.error;
-    }
-    // Headers that sit inside a template header (Audience holds Demographics, Attitude, Persona), numbered after its own cards.
-    for(var i=0;i<tpl.headers.length;i++){
-      var top=tpl.headers[i];
-      for(var k=0;k<(top.headers||[]).length;k++){
-        var inner=top.headers[k];
-        var made=await _sb.from('ideas').insert({ user_id:user.id, content_type:'header', subject:inner.name, text_content:'', cluster_id:idBySort[i+1],
-          sort_order:(top.cards||[]).length+k, color:headerColor, track_on_briefing_board:false, created_at:now }).select('id').single();
-        if(made.error) throw made.error;
-        if(!(inner.cards||[]).length) continue;
-        var innerIns=await _sb.from('ideas').insert(inner.cards.map(function(txt,j){
-          return { user_id:user.id, content_type:'text', text_content:txt, cluster_id:made.data.id, sort_order:j, track_on_briefing_board:false, created_at:now };
-        }));
-        if(innerIns.error) throw innerIns.error;
-      }
     }
     return root;
   }
@@ -48013,6 +47998,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       e.stopPropagation();
       // Oct 31 2026 (Larry: "make the add header button open the Idea input card too ... default to header"): one input card everywhere. The old
       // small box stays only as the fallback for a page where the card door cannot open.
+      if(window.FGStoryBoard && FGStoryBoard.addHeader()) return;
       if(window.FGNewCardDoor && typeof FGNewCardDoor.open==='function'){
         FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:(T2TShared.currentTopicId||_sboardIdeaStoryboardsRootId||null) }).then(function(ok){ if(!ok) _sboardOpenAddHeaderPrompt(); });
       } else _sboardOpenAddHeaderPrompt();
@@ -48158,7 +48144,6 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     tile.textContent='+';
     tile.addEventListener('click', function(e){
       e.stopPropagation();
-      if(window.FGStoryBoard && FGStoryBoard.addHeaderUnder(headerId)) return;
       _sboardOpenQuickCapture(headerId);
     });
     return tile;
@@ -56139,6 +56124,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
       // A header is made like any other new card, then opened on its own back. It sits under the open topic (never inside another header), and
       // takes the default header color, the same as the old Add-header box did.
       rec.content_type='header'; rec.text_content=seed.text||''; rec.cluster_id=(ctx.boardId||(typeof _sboardIdeaStoryboardsRootId!=='undefined' ? _sboardIdeaStoryboardsRootId : null)||null);
+      if(ctx.pageContext) rec.page_context=ctx.pageContext;   // a STORY tab's own column (story-board-view.js)
       try{ if(window.T2T && T2T.getDefaultHeaderColor){ var hc=T2T.getDefaultHeaderColor(); if(hc) rec.color=hc; } }catch(e){}
     }
     else if(kind==='note'){ rec.is_note=true; rec.text_content=seed.text||''; rec.storyboard_kind='IDEA'; }
@@ -64809,21 +64795,20 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
     making = false;
   }
 
-  // Dec 29 2026 (Larry: "I thought it would be there automatically"): on AUDIENCE, CREATIVE INTENT and MEDIA the (+) under the tab's
-  // header makes a new HEADER there (the card's Header / Subber switch still works). Returns false anywhere else, so the ordinary add runs.
-  function addHeaderUnder(headerId){
-    var row = _sboardAllRowsById[headerId];
-    if (!onStory() || tab === 'content' || tab === 'show' || screenHead) return false;
-    if (!row || String(row.cluster_id) !== String(story.id) || !window.FGNewCardDoor) return false;
-    FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:headerId });
+  // Dec 29 2026 (Larry: "I wanted (+) to right of AUDIENCE header so we can spread out things at a higher level under the Audience tab"):
+  // on AUDIENCE, CREATIVE INTENT and MEDIA the ordinary header (+) makes a new column on the story, marked as belonging to that tab.
+  // Returns false anywhere else, so the ordinary add runs.
+  function addHeader(){
+    if (!onStory() || tab === 'content' || tab === 'show' || screenHead || !window.FGNewCardDoor) return false;
+    FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:story.id, pageContext:'story-tab:' + tab });
     return true;
   }
 
   window.FGStoryBoard = {
-    addHeaderUnder: addHeaderUnder,
+    addHeader: addHeader,
     sync: sync, remount: remount, filterRow: filterRow, band: band, openScreen: openScreen, onStory: onStory,
     // true when a new header would not show on the page in view
-    opened: function(){ return onStory() && (!!screenHead || tab !== 'content'); }
+    opened: function(){ return onStory() && (!!screenHead || tab === 'show'); }
   };
 })();
 ;
@@ -64842,6 +64827,8 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
   function words(c){ return String(c.subject || c.text_content || c.idea_text || '').trim(); }
   // Which tab a top header of a story belongs under.
   function tabOf(h){
+    var mark = String(h.page_context || '');
+    if (mark.indexOf('story-tab:') === 0) return mark.slice(10);
     var n = name(h).toUpperCase().replace(/[:?\s]+$/, '');
     for (var k in NOT_CONTENT) if (NOT_CONTENT[k].indexOf(n) >= 0) return k;
     return 'content';

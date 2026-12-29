@@ -930,6 +930,7 @@
       e.stopPropagation();
       // Oct 31 2026 (Larry: "make the add header button open the Idea input card too ... default to header"): one input card everywhere. The old
       // small box stays only as the fallback for a page where the card door cannot open.
+      if(window.FGStoryBoard && FGStoryBoard.addHeader()) return;
       if(window.FGNewCardDoor && typeof FGNewCardDoor.open==='function'){
         FGNewCardDoor.open({ kind:'header', headerLabel:'New', boardId:(T2TShared.currentTopicId||_sboardIdeaStoryboardsRootId||null) }).then(function(ok){ if(!ok) _sboardOpenAddHeaderPrompt(); });
       } else _sboardOpenAddHeaderPrompt();
@@ -1075,7 +1076,6 @@
     tile.textContent='+';
     tile.addEventListener('click', function(e){
       e.stopPropagation();
-      if(window.FGStoryBoard && FGStoryBoard.addHeaderUnder(headerId)) return;
       _sboardOpenQuickCapture(headerId);
     });
     return tile;

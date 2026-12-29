@@ -11,6 +11,8 @@
   function words(c){ return String(c.subject || c.text_content || c.idea_text || '').trim(); }
   // Which tab a top header of a story belongs under.
   function tabOf(h){
+    var mark = String(h.page_context || '');
+    if (mark.indexOf('story-tab:') === 0) return mark.slice(10);
     var n = name(h).toUpperCase().replace(/[:?\s]+$/, '');
     for (var k in NOT_CONTENT) if (NOT_CONTENT[k].indexOf(n) >= 0) return k;
     return 'content';
