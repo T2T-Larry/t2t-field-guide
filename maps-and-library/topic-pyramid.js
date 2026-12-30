@@ -142,7 +142,7 @@
       +'.tp-current .tp-label{cursor:default;font-weight:700}'
       +'.tp-current{background:rgba(0,0,0,.08);font-weight:700}'
       +'.tp-children{margin:0}'
-      +'.tp-loading{opacity:.6;font-style:italic;padding:3px 6px 3px 26px}'
+      +'.tp-loading{color:#8c8c8c;font-style:italic;padding:3px 6px 3px 26px}'
       +'.tp-here{background:rgba(26,58,92,.10);border-radius:4px}'
       +'.tp-here .tp-label{font-weight:700}';
     var style=document.createElement('style');
