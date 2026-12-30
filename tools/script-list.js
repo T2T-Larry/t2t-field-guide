@@ -92,7 +92,7 @@ module.exports=
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261211c'],
   ['briefing-board/master.js','20261223a'],
-  ['maps-and-library/topic-pyramid.js','20261230f'],
+  ['maps-and-library/topic-pyramid.js','20261230g'],
   ['briefing-board/master-navigation.js','20261223a'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],

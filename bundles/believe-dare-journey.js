@@ -24553,9 +24553,10 @@ document.addEventListener('keydown', function(e){
   function _tpFooter(menuEl, opts, typed, onFlip){
     var foot=document.createElement('div');
     foot.className='tp-addrow';
-    foot.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
+    foot.style.cssText='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
     var dark=window.T2TAddControl ? T2TAddControl.isDark(menuEl) : false;
-    foot.appendChild(_tpAzSwitch(onFlip, dark ? '#ffffff' : '#1f1a12'));
+    // Dec 30 2026 (Larry: "Center the A-Z switch on the tool bar"): switch in the middle, (+) at the right.
+    var sw=_tpAzSwitch(onFlip, dark ? '#ffffff' : '#1f1a12'); sw.style.gridColumn='2'; foot.appendChild(sw);
     if(typeof opts.onAdd==='function'){
       var home=(opts.current && opts.current.name) || 'this topic';
       // The (+) is the one shared control (add-control.js).
@@ -24564,6 +24565,7 @@ document.addEventListener('keydown', function(e){
         : (function(){ var b=document.createElement('button'); b.type='button'; b.textContent='+'; b.title='Add a new topic under '+home; return b; })();
       add.addEventListener('click', function(e){ e.stopPropagation(); opts.onAdd(opts.current.id, typed(), false); });
       if(typeof opts.getHomeName==='function') Promise.resolve(opts.getHomeName()).then(function(n){ if(n) add.title='Add a new topic under '+n; }, function(){});
+      add.style.gridColumn='3'; add.style.justifySelf='end';
       foot.appendChild(add);
     }
     menuEl.appendChild(foot);
