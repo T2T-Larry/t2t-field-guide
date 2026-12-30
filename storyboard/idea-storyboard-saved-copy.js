@@ -49,12 +49,21 @@
       return null;
     });
   }
-  function save(userId, rows){
+  // fullAt: when every card was last downloaded, so the next visit knows whether it may fetch only the changes.
+  var _clears=0;
+  function save(userId, rows, fullAt, clearsSeen){
+    if(clearsSeen!==undefined && clearsSeen!==_clears) return Promise.resolve(null);   // signed out since: keep nothing
     _held=null;
-    return run('readwrite',function(st){ return st.put({userId:userId, rows:rows, savedAt:Date.now()}, KEY); });
+    return run('readwrite',function(st){ return st.put({userId:userId, rows:rows, fullAt:fullAt||0, savedAt:Date.now()}, KEY); });
+  }
+  // A read of its own (never the objects the board has drawn from and may have rearranged in memory).
+  function getRecord(userId){
+    return run('readonly',function(st){ return st.get(KEY); }).then(function(rec){
+      return (rec && rec.userId===userId && rec.fullAt && Array.isArray(rec.rows) && rec.rows.length) ? rec : null;
+    });
   }
   function clear(){
-    _held=null;
+    _held=null; _clears++;
     return run('readwrite',function(st){ return st.delete(KEY); });
   }
   // A cheap "did anything change" check: one short fingerprint of every card.  Every character counts (Nov 27 2026): reading
@@ -68,5 +77,5 @@
     }
     return rows.length+':'+h;
   }
-  window.T2TSavedBoardCopy={get:get, save:save, clear:clear, fingerprint:fingerprint};
+  window.T2TSavedBoardCopy={get:get, getRecord:getRecord, clears:function(){ return _clears; }, save:save, clear:clear, fingerprint:fingerprint};
 })();

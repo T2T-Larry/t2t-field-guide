@@ -324,15 +324,28 @@
     }
     return marks;
   }
-  // Dec 30 2026 (Larry: Supabase "Disk IO Budget" warning). After the first full download of a page, a read asks only for the
-  // cards changed or deleted since the last one. A full download still runs every 15 minutes, which also catches changes in
-  // who may see a card. The server's rows are kept here untouched; callers always get copies.
-  var _sboardSynced=null;   // {user, byId, fullAt}
-  var _SBOARD_FULL_EVERY_MS=15*60*1000, _SBOARD_OVERLAP_MS=2*60*1000, _SBOARD_STAMPS_BEGAN=Date.parse('2026-01-02');
+  // Dec 30 2026 (Larry: Supabase "Disk IO Budget" warning). A read asks only for the cards changed or deleted since the last
+  // one -- also on opening the page, starting from the copy saved on this device. Every card is downloaded again when there is
+  // no copy, once a day, or when the number of cards here does not match the database (sharing added or removed some).
+  // The server's rows are kept here untouched; callers always get copies.
+  var _sboardSynced=null;   // {user, byId, fullAt, countedAt}
+  var _SBOARD_FULL_EVERY_MS=24*60*60*1000, _SBOARD_COUNT_EVERY_MS=15*60*1000;
+  var _SBOARD_OVERLAP_MS=2*60*1000, _SBOARD_STAMPS_BEGAN=Date.parse('2026-01-02');
+  var _sboardSaveTimer=null;
   function _sboardSyncedCopy(byId){
     return Object.keys(byId).map(function(k){ return Object.assign({}, byId[k]); }).sort(function(a,b){
       return a.created_at<b.created_at ? -1 : (a.created_at>b.created_at ? 1 : (a.id<b.id ? -1 : 1));
     });
+  }
+  function _sboardById(rows){ var byId={}; rows.forEach(function(r){ byId[r.id]=Object.assign({}, r); }); return byId; }
+  function _sboardKeepCopy(){
+    var copy=window.T2TSavedBoardCopy; if(!copy) return;
+    var seen=copy.clears();
+    clearTimeout(_sboardSaveTimer);
+    _sboardSaveTimer=setTimeout(function(){
+      var held=_sboardSynced;
+      if(held) copy.save(held.user, _sboardSyncedCopy(held.byId), held.fullAt, seen);
+    }, 2000);
   }
   async function _sboardFetchChanges(_sb, held){
     var mark=_SBOARD_STAMPS_BEGAN;
@@ -357,10 +370,21 @@
       if(_SBOARD_ROW_TYPES.indexOf(r.content_type)===-1) delete held.byId[r.id]; else held.byId[r.id]=r;
     });
     (gone.data||[]).forEach(function(g){ delete held.byId[g.id]; });
+    if(Date.now()-held.countedAt>_SBOARD_COUNT_EVERY_MS){
+      var n=await _sb.from('ideas').select('id',{count:'exact',head:true}).in('content_type',_SBOARD_ROW_TYPES);
+      if(n.error) throw new Error(n.error.message);
+      if(n.count!==Object.keys(held.byId).length) throw new Error('card count differs: read everything instead');
+      held.countedAt=Date.now();
+    }
+    if(changed.length || (gone.data||[]).length) _sboardKeepCopy();
     return _sboardSyncedCopy(held.byId);
   }
   async function _sboardFetchAllIdeaRowsNow(_sb){
     var user=_sboardFullUser, held=_sboardSynced;
+    if(!held && user && window.T2TSavedBoardCopy){
+      var rec=await T2TSavedBoardCopy.getRecord(user).catch(function(){ return null; });
+      if(rec) held=_sboardSynced={user:user, byId:_sboardById(rec.rows), fullAt:rec.fullAt, countedAt:0};
+    }
     if(held && user && held.user===user && Date.now()-held.fullAt<_SBOARD_FULL_EVERY_MS){
       try{ return await _sboardFetchChanges(_sb, held); }
       catch(e){ console.warn('changed-cards read failed, reading everything', e); }
@@ -368,9 +392,8 @@
     var startedAt=Date.now();
     var rows=await _sboardReadEveryIdeaRow(_sb);
     if(user && user===_sboardFullUser){
-      var byId={};
-      rows.forEach(function(r){ byId[r.id]=Object.assign({}, r); });
-      _sboardSynced={user:user, byId:byId, fullAt:startedAt};
+      _sboardSynced={user:user, byId:_sboardById(rows), fullAt:startedAt, countedAt:startedAt};
+      _sboardKeepCopy();
     }
     return rows;
   }
@@ -439,7 +462,6 @@
         _sboardFullAt=Date.now();
         var byId=function(a,b){ return a.id<b.id ? -1 : (a.id>b.id ? 1 : 0); };
         var copy=window.T2TSavedBoardCopy;
-        if(copy && _sboardFullUser) copy.save(_sboardFullUser, fresh);
         if(copy && copy.fingerprint(fresh.slice().sort(byId))===copy.fingerprint(held.sort(byId))) return;
         _sboardPrefetched={rows:fresh, at:Date.now()};
         renderSeaBoard();
@@ -485,7 +507,6 @@
     freshPromise.then(function(fresh){
       setTimeout(function(){
         try{
-          T2TSavedBoardCopy.save(userId, fresh);
           if(T2TSavedBoardCopy.fingerprint(fresh)!==T2TSavedBoardCopy.fingerprint(copyRows)){
             _sboardMark('saved copy was out of date -> quiet refresh');
             // Dec 15 2026: the refresh used to download all ~23,000 cards a second time (about 20 requests). The rows just
@@ -1011,11 +1032,6 @@
           Object.keys(_ensuredById).forEach(function(k){ _freshRows.push(_ensuredById[k]); });
         }
         _sboardMark('all rows in hand: '+_freshRows.length);
-        if(window.T2TSavedBoardCopy && _sboardRowsFirstLoadDone && !_sboardReconcileScheduled && !_useHeld){
-          // Normal full download (no saved copy was used): keep a fresh copy for the next visit.
-          var _rowsToSave=_freshRows;
-          setTimeout(function(){ try{ T2TSavedBoardCopy.save(user.id,_rowsToSave); }catch(e){} }, 1500);
-        }
         _sboardAllRowsById={}; _freshRows.forEach(function(r){ _sboardAllRowsById[r.id]=r; });
         // Oct 10 2026 (Larry: the LIBRARY is a filter, not a place): in the read-only Library view only, concepts that live under
         // their home topics are shown back under CONCEPTS, grouped by their concept_group tag. In-memory only; nothing is written.
