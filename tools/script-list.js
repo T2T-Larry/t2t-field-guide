@@ -68,7 +68,7 @@ module.exports=
   ['controls/one-sentence-cards.js','20261214w'],   // Dec 11 2026: one sentence per card -- loads before the card inputs that use it
   ['controls/card-duplicate.js','20261129p'],
   ['controls/board-type-card.js','20261219b'],
-  ['people-team/id-band-controls.js','20261227a'],
+  ['people-team/id-band-controls.js','20261230e'],
   ['people-team/keep-lost-details.js','20261129s'],
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261228a'],
@@ -92,7 +92,7 @@ module.exports=
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261211c'],
   ['briefing-board/master.js','20261223a'],
-  ['maps-and-library/topic-pyramid.js','20261227a'],
+  ['maps-and-library/topic-pyramid.js','20261230e'],
   ['briefing-board/master-navigation.js','20261223a'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],
@@ -142,7 +142,7 @@ module.exports=
   ['storyboard/note-hub.js','20261129s'],
   ['storyboard/idea-storyboard-notes-back.js','20261215b'],
   ['storyboard/idea-card-schedule.js','20261211a'],
-  ['storyboard/idea-storyboard-card-detail.js','20261216a'],
+  ['storyboard/idea-storyboard-card-detail.js','20261230e'],
   ['controls/card-back-to-topic.js','20261223a'],   // double click a header's card back = open it as TOPIC, like ALT-T
   ['storyboard/new-card-door.js','20261215b'],
   ['storyboard/idea-storyboard-startup.js','20261127b'],

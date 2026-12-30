@@ -1,8 +1,9 @@
 /* ============================================================
    topic-pyramid.js -- T2T Field Guide - TOPIC SELECTOR
    The one TOPIC list every board and card back draws: MASTER, a finder
-   line, and every topic in A-Z order (Dec 26 2026, Larry). Each row has
-   the OPEN / COMPLETED check box; the eyeball and the (+) sit below.
+   line, and every topic, A-Z or as the hierarchy (Dec 30 2026, Larry).
+   Each row has the OPEN / COMPLETED check box; the A-Z ON/OFF switch and
+   the (+) sit below.
    Where the names come from: people-team/id-band-controls.js.
    ============================================================ */
 
@@ -344,22 +345,37 @@
   // Words found in the middle of a name (ALIGN finds VISION ALIGN) are gathered just under the ones that start that way.
   function _tpKey(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f ]+/g,' ').replace(/\s+/g,' ').trim(); }
 
-  function _tpFooter(menuEl, opts, currentTarget, typed){
+  // Dec 30 2026 (Larry): "The A-Z toggle could be an ON/OFF switch at the bottom left corner so we don't have to say hierarchy or outline."
+  // ON = every topic A-Z, OFF = the hierarchy. Each person's choice is remembered in this browser.
+  var AZ_KEY='t2t_topic_az';
+  function _tpAzOn(){ try{ return localStorage.getItem(AZ_KEY)!=='off'; }catch(e){ return true; } }
+  function _tpAzSave(on){ try{ localStorage.setItem(AZ_KEY, on?'on':'off'); }catch(e){} }
+  function _tpAzSwitch(onFlip){
+    var btn=document.createElement('button');
+    btn.type='button'; btn.className='tp-azswitch'; btn.setAttribute('role','switch');
+    btn.style.cssText='display:flex;align-items:center;gap:6px;height:28px;padding:0 4px;background:transparent;border:0;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer';
+    var word=document.createElement('span'); word.textContent='A-Z';
+    var track=document.createElement('span'); track.style.cssText='position:relative;width:30px;height:16px;border:1.5px solid currentColor;border-radius:9px;box-sizing:border-box';
+    var knob=document.createElement('span'); knob.style.cssText='position:absolute;top:1.5px;width:10px;height:10px;border-radius:50%;background:currentColor';
+    var state=document.createElement('span'); state.style.cssText='min-width:24px;text-align:left;font-weight:400';
+    track.appendChild(knob); btn.appendChild(word); btn.appendChild(track); btn.appendChild(state);
+    function paint(){
+      var on=_tpAzOn();
+      knob.style.left=on?'16px':'2px'; state.textContent=on?'ON':'OFF';
+      track.style.background=on?'rgba(31,157,85,.55)':'transparent';
+      btn.setAttribute('aria-checked', on?'true':'false');
+      btn.title=on?'A-Z is on. Click to see topics where they live.':'A-Z is off. Click to see topics in A-Z order.';
+    }
+    paint();
+    btn.addEventListener('click', function(e){ e.stopPropagation(); _tpAzSave(!_tpAzOn()); paint(); onFlip(); });
+    return btn;
+  }
+
+  function _tpFooter(menuEl, opts, typed, onFlip){
     var foot=document.createElement('div');
     foot.className='tp-addrow';
-    foot.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
-    if(typeof opts.onUsage==='function'){
-      // Nov 14 2026 (Larry): the EYEBALL shows where a topic is used. It asks about the first topic the finder found, else the one you are on.
-      var eye=document.createElement('button');
-      eye.type='button'; eye.className='tp-usage-btn';
-      eye.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-      eye.style.cssText='min-width:54px;height:28px;display:flex;align-items:center;justify-content:center;padding:0 16px;background:rgba(128,128,128,.12);border:1.5px solid currentColor;border-radius:7px;cursor:pointer;color:inherit';
-      var label=function(){ var t=currentTarget(); eye.title='Show where '+((t&&t.name)||'this topic')+' is used'; eye.setAttribute('aria-label',eye.title); };
-      label();
-      eye.addEventListener('mouseenter', label);
-      eye.addEventListener('click', function(e){ e.stopPropagation(); _tpOpenUsage(menuEl, opts, currentTarget()); });
-      foot.appendChild(eye);
-    }
+    foot.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
+    foot.appendChild(_tpAzSwitch(onFlip));
     if(typeof opts.onAdd==='function'){
       var home=(opts.current && opts.current.name) || 'this topic';
       // The (+) is the one shared control (add-control.js).
@@ -370,7 +386,6 @@
       if(typeof opts.getHomeName==='function') Promise.resolve(opts.getHomeName()).then(function(n){ if(n) add.title='Add a new topic under '+n; }, function(){});
       foot.appendChild(add);
     }
-    if(!foot.firstChild) return;
     menuEl.appendChild(foot);
     _tpDragFromBand(foot, menuEl);
   }
@@ -379,83 +394,130 @@
     var top=(opts.ancestors && opts.ancestors.length) ? opts.ancestors[0] : opts.current;
     var rowOpts={current:opts.current, pickCurrent:opts.pickCurrent, fullTree:true, onNavigate:opts.onNavigate};
     var isHere=function(id){ return opts.hereId && String(id)===String(opts.hereId); };
-    function makeRow(node){
-      var row=_tpMakeRow(node, 1, 0, false, rowOpts).row, label=row.querySelector('.tp-label');
+    var watch=null;
+    function makeRow(node, indent, showParent){
+      var made=_tpMakeRow(node, 1, indent||0, false, rowOpts), row=made.row, label=row.querySelector('.tp-label');
       label.style.minWidth='0';
-      if(node.parent){ var sm=document.createElement('span'); sm.textContent=' ('+node.parent+')'; sm.style.cssText='font-size:.8em;opacity:.65;font-weight:400'; label.appendChild(sm); }
+      if(showParent && node.parent){ var sm=document.createElement('span'); sm.textContent=' ('+node.parent+')'; sm.style.cssText='font-size:.8em;opacity:.65;font-weight:400'; label.appendChild(sm); }
       if(isHere(node.id)){ row.classList.add('tp-here'); label.appendChild(document.createTextNode('  ✓ here')); }
       if(watch) watch.observe(row); else _tpDecorate([row]);
-      return row;
+      return made;
     }
-    var watch=null;
 
-    var head=makeRow(top);
+    var head=makeRow(top).row;
     head.style.fontSize='calc('+BASE_PX+'px * var(--fg-text-scale,1))';
     menuEl.appendChild(head);
 
     var input=document.createElement('input');
     input.type='text'; input.className='tp-finder'; input.autocomplete='off'; input.spellcheck=false;
-    input.setAttribute('aria-label','Find a topic');
+    input.setAttribute('aria-label', typeof opts.onIdeas==='function' ? 'Find a topic or an idea' : 'Find a topic');
     var dark=window.T2TAddControl ? T2TAddControl.isDark(menuEl) : false;
     var ink=dark ? '#ffffff' : '#1f1a12';
     input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:5px 8px;border:1px solid '+(dark?'rgba(255,255,255,.6)':'rgba(128,128,128,.55)')+';border-radius:6px;background:'+(dark?'rgba(255,255,255,.08)':'#fff')+';color:'+ink+';caret-color:'+ink+';font:inherit;font-size:calc(14px * var(--fg-text-scale,1))';
     menuEl.appendChild(input);
 
-    // Dec 26 2026 (Larry): two searches from the one finder line, TOPICS and IDEAS (the cards). A link needs none of its own.
-    var mode='concepts', tabs=[];
-    if(typeof opts.onIdeas==='function'){
-      var bar=document.createElement('div');
-      bar.style.cssText='display:flex;gap:6px;margin:0 0 4px';
-      [['concepts','TOPICS'],['ideas','IDEAS']].forEach(function(t){
-        var b=document.createElement('button');
-        b.type='button'; b.textContent=t[1]; b.setAttribute('data-mode', t[0]);
-        b.style.cssText='flex:1;padding:3px 0;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:'+ink+';font:inherit;font-size:12px;cursor:pointer';
-        b.addEventListener('click', function(e){ e.stopPropagation(); setMode(t[0]); input.focus({preventScroll:true}); });
-        bar.appendChild(b); tabs.push(b);
-      });
-      menuEl.appendChild(bar);
-    }
-
     var list=document.createElement('div');
     list.className='tp-azlist';
     list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:270px;max-width:80vw';
-    var spacer=document.createElement('div');   // room under the last letter, so Z can still scroll to the top
-    spacer.style.height='min(200px,28vh)';
     list.innerHTML='<div class="tp-loading">Loading…</div>';
     menuEl.appendChild(list);
 
-    var items=[], extra=[], first=null, ideaTimer=null, ideaRun=0;
-    var ideaList=document.createElement('div');
-    ideaList.className='tp-idealist';
-    ideaList.style.cssText=list.style.cssText+';display:none;color:'+ink;
-    menuEl.appendChild(ideaList);
-    function paintTabs(){ tabs.forEach(function(b){ var on=b.getAttribute('data-mode')===mode; b.style.fontWeight=on?'700':'400'; b.style.background=on?'rgba(128,128,128,.28)':'transparent'; b.setAttribute('aria-pressed', on?'true':'false'); }); }
-    function setMode(m){
-      mode=m; paintTabs(); ideaRun++; clearTimeout(ideaTimer);
-      list.style.display=m==='ideas' ? 'none' : '';
-      ideaList.style.display=m==='ideas' ? '' : 'none';
-      if(m==='ideas') searchIdeas(); else jump();
-    }
-    paintTabs();
-    function ideaNote(text){
+    var items=[], loaded=false, first=null, ideaTimer=null, ideaRun=0, openIds={}, pathSet=false;
+
+    function note(text, box){
       var d=document.createElement('div'); d.textContent=text;
-      d.style.cssText='font-size:12px;opacity:.65;padding:4px 6px';
-      ideaList.appendChild(d);
+      d.style.cssText='font-size:11px;opacity:.65;padding:4px 6px 2px';
+      (box||list).appendChild(d); return d;
     }
-    function goIdea(it){ if(typeof opts.onNavigate==='function') opts.onNavigate(it.homeId); }
-    function searchIdeas(){
-      var run=++ideaRun, typed=input.value.trim();
-      clearTimeout(ideaTimer); first=null;
-      ideaList.innerHTML='';
-      if(!typed){ ideaNote('Type a word or phrase.'); return; }
-      ideaNote('Looking…');
+    function watchRows(){
+      if(!window.IntersectionObserver) return;
+      if(watch) watch.disconnect();
+      // check boxes and warnings are looked up only for the rows on screen
+      watch=new IntersectionObserver(function(seen){
+        var rows=seen.filter(function(s){ return s.isIntersecting; }).map(function(s){ watch.unobserve(s.target); return s.target; });
+        if(rows.length) _tpDecorate(rows);
+      }, {root:list});
+      watch.observe(head);
+      _tpDecorate([head]);
+    }
+
+    // Nothing typed, A-Z on. A header switched off the TOPIC list (Dec 27 2026) stays out until its name is typed.
+    function drawAZ(){
+      var cur=null;
+      items.forEach(function(it){
+        if(it.hidden) return;
+        var row=makeRow(it, 0, true).row;
+        if(String(it.id)===String(opts.current.id)){ row.classList.add('tp-current'); cur=row; }
+        list.appendChild(row);
+      });
+      return cur;
+    }
+    // Nothing typed, A-Z off: each topic under the one it lives in, in board order, closed except the way down to where you are.
+    function drawTree(){
+      var byId={}, kids={}, rootId=String(top.id), cur=null;
+      items.forEach(function(it){ byId[String(it.id)]=it; });
+      items.forEach(function(it){
+        if(it.off) return;
+        var p=byId[String(it.pid)] ? String(it.pid) : rootId;
+        (kids[p]=kids[p]||[]).push(it);
+      });
+      Object.keys(kids).forEach(function(k){
+        kids[k].sort(function(a,b){
+          var x=a.ord==null ? Infinity : a.ord, y=b.ord==null ? Infinity : b.ord;
+          return x!==y ? (x<y?-1:1) : String(a.name).localeCompare(String(b.name), undefined, {sensitivity:'base', numeric:true});
+        });
+      });
+      if(!pathSet){
+        pathSet=true;
+        var p=byId[String(opts.current.id)], g=0;
+        while(p && g++<60){ openIds[String(p.pid)]=1; p=byId[String(p.pid)]; }
+      }
+      function walk(id, level){
+        (kids[id]||[]).forEach(function(it){
+          var key=String(it.id), made=makeRow(it, level*14, false), row=made.row, arrow=made.arrow;
+          if(key===String(opts.current.id)){ row.classList.add('tp-current'); cur=row; }
+          list.appendChild(row);
+          if(!kids[key]) return;
+          arrow.className='tp-arrow'+(openIds[key]?' tp-open':'');
+          arrow.textContent='▶';
+          arrow.title=openIds[key]?'Close':'Open';
+          arrow.addEventListener('click', function(e){
+            e.stopPropagation();
+            if(openIds[key]) delete openIds[key]; else openIds[key]=1;
+            var keep=list.scrollTop; draw(); list.scrollTop=keep;
+          });
+          if(openIds[key]) walk(key, level+1);
+        });
+      }
+      walk(rootId, 0);
+      return cur;
+    }
+
+    // Something typed. Dec 30 2026 (Larry: the TOPICS | IDEAS buttons were not clear): one search, nothing to choose. Matching topics first,
+    // then "Ideas with these words" (the cards) under them.
+    function drawFound(q){
+      var starts=[], inside=[];
+      items.forEach(function(it){
+        if(it.key.indexOf(q)===0) starts.push(it);
+        else if(q.length>2 && (' '+it.key).indexOf(' '+q)>=0) inside.push(it);
+      });
+      var found=starts.concat(inside.slice(0,30));
+      found.forEach(function(it){ list.appendChild(makeRow(it, 0, true).row); });
+      first=found[0]||null;
+      if(!found.length) note('No topic by that name.');
+      if(typeof opts.onIdeas!=='function' || q.length<3) return;
+      var run=ideaRun, typed=input.value.trim(), box=document.createElement('div');
+      box.className='tp-idealist'; box.style.color=ink;
+      list.appendChild(box);
+      note('Looking through ideas…', box);
       ideaTimer=setTimeout(function(){
-        Promise.resolve(opts.onIdeas(typed)).then(function(found){
+        Promise.resolve(opts.onIdeas(typed)).then(function(res){
           if(run!==ideaRun) return;
-          ideaList.innerHTML=''; ideaList.scrollTop=0;
-          if(found.little){ ideaNote('Type a fuller word or a phrase.'); return; }
-          if(!found.items.length){ ideaNote('No idea with those words.'); return; }
-          found.items.forEach(function(it){
+          box.innerHTML='';
+          if(res.little || !res.items.length) return;
+          var hd=note('Ideas with these words', box);
+          hd.style.cssText+=';border-top:1px solid rgba(128,128,128,.4);margin-top:4px;font-weight:700';
+          res.items.forEach(function(it){
             var row=document.createElement('div');
             row.style.cssText='padding:5px 6px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.22)';
             row.title='Open where this lives';
@@ -465,106 +527,47 @@
             where.style.cssText='font-size:11px;opacity:.65';
             row.appendChild(words); row.appendChild(where);
             row.addEventListener('click', function(e){ e.stopPropagation(); goIdea(it); });
-            ideaList.appendChild(row);
+            box.appendChild(row);
           });
-          first={idea:found.items[0]};
-          if(found.more) ideaNote('More found. Type more to narrow it.');
-        }, function(){ if(run===ideaRun){ ideaList.innerHTML=''; ideaNote('Couldn’t search — try again.'); } });
+          if(!first) first={idea:res.items[0]};
+          if(res.more) note('More found. Type more to narrow it.', box);
+        }, function(){ if(run===ideaRun){ box.innerHTML=''; note('Couldn’t search ideas — try again.', box); } });
       }, 300);
     }
-    function clearExtra(){ extra.forEach(function(n){ n.remove(); }); extra=[]; }
-    function note(text, before){
-      var d=document.createElement('div'); d.textContent=text;
-      d.style.cssText='font-size:11px;opacity:.65;padding:4px 6px 2px';
-      list.insertBefore(d, before); extra.push(d); return d;
-    }
-    function jump(){
-      if(mode==='ideas') return;
-      clearExtra(); first=null;
+    function goIdea(it){ if(typeof opts.onNavigate==='function') opts.onNavigate(it.homeId); }
+
+    function draw(){
+      ideaRun++; clearTimeout(ideaTimer); first=null;
+      if(!loaded) return;
+      list.innerHTML=''; watchRows();
       var q=_tpKey(input.value);
-      // Dec 30 2026 (Larry): "A" or "The" by itself is not a search: the list stays where it is until more is typed.
-      if(q==='a' || q==='the'){ showFor(''); return; }
-      showFor(q);
-      if(!q || !items.length){ list.scrollTop=0; return; }
-      var starts=[], inside=[], at=-1;
-      items.forEach(function(it, i){
-        if(it.key.indexOf(q)===0){ starts.push(i); }
-        else {
-          if(q.length>2 && (' '+it.key).indexOf(' '+q)>=0) inside.push(it);
-          if(it.key<q) at=i;
-        }
-      });
-      // where the block sits: at the first name starting this way, else where such a name would fall
-      var anchorIdx=starts.length ? starts[0] : at+1;
-      var anchor=items[anchorIdx] ? items[anchorIdx].el : spacer;
-      var after=starts.length ? (items[starts[starts.length-1]+1] ? items[starts[starts.length-1]+1].el : spacer) : anchor;
-      var target=starts.length ? items[starts[0]].el : null;
-      if(inside.length){
-        var hd=note('Also has “'+input.value.trim()+'”', after);
-        inside.slice(0,30).forEach(function(it){ var r=makeRow(it); list.insertBefore(r, after); extra.push(r); });
-        note('A-Z continues', after);
-        if(!target) target=hd;
-      }
-      if(!starts.length && !inside.length) target=note('No topic by that name.', anchor);
-      first=starts.length ? items[starts[0]] : (inside[0]||null);
-      list.scrollTop=target.offsetTop;
+      // Dec 30 2026 (Larry): "A" or "The" by itself is not a search.
+      if(q && q!=='a' && q!=='the'){ list.scrollTop=0; drawFound(q); return; }
+      var cur=_tpAzOn() ? drawAZ() : drawTree();
+      list.scrollTop=cur ? Math.max(0, cur.offsetTop-60) : 0;
     }
-    // A header switched off the TOPIC list (Dec 27 2026) waits out of sight until what is typed matches it.
-    function showFor(q){
-      items.forEach(function(it){
-        if(!it.hidden) return;
-        var hit=!!q && (it.key.indexOf(q)===0 || (q.length>2 && (' '+it.key).indexOf(' '+q)>=0));
-        it.el.style.display=hit ? '' : 'none';
-      });
-    }
-    function fill(found){
-      var keep=list.scrollTop, had=items.length;
-      list.innerHTML=''; extra=[];
-      if(window.IntersectionObserver){
-        if(watch) watch.disconnect();
-        // check boxes and warnings are looked up only for the rows on screen
-        watch=new IntersectionObserver(function(seen){
-          var rows=seen.filter(function(s){ return s.isIntersecting; }).map(function(s){ watch.unobserve(s.target); return s.target; });
-          if(rows.length) _tpDecorate(rows);
-        }, {root:list});
-        watch.observe(head);
-        _tpDecorate([head]);
-      }
-      items=found.map(function(n){ n.el=makeRow(n); list.appendChild(n.el); return n; });
-      list.appendChild(spacer);
-      showFor('');
-      if(input.value.trim()) jump();
-      else if(had) list.scrollTop=keep;
-      else {
-        var cur=items.filter(function(n){ return String(n.id)===String(opts.current.id); })[0];
-        if(cur){ cur.el.classList.add('tp-current'); list.scrollTop=Math.max(0, cur.el.offsetTop-60); }
-      }
-    }
+    function fill(found){ items=found; loaded=true; var keep=list.scrollTop, had=list.querySelector('.tp-row'); draw(); if(had && !input.value.trim()) list.scrollTop=keep; }
 
     input.addEventListener('click', function(e){ e.stopPropagation(); });
     list.addEventListener('click', function(e){ e.stopPropagation(); });
-    ideaList.addEventListener('click', function(e){ e.stopPropagation(); });
-    input.addEventListener('input', function(){ if(mode==='ideas') searchIdeas(); else jump(); });
+    input.addEventListener('input', draw);
     input.addEventListener('keydown', function(e){
       if(e.key==='Escape') return;          // the one popup-closing code takes it
       e.stopPropagation();                  // typing here never triggers the board's keys
       if(e.key==='Enter' && first){ e.preventDefault(); if(first.idea) goIdea(first.idea); else if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
     });
 
-    _tpFooter(menuEl, opts, function(){
-      if(first && !first.idea) return {id:first.id, name:first.name};
-      return opts.current;
-    }, function(){ return mode==='ideas' ? '' : input.value.trim(); });
+    _tpFooter(menuEl, opts, function(){ return input.value.trim(); }, draw);
 
-    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent, hidden:n.hidden}; }); };
-    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||'')+(n.hidden?'~':''); }).join('|'); };
+    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent, hidden:n.hidden, off:n.off, pid:n.pid, ord:n.ord}; }); };
+    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||'')+(n.hidden?'~':'')+(n.off?'!':'')+n.pid+':'+n.ord; }).join('|'); };
     var shown='';
     if(opts.cached){ shown=sig(opts.cached); fill(copy(opts.cached)); }
     Promise.resolve(opts.onList()).then(function(found){
       if(sig(found)!==shown) fill(copy(found));
     }, function(){ if(!shown) list.innerHTML='<div class="tp-loading">Couldn’t load — try again.</div>'; });
     // the caller shows the menu after this returns, so the cursor goes in a moment later
-    setTimeout(function(){ try{ input.focus({preventScroll:true}); if(!input.value) list.scrollTop=list.scrollTop; }catch(e){} }, 60);
+    setTimeout(function(){ try{ input.focus({preventScroll:true}); }catch(e){} }, 60);
   }
 
   // opts = {
@@ -581,6 +584,25 @@
     return null;   // the list scrolls itself
   }
 
-  window.TopicPyramid={render:render};
+  // WHERE A HEADER IS USED, opened from the eyeball on its card back (Dec 30 2026, Larry: out of the selector, onto the topic's own page).
+  // opts: {target:{id,name}, onUsage(id), onGoTo(kind, topicId)}
+  function showUses(anchorEl, opts){
+    _tpEnsureStyles();
+    var old=document.getElementById('tp-uses-pop'); if(old) old.remove();
+    var pop=document.createElement('div');
+    pop.id='tp-uses-pop';
+    pop.style.cssText='position:fixed;z-index:100000;width:290px;max-width:92vw;max-height:60vh;overflow-y:auto;background:#fffaf0;color:#1f1a12;border:1.5px solid rgba(0,0,0,.35);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+    var r=anchorEl.getBoundingClientRect();
+    pop.style.left=Math.max(4, Math.min(r.left, window.innerWidth-300))+'px';
+    pop.style.bottom=Math.max(4, window.innerHeight-r.top+6)+'px';
+    pop.addEventListener('click', function(e){ e.stopPropagation(); });
+    document.body.appendChild(pop);
+    _tpOpenUsage(pop, opts, opts.target);
+    // the panel's × takes itself away; the empty frame goes with it
+    new MutationObserver(function(m, ob){ if(!pop.querySelector('.tp-usage-panel')){ ob.disconnect(); pop.remove(); } }).observe(pop, {childList:true});
+    if(window.FGPopup) FGPopup.beside(pop, function(){ pop.remove(); });
+  }
+
+  window.TopicPyramid={render:render, showUses:showUses};
 
 })();

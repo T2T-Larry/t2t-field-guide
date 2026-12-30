@@ -153,11 +153,8 @@
       onList:function(){
         return listTopics({rootId:rootId, areaId:areaId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}).then(function(list){ listCache[listKey]=list; return list; });
       },
-      // Nov 14 2026 (Larry): the TELESCOPE beside the magnifying glass lists where the topic you are standing on is USED; no typing needed.
-      onUsage:function(id){ return findUses(id); },
       // only where picking means GOING there (never in a MOVE or parent picker)
       onIdeas:opts.ideas ? function(typed){ return findIdeas(typed, {rootId:rootId, areaId:areaId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}); } : null,
-      onGoTo:function(kind, topicId){ return window.IDBand.goToBoard(kind, topicId); },
       getHomeName:async function(){
         var pid=opts.addParentId;
         if(typeof pid==='function') pid=await pid();
@@ -212,7 +209,7 @@
   async function loadHeaders(){
     var sb=treeSb(), rows=[], from=0, page=1000;
     for(var guard=0; guard<12; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden').eq('content_type','header').order('id').range(from, from+page-1);
+      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(from, from+page-1);
       if(res.error) throw res.error;
       rows=rows.concat(res.data||[]);
       if(!res.data || res.data.length<page) break;
@@ -276,9 +273,16 @@
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', off:!!r.topic_hidden, pid:r.cluster_id, ord:r.sort_order, hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
+    // for the hierarchy: each topic hangs from the nearest topic above it that is itself listed
+    var listed={}; out.forEach(function(t){ listed[t.id]=1; });
+    out.forEach(function(t){
+      var p=rules.byId[t.pid], g=0;
+      while(p && !listed[p.id] && g++<80){ if(String(p.cluster_id)===String(p.id)) break; p=rules.byId[p.cluster_id]; }
+      t.pid=p && listed[p.id] ? p.id : rootId;
+    });
     out.forEach(function(t){
       if(count[t.key]<2) return;
       var p=rules.byId[t.row.cluster_id];
