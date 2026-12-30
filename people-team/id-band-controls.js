@@ -206,14 +206,27 @@
     return false;
   }
   // Every header, read once for both the search and the A-Z list (paged; the server hands out 1000 at a time).
-  async function loadHeaders(){
-    var sb=treeSb(), rows=[], from=0, page=1000;
-    for(var guard=0; guard<12; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(from, from+page-1);
-      if(res.error) throw res.error;
-      rows=rows.concat(res.data||[]);
-      if(!res.data || res.data.length<page) break;
-      from+=page;
+  // Dec 30 2026 (Larry: speed up "Ideas with these words"): the pages of headers are read side by side, not one after another,
+  // and the word search reuses the headers the TOPIC list has just read.
+  var headerRead=null, headerReadAt=0;
+  function loadHeaders(recent){
+    if(recent && headerRead && Date.now()-headerReadAt<60000) return headerRead;
+    var read=readHeaders();
+    headerRead=read; headerReadAt=Date.now();
+    read.catch(function(){ if(headerRead===read) headerRead=null; });
+    return read;
+  }
+  async function readHeaders(){
+    var sb=treeSb(), rows=[], page=1000, side=6;
+    for(var first=0; first<12; first+=side){
+      var asks=[];
+      for(var i=first; i<first+side; i++) asks.push(sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(i*page, i*page+page-1));
+      var res=await Promise.all(asks);
+      for(var j=0; j<res.length; j++){
+        if(res[j].error) throw res[j].error;
+        rows=rows.concat(res[j].data||[]);
+        if(!res[j].data || res[j].data.length<page) return rows;
+      }
     }
     return rows;
   }
@@ -303,18 +316,23 @@
     if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
     var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
     var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
-    var hits=[], pages=opts.areaId ? 10 : 1;   // Dec 28 2026: inside an area read further, so its own ideas are never crowded out
-    for(var pg=0; pg<pages; pg++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399);
-      if(res.error) throw res.error;
-      hits=hits.concat(res.data||[]);
-      if((res.data||[]).length<400) break;
+    var pages=opts.areaId ? 10 : 1;   // Dec 28 2026: inside an area read further, so its own ideas are never crowded out
+    function ask(pg){ return sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399); }
+    var headers=loadHeaders(true);   // read while the cards are being searched
+    headers.catch(function(){});
+    var res=await ask(0);
+    if(res.error) throw res.error;
+    var hits=res.data||[];
+    if(hits.length===400 && pages>1){
+      var rest=[];
+      for(var pg=1; pg<pages; pg++) rest.push(ask(pg));
+      (await Promise.all(rest)).forEach(function(more){ if(more.error) throw more.error; hits=hits.concat(more.data||[]); });
     }
     var found=hits.filter(function(r){
       if(r.home_id || r.subject_italic===true) return false;
       return [r.subject, r.text_content, r.idea_text, r.link_title].some(function(v){ return (' '+plainWords(v)).indexOf(' '+q)>=0; });   // from the start of a word
     });
-    var rows=await loadHeaders(), rules=topicRules(rows, opts), byId=rules.byId;
+    var rows=await headers, rules=topicRules(rows, opts), byId=rules.byId;
     // a card can sit under a card that is not marked as a header: read those parents too
     for(var round=0; round<6; round++){
       var need={};
@@ -330,15 +348,9 @@
       more.forEach(function(r){ byId[r.id]=r; });
       rows=rows.concat(more);
     }
-    var gone={};
-    for(var j=0;j<found.length;j+=150){
-      var t=await sb.from('task_fields').select('idea_id').in('idea_id', found.slice(j,j+150).map(function(r){ return r.id; })).not('trashed_at','is',null);
-      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
-    }
     var rootId=String(opts.rootId), out=[];
     var inArea=areaTest(rows, rules, opts);
     found.forEach(function(r){
-      if(gone[r.id]) return;
       var path=[], home=null, inTree=false, p=byId[r.cluster_id], g=0;
       while(p && g++<60){
         var label=treeLabel(p), isRoot=String(p.id)===rootId;
@@ -355,7 +367,14 @@
     });
     function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
     out.sort(function(a,b){ return isLog(a)-isLog(b) || a.far-b.far || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
-    return {items:out.slice(0,60), more:out.length>60 || hits.length>=pages*400};
+    // only the cards about to be shown are checked for the trash
+    var shown=out.slice(0,120), gone={};
+    if(shown.length){
+      var t=await sb.from('task_fields').select('idea_id').in('idea_id', shown.map(function(r){ return r.id; })).not('trashed_at','is',null);
+      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
+    }
+    var kept=shown.filter(function(r){ return !gone[r.id]; });
+    return {items:kept.slice(0,60), more:kept.length>60 || out.length>120 || hits.length>=pages*400};
   }
 
   async function findTopics(name, opts){

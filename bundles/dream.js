@@ -11675,14 +11675,27 @@ in their own file-header comments the next time they're touched).
     return false;
   }
   // Every header, read once for both the search and the A-Z list (paged; the server hands out 1000 at a time).
-  async function loadHeaders(){
-    var sb=treeSb(), rows=[], from=0, page=1000;
-    for(var guard=0; guard<12; guard++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(from, from+page-1);
-      if(res.error) throw res.error;
-      rows=rows.concat(res.data||[]);
-      if(!res.data || res.data.length<page) break;
-      from+=page;
+  // Dec 30 2026 (Larry: speed up "Ideas with these words"): the pages of headers are read side by side, not one after another,
+  // and the word search reuses the headers the TOPIC list has just read.
+  var headerRead=null, headerReadAt=0;
+  function loadHeaders(recent){
+    if(recent && headerRead && Date.now()-headerReadAt<60000) return headerRead;
+    var read=readHeaders();
+    headerRead=read; headerReadAt=Date.now();
+    read.catch(function(){ if(headerRead===read) headerRead=null; });
+    return read;
+  }
+  async function readHeaders(){
+    var sb=treeSb(), rows=[], page=1000, side=6;
+    for(var first=0; first<12; first+=side){
+      var asks=[];
+      for(var i=first; i<first+side; i++) asks.push(sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(i*page, i*page+page-1));
+      var res=await Promise.all(asks);
+      for(var j=0; j<res.length; j++){
+        if(res[j].error) throw res[j].error;
+        rows=rows.concat(res[j].data||[]);
+        if(!res[j].data || res[j].data.length<page) return rows;
+      }
     }
     return rows;
   }
@@ -11772,18 +11785,23 @@ in their own file-header comments the next time they're touched).
     if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
     var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
     var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
-    var hits=[], pages=opts.areaId ? 10 : 1;   // Dec 28 2026: inside an area read further, so its own ideas are never crowded out
-    for(var pg=0; pg<pages; pg++){
-      var res=await sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399);
-      if(res.error) throw res.error;
-      hits=hits.concat(res.data||[]);
-      if((res.data||[]).length<400) break;
+    var pages=opts.areaId ? 10 : 1;   // Dec 28 2026: inside an area read further, so its own ideas are never crowded out
+    function ask(pg){ return sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399); }
+    var headers=loadHeaders(true);   // read while the cards are being searched
+    headers.catch(function(){});
+    var res=await ask(0);
+    if(res.error) throw res.error;
+    var hits=res.data||[];
+    if(hits.length===400 && pages>1){
+      var rest=[];
+      for(var pg=1; pg<pages; pg++) rest.push(ask(pg));
+      (await Promise.all(rest)).forEach(function(more){ if(more.error) throw more.error; hits=hits.concat(more.data||[]); });
     }
     var found=hits.filter(function(r){
       if(r.home_id || r.subject_italic===true) return false;
       return [r.subject, r.text_content, r.idea_text, r.link_title].some(function(v){ return (' '+plainWords(v)).indexOf(' '+q)>=0; });   // from the start of a word
     });
-    var rows=await loadHeaders(), rules=topicRules(rows, opts), byId=rules.byId;
+    var rows=await headers, rules=topicRules(rows, opts), byId=rules.byId;
     // a card can sit under a card that is not marked as a header: read those parents too
     for(var round=0; round<6; round++){
       var need={};
@@ -11799,15 +11817,9 @@ in their own file-header comments the next time they're touched).
       more.forEach(function(r){ byId[r.id]=r; });
       rows=rows.concat(more);
     }
-    var gone={};
-    for(var j=0;j<found.length;j+=150){
-      var t=await sb.from('task_fields').select('idea_id').in('idea_id', found.slice(j,j+150).map(function(r){ return r.id; })).not('trashed_at','is',null);
-      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
-    }
     var rootId=String(opts.rootId), out=[];
     var inArea=areaTest(rows, rules, opts);
     found.forEach(function(r){
-      if(gone[r.id]) return;
       var path=[], home=null, inTree=false, p=byId[r.cluster_id], g=0;
       while(p && g++<60){
         var label=treeLabel(p), isRoot=String(p.id)===rootId;
@@ -11824,7 +11836,14 @@ in their own file-header comments the next time they're touched).
     });
     function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
     out.sort(function(a,b){ return isLog(a)-isLog(b) || a.far-b.far || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
-    return {items:out.slice(0,60), more:out.length>60 || hits.length>=pages*400};
+    // only the cards about to be shown are checked for the trash
+    var shown=out.slice(0,120), gone={};
+    if(shown.length){
+      var t=await sb.from('task_fields').select('idea_id').in('idea_id', shown.map(function(r){ return r.id; })).not('trashed_at','is',null);
+      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
+    }
+    var kept=shown.filter(function(r){ return !gone[r.id]; });
+    return {items:kept.slice(0,60), more:kept.length>60 || out.length>120 || hits.length>=pages*400};
   }
 
   async function findTopics(name, opts){
@@ -24510,18 +24529,18 @@ document.addEventListener('keydown', function(e){
   var AZ_KEY='t2t_topic_az';
   function _tpAzOn(){ try{ return localStorage.getItem(AZ_KEY)!=='off'; }catch(e){ return true; } }
   function _tpAzSave(on){ try{ localStorage.setItem(AZ_KEY, on?'on':'off'); }catch(e){} }
-  function _tpAzSwitch(onFlip){
+  function _tpAzSwitch(onFlip, ink){
     var btn=document.createElement('button');
     btn.type='button'; btn.className='tp-azswitch'; btn.setAttribute('role','switch');
-    btn.style.cssText='display:flex;align-items:center;gap:6px;height:28px;padding:0 4px;background:transparent;border:0;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer';
+    btn.style.cssText='display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;background:transparent;border:0;color:'+ink+';font:inherit;font-size:15px;font-weight:700;cursor:pointer';
     var word=document.createElement('span'); word.textContent='A-Z';
-    var track=document.createElement('span'); track.style.cssText='position:relative;width:30px;height:16px;border:1.5px solid currentColor;border-radius:9px;box-sizing:border-box';
-    var knob=document.createElement('span'); knob.style.cssText='position:absolute;top:1.5px;width:10px;height:10px;border-radius:50%;background:currentColor';
-    var state=document.createElement('span'); state.style.cssText='min-width:24px;text-align:left;font-weight:400';
+    var track=document.createElement('span'); track.style.cssText='position:relative;width:38px;height:20px;border:2px solid currentColor;border-radius:11px;box-sizing:border-box';
+    var knob=document.createElement('span'); knob.style.cssText='position:absolute;top:2px;width:12px;height:12px;border-radius:50%;background:currentColor';
+    var state=document.createElement('span'); state.style.cssText='min-width:30px;text-align:left';
     track.appendChild(knob); btn.appendChild(word); btn.appendChild(track); btn.appendChild(state);
     function paint(){
       var on=_tpAzOn();
-      knob.style.left=on?'16px':'2px'; state.textContent=on?'ON':'OFF';
+      knob.style.left=on?'20px':'2px'; state.textContent=on?'ON':'OFF';
       track.style.background=on?'rgba(31,157,85,.55)':'transparent';
       btn.setAttribute('aria-checked', on?'true':'false');
       btn.title=on?'A-Z is on. Click to see topics where they live.':'A-Z is off. Click to see topics in A-Z order.';
@@ -24535,7 +24554,8 @@ document.addEventListener('keydown', function(e){
     var foot=document.createElement('div');
     foot.className='tp-addrow';
     foot.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
-    foot.appendChild(_tpAzSwitch(onFlip));
+    var dark=window.T2TAddControl ? T2TAddControl.isDark(menuEl) : false;
+    foot.appendChild(_tpAzSwitch(onFlip, dark ? '#ffffff' : '#1f1a12'));
     if(typeof opts.onAdd==='function'){
       var home=(opts.current && opts.current.name) || 'this topic';
       // The (+) is the one shared control (add-control.js).
