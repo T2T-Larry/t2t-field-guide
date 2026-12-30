@@ -10773,6 +10773,9 @@ in their own file-header comments the next time they're touched).
    A place is only kept when YOU did something (click, tap, key, drop) since the last one, so the passing states
    while a board is loading never land in the history, and going back never records itself.
 
+   Dec 30 2026, Larry: a tap on RETURN goes back one screen; press and hold lists the last five to choose from
+   (newest first, no screen twice). Popups are not screens, so they are never listed.
+
    Public API on window.IDBand: recordReturn(kind, topicId, color, cardId, then) -- links only, for the colored arrow;
    jumpToRecorded(), hasReturn(), paintReturn().
 */
@@ -10852,7 +10855,7 @@ in their own file-header comments the next time they're touched).
       var b = document.getElementById(id); if(!b) return;
       b.style.background = c || ''; b.style.color = c ? '#fff' : ''; b.style.borderColor = c || '';
       b.style.fontWeight = c ? '900' : ''; b.style.boxShadow = c ? '0 0 8px ' + c : '';
-      b.title = c ? 'Return to where you followed the link from' : 'Return to previous screen';
+      b.title = (c ? 'Return to where you followed the link from' : 'Return to previous screen') + '. Press and hold for the last five.';
     });
   }
 
@@ -10905,6 +10908,107 @@ in their own file-header comments the next time they're touched).
     }
     return false;
   }
+
+  /* ---- Press and hold: the last five screens ---- */
+  var SHOW = 5, HOLD = 500;
+  var list = null, timer = null, held = false;
+
+  // The newest five different places behind you, each with where it sits in the history.
+  function choices(){
+    var now = look() || here, taken = {}, out = [];
+    for(var i = trail.length - 1; i >= 0 && out.length < SHOW; i--){
+      var p = trail[i], k = keyOf(p);
+      if(taken[k] || (now && k === keyOf(now))) continue;
+      taken[k] = true;
+      out.push({ at: i, place: p });
+    }
+    return out;
+  }
+
+  // Named like the ID BAND: TOPIC then board type.
+  async function nameOf(p){
+    if(p.kind === 'SCREEN') return String(p.screen || '').replace(/^s-/,'').replace(/-/g,' ').toUpperCase();
+    var row = null;
+    if(p.topicId){
+      row = (typeof _sboardAllRowsById !== 'undefined') ? _sboardAllRowsById[p.topicId] : null;
+      var sb = window.T2T && window.T2T.sb;
+      if(!row && sb){
+        try{ row = (await sb.from('ideas').select('id,subject,text_content').eq('id', p.topicId).maybeSingle()).data; }catch(e){}
+      }
+    }
+    var topic = row ? window.IDBand.rowName(row) : '';
+    var board = window.IDBand.boardName ? window.IDBand.boardName(p.kind) : p.kind;
+    return (topic ? topic + ' \u00b7 ' : '') + board;
+  }
+
+  function closeList(){ if(list){ list.remove(); list = null; } }
+
+  async function openList(btn){
+    closeList();
+    var found = choices();
+    var box = list = document.createElement('div');
+    box.setAttribute('role','menu');
+    box.style.cssText = 'position:fixed;z-index:2147483000;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;'
+      + 'box-shadow:0 6px 24px rgba(0,0,0,.25);padding:4px;min-width:200px;max-width:min(320px,92vw);font:inherit;font-size:14px';
+    var r = btn.getBoundingClientRect();
+    box.style.top = (r.bottom + 4) + 'px';
+    box.style.right = Math.max(4, window.innerWidth - r.right) + 'px';
+    var names = await Promise.all(found.map(function(c){ return nameOf(c.place); }));
+    if(list !== box) return;                     // closed, or opened again, while the names were being read
+    found.forEach(function(c, n){
+      var item = document.createElement('button');
+      item.type = 'button'; item.setAttribute('role','menuitem');
+      item.textContent = names[n];
+      item.style.cssText = 'display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;'
+        + 'padding:9px 10px;cursor:pointer;border-radius:5px;border-left:4px solid ' + (c.place.color || 'transparent');
+      item.onmouseenter = function(){ item.style.background = '#eee'; };
+      item.onmouseleave = function(){ item.style.background = 'none'; };
+      item.onclick = function(e){
+        e.stopPropagation();
+        closeList();
+        trail.length = c.at + 1;                 // going that far back leaves the newer places behind
+        jumpToRecorded();
+      };
+      box.appendChild(item);
+    });
+    if(!found.length){ box.textContent = 'Nothing to return to yet'; box.style.padding = '9px 10px'; }
+    document.body.appendChild(box);   // outside the site's frame, so it lands right under the button
+    if(window.FGPopup) window.FGPopup.beside(box, closeList, { leave: function(t){ return btn.contains(t); } });
+  }
+
+  function returnButton(t){
+    var b = t && t.closest ? t.closest('button') : null;
+    return b && RETURN_IDS.indexOf(b.id) !== -1 ? b : null;
+  }
+  function stopHold(){ clearTimeout(timer); timer = null; }
+
+  var style = document.createElement('style');
+  style.textContent = RETURN_IDS.map(function(id){ return '#' + id; }).join(',') + '{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+  document.head.appendChild(style);
+
+  document.addEventListener('pointerdown', function(e){
+    held = false; stopHold();
+    var b = returnButton(e.target);
+    if(!b || e.button > 0) return;
+    closeList();
+    timer = setTimeout(function(){ held = true; openList(b); }, HOLD);
+  }, true);
+  ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n, stopHold, true); });
+  document.addEventListener('pointerout', function(e){ var b = returnButton(e.target); if(b && !b.contains(e.relatedTarget)) stopHold(); }, true);
+  // Letting go after a hold is not a tap; a tap while the list is up just closes it and goes back one.
+  document.addEventListener('click', function(e){
+    if(!returnButton(e.target)) return;
+    if(held){ held = false; e.preventDefault(); e.stopPropagation(); return; }
+    closeList();
+  }, true);
+  // Right click, and a phone's own long press, open the same list.
+  document.addEventListener('contextmenu', function(e){
+    var b = returnButton(e.target);
+    if(!b) return;
+    e.preventDefault();
+    stopHold();
+    if(!list) openList(b);
+  }, true);
 
   ['pointerdown','keydown','drop','touchstart'].forEach(function(type){
     document.addEventListener(type, function(e){
