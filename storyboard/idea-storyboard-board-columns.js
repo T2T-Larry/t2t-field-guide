@@ -264,19 +264,12 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
 // are ever filed under its own id — but it borrows color from the real
 // per-level NEW row _sboardEnsureNewAdditionsHeader already ensures exists,
 // so the color picker has something real to save to.
-// Parking Lot as a computed view (Larry, Oct 10 2026): the column shows only while something is unfiled on this board.
-// True = leave the column out. It always stays on: Plan boards (NEEDS PLAN goals are filled in after the paint),
-// the Library's read-only view, and a board with no other headers yet (otherwise an empty topic would have no way to add its first card).
-function _sboardParkingLotIsEmpty(row, directItems, childrenOfHeader, subHeadersOf, mergedRow){
+// Dec 30 2026 (Larry: "Never an empty Parking Lot. Only when loose subbers are under a header which is viewed as a TOPIC"): no exceptions.
+// True = leave the column out. (A Plan board's NEEDS PLAN goals arrive after the paint, so it is drawn hidden and shown when they land.)
+function _sboardParkingLotIsEmpty(row, directItems, childrenOfHeader, subHeadersOf){
   if(!row) return false;
-  if(window.FGStoryBoard && FGStoryBoard.onStory()) return false;   // a STORY board always shows its Parking Lot header
   if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard) return false;
-  if(directItems && directItems.length) return false;
-  if(((childrenOfHeader||{})[row.id]||[]).length) return false;
-  if(((subHeadersOf||{})[row.id]||[]).length) return false;
-  var others=(mergedRow||[]).filter(function(h){ return h && h.id!==undefined && String(h.id)!==String(row.id); });
-  if(!others.length) return false;
-  return true;
+  return !((directItems && directItems.length) || ((childrenOfHeader||{})[row.id]||[]).length || ((subHeadersOf||{})[row.id]||[]).length);
 }
 
 function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRow){
@@ -350,9 +343,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var _npHost=document.createElement('div');
         _npHost.style.cssText='display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 2px';
         block.appendChild(_npHost);
-        T2TNeedsPlanGoals.fill(_npHost, _npSrc.id, SUBBER_W);
+        if(!_lnaCards.length) block.style.display='none';
+        Promise.resolve(T2TNeedsPlanGoals.fill(_npHost, _npSrc.id, SUBBER_W)).then(function(){ if(_npHost.childNodes.length) block.style.display='flex'; });
       }
     }
+    if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard && !_lnaCards.length && !_npHost) block.style.display='none';
     // Aug 7 2026, Larry: NEW should be able to take a new idea directly,
     // same [+] every other header gets (mirrors renderGroup's own
     // !blocksNewSubbers tile below) -- not just something things land

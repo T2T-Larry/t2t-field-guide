@@ -755,13 +755,10 @@
           return row.id;
         }
       }
-      if(await _parentDefaultsSeeded(parentId)){
-        // Oct 22 2026: moved here from the Idea Storyboard's own copy of this function (one code, Larry Oct 15). A seeded flag
-        // never hides real loose cards: if any sit directly on this parent, a Parking Lot is needed to show them.
-        var loose=(parentId===null||parentId===undefined) ? null
-          : await sb.from('ideas').select('id').eq('cluster_id',parentId).in('content_type',['image','text','link']).limit(1);
-        if(!(loose && !loose.error && loose.data && loose.data.length)) return null;
-      }
+      // Dec 30 2026 (Larry: "Never an empty Parking Lot"): one is made only when loose cards sit directly on this header.
+      if(parentId===null||parentId===undefined) return null;
+      var loose=await sb.from('ideas').select('id').eq('cluster_id',parentId).in('content_type',['image','text','link']).limit(1);
+      if(loose.error || !(loose.data && loose.data.length)) return null;
       // Nov 6 2026 (Larry: Parking Lot setup failed, "ideas_project_id_fkey"): the database fills in a new header's project from its
       // parent card. If the parent was deleted or moved away since the screen opened, that fill-in points at nothing and the save is
       // refused. Look first: with no parent left there is nothing to park cards under, so quietly make none.

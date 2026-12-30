@@ -14094,13 +14094,10 @@ in their own file-header comments the next time they're touched).
           return row.id;
         }
       }
-      if(await _parentDefaultsSeeded(parentId)){
-        // Oct 22 2026: moved here from the Idea Storyboard's own copy of this function (one code, Larry Oct 15). A seeded flag
-        // never hides real loose cards: if any sit directly on this parent, a Parking Lot is needed to show them.
-        var loose=(parentId===null||parentId===undefined) ? null
-          : await sb.from('ideas').select('id').eq('cluster_id',parentId).in('content_type',['image','text','link']).limit(1);
-        if(!(loose && !loose.error && loose.data && loose.data.length)) return null;
-      }
+      // Dec 30 2026 (Larry: "Never an empty Parking Lot"): one is made only when loose cards sit directly on this header.
+      if(parentId===null||parentId===undefined) return null;
+      var loose=await sb.from('ideas').select('id').eq('cluster_id',parentId).in('content_type',['image','text','link']).limit(1);
+      if(loose.error || !(loose.data && loose.data.length)) return null;
       // Nov 6 2026 (Larry: Parking Lot setup failed, "ideas_project_id_fkey"): the database fills in a new header's project from its
       // parent card. If the parent was deleted or moved away since the screen opened, that fill-in points at nothing and the save is
       // refused. Look first: with no parent left there is nothing to park cards under, so quietly make none.
@@ -37470,14 +37467,14 @@ document.addEventListener('keydown', function(e){
             // Oct 16 2026 (Larry, Oct 10: Parking Lot appears only while something is unfiled and disappears when nothing is):
             // an empty Parking Lot column is not drawn. Display only -- the stored row stays as the filing target, so
             // Send to Parking Lot, card moves and Plan goals work unchanged and the column returns the moment a card lands in it.
-            if(_sboardParkingLotIsEmpty(h, directIdeas, childrenOfHeader, subHeadersOf, mergedRow)) return;
+            if(_sboardParkingLotIsEmpty(h, directIdeas, childrenOfHeader, subHeadersOf)) return;
             groupsWrap.appendChild(renderLocalNewAdditions(directIdeas, T2TShared.currentTopicId, h));
           } else {
             groupsWrap.appendChild(renderGroup(h, 0));
           }
         });
       } else {
-        if(newAdditionsRow) groupsWrap.appendChild(renderGroup(newAdditionsRow, 0));
+        if(newAdditionsRow && !_sboardParkingLotIsEmpty(newAdditionsRow, [], childrenOfHeader, subHeadersOf)) groupsWrap.appendChild(renderGroup(newAdditionsRow, 0));
         displayTop.forEach(function(h){ groupsWrap.appendChild(renderGroup(h, 0)); });
         _sboardVisibleHeaders=(newAdditionsRow?[newAdditionsRow]:[]).concat(orderedTop);
         if(statusEl) statusEl.textContent='';
@@ -39527,19 +39524,12 @@ hd.insertAdjacentHTML('beforeend', _sboardSignalRowHTML(headerRow, {lock:true, f
 // are ever filed under its own id — but it borrows color from the real
 // per-level NEW row _sboardEnsureNewAdditionsHeader already ensures exists,
 // so the color picker has something real to save to.
-// Parking Lot as a computed view (Larry, Oct 10 2026): the column shows only while something is unfiled on this board.
-// True = leave the column out. It always stays on: Plan boards (NEEDS PLAN goals are filled in after the paint),
-// the Library's read-only view, and a board with no other headers yet (otherwise an empty topic would have no way to add its first card).
-function _sboardParkingLotIsEmpty(row, directItems, childrenOfHeader, subHeadersOf, mergedRow){
+// Dec 30 2026 (Larry: "Never an empty Parking Lot. Only when loose subbers are under a header which is viewed as a TOPIC"): no exceptions.
+// True = leave the column out. (A Plan board's NEEDS PLAN goals arrive after the paint, so it is drawn hidden and shown when they land.)
+function _sboardParkingLotIsEmpty(row, directItems, childrenOfHeader, subHeadersOf){
   if(!row) return false;
-  if(window.FGStoryBoard && FGStoryBoard.onStory()) return false;   // a STORY board always shows its Parking Lot header
   if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard) return false;
-  if(directItems && directItems.length) return false;
-  if(((childrenOfHeader||{})[row.id]||[]).length) return false;
-  if(((subHeadersOf||{})[row.id]||[]).length) return false;
-  var others=(mergedRow||[]).filter(function(h){ return h && h.id!==undefined && String(h.id)!==String(row.id); });
-  if(!others.length) return false;
-  return true;
+  return !((directItems && directItems.length) || ((childrenOfHeader||{})[row.id]||[]).length || ((subHeadersOf||{})[row.id]||[]).length);
 }
 
 function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRow){
@@ -39613,9 +39603,11 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
         var _npHost=document.createElement('div');
         _npHost.style.cssText='display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 2px';
         block.appendChild(_npHost);
-        T2TNeedsPlanGoals.fill(_npHost, _npSrc.id, SUBBER_W);
+        if(!_lnaCards.length) block.style.display='none';
+        Promise.resolve(T2TNeedsPlanGoals.fill(_npHost, _npSrc.id, SUBBER_W)).then(function(){ if(_npHost.childNodes.length) block.style.display='flex'; });
       }
     }
+    if(typeof _sboardIsPlanBoard!=='undefined' && _sboardIsPlanBoard && !_lnaCards.length && !_npHost) block.style.display='none';
     // Aug 7 2026, Larry: NEW should be able to take a new idea directly,
     // same [+] every other header gets (mirrors renderGroup's own
     // !blocksNewSubbers tile below) -- not just something things land
