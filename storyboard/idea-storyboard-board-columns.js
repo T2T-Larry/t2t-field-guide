@@ -105,11 +105,12 @@ function _sboardRenderGroup(ctx, headerRow, depth){
     // card -- the corner-flip triangle that used to sit alongside it
     // was removed Sept 6 2026 (Larry: "remove the gray corners flip
     // option from all cards. Just double click to open cards.").
-    hd.addEventListener('dblclick', function(e){ e.stopPropagation(); openSbDetailToColor(headerRow); });
+    hd.addEventListener('dblclick', function(e){ e.stopPropagation(); if(hd._linkJumpTimer){ clearTimeout(hd._linkJumpTimer); hd._linkJumpTimer=null; } openSbDetailToColor(headerRow); });
     // Click to select this header for the Tab/Shift+Tab and
     // Ctrl+Down/Ctrl+Up keyboard shortcuts (see wireSboardUndoKeyboard).
     // Aug 20 2026 (Larry: MOVE vs VIEW shortcuts).
     hd.addEventListener('click', function(e){
+      _sboardTravelLink(hd, headerRow, e);
       if(_sboardSelectedHeaderId===headerRow.id) return;
       var prevId=_sboardSelectedHeaderId;
       _sboardSelectedHeaderId=headerRow.id;
