@@ -11920,7 +11920,7 @@ in their own file-header comments the next time they're touched).
   // Returns false when the header is not simple (or cannot be shown this way), so the caller opens it as a TOPIC as always.
   async function showWhereItSits(id, rootId){
     if(!window.FGGlow || !window.IDBand || !IDBand.goToBoard) return false;
-    var rows=await loadHeaders(), byId={}, count={};
+    var rows=await loadHeaders(true), byId={}, count={};
     rows.forEach(function(r){ byId[r.id]=r; });
     rows.forEach(function(r){
       if(!r.cluster_id || String(r.cluster_id)===String(r.id)) return;
@@ -36585,13 +36585,41 @@ document.addEventListener('keydown', function(e){
     }
     return all;
   }
+  // Dec 30 2026 (Larry: "Need to speed screen changes not bog them down"). Every screen change used to download every card on the account
+  // (about 25,000) before it drew, and the database stopped keeping up. A CHANGE OF SCREEN now draws from the cards already in hand; if they
+  // are more than a minute old, a fresh read runs behind the screen and redraws quietly only when something differs. A redraw of the SAME
+  // screen (after an edit) still reads fresh, as before.
+  var _sboardFullAt=0, _sboardFullStarts=0, _sboardFullUser=null, _sboardDrawnTopic=null, _sboardOpening=false, _sboardRegrouped=false, _sboardBehind=false;
+  var _SBOARD_HELD_FRESH_MS=60000;
+  function _sboardHeldRows(){ return Object.keys(_sboardAllRowsById).map(function(k){ return _sboardAllRowsById[k]; }); }
+  function _sboardRefreshBehind(_sb){
+    if(_sboardBehind || Date.now()-_sboardFullAt<_SBOARD_HELD_FRESH_MS) return;
+    _sboardBehind=true;
+    var startsBefore=_sboardFullStarts;
+    setTimeout(function(){
+      var held=_sboardHeldRows();
+      _sboardFetchAllIdeaRowsNow(_sb).then(function(fresh){
+        _sboardBehind=false;
+        if(_sboardFullStarts!==startsBefore) return;   // a newer read (after an edit) has since run: this one is out of date
+        _sboardFullAt=Date.now();
+        var byId=function(a,b){ return a.id<b.id ? -1 : (a.id>b.id ? 1 : 0); };
+        var copy=window.T2TSavedBoardCopy;
+        if(copy && _sboardFullUser) copy.save(_sboardFullUser, fresh);
+        if(copy && copy.fingerprint(fresh.slice().sort(byId))===copy.fingerprint(held.sort(byId))) return;
+        _sboardPrefetched={rows:fresh, at:Date.now()};
+        renderSeaBoard();
+      }, function(e){ _sboardBehind=false; console.warn('quiet card refresh failed', e); });
+    }, 1500);
+  }
   function _sboardFetchAllIdeaRows(_sb){
     if(_sboardPrefetched){
       var _pre=_sboardPrefetched; _sboardPrefetched=null;
       if(Date.now()-_pre.at<5000) return Promise.resolve(_pre.rows.slice());
     }
     if(!_sboardRowsFirstLoadDone && _sboardRowsInFlight) return _sboardRowsInFlight.then(function(a){ return a.slice(); });
+    _sboardFullStarts++;
     var p=_sboardFetchAllIdeaRowsNow(_sb);
+    p.then(function(){ _sboardFullAt=Date.now(); }, function(){});
     if(!_sboardRowsFirstLoadDone){
       _sboardRowsInFlight=p;
       var done=function(){ _sboardRowsInFlight=null; };
@@ -36642,6 +36670,7 @@ document.addEventListener('keydown', function(e){
     if(!boardWrap) return;
     var fgr=document.getElementById('fg-root');
     if(fgr) fgr.classList.add('isx-full');
+    _sboardOpening=true;
     return renderSeaBoard();
   }
 
@@ -36942,8 +36971,15 @@ document.addEventListener('keydown', function(e){
         var _freshStarted=false, _freshResolve, _freshReject;
         var _freshRowsPromise=new Promise(function(res,rej){ _freshResolve=res; _freshReject=rej; });
         _freshRowsPromise.catch(function(){});   // the real await (and its error handling) is below
+        var _topicNow=String(T2TShared.currentTopicId);
+        var _screenChange=_sboardOpening || _topicNow!==_sboardDrawnTopic;
+        _sboardOpening=false; _sboardDrawnTopic=_topicNow;
+        var _useHeld=_screenChange && !_sboardPrefetched && _sboardCacheReady && _sboardRowsFirstLoadDone && _sboardFullUser===user.id &&
+          !_sboardRegrouped && !T2TShared.libraryRootId && !!_sboardAllRowsById[_topicNow];
+        _sboardFullUser=user.id; _sboardRegrouped=!!T2TShared.libraryRootId;   // the Library view regroups rows in memory: never reuse those
         var _startFreshDownload=function(){
           if(_freshStarted) return; _freshStarted=true;
+          if(_useHeld){ _freshResolve(_sboardHeldRows()); _sboardRefreshBehind(_sb); return; }
           _sboardFetchAllIdeaRows(_sb).then(_freshResolve,_freshReject);
         };
         if(!_sboardRowsFirstLoadDone && window.T2TSavedBoardCopy){
@@ -37140,7 +37176,7 @@ document.addEventListener('keydown', function(e){
           Object.keys(_ensuredById).forEach(function(k){ _freshRows.push(_ensuredById[k]); });
         }
         _sboardMark('all rows in hand: '+_freshRows.length);
-        if(window.T2TSavedBoardCopy && _sboardRowsFirstLoadDone && !_sboardReconcileScheduled){
+        if(window.T2TSavedBoardCopy && _sboardRowsFirstLoadDone && !_sboardReconcileScheduled && !_useHeld){
           // Normal full download (no saved copy was used): keep a fresh copy for the next visit.
           var _rowsToSave=_freshRows;
           setTimeout(function(){ try{ T2TSavedBoardCopy.save(user.id,_rowsToSave); }catch(e){} }, 1500);

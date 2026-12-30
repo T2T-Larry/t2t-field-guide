@@ -283,7 +283,7 @@
   // Returns false when the header is not simple (or cannot be shown this way), so the caller opens it as a TOPIC as always.
   async function showWhereItSits(id, rootId){
     if(!window.FGGlow || !window.IDBand || !IDBand.goToBoard) return false;
-    var rows=await loadHeaders(), byId={}, count={};
+    var rows=await loadHeaders(true), byId={}, count={};
     rows.forEach(function(r){ byId[r.id]=r; });
     rows.forEach(function(r){
       if(!r.cluster_id || String(r.cluster_id)===String(r.id)) return;
