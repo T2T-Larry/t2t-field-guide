@@ -253,7 +253,7 @@
   // made the database cancel them with "statement timeout", since each page
   // is a heavy ordered read. Ordered by created_at then id (index added:
   // ideas_created_at_id_idx), so pages can never overlap or skip.
-  var _SBOARD_ROW_COLS='id,created_at,user_id,content_type,image_url,text_content,idea_text,library_shared,cluster_id,heart_count,notes,sort_order,color,locked,assigned_user_id,key_slot_1,key_slot_2,key_slot_3,topic_owner_user_id,topic_scope_id,link_url,link_title,link_thumb,track_on_briefing_board,adds_notes,adds_links,adds_related,adds_flags,storyboard_kind,source_project_id,board_type,org_name,adds_org,org_header_id,org_eyebrow,logo_url,logo_w,logo_h,hide_primary_badge,show_primary_badge,priority,hide_priority_front,hide_all_initials,subject,subject_bold,subject_caps,subject_italic,subject_colon,hide_contents_front,show_order_front,step_time,show_time_front,source_date,is_gem,flag_counts,is_note,attachments,step_done,library_access,front_hidden,opens_as_sea,concept_group,tall_face,checklist_look,box_checked,child_colors,board_bg_color,card_fields,features,order_style,page_context';
+  var _SBOARD_ROW_COLS='id,created_at,user_id,content_type,image_url,text_content,idea_text,library_shared,cluster_id,heart_count,notes,sort_order,color,locked,assigned_user_id,key_slot_1,key_slot_2,key_slot_3,topic_owner_user_id,topic_scope_id,link_url,link_title,link_thumb,track_on_briefing_board,adds_notes,adds_links,adds_related,adds_flags,storyboard_kind,source_project_id,board_type,org_name,adds_org,org_header_id,org_eyebrow,logo_url,logo_w,logo_h,hide_primary_badge,show_primary_badge,priority,hide_priority_front,hide_all_initials,subject,subject_bold,subject_caps,subject_italic,subject_colon,hide_contents_front,show_order_front,step_time,show_time_front,source_date,is_gem,flag_counts,is_note,attachments,step_done,library_access,front_hidden,opens_as_sea,concept_group,tall_face,checklist_look,box_checked,child_colors,board_bg_color,card_fields,features,order_style,page_context,updated_at';
   var _SBOARD_ROW_TYPES=['image','text','link','header'];
   function _sboardFillHeaderTitles(rows){
     // Oct 6 2026 (Master BB bug): a header filed with its title only in idea_text drew as "(untitled)".
@@ -324,7 +324,57 @@
     }
     return marks;
   }
+  // Dec 30 2026 (Larry: Supabase "Disk IO Budget" warning). After the first full download of a page, a read asks only for the
+  // cards changed or deleted since the last one. A full download still runs every 15 minutes, which also catches changes in
+  // who may see a card. The server's rows are kept here untouched; callers always get copies.
+  var _sboardSynced=null;   // {user, byId, fullAt}
+  var _SBOARD_FULL_EVERY_MS=15*60*1000, _SBOARD_OVERLAP_MS=2*60*1000, _SBOARD_STAMPS_BEGAN=Date.parse('2026-01-02');
+  function _sboardSyncedCopy(byId){
+    return Object.keys(byId).map(function(k){ return Object.assign({}, byId[k]); }).sort(function(a,b){
+      return a.created_at<b.created_at ? -1 : (a.created_at>b.created_at ? 1 : (a.id<b.id ? -1 : 1));
+    });
+  }
+  async function _sboardFetchChanges(_sb, held){
+    var mark=_SBOARD_STAMPS_BEGAN;
+    Object.keys(held.byId).forEach(function(k){ var t=Date.parse(held.byId[k].updated_at); if(t>mark) mark=t; });
+    // Deletions leave no card to stamp, so they are asked for from the last full download.
+    var since=new Date(Math.max(_SBOARD_STAMPS_BEGAN, mark-_SBOARD_OVERLAP_MS)).toISOString();
+    var goneSince=new Date(held.fullAt-_SBOARD_OVERLAP_MS).toISOString();
+    var changed=[], from=0, PAGE=1000;
+    while(true){
+      var res=await _sb.from('ideas').select(_SBOARD_ROW_COLS).gt('updated_at',since)
+        .order('updated_at',{ascending:true}).order('id',{ascending:true}).range(from, from+PAGE-1);
+      if(res.error) throw new Error(res.error.message);
+      changed=changed.concat(res.data||[]);
+      if((res.data||[]).length<PAGE) break;
+      from+=PAGE;
+      if(from>=5000) throw new Error('too many changes: read everything instead');
+    }
+    var gone=await _sb.from('ideas_gone').select('id').gt('gone_at',goneSince).limit(1000);
+    if(gone.error) throw new Error(gone.error.message);
+    if((gone.data||[]).length>=1000) throw new Error('too many deletions: read everything instead');
+    _sboardFillHeaderTitles(changed).forEach(function(r){
+      if(_SBOARD_ROW_TYPES.indexOf(r.content_type)===-1) delete held.byId[r.id]; else held.byId[r.id]=r;
+    });
+    (gone.data||[]).forEach(function(g){ delete held.byId[g.id]; });
+    return _sboardSyncedCopy(held.byId);
+  }
   async function _sboardFetchAllIdeaRowsNow(_sb){
+    var user=_sboardFullUser, held=_sboardSynced;
+    if(held && user && held.user===user && Date.now()-held.fullAt<_SBOARD_FULL_EVERY_MS){
+      try{ return await _sboardFetchChanges(_sb, held); }
+      catch(e){ console.warn('changed-cards read failed, reading everything', e); }
+    }
+    var startedAt=Date.now();
+    var rows=await _sboardReadEveryIdeaRow(_sb);
+    if(user && user===_sboardFullUser){
+      var byId={};
+      rows.forEach(function(r){ byId[r.id]=Object.assign({}, r); });
+      _sboardSynced={user:user, byId:byId, fullAt:startedAt};
+    }
+    return rows;
+  }
+  async function _sboardReadEveryIdeaRow(_sb){
     var marks=await _sboardStretchMarks(_sb);
     if(marks.length){
       var parts=new Array(marks.length+1), next=0;
