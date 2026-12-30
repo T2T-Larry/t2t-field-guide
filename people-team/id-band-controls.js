@@ -170,6 +170,14 @@
         var row=await addTopicUnder(parent, opts.addLabel, typedName);
         if(row) opts.onAdded(row, parent);
       } : null,
+      // only where picking means GOING there: a search pick of a simple subject is highlighted where it sits
+      onFound:opts.ideas ? function(id){
+        menu.hidden=true;
+        showWhereItSits(id, rootId).then(function(shown){ if(!shown && opts.onNavigate) opts.onNavigate(id, String(id)===rootId, ''); }, function(e){
+          console.error('TOPIC search: could not highlight', e);
+          if(opts.onNavigate) opts.onNavigate(id, String(id)===rootId, '');
+        });
+      } : null,
       onNavigate:function(id){
         // The MASTER row itself is where you are going from, never a place a card is filed.
         var isRoot=String(id)===rootId;
@@ -271,6 +279,35 @@
       if(!areaId || areaId===String(opts.rootId) || !rules.byId[areaId]) return null;
     }
     return function(r){ return under(r, areaId); };
+  }
+
+  // ---- A SEARCH NEVER SHOWS A SIMPLE SUBJECT AS A TOPIC (Dec 30 2026) ---------
+  // Larry: "just make it positional ... just highlight the searched for header." A header with no more than one subheader (empty, only subbers,
+  // or one subheader; a Parking Lot does not count) is shown on the screen above it, glowing. Climb until that screen has more than one.
+  // Returns false when the header is not simple (or cannot be shown this way), so the caller opens it as a TOPIC as always.
+  async function showWhereItSits(id, rootId){
+    if(!window.FGGlow || !window.IDBand || !IDBand.goToBoard) return false;
+    var rows=await loadHeaders(), byId={}, count={};
+    rows.forEach(function(r){ byId[r.id]=r; });
+    rows.forEach(function(r){
+      if(!r.cluster_id || String(r.cluster_id)===String(r.id)) return;
+      if(window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(r)) return;
+      var name=_unNumbered(treeLabel(r)).trim();
+      if(/^(parking lot|trash|archive|archives|archived)$/i.test(name)) return;
+      count[r.cluster_id]=(count[r.cluster_id]||0)+1;
+    });
+    var target=byId[id];
+    if(!target || String(id)===String(rootId) || (count[id]||0)>1) return false;
+    var chain=[target.id], screen=byId[target.cluster_id], guard=0;
+    while(screen && String(screen.id)!==String(rootId) && (count[screen.id]||0)<=1 && guard++<60){
+      chain.push(screen.id);
+      screen=byId[screen.cluster_id];
+    }
+    if(!screen || (window.T2TPlan && T2TPlan.isContainer && T2TPlan.isContainer(screen))) return false;
+    if((await IDBand.goToBoard('IDEA', screen.id))===false) return false;
+    // the header searched for first; if it sits too deep to be on the screen, the nearest one above it that shows
+    FGGlow.show(chain.map(function(h){ return '[data-header-id="'+CSS.escape(String(h))+'"]'; }), {strong:true});
+    return true;
   }
 
   // ---- THE A-Z TOPIC LIST (Dec 26 2026) -------------------------------------
