@@ -24638,6 +24638,8 @@ document.addEventListener('keydown', function(e){
       if(mode==='ideas') return;
       clearExtra(); first=null;
       var q=_tpKey(input.value);
+      // Dec 30 2026 (Larry): "A" or "The" by itself is not a search: the list stays where it is until more is typed.
+      if(q==='a' || q==='the'){ showFor(''); return; }
       showFor(q);
       if(!q || !items.length){ list.scrollTop=0; return; }
       var starts=[], inside=[], at=-1;
