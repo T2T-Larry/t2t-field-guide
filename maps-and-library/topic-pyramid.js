@@ -395,8 +395,49 @@
       if(showParent && node.parent){ var sm=document.createElement('span'); sm.textContent=' ('+node.parent+')'; sm.style.cssText='font-size:.8em;opacity:.65;font-weight:400'; label.appendChild(sm); }
       if(isHere(node.id)){ row.classList.add('tp-here'); label.appendChild(document.createTextNode('  ✓ here')); }
       if(watch) watch.observe(row); else _tpDecorate([row]);
+      if(String(node.id)!==String(top.id) && String(node.id).indexOf('__')!==0 && window.FGCardOptions){
+        row.__tpNode=node;
+        label.title=row.title=(row.title ? row.title+' ' : '')+'Press and hold for ON/OFF.';
+      }
       return made;
     }
+
+    // PRESS AND HOLD a name (Dec 30 2026, Larry's "yes"): the same two switches as the card back ("This card", "Cards under it"),
+    // so a topic is switched off the list without opening its card. A right click and a phone's long press do the same.
+    var holdTimer=null, holdAt=null, held=false;
+    function rowOf(t){ while(t && t!==menuEl){ if(t.__tpNode) return t; t=t.parentNode; } return null; }
+    function pressed(e){
+      var t=e.target;
+      return (t.closest && t.closest('.tp-check, .tp-arrow')) ? null : rowOf(t);
+    }
+    function stopHold(){ clearTimeout(holdTimer); holdTimer=null; }
+    function openSwitches(node){
+      if(menuEl.querySelector('.tp-switch-panel')) return;
+      var hidden=Array.prototype.map.call(menuEl.children, function(ch){ var h={el:ch, d:ch.style.display}; ch.style.display='none'; return h; });
+      var keep=list.__tpTop||0, open=true, dirty=false;
+      var panel=document.createElement('div');
+      panel.className='tp-switch-panel';
+      panel.style.cssText='padding:6px;width:270px;max-width:80vw;color:'+ink;
+      panel.addEventListener('click', function(e){ e.stopPropagation(); });
+      var bar=document.createElement('div'); bar.style.cssText='display:flex;align-items:flex-start;gap:6px;margin-bottom:6px';
+      var name=document.createElement('div'); name.textContent=node.name; name.style.cssText='flex:1;min-width:0;font-weight:700;line-height:1.3;word-break:break-word';
+      var close=document.createElement('button');
+      close.type='button'; close.textContent='×'; close.title='Back to the list'; close.setAttribute('aria-label','Back to the list');
+      close.style.cssText='flex:none;width:28px;height:28px;padding:0;background:transparent;border:0;color:inherit;font-size:20px;line-height:1;cursor:pointer';
+      bar.appendChild(name); bar.appendChild(close); panel.appendChild(bar);
+      function reload(){ Promise.resolve(opts.onList()).then(function(found){ fill(copy(found)); shown=sig(found); list.scrollTop=keep; }, function(){}); }
+      var box=FGCardOptions.topicChooser(node.id, function(){ if(open) dirty=true; else reload(); });
+      box.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:calc(12px * var(--fg-text-scale,1));line-height:1.35';
+      panel.appendChild(box);
+      menuEl.appendChild(panel);
+      close.addEventListener('click', function(e){
+        e.stopPropagation(); open=false; panel.remove();
+        hidden.forEach(function(h){ h.el.style.display=h.d; });
+        list.scrollTop=keep;
+        if(dirty) reload();
+      });
+    }
+    function holdOpen(row){ stopHold(); held=true; list.__tpTop=list.scrollTop; openSwitches(row.__tpNode); }
 
     var head=makeRow(top).row;
     head.style.fontSize='calc('+BASE_PX+'px * var(--fg-text-scale,1))';
@@ -415,6 +456,24 @@
     list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:270px;max-width:80vw';
     list.innerHTML='<div class="tp-loading">Loading…</div>';
     menuEl.appendChild(list);
+    list.style.webkitTouchCallout='none'; list.style.webkitUserSelect=list.style.userSelect='none';
+    list.addEventListener('pointerdown', function(e){
+      held=false; stopHold();
+      var row=pressed(e);
+      if(!row || e.button>0) return;
+      holdAt={x:e.clientX, y:e.clientY};
+      holdTimer=setTimeout(function(){ holdOpen(row); }, 500);
+    });
+    list.addEventListener('pointermove', function(e){ if(holdTimer && Math.abs(e.clientX-holdAt.x)+Math.abs(e.clientY-holdAt.y)>10) stopHold(); });
+    ['pointerup','pointercancel','pointerleave','scroll'].forEach(function(n){ list.addEventListener(n, stopHold); });
+    // letting go after a hold is not a click on the name
+    list.addEventListener('click', function(e){ if(held){ held=false; e.preventDefault(); e.stopPropagation(); } }, true);
+    list.addEventListener('contextmenu', function(e){
+      var row=pressed(e);
+      if(!row) return;
+      e.preventDefault(); e.stopPropagation();
+      holdOpen(row);
+    });
 
     var items=[], loaded=false, first=null, ideaTimer=null, ideaRun=0, openIds={}, pathSet=false;
 

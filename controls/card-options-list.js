@@ -490,7 +490,7 @@
   }
   // The panel (Dec 30 2026, Larry: "Make it simple"): two switches. "This card" changes only this card; "Cards under it" changes every
   // header under it and leaves this card alone. SOME = the ones under it are mixed; clicking then switches them all ON.
-  function topicChooser(id){
+  function topicChooser(id, onChange){
     var box=document.createElement('div'); box.className='fg-place-stack';
     var head=document.createElement('span'); head.textContent='On the TOPIC list';
     var status=document.createElement('span'); status.className='fg-gh-status';
@@ -518,11 +518,12 @@
         status.textContent=done+(done===1 ? ' card ' : ' cards ')+(want ? 'switched ON.' : 'switched OFF.')+(done<ids.length ? ' '+(ids.length-done)+' could not be changed.' : '');
       });
     }});
-    async function change(work){
+    async function change(work, first){
       if(busy) return;
       busy=true; status.textContent='Saving\u2026';
       try{ await work(); }catch(err){ status.textContent='Could not save it: '+err.message; }
       busy=false;
+      if(onChange && !first) onChange();   // the TOPIC selector redraws its list (topic-pyramid.js)
     }
     async function read(){
       mine=await topicShown(id); here.set(mine);
@@ -537,7 +538,7 @@
       under=!off ? true : (off>=ids.length ? false : 'some'); below.set(under);
     }
     box.appendChild(head); box.appendChild(here.el); box.appendChild(below.el); box.appendChild(note); box.appendChild(status);
-    change(async function(){ await read(); status.textContent=''; });
+    change(async function(){ await read(); status.textContent=''; }, true);
     return box;
   }
 
