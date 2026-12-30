@@ -36651,7 +36651,10 @@ document.addEventListener('keydown', function(e){
   // are more than a minute old, a fresh read runs behind the screen and redraws quietly only when something differs. A redraw of the SAME
   // screen (after an edit) still reads fresh, as before.
   var _sboardFullAt=0, _sboardFullStarts=0, _sboardFullUser=null, _sboardDrawnTopic=null, _sboardOpening=false, _sboardRegrouped=false, _sboardBehind=false;
-  var _SBOARD_HELD_FRESH_MS=60000;
+  // Dec 30 2026 (Supabase "Disk IO Budget" warning): was one minute. Live updates already keep the cards in hand current, so the
+  // whole set is re-read behind a screen change only every ten minutes, or right away after the live connection drops and returns.
+  var _SBOARD_HELD_FRESH_MS=10*60*1000;
+  window.addEventListener('t2t:realtime-reconnected', function(){ _sboardFullAt=0; });
   function _sboardHeldRows(){ return Object.keys(_sboardAllRowsById).map(function(k){ return _sboardAllRowsById[k]; }); }
   function _sboardRefreshBehind(_sb){
     if(_sboardBehind || Date.now()-_sboardFullAt<_SBOARD_HELD_FRESH_MS) return;
