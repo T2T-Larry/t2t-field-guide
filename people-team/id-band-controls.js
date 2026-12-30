@@ -923,6 +923,10 @@
     }
     window.addEventListener('t2t:member-loaded', function(){ renderIdentity(); });
 
+    // Dec 30 2026: the line under the TOPIC name follows the name, however the screen was reached (it could keep the last screen's words).
+    var named=$(ids.topicTrigger);
+    if(named && window.MutationObserver) new MutationObserver(function(){ setTimeout(function(){ syncSublines(false); }, 0); }).observe(named, {childList:true, characterData:true, subtree:true});
+
     return { position:position, renderIdentity:renderIdentity, closeMenus:closeMenus, markActive:markActive, refreshSublines:function(){ return syncSublines(true); } };
   }
 
