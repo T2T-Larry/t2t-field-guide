@@ -11807,21 +11807,17 @@ in their own file-header comments the next time they're touched).
         var row=await addTopicUnder(parent, opts.addLabel, typedName);
         if(row) opts.onAdded(row, parent);
       } : null,
-      // only where picking means GOING there: a search pick of a simple subject is highlighted where it sits
-      onFound:opts.ideas ? function(id){
-        menu.hidden=true;
-        showWhereItSits(id, rootId).then(function(shown){ if(!shown && opts.onNavigate) opts.onNavigate(id, String(id)===rootId, ''); }, function(e){
-          console.error('TOPIC search: could not highlight', e);
-          if(opts.onNavigate) opts.onNavigate(id, String(id)===rootId, '');
-        });
-      } : null,
       onNavigate:function(id){
         // The MASTER row itself is where you are going from, never a place a card is filed.
         var isRoot=String(id)===rootId;
         if(opts.noRootPick && isRoot) return;
         var r=treeRows[id];
         var nm=isRoot ? (opts.scopeLabel || (window.IDBand ? IDBand.rootLabel() : 'MASTER')) : (treeLabel(r) || (String(id)===String(t.current.id) ? t.current.name : '') || '(untitled)');
-        if(opts.onNavigate) opts.onNavigate(id, isRoot, nm);
+        function go(){ if(opts.onNavigate) opts.onNavigate(id, isRoot, nm); }
+        // Dec 30 2026 (Larry: "Always work the same way"): where picking means GOING there, typed or clicked, a simple subject is highlighted where it sits.
+        if(!opts.ideas) return go();
+        menu.hidden=true;
+        showWhereItSits(id, rootId).then(function(shown){ if(!shown) go(); }, function(e){ console.error('TOPIC list: could not highlight', e); go(); });
       }
     });
   }
@@ -24772,12 +24768,9 @@ document.addEventListener('keydown', function(e){
     var top=(opts.ancestors && opts.ancestors.length) ? opts.ancestors[0] : opts.current;
     var rowOpts={current:opts.current, pickCurrent:opts.pickCurrent, fullTree:true, onNavigate:opts.onNavigate};
     var isHere=function(id){ return opts.hereId && String(id)===String(opts.hereId); };
-    // Dec 30 2026 (Larry): a SEARCH pick may be shown differently (highlighted where it sits); browsing the list is unchanged.
-    var found_=typeof opts.onFound==='function' ? opts.onFound : opts.onNavigate;
-    var foundOpts={current:opts.current, pickCurrent:opts.pickCurrent, fullTree:true, onNavigate:found_};
     var watch=null;
-    function makeRow(node, indent, showParent, how){
-      var made=_tpMakeRow(node, 1, indent||0, false, how||rowOpts), row=made.row, label=row.querySelector('.tp-label');
+    function makeRow(node, indent, showParent){
+      var made=_tpMakeRow(node, 1, indent||0, false, rowOpts), row=made.row, label=row.querySelector('.tp-label');
       label.style.minWidth='0';
       if(showParent && node.parent){ var sm=document.createElement('span'); sm.textContent=' ('+node.parent+')'; sm.style.cssText='font-size:.8em;opacity:.65;font-weight:400'; label.appendChild(sm); }
       if(isHere(node.id)){ row.classList.add('tp-here'); label.appendChild(document.createTextNode('  ✓ here')); }
@@ -24883,7 +24876,7 @@ document.addEventListener('keydown', function(e){
         else if(q.length>2 && (' '+it.key).indexOf(' '+q)>=0) inside.push(it);
       });
       var found=starts.concat(inside.slice(0,30));
-      found.forEach(function(it){ list.appendChild(makeRow(it, 0, true, foundOpts).row); });
+      found.forEach(function(it){ list.appendChild(makeRow(it, 0, true).row); });
       first=found[0]||null;
       if(!found.length) note('No topic by that name.');
       if(typeof opts.onIdeas!=='function' || q.length<3) return;
@@ -24915,7 +24908,7 @@ document.addEventListener('keydown', function(e){
         }, function(){ if(run===ideaRun){ box.innerHTML=''; note('Couldn’t search ideas — try again.', box); } });
       }, 300);
     }
-    function goIdea(it){ if(typeof found_==='function') found_(it.homeId); }
+    function goIdea(it){ if(typeof opts.onNavigate==='function') opts.onNavigate(it.homeId); }
 
     function draw(){
       ideaRun++; clearTimeout(ideaTimer); first=null;
@@ -24935,7 +24928,7 @@ document.addEventListener('keydown', function(e){
     input.addEventListener('keydown', function(e){
       if(e.key==='Escape') return;          // the one popup-closing code takes it
       e.stopPropagation();                  // typing here never triggers the board's keys
-      if(e.key==='Enter' && first){ e.preventDefault(); if(first.idea) goIdea(first.idea); else { var go=input.value.trim() ? found_ : opts.onNavigate; if(typeof go==='function') go(first.id); } }
+      if(e.key==='Enter' && first){ e.preventDefault(); if(first.idea) goIdea(first.idea); else if(typeof opts.onNavigate==='function') opts.onNavigate(first.id); }
     });
 
     _tpFooter(menuEl, opts, function(){ return input.value.trim(); }, draw);
@@ -24955,7 +24948,7 @@ document.addEventListener('keydown', function(e){
   //   ancestors: [{id,name}, ...]  -- root..parent order, current excluded
   //   current: {id,name},
   //   onList: function() -> Promise<[{id,name,priority,key,parent?}]>, already in A-Z order; cached (optional) = the last one
-  //   onNavigate: function(id), onFound(id) (optional: a pick from typed search results), onAdd(parentId, typedName, explicit), onUsage(id), onGoTo(kind, topicId), getHomeName()
+  //   onNavigate: function(id), onAdd(parentId, typedName, explicit), onUsage(id), onGoTo(kind, topicId), getHomeName()
   // }
   function render(menuEl, opts){
     _tpEnsureStyles();

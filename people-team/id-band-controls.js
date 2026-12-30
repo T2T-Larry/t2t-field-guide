@@ -170,21 +170,17 @@
         var row=await addTopicUnder(parent, opts.addLabel, typedName);
         if(row) opts.onAdded(row, parent);
       } : null,
-      // only where picking means GOING there: a search pick of a simple subject is highlighted where it sits
-      onFound:opts.ideas ? function(id){
-        menu.hidden=true;
-        showWhereItSits(id, rootId).then(function(shown){ if(!shown && opts.onNavigate) opts.onNavigate(id, String(id)===rootId, ''); }, function(e){
-          console.error('TOPIC search: could not highlight', e);
-          if(opts.onNavigate) opts.onNavigate(id, String(id)===rootId, '');
-        });
-      } : null,
       onNavigate:function(id){
         // The MASTER row itself is where you are going from, never a place a card is filed.
         var isRoot=String(id)===rootId;
         if(opts.noRootPick && isRoot) return;
         var r=treeRows[id];
         var nm=isRoot ? (opts.scopeLabel || (window.IDBand ? IDBand.rootLabel() : 'MASTER')) : (treeLabel(r) || (String(id)===String(t.current.id) ? t.current.name : '') || '(untitled)');
-        if(opts.onNavigate) opts.onNavigate(id, isRoot, nm);
+        function go(){ if(opts.onNavigate) opts.onNavigate(id, isRoot, nm); }
+        // Dec 30 2026 (Larry: "Always work the same way"): where picking means GOING there, typed or clicked, a simple subject is highlighted where it sits.
+        if(!opts.ideas) return go();
+        menu.hidden=true;
+        showWhereItSits(id, rootId).then(function(shown){ if(!shown) go(); }, function(e){ console.error('TOPIC list: could not highlight', e); go(); });
       }
     });
   }
