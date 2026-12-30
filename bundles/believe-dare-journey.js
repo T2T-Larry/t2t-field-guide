@@ -13626,6 +13626,7 @@ in their own file-header comments the next time they're touched).
       var q=sb.from('ideas').select('id').eq('content_type','header').or(IDBand.nameEqFilter('STAKEHOLDER'));
       q=(parentId===null||parentId===undefined)?q.is('cluster_id',null):q.eq('cluster_id',parentId);
       var existing=await q.limit(1);
+      if(existing.error){ console.warn('header lookup failed, nothing created:', existing.error); return null; }   // Dec 30 2026: a timeout is not "none there"
       if(!existing.error && existing.data && existing.data.length) return existing.data[0].id;
       if(await _parentDefaultsSeeded(parentId)) return null;
       var ins=await insertHeaderRow('STAKEHOLDER', parentId||null, {client:sb, userId:u.id});
@@ -13763,7 +13764,7 @@ in their own file-header comments the next time they're touched).
       var q=sb.from('ideas').select('id').eq('content_type','header').or(IDBand.nameEqFilter(name));
       q=(parentId===null||parentId===undefined)?q.is('cluster_id',null):q.eq('cluster_id',parentId);
       var existing=await q.limit(1);
-      if(existing.error) console.warn('ensureHeaderNamed select error:', existing.error);
+      if(existing.error){ console.warn('ensureHeaderNamed select error, nothing created:', existing.error); return null; }
       if(existing.data && existing.data.length) return existing.data[0].id;
       var ins=await insertHeaderRow(name, parentId||null, {client:sb, userId:u.id});
       if(ins.error) console.warn('ensureHeaderNamed insert error:', ins.error);
@@ -13847,6 +13848,7 @@ in their own file-header comments the next time they're touched).
       var q=sb.from('ideas').select('id').eq('content_type','header').or(IDBand.nameEqFilter('COLLABORATOR'));
       q=(parentId===null||parentId===undefined)?q.is('cluster_id',null):q.eq('cluster_id',parentId);
       var existing=await q.limit(1);
+      if(existing.error){ console.warn('header lookup failed, nothing created:', existing.error); return null; }   // Dec 30 2026: a timeout is not "none there"
       if(!existing.error && existing.data && existing.data.length) return existing.data[0].id;
       if(await _parentDefaultsSeeded(parentId)) return null;
       var ins=await insertHeaderRow('COLLABORATOR', parentId||null, {client:sb, userId:u.id});
@@ -14081,6 +14083,7 @@ in their own file-header comments the next time they're touched).
       var q=sb.from('ideas').select('id,text_content,subject').eq('content_type','header');
       q=(parentId===null||parentId===undefined)?q.is('cluster_id',null):q.eq('cluster_id',parentId);
       var existing=await q;
+      if(existing.error){ console.warn('header lookup failed, nothing created:', existing.error); return null; }   // Dec 30 2026: a timeout is not "none there"
       if(!existing.error && existing.data && existing.data.length){
         var row=existing.data.filter(function(r){
           var t=IDBand.rowName(r)||'';
@@ -14162,6 +14165,7 @@ in their own file-header comments the next time they're touched).
     if(!u) throw new Error('Not signed in.');
     var rootId=await ensureIdeaStoryboardsRoot();
     var existing=await sb.from('ideas').select('id,cluster_id').eq('user_id',u.id).eq('content_type','header').or(IDBand.nameEqFilter(name)).limit(10);
+    if(existing.error){ console.warn('header lookup failed, nothing created:', existing.error); return null; }   // Dec 30 2026: a timeout is not "none there"
     if(!existing.error && existing.data && existing.data.length){
       var rows=existing.data;
       var inTree=rootId ? rows.filter(function(r){ return String(r.cluster_id)===String(rootId); })[0] : null;
