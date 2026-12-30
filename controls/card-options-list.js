@@ -441,7 +441,7 @@
     // LAYOUT: the box is the switch (three checks, like every feature); the name opens its popup.
     var layoutRow={ label:'Layout', title:'Arrange this card on screens', optKey:'layout', icon:'', checkbox:true, toggle:true, open:opener('layout'), run:opener('layout'),
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return !!(i && isOn(i.id,'layout')); }); } };
-    // TOPIC list: the box is the card's own switch (ownBox = the three checks leave it alone); the name opens the panel with "all pages under it".
+    // TOPIC list: the box is the card's own switch (ownBox = the three checks leave it alone); the name opens the panel with the two switches.
     var topicRow={ label:'TOPIC list', title:'Show this header on the TOPIC list', optKey:'topic', checkbox:true, toggle:true, ownBox:true, open:opener('topic'),
       probe:function(){ return Promise.resolve(getItem()).then(function(i){ return i ? topicShown(i.id) : false; }); },
       run:function(){
@@ -488,28 +488,56 @@
     }
     return found;
   }
-  // The panel: what the switch does, and one click for every page under this one.
+  // The panel (Dec 30 2026, Larry: "Make it simple"): two switches. "This card" changes only this card; "Cards under it" changes every
+  // header under it and leaves this card alone. SOME = the ones under it are mixed; clicking then switches them all ON.
   function topicChooser(id){
     var box=document.createElement('div'); box.className='fg-place-stack';
-    var says=document.createElement('span'); says.textContent='Unchecked = left off the TOPIC list. Typing its name still finds it.';
+    var head=document.createElement('span'); head.textContent='On the TOPIC list';
     var status=document.createElement('span'); status.className='fg-gh-status';
-    function button(text, hide){
-      var b=document.createElement('button'); b.type='button'; b.className='fg-gh-hubbtn'; b.textContent=text;
-      b.addEventListener('click', async function(e){
-        e.preventDefault(); e.stopPropagation();
-        status.textContent='Saving\u2026';
+    var note=document.createElement('span'); note.textContent='OFF = left off the list. Typing its name still finds it.';
+    var mine=false, under=false, ids=[], busy=false;
+    var here=T2TSwitch.make({label:'This card', onClick:function(){
+      change(async function(){
+        var want=!mine;
+        await FGCard.change(id, {topic_hidden:!want}, {mustMatch:true, throws:true});
+        mine=want; here.set(mine); status.textContent='';
+        if(window.FGCardBackFixedRows) FGCardBackFixedRows.sync();
+      });
+    }});
+    var below=T2TSwitch.make({label:'Cards under it', onClick:function(){
+      change(async function(){
+        if(!ids.length) return;
+        var want=under!==true, done=0;
         try{
-          var ids=await headersUnder(id), done=0;
           for(var i=0;i<ids.length;i+=100){
-            var r=await FGCard.changeMany(ids.slice(i,i+100), {topic_hidden:hide}, {select:true, throws:true});
+            var r=await FGCard.changeMany(ids.slice(i,i+100), {topic_hidden:!want}, {select:true, throws:true});
             done+=(r.data||[]).length;
           }
-          status.textContent=done+(done===1 ? ' page ' : ' pages ')+(hide ? 'left off the list.' : 'back on the list.')+(done<ids.length ? ' '+(ids.length-done)+' could not be changed.' : '');
-        }catch(err){ status.textContent='Could not save it: '+err.message; }
+        }catch(err){ under='some'; below.set(under); throw err; }
+        under=done<ids.length ? 'some' : want; below.set(under);
+        status.textContent=done+(done===1 ? ' card ' : ' cards ')+(want ? 'switched ON.' : 'switched OFF.')+(done<ids.length ? ' '+(ids.length-done)+' could not be changed.' : '');
       });
-      return b;
+    }});
+    async function change(work){
+      if(busy) return;
+      busy=true; status.textContent='Saving\u2026';
+      try{ await work(); }catch(err){ status.textContent='Could not save it: '+err.message; }
+      busy=false;
     }
-    box.appendChild(says); box.appendChild(button('All pages under it: OFF', true)); box.appendChild(button('All pages under it: ON', false)); box.appendChild(status);
+    async function read(){
+      mine=await topicShown(id); here.set(mine);
+      ids=await headersUnder(id);
+      if(!ids.length){ below.el.disabled=true; below.el.style.opacity='.45'; below.el.title='There are no headers under this card'; return; }
+      var c=sbClient(), off=0;
+      for(var i=0;i<ids.length;i+=100){
+        var r=await c.from('ideas').select('id').in('id', ids.slice(i,i+100)).eq('topic_hidden', true);
+        if(r.error) throw r.error;
+        off+=(r.data||[]).length;
+      }
+      under=!off ? true : (off>=ids.length ? false : 'some'); below.set(under);
+    }
+    box.appendChild(head); box.appendChild(here.el); box.appendChild(below.el); box.appendChild(note); box.appendChild(status);
+    change(async function(){ await read(); status.textContent=''; });
     return box;
   }
 

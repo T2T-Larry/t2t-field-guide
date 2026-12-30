@@ -16,6 +16,7 @@ module.exports=
   ['controls/tab-place.js','20261201f'],   // each tab remembers its own screen and board
   ['controls/popup-close.js','20261129t'],   // the ONE code every popup closes by
   ['controls/add-control.js','20261003a'],
+  ['controls/on-off-switch.js','20261230a'],   // the ONE ON/OFF switch: green ON, gray OFF
   ['controls/signal-flag-core.js','20261120a'],
   ['controls/align-flags.js','20261129s'],
   ['controls/flag-counts.js','20261213d'],
@@ -26,7 +27,7 @@ module.exports=
   ['controls/library-ribbons.js','20261129j'],
   ['controls/feature-breakers.js','20261213b'],
   ['controls/board-list.js','20261129n'],   // a Settings list that follows a header on the board
-  ['controls/card-options-list.js','20261227a'],
+  ['controls/card-options-list.js','20261230a'],
   ['controls/time-choices.js','20261204c'],   // each person's TIME choices, card by card
   ['controls/date-format.js','20261205a'],   // how dates look and how typed ones are read
   ['controls/card-schedule.js','20261205a'],
@@ -92,7 +93,7 @@ module.exports=
   ['briefing-board/card-gear.js','20261126p'],
   ['briefing-board/signal-flags.js','20261211c'],
   ['briefing-board/master.js','20261223a'],
-  ['maps-and-library/topic-pyramid.js','20261230g'],
+  ['maps-and-library/topic-pyramid.js','20261230h'],
   ['briefing-board/master-navigation.js','20261223a'],
   ['people-team/cast-pick-list.js','20261112b'],
   ['people-team/cast-roster.js','20261129s'],

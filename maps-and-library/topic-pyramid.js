@@ -351,24 +351,15 @@
   function _tpAzOn(){ try{ return localStorage.getItem(AZ_KEY)!=='off'; }catch(e){ return true; } }
   function _tpAzSave(on){ try{ localStorage.setItem(AZ_KEY, on?'on':'off'); }catch(e){} }
   function _tpAzSwitch(onFlip, ink){
-    var btn=document.createElement('button');
-    btn.type='button'; btn.className='tp-azswitch'; btn.setAttribute('role','switch');
-    btn.style.cssText='display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;background:transparent;border:0;color:'+ink+';font:inherit;font-size:15px;font-weight:700;cursor:pointer';
-    var word=document.createElement('span'); word.textContent='A-Z';
-    var track=document.createElement('span'); track.style.cssText='position:relative;width:38px;height:20px;border:2px solid currentColor;border-radius:11px;box-sizing:border-box';
-    var knob=document.createElement('span'); knob.style.cssText='position:absolute;top:2px;width:12px;height:12px;border-radius:50%;background:currentColor';
-    var state=document.createElement('span'); state.style.cssText='min-width:30px;text-align:left';
-    track.appendChild(knob); btn.appendChild(word); btn.appendChild(track); btn.appendChild(state);
+    var sw=T2TSwitch.make({label:'A-Z', color:ink, onClick:function(){ _tpAzSave(!_tpAzOn()); paint(); onFlip(); }});
+    sw.el.classList.add('tp-azswitch');
     function paint(){
       var on=_tpAzOn();
-      knob.style.left=on?'20px':'2px'; state.textContent=on?'ON':'OFF';
-      track.style.background=on?'rgba(31,157,85,.55)':'transparent';
-      btn.setAttribute('aria-checked', on?'true':'false');
-      btn.title=on?'A-Z is on. Click to see topics where they live.':'A-Z is off. Click to see topics in A-Z order.';
+      sw.set(on);
+      sw.el.title=on?'A-Z is on. Click to see topics where they live.':'A-Z is off. Click to see topics in A-Z order.';
     }
     paint();
-    btn.addEventListener('click', function(e){ e.stopPropagation(); _tpAzSave(!_tpAzOn()); paint(); onFlip(); });
-    return btn;
+    return sw.el;
   }
 
   function _tpFooter(menuEl, opts, typed, onFlip){
