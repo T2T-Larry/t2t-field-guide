@@ -2,7 +2,7 @@
    Larry: "If on is green, should off be red?" -> agreed: green for ON, gray for OFF (red stays for warnings and stops).
    The ONE ON/OFF switch, so every switch looks and behaves the same.
 
-   window.T2TSwitch.make({label, color?, onClick})  -> {el, set(state)}
+   window.T2TSwitch.make({label, color?, small?, onClick})  -> {el, set(state)}
        state: true (ON), false (OFF) or 'some' (a mix of both).
        The switch only shows the state: onClick does the change and then calls set().
 */
@@ -12,11 +12,12 @@
   function make(opts){
     var btn=document.createElement('button');
     btn.type='button'; btn.className='t2t-switch'; btn.setAttribute('role','switch');
-    btn.style.cssText='display:flex;align-items:center;gap:8px;min-height:32px;padding:0 4px;margin:0;background:transparent;border:0;color:'+(opts.color||'inherit')+';font:inherit;font-size:15px;font-weight:700;cursor:pointer';
+    var small=!!opts.small;   // Jan 1 2027 (Larry): smaller lettering, so two switches share the TOPIC selector's bottom bar
+    btn.style.cssText='display:flex;align-items:center;gap:'+(small?4:8)+'px;white-space:nowrap;min-height:32px;padding:0 '+(small?0:4)+'px;margin:0;background:transparent;border:0;color:'+(opts.color||'inherit')+';font:inherit;font-size:'+(small?12:15)+'px;font-weight:700;cursor:pointer';
     var word=document.createElement('span'); word.textContent=opts.label; word.style.textAlign='left';
     var track=document.createElement('span'); track.style.cssText='position:relative;flex:0 0 auto;width:38px;height:20px;border-radius:10px';
     var knob=document.createElement('span'); knob.style.cssText='position:absolute;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4)';
-    var state=document.createElement('span'); state.style.cssText='min-width:42px;text-align:left';
+    var state=document.createElement('span'); state.style.cssText='min-width:'+(small?26:42)+'px;text-align:left';
     track.appendChild(knob); btn.appendChild(word); btn.appendChild(track); btn.appendChild(state);
     function set(v){
       var some=v==='some', on=v===true;

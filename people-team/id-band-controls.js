@@ -155,6 +155,7 @@
       },
       // only where picking means GOING there (never in a MOVE or parent picker)
       onIdeas:opts.ideas ? function(typed){ return findIdeas(typed, {rootId:rootId, areaId:areaId, rootLabel:opts.scopeLabel, excludeIds:exclude ? [exclude] : []}); } : null,
+      onUses:opts.ideas ? function(id){ return findUses(id, {limit:500}); } : null,
       getHomeName:async function(){
         var pid=opts.addParentId;
         if(typeof pid==='function') pid=await pid();
@@ -344,9 +345,37 @@
       var p=rules.byId[t.row.cluster_id];
       t.parent=!p ? '' : ((String(p.id)===rootId || String(p.cluster_id)===String(p.id)) ? (opts.rootLabel||'MASTER') : rules.segment(p));
     });
+    markHomes(out, rows, rules);
     out.forEach(function(t){ delete t.row; });
     out.sort(function(a,b){ return a.sortKey.localeCompare(b.sortKey, undefined, {sensitivity:'base', numeric:true}) || String(a.parent||'').localeCompare(String(b.parent||'')); });
     return out;
+  }
+
+  // ---- THE HOME OF A NAME (Jan 1 2027) ----------------------------------------
+  // Larry: "Type letters should first find the HOME." Of the topics sharing a name (a plural is the same word), the HOME is the one the most links
+  // point to; then one still on the list, outside the LIBRARY, an "x" archive and PLAN, nearest the top, with the most headers inside.
+  function markHomes(out, rows, rules){
+    var links={}, kids={};
+    rows.forEach(function(r){
+      if(r.home_id && rules.ok(Object.assign({}, r, {home_id:null, subject_italic:false}))) links[r.home_id]=(links[r.home_id]||0)+1;
+      kids[r.cluster_id]=(kids[r.cluster_id]||0)+1;
+    });
+    function rank(t){
+      var path=[], p=rules.byId[t.row.cluster_id], g=0;
+      while(p && g++<60){ path.push(rules.segment(p)); if(String(p.cluster_id)===String(p.id)) break; p=rules.byId[p.cluster_id]; }
+      return [-(links[t.id]||0), t.off?1:0,
+        path.some(function(s){ return _normName(_unNumbered(s))==='library'; })?1:0,
+        path.some(function(s){ return /^x\s/i.test(String(s).trim()); })?1:0,
+        path.indexOf('PLAN')>=0?1:0, path.length, -(kids[t.id]||0)];
+    }
+    var best={};
+    out.forEach(function(t){
+      t.word=_wordsOf(t.sortKey).join(' ') || t.key;
+      var r=rank(t), b=best[t.word], i=0;
+      if(b){ while(i<r.length-1 && r[i]===b.r[i]) i++; }
+      if(!b || r[i]<b.r[i]) best[t.word]={r:r, t:t};
+    });
+    Object.keys(best).forEach(function(k){ best[k].t.home=true; });
   }
 
   // ---- THE IDEAS SEARCH (Dec 26 2026) ---------------------------------------
@@ -357,23 +386,27 @@
   async function findIdeas(typed, opts){
     var sb=treeSb(), q=plainWords(typed);
     if(!sb || q.length<2 || q.split(' ').every(function(w){ return LITTLE_WORDS[w]; })) return {little:true, items:[]};
+    // Jan 1 2027 (Larry: "all instances of that word"): whole words and their plurals (IDEA finds "ideas", never "ideal"), notes included.
+    var one=q.length>3 && /s$/.test(q) && !/ss$/.test(q) ? q.slice(0,-1) : q;
     var raw=String(typed).trim().replace(/[%*\\"]+/g,' ').replace(/['\u2019]/g,'_');
-    var match=['text_content','subject','idea_text','link_title'].map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
-    var pages=opts.areaId ? 10 : 1;   // Dec 28 2026: inside an area read further, so its own ideas are never crowded out
-    function ask(pg){ return sb.from('ideas').select('id,cluster_id,text_content,subject,idea_text,link_title,home_id,subject_italic').neq('content_type','header').or(match).order('id').range(pg*400, pg*400+399); }
+    if(one!==q) raw=raw.replace(/s$/i,'');
+    var cols=['text_content','subject','idea_text','link_title','notes'];
+    var match=cols.map(function(c){ return c+'.ilike."*'+raw+'*"'; }).join(',');
+    function uses(v){ var have=' '+plainWords(v)+' '; return [one, one+'s', one+'es'].some(function(w){ return have.indexOf(' '+w+' ')>=0; }); }
+    function ask(pg){ return sb.from('ideas').select('id,cluster_id,content_type,text_content,subject,idea_text,link_title,notes,home_id,subject_italic').or(match).order('id').range(pg*500, pg*500+499); }
     var headers=loadHeaders(true);   // read while the cards are being searched
     headers.catch(function(){});
-    var res=await ask(0);
-    if(res.error) throw res.error;
-    var hits=res.data||[];
-    if(hits.length===400 && pages>1){
-      var rest=[];
-      for(var pg=1; pg<pages; pg++) rest.push(ask(pg));
-      (await Promise.all(rest)).forEach(function(more){ if(more.error) throw more.error; hits=hits.concat(more.data||[]); });
+    var hits=[], full=true;
+    for(var pg=0; pg<12 && full; pg++){
+      var res=await ask(pg);
+      if(res.error) throw res.error;
+      hits=hits.concat(res.data||[]);
+      full=(res.data||[]).length===500;
     }
     var found=hits.filter(function(r){
-      if(r.home_id || r.subject_italic===true) return false;
-      return [r.subject, r.text_content, r.idea_text, r.link_title].some(function(v){ return (' '+plainWords(v)).indexOf(' '+q)>=0; });   // from the start of a word
+      if(r.home_id || r.subject_italic===true) return false;   // a link is listed under Links, not here
+      if(r.content_type==='header' && uses(treeLabel(r))) return false;   // a topic by that name is already listed as a topic
+      return cols.some(function(c){ return uses(r[c]); });
     });
     var rows=await headers, rules=topicRules(rows, opts), byId=rules.byId;
     // a card can sit under a card that is not marked as a header: read those parents too
@@ -410,14 +443,14 @@
     });
     function isLog(x){ return /(^| > )SESSION LOG( > |$)/i.test(x.path) ? 1 : 0; }   // the record of past sessions comes after the ideas themselves
     out.sort(function(a,b){ return isLog(a)-isLog(b) || a.far-b.far || a.path.localeCompare(b.path) || a.text.localeCompare(b.text); });
-    // only the cards about to be shown are checked for the trash
-    var shown=out.slice(0,120), gone={};
-    if(shown.length){
-      var t=await sb.from('task_fields').select('idea_id').in('idea_id', shown.map(function(r){ return r.id; })).not('trashed_at','is',null);
-      (t.data||[]).forEach(function(x){ gone[x.idea_id]=1; });
+    // leave out what is in the trash or archived
+    var gone={};
+    for(var i=0;i<out.length;i+=150){
+      var t=await sb.from('task_fields').select('idea_id,archived,trashed_at').in('idea_id', out.slice(i,i+150).map(function(r){ return r.id; }));
+      if(t.error) throw t.error;
+      (t.data||[]).forEach(function(x){ if(x.archived || x.trashed_at) gone[x.idea_id]=1; });
     }
-    var kept=shown.filter(function(r){ return !gone[r.id]; });
-    return {items:kept.slice(0,60), more:kept.length>60 || out.length>120 || hits.length>=pages*400};
+    return {items:out.filter(function(r){ return !gone[r.id]; }), more:full};
   }
 
   async function findTopics(name, opts){

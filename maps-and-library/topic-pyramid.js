@@ -350,8 +350,24 @@
   var AZ_KEY='t2t_topic_az';
   function _tpAzOn(){ try{ return localStorage.getItem(AZ_KEY)!=='off'; }catch(e){ return true; } }
   function _tpAzSave(on){ try{ localStorage.setItem(AZ_KEY, on?'on':'off'); }catch(e){} }
+  // Jan 1 2027 (Larry): TOPIC ON = typing finds just the HOME, one line per name. OFF = every instance of the word:
+  // the HOME first, other topics with that name, the links to it, and every card that uses the word.
+  var ONLY_KEY='t2t_topic_only';
+  function _tpOnlyOn(){ try{ return localStorage.getItem(ONLY_KEY)!=='off'; }catch(e){ return true; } }
+  function _tpOnlySave(on){ try{ localStorage.setItem(ONLY_KEY, on?'on':'off'); }catch(e){} }
+  function _tpOnlySwitch(onFlip, ink){
+    var sw=T2TSwitch.make({label:'TOPIC', color:ink, small:true, onClick:function(){ _tpOnlySave(!_tpOnlyOn()); paint(); onFlip(); }});
+    sw.el.classList.add('tp-onlyswitch');
+    function paint(){
+      var on=_tpOnlyOn();
+      sw.set(on);
+      sw.el.title=on?'TOPIC is on. Typing finds just the home. Click to see every use of the word.':'TOPIC is off. Typing finds every use of the word. Click for just the home.';
+    }
+    paint();
+    return sw.el;
+  }
   function _tpAzSwitch(onFlip, ink){
-    var sw=T2TSwitch.make({label:'A-Z', color:ink, onClick:function(){ _tpAzSave(!_tpAzOn()); paint(); onFlip(); }});
+    var sw=T2TSwitch.make({label:'A-Z', small:true, color:ink, onClick:function(){ _tpAzSave(!_tpAzOn()); paint(); onFlip(); }});
     sw.el.classList.add('tp-azswitch');
     function paint(){
       var on=_tpAzOn();
@@ -365,9 +381,10 @@
   function _tpFooter(menuEl, opts, typed, onFlip){
     var foot=document.createElement('div');
     foot.className='tp-addrow';
-    foot.style.cssText='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:8px 6px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
+    foot.style.cssText='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:8px 4px 4px;margin-top:4px;border-top:1px solid rgba(128,128,128,.3)';
     var dark=window.T2TAddControl ? T2TAddControl.isDark(menuEl) : false;
     // Dec 30 2026 (Larry: "Center the A-Z switch on the tool bar"): switch in the middle, (+) at the right.
+    var only=_tpOnlySwitch(onFlip, dark ? '#ffffff' : '#1f1a12'); only.style.gridColumn='1'; only.style.justifySelf='start'; foot.appendChild(only);
     var sw=_tpAzSwitch(onFlip, dark ? '#ffffff' : '#1f1a12'); sw.style.gridColumn='2'; foot.appendChild(sw);
     if(typeof opts.onAdd==='function'){
       var home=(opts.current && opts.current.name) || 'this topic';
@@ -453,7 +470,7 @@
 
     var list=document.createElement('div');
     list.className='tp-azlist';
-    list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:270px;max-width:80vw';
+    list.style.cssText='position:relative;overflow-y:auto;height:min(230px,32vh);width:290px;max-width:80vw';
     list.innerHTML='<div class="tp-loading">Loading…</div>';
     menuEl.appendChild(list);
     list.style.webkitTouchCallout='none'; list.style.webkitUserSelect=list.style.userSelect='none';
@@ -546,45 +563,91 @@
       return cur;
     }
 
-    // Something typed. Dec 30 2026 (Larry: the TOPICS | IDEAS buttons were not clear): one search, nothing to choose. Matching topics first,
-    // then "Ideas with these words" (the cards) under them.
+    // Something typed (Jan 1 2027, Larry). TOPIC ON: just the HOME, one line per name. TOPIC OFF: every instance of the word --
+    // topics (HOME first), then the LINKS to the home, then every card that uses the word.
+    function heading(text, box){
+      var d=note(text, box);
+      d.style.cssText+=';border-top:1px solid rgba(128,128,128,.4);margin-top:4px;font-weight:700';
+      return d;
+    }
+    function foundRow(text, where, go){
+      var row=document.createElement('div');
+      row.style.cssText='padding:5px 6px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.22)';
+      row.title='Open where this lives';
+      var words=document.createElement('div'); words.textContent=text.length>140 ? text.slice(0,137)+'…' : text;
+      words.style.cssText='font-size:calc(13px * var(--fg-text-scale,1))';
+      var at=document.createElement('div'); at.textContent=where;
+      at.style.cssText='font-size:11px;opacity:.65';
+      row.appendChild(words); row.appendChild(at);
+      row.addEventListener('click', function(e){ e.stopPropagation(); go(); });
+      return row;
+    }
+    // a long result shows 60 at a time, with "Show more" for the rest
+    function showSome(all, box, make){
+      var at=0, more=document.createElement('button');
+      more.type='button';
+      more.style.cssText='display:block;width:100%;padding:8px;background:transparent;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer';
+      function next(){
+        all.slice(at, at+60).forEach(function(x){ box.insertBefore(make(x), more); });
+        at+=60;
+        if(at>=all.length) more.remove(); else more.textContent='Show more ('+(all.length-at)+' left)';
+      }
+      box.appendChild(more);
+      more.addEventListener('click', function(e){ e.stopPropagation(); next(); });
+      next();
+    }
     function drawFound(q){
-      var starts=[], inside=[];
-      items.forEach(function(it){
-        if(it.key.indexOf(q)===0) starts.push(it);
-        else if(q.length>2 && (' '+it.key).indexOf(' '+q)>=0) inside.push(it);
+      var only=_tpOnlyOn();
+      var hit=function(it){ return it.key.indexOf(q)===0 || (q.length>2 && (' '+it.key).indexOf(' '+q)>=0); };
+      var found=items.filter(function(it){ return hit(it) && (!only || it.home); });
+      // names that start with the letters first, then alphabetical, and for one name the HOME ahead of the others
+      found.sort(function(a,b){
+        return (a.key.indexOf(q)===0?0:1)-(b.key.indexOf(q)===0?0:1) || a.word.localeCompare(b.word) || (a.home?0:1)-(b.home?0:1);
       });
-      var found=starts.concat(inside.slice(0,30));
-      found.forEach(function(it){ list.appendChild(makeRow(it, 0, true).row); });
+      var names={};
+      found.forEach(function(it){ names[it.word]=(names[it.word]||0)+1; });
+      found.forEach(function(it){
+        var row=makeRow(it, 0, true).row;
+        if(!only && it.home && names[it.word]>1){
+          var tag=document.createElement('span'); tag.textContent=' HOME'; tag.style.cssText='font-size:.75em;font-weight:700;opacity:.8';
+          row.querySelector('.tp-label').appendChild(tag);
+        }
+        list.appendChild(row);
+      });
       first=found[0]||null;
       if(!found.length) note('No topic by that name.');
-      if(typeof opts.onIdeas!=='function' || q.length<3) return;
-      var run=ideaRun, typed=input.value.trim(), box=document.createElement('div');
-      box.className='tp-idealist'; box.style.color=ink;
-      list.appendChild(box);
-      note('Looking through ideas…', box);
+      if(only) return;
+      var run=ideaRun, typed=input.value.trim();
+      // the home whose links are listed: the name typed in full (a plural is the same word), else the first one found
+      var homes=found.filter(function(it){ return it.home; });
+      var home=homes.filter(function(it){ return it.word===q || it.word+'s'===q; })[0] || homes[0];
+      var linkBox=document.createElement('div'), box=document.createElement('div');
+      linkBox.style.color=box.style.color=ink; box.className='tp-idealist';
+      list.appendChild(linkBox); list.appendChild(box);
+      var wantIdeas=typeof opts.onIdeas==='function' && q.length>=3;
+      if(wantIdeas) note('Looking through cards…', box);
       ideaTimer=setTimeout(function(){
+        if(home && typeof opts.onUses==='function'){
+          Promise.resolve(opts.onUses(home.id)).then(function(res){
+            if(run!==ideaRun) return;
+            var uses=((res && res.items) || []).filter(function(u){ return u.go; });
+            if(!uses.length) return;
+            heading('Links to '+home.name+' ('+uses.length+')', linkBox);
+            showSome(uses, linkBox, function(u){
+              return foundRow(u.name, u.path, function(){ if(typeof opts.onNavigate==='function') opts.onNavigate(u.go.topicId); });
+            });
+          }, function(){ if(run===ideaRun) note('Couldn’t look up the links — try again.', linkBox); });
+        }
+        if(!wantIdeas) return;
         Promise.resolve(opts.onIdeas(typed)).then(function(res){
           if(run!==ideaRun) return;
           box.innerHTML='';
           if(res.little || !res.items.length) return;
-          var hd=note('Ideas with these words', box);
-          hd.style.cssText+=';border-top:1px solid rgba(128,128,128,.4);margin-top:4px;font-weight:700';
-          res.items.forEach(function(it){
-            var row=document.createElement('div');
-            row.style.cssText='padding:5px 6px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.22)';
-            row.title='Open where this lives';
-            var words=document.createElement('div'); words.textContent=it.text.length>140 ? it.text.slice(0,137)+'…' : it.text;
-            words.style.cssText='font-size:calc(13px * var(--fg-text-scale,1))';
-            var where=document.createElement('div'); where.textContent=it.path;
-            where.style.cssText='font-size:11px;opacity:.65';
-            row.appendChild(words); row.appendChild(where);
-            row.addEventListener('click', function(e){ e.stopPropagation(); goIdea(it); });
-            box.appendChild(row);
-          });
+          heading('Cards with this word ('+res.items.length+')', box);
+          showSome(res.items, box, function(it){ return foundRow(it.text, it.path, function(){ goIdea(it); }); });
           if(!first) first={idea:res.items[0]};
-          if(res.more) note('More found. Type more to narrow it.', box);
-        }, function(){ if(run===ideaRun){ box.innerHTML=''; note('Couldn’t search ideas — try again.', box); } });
+          if(res.more) note('There are even more. Type another word to narrow it.', box);
+        }, function(){ if(run===ideaRun){ box.innerHTML=''; note('Couldn’t search cards — try again.', box); } });
       }, 300);
     }
     function goIdea(it){ if(typeof opts.onNavigate==='function') opts.onNavigate(it.homeId); }
@@ -612,8 +675,8 @@
 
     _tpFooter(menuEl, opts, function(){ return input.value.trim(); }, draw);
 
-    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent, hidden:n.hidden, off:n.off, pid:n.pid, ord:n.ord}; }); };
-    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||'')+(n.hidden?'~':'')+(n.off?'!':'')+n.pid+':'+n.ord; }).join('|'); };
+    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, word:n.word, home:n.home, parent:n.parent, hidden:n.hidden, off:n.off, pid:n.pid, ord:n.ord}; }); };
+    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.home?'*':'')+(n.parent||'')+(n.hidden?'~':'')+(n.off?'!':'')+n.pid+':'+n.ord; }).join('|'); };
     var shown='';
     if(opts.cached){ shown=sig(opts.cached); fill(copy(opts.cached)); }
     Promise.resolve(opts.onList()).then(function(found){
@@ -627,7 +690,7 @@
   //   ancestors: [{id,name}, ...]  -- root..parent order, current excluded
   //   current: {id,name},
   //   onList: function() -> Promise<[{id,name,priority,key,parent?}]>, already in A-Z order; cached (optional) = the last one
-  //   onNavigate: function(id), onAdd(parentId, typedName, explicit), onUsage(id), onGoTo(kind, topicId), getHomeName()
+  //   onNavigate: function(id), onAdd(parentId, typedName, explicit), onIdeas(typed), onUses(id), onUsage(id), onGoTo(kind, topicId), getHomeName()
   // }
   function render(menuEl, opts){
     _tpEnsureStyles();
