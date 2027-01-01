@@ -323,13 +323,16 @@
   async function listTopics(opts){
     var rows=await loadHeaders(), rules=topicRules(rows, opts), count={}, out=[];
     var inArea=areaTest(rows, rules, opts);
+    // Jan 1 2027 (Larry: home in caps): a topic is marked as a HOME when at least one live link header points at it.
+    var linkRules=topicRules(rows, {rootId:opts.rootId, includeLinks:true}), linked={};
+    rows.forEach(function(r){ if(r.home_id && linkRules.ok(r)) linked[r.home_id]=1; });
     rows.forEach(function(r){
       if(!rules.ok(r)) return;
       var name=treeLabel(r).replace(/\s+/g,' '), plain=_unNumbered(name);
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', off:!!r.topic_hidden, pid:r.cluster_id, ord:r.sort_order, hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', off:!!r.topic_hidden, home:!!linked[r.id], pid:r.cluster_id, ord:r.sort_order, hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
     // for the hierarchy: each topic hangs from the nearest topic above it that is itself listed

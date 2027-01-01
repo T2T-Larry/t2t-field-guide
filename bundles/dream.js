@@ -11961,13 +11961,16 @@ in their own file-header comments the next time they're touched).
   async function listTopics(opts){
     var rows=await loadHeaders(), rules=topicRules(rows, opts), count={}, out=[];
     var inArea=areaTest(rows, rules, opts);
+    // Jan 1 2027 (Larry: home in caps): a topic is marked as a HOME when at least one live link header points at it.
+    var linkRules=topicRules(rows, {rootId:opts.rootId, includeLinks:true}), linked={};
+    rows.forEach(function(r){ if(r.home_id && linkRules.ok(r)) linked[r.home_id]=1; });
     rows.forEach(function(r){
       if(!rules.ok(r)) return;
       var name=treeLabel(r).replace(/\s+/g,' '), plain=_unNumbered(name);
       if(!name || /^parking lot$/i.test(plain)) return;
       treeRows[r.id]=r;
       var k=_normName(plain); count[k]=(count[k]||0)+1;
-      out.push({id:r.id, name:name, priority:r.priority||'', off:!!r.topic_hidden, pid:r.cluster_id, ord:r.sort_order, hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
+      out.push({id:r.id, name:name, priority:r.priority||'', off:!!r.topic_hidden, home:!!linked[r.id], pid:r.cluster_id, ord:r.sort_order, hidden:!!r.topic_hidden || !!(inArea && !inArea(r)), key:k, sortKey:plain.replace(/^[^0-9a-z\u00c0-\u024f]+/i,''), row:r});
     });
     var rootId=opts.rootId ? String(opts.rootId) : null;
     // for the hierarchy: each topic hangs from the nearest topic above it that is itself listed
@@ -24547,6 +24550,23 @@ document.addEventListener('keydown', function(e){
     document.head.appendChild(style);
   }
 
+  // HOME IN CAPS (Jan 1 2027, Larry: "the TOPIC home is in all caps and the rest are in upper and lower case"). In this list a home that has
+  // links to it shows in ALL CAPS; every other topic shows in upper and lower case, however it was typed. Only the look changes: the saved
+  // name, the search and the A-Z order are untouched. Rows with no `home` answer (the MASTER row at the top) show as typed.
+  var KEEP_CAPS={PGP:1,SWOT:1,SME:1,SQL:1,FOMO:1,TOC:1,ID:1,TV:1,AI:1,GE:1,USB:1,VIP:1,PICO:1,TED:1,WOM:1,OK:1,II:1,III:1,IV:1,VI:1,VII:1,VIII:1,IX:1};
+  var SMALL_WORDS={A:1,AN:1,AND:1,OF:1,OR:1,THE:1,TO:1,IN:1,ON:1,AT:1,FOR:1,BY:1,VS:1,WITH:1};
+  function _tpShown(node){
+    var name=node.name||'(untitled)';
+    if(node.home===undefined) return name;
+    if(node.home) return name.toUpperCase();
+    return name.replace(/[A-Za-z0-9\u00c0-\u024f&'\u2019]+/g, function(w, at){
+      if(w.length<2 && w!=='A') return w;
+      if(w!==w.toUpperCase() || w===w.toLowerCase() || /[0-9&]/.test(w) || KEEP_CAPS[w]) return w;
+      if(at>0 && SMALL_WORDS[w]) return w.toLowerCase();
+      return w.charAt(0)+w.slice(1).toLowerCase();
+    }).replace(/\(S\)/g,'(s)');
+  }
+
   // Builds one row (ancestor, current, or descendant). depth drives
   // font size only -- indentation is driven separately by indentPx
   // so a descendant's nested children can step in further than the
@@ -24583,7 +24603,7 @@ document.addEventListener('keydown', function(e){
 
     var label=document.createElement('span');
     label.className='tp-label';
-    label.textContent=node.name||'(untitled)';
+    label.textContent=_tpShown(node);
     row.appendChild(label);
 
     // Priority badge (Sept 23 2026) -- shows when the level has one.
@@ -24605,7 +24625,7 @@ document.addEventListener('keydown', function(e){
     // inside a tree that's otherwise all destinations.
     if(opts.hereId && String(node.id)===String(opts.hereId)){
       row.classList.add('tp-here');
-      label.textContent=(node.name||'(untitled)')+'  ✓ here';
+      label.textContent=_tpShown(node)+'  ✓ here';
       setTimeout(function(){ try{ row.scrollIntoView({block:'nearest'}); }catch(e){} }, 0);
     }
     if(isCurrent && !opts.pickCurrent){
@@ -24816,7 +24836,7 @@ document.addEventListener('keydown', function(e){
       panel.style.cssText='padding:6px;width:270px;max-width:80vw;color:'+ink;
       panel.addEventListener('click', function(e){ e.stopPropagation(); });
       var bar=document.createElement('div'); bar.style.cssText='display:flex;align-items:flex-start;gap:6px;margin-bottom:6px';
-      var name=document.createElement('div'); name.textContent=node.name; name.style.cssText='flex:1;min-width:0;font-weight:700;line-height:1.3;word-break:break-word';
+      var name=document.createElement('div'); name.textContent=_tpShown(node); name.style.cssText='flex:1;min-width:0;font-weight:700;line-height:1.3;word-break:break-word';
       var close=document.createElement('button');
       close.type='button'; close.textContent='×'; close.title='Back to the list'; close.setAttribute('aria-label','Back to the list');
       close.style.cssText='flex:none;width:28px;height:28px;padding:0;background:transparent;border:0;color:inherit;font-size:20px;line-height:1;cursor:pointer';
@@ -25008,8 +25028,8 @@ document.addEventListener('keydown', function(e){
 
     _tpFooter(menuEl, opts, function(){ return input.value.trim(); }, draw);
 
-    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent, hidden:n.hidden, off:n.off, pid:n.pid, ord:n.ord}; }); };
-    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||'')+(n.hidden?'~':'')+(n.off?'!':'')+n.pid+':'+n.ord; }).join('|'); };
+    var copy=function(l){ return l.map(function(n){ return {id:n.id, name:n.name, priority:n.priority, key:n.key, parent:n.parent, hidden:n.hidden, off:n.off, pid:n.pid, ord:n.ord, home:n.home}; }); };
+    var sig=function(l){ return l.map(function(n){ return n.id+n.name+(n.parent||'')+(n.hidden?'~':'')+(n.off?'!':'')+(n.home?'^':'')+n.pid+':'+n.ord; }).join('|'); };
     var shown='';
     if(opts.cached){ shown=sig(opts.cached); fill(copy(opts.cached)); }
     Promise.resolve(opts.onList()).then(function(found){
