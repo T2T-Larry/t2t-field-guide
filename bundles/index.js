@@ -11858,11 +11858,21 @@ in their own file-header comments the next time they're touched).
     read.catch(function(){ if(headerRead===read) headerRead=null; });
     return read;
   }
+  // Jan 1 2027 (Larry: the TOPIC SELECTOR "couldn't load"): the first open of a day downloads every card again, and a page of headers asked for
+  // at the same moment can run out of the database's time. A page that fails is asked for again after a pause, not given up on.
+  async function readPage(sb, from, size){
+    var waits=[1500, 4000, 9000], res;
+    for(var t=0;;t++){
+      res=await sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(from, from+size-1);
+      if(!res.error || t>=waits.length) return res;
+      await new Promise(function(r){ setTimeout(r, waits[t]); });
+    }
+  }
   async function readHeaders(){
     var sb=treeSb(), rows=[], page=1000, side=6;
     for(var first=0; first<12; first+=side){
       var asks=[];
-      for(var i=first; i<first+side; i++) asks.push(sb.from('ideas').select('id,cluster_id,text_content,subject,priority,subject_bold,subject_italic,home_id,storyboard_kind,source_project_id,topic_hidden,sort_order').eq('content_type','header').order('id').range(i*page, i*page+page-1));
+      for(var i=first; i<first+side; i++) asks.push(readPage(sb, i*page, page));
       var res=await Promise.all(asks);
       for(var j=0; j<res.length; j++){
         if(res[j].error) throw res[j].error;
