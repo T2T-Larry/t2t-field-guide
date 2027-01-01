@@ -1,8 +1,7 @@
 // subject-look.js -- Oct 31 2026 (Larry: "MASTER HEADERS ... do not have a consistent look ... What if we have an option to bold or not bold a SUBJECT?").
 // ONE place that decides how a SUBJECT is drawn, so every card face, header face and back reads the same way.
 // Dec 7 2026 (Larry: "Format of SUBJECT field should be the format of the entry"): a SUBJECT is drawn exactly as typed. The CAPS look is retired,
-// screen toggle and card choice alike; the old subject_caps column and this device's old setting are ignored.
-// Jan 1 2027 (Larry), the one exception: a HOME WITH LINKS is drawn in ALL CAPS, the same as on the TOPIC list (controls/linked-homes.js).
+// screen toggle and card choice alike; the old subject_caps column and this device's old setting are ignored. Never add text-transform to a SUBJECT.
 //   Two looks: BOLD and ITALIC. (Nov 4 2026, Larry: bold is reserved for the MAIN source of a subject, and a LINK to it is never bold -- it is
 //   italic. ITALIC has no screen toggle: it is only ever a card's own choice, subject_italic = true on its ideas row, and plain when missing.)
 //   Screen level: a traveler-side viewing preference (localStorage, like the Subject-only view), shared by every board.
@@ -17,7 +16,7 @@
 //   .chainColor(row)                       the one color a LINK's whole search chain is drawn in ('' for a HOME)
 //   .css(row)                              the looks as one inline style string (weight, transform, style) -- use this instead of building your own
 //   .weight(row)  -> '700' | '400'         for style.fontWeight
-//   .transform(row) -> 'uppercase' for a home with links, else 'none'   for style.textTransform
+//   .transform() -> 'none'                 for style.textTransform (clears any capitals a surrounding style would force)
 //   .measure(text,row)                     the text as it will look, for font-fit measuring
 //   .paint(el,row)                         sets weight + transform + italic on an element
 //   .flip(row,key)  key = 'bold' | 'colon' | 'italic'  the card-level toggle: the new override to save
@@ -78,8 +77,6 @@
   function isColon(row){ if(!isHeaderRow(row)) return false; var c=inherited(row,'subject_colon'); return c===null ? _colon : c; }
   function label(text,row){ text=String(text==null?'':text); if(!isColon(row) || !text.trim() || /[:?]\s*$/.test(text)) return text; return text+':'; }
 
-  function isCaps(row){ return !!(row && window.T2THomes && T2THomes.has(row.id)); }
-
   window.T2TSubjectLook={
     screenColon:function(){ return _colon; },
     setScreenColon:function(on){ _colon=!!on; write(KEY_COLON,_colon); },
@@ -90,13 +87,13 @@
     isBold:isBold,
     isItalic:isItalic,
     weight:function(row){ return isBold(row) ? '700' : '400'; },
-    transform:function(row){ return isCaps(row) ? 'uppercase' : 'none'; },
+    transform:function(){ return 'none'; },
     fontStyle:function(row){ return isItalic(row) ? 'italic' : 'normal'; },
     // Nov 4 2026 (Larry: "make all link chains the same color from top to bottom. That will make the home really stand out"): a search result that is a LINK
     // draws its whole chain, path and name, in this one color; a HOME keeps the normal look. '' = no override. Change the color here and every search follows.
     chainColor:function(row, onDark){ if(!isItalic(row)) return ''; if(onDark===true) return LINK_CHAIN_ON_DARK; if(onDark===false) return LINK_CHAIN_ON_LIGHT; return LINK_CHAIN_COLOR; },
     css:function(row){ return 'font-weight:'+this.weight(row)+';text-transform:'+this.transform(row)+';font-style:'+this.fontStyle(row)+';'; },
-    measure:function(text,row){ var t=label(text,row); return isCaps(row) ? t.toUpperCase() : t; },
+    measure:function(text,row){ return label(text,row); },
     paint:function(el,row){ if(!el) return; el.style.fontWeight=this.weight(row); el.style.textTransform=this.transform(row); el.style.fontStyle=this.fontStyle(row); },
     // The row to hand the look functions when a card is drawn as part of the top band.
     bandLook:function(row){ return { __band:true, id: row ? row.id : null, features: row ? row.features : null, cluster_id: row ? row.cluster_id : null, subject_bold: row ? row.subject_bold : null, subject_italic: row ? row.subject_italic : null, subject_colon: row ? row.subject_colon : null }; },

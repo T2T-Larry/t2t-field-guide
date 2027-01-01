@@ -632,7 +632,7 @@
     var t=document.createElement('span');
     t.textContent=window.T2TSubjectLook ? T2TSubjectLook.label(title,lookRow) : title;   // Nov 7 2026: the header colon (display only)
     var textH=Math.max(10, maxH-imgH-3);
-    t.style.cssText='display:block;width:100%;text-align:center;line-height:'+lineH+';word-break:break-word;'+(subj?_sboardSubjStyle(lookRow):'font-weight:400;text-transform:'+(window.T2TSubjectLook?T2TSubjectLook.transform(lookRow):'none')+';')+'font-size:'+_sboardFitFontSize(subj?_sboardSubjMeasure(title,lookRow):title, Math.round(base*0.8), Math.max(6,Math.round(min*0.7)), maxW, textH, lineH, false, subj?_sboardSubjWeight(lookRow):'400')+'px';
+    t.style.cssText='display:block;width:100%;text-align:center;line-height:'+lineH+';word-break:break-word;'+(subj?_sboardSubjStyle(lookRow):'font-weight:400;')+'font-size:'+_sboardFitFontSize(subj?_sboardSubjMeasure(title,lookRow):title, Math.round(base*0.8), Math.max(6,Math.round(min*0.7)), maxW, textH, lineH, false, subj?_sboardSubjWeight(lookRow):'400')+'px';
     box.appendChild(t);
     if(_tall) box.insertBefore(img, t); else box.appendChild(img);   // tall faces: picture on top; every other face: SUBJECT first, picture below it
     el.appendChild(box);
@@ -650,7 +650,6 @@
     var subj=String((row && row.subject)||'').trim();
     if(!subj){
       el.textContent=window.T2TSubjectLook ? T2TSubjectLook.label(name,lookRow) : name;   // Nov 7 2026: an implied colon is shown unless the Gear/screen hides it
-      if(window.T2TSubjectLook) el.style.textTransform=T2TSubjectLook.transform(lookRow);
       // A header with no Subject names itself with its own words. Below the band those words take the same Bold / CAPS look as a Subject,
       // so the cards under a header read alike. The band keeps its own always-bold face.
       if(!(opts && opts.band) && window.T2TSubjectLook){

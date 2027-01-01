@@ -74,8 +74,7 @@ module.exports=
   ['controls/card-kind-switch.js','20261205b'],
   ['people-team/id-band-moves.js','20261228a'],
   ['plans-and-tasks/plan-container.js','20261113a'],
-  ['controls/linked-homes.js','20270101a'],
-  ['controls/subject-look.js','20270101a'],
+  ['controls/subject-look.js','20261207h'],
   ['controls/header-rule.js','20261212h'],
   ['controls/header-subber-toggle.js','20261121a'],
   ['controls/subject-star.js','20261216d'],   // the star after SUBJECT on a task card

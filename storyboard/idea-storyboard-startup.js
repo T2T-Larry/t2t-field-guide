@@ -39,8 +39,6 @@
   window.addEventListener('t2t:drag-end', function(){
     if (_sboardRtPendingRender) { _sboardRtPendingRender = false; _sboardRtSafeRefresh(); }
   });
-  // Jan 1 2027 -- which headers are homes with links changed (controls/linked-homes.js): redraw so their names take the right case.
-  window.addEventListener('t2t:linked-homes', function(){ _sboardRtSafeRefresh(); });
   // Oct 25 2026 -- the topic selector's check box just flipped a topic's done flag; patch our cached row and redraw so its header shows the green check now.
   window.addEventListener('t2t:topic-done', function(e){
     var d=e && e.detail; if(!d || d.id==null) return;
