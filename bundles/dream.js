@@ -36353,10 +36353,12 @@ document.addEventListener('keydown', function(e){
   // The one read is shared until the copy changes (Nov 26 2026: the download
   // and the first draw both ask for it).
   var _held=_early;
+  // Jan 2, 2027: a copy saved before rows carried home_id cannot follow links, so it is not used; the next full download replaces it.
+  function current(rows){ return 'home_id' in rows[0]; }
   function get(userId){
     if(!_held) _held=run('readonly',function(st){ return st.get(KEY); });
     return _held.then(function(rec){
-      if(rec && rec.userId===userId && Array.isArray(rec.rows) && rec.rows.length) return rec.rows;
+      if(rec && rec.userId===userId && Array.isArray(rec.rows) && rec.rows.length && current(rec.rows)) return rec.rows;
       return null;
     });
   }
@@ -36370,7 +36372,7 @@ document.addEventListener('keydown', function(e){
   // A read of its own (never the objects the board has drawn from and may have rearranged in memory).
   function getRecord(userId){
     return run('readonly',function(st){ return st.get(KEY); }).then(function(rec){
-      return (rec && rec.userId===userId && rec.fullAt && Array.isArray(rec.rows) && rec.rows.length) ? rec : null;
+      return (rec && rec.userId===userId && rec.fullAt && Array.isArray(rec.rows) && rec.rows.length && current(rec.rows)) ? rec : null;
     });
   }
   function clear(){
