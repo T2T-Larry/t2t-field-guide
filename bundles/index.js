@@ -48345,7 +48345,7 @@ function _sboardRenderLocalNewAdditions(ctx, directItems, parentIdForDrop, newRo
        wrap._linkJumpTimer=setTimeout(function(){ wrap._linkJumpTimer=null;
         T2TLinks.get(headerRow.id, true).then(function(l){
           var sl=[1,2,3].filter(function(n){ return l[n] && !l[n].url && l[n].topic; })[0];
-          if(!sl){ var w=[1,2,3].filter(function(n){ return l[n] && l[n].url; })[0]; if(w) T2TLinks.openWeb(l[w].url); return; }
+          if(!sl){ var w=[1,2,3].filter(function(n){ return l[n] && l[n].url; })[0]; if(w) T2TLinks.openWeb(l[w].url); else if(headerRow.home_id) _sboardDrillInto(headerRow); return; }   // Jan 2, 2027: a link that only knows its home opens it
           if(String(l[sl].topic)===String(headerRow.id)) return;   // this IS the home: nowhere to travel
           T2TLinks.jump({slot:sl, topicId:l[sl].topic, kind:l[sl].kind, fromKind:'SB', cardId:headerRow.id, glowHeaderId:(l[sl].kind==='IDEA' ? l[sl].topic : null)});
         }).catch(function(err){ console.error('Link header: could not travel', err); });
